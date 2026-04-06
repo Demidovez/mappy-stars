@@ -1,4 +1,4 @@
-import { EditorElement, EditorProject, ElementType } from "@/types/editor";
+import { EditorElement, ElementType } from "@/types/editor";
 
 function createId() {
   return crypto.randomUUID();
@@ -87,23 +87,6 @@ export function createElement(type: ElementType, layerOrder: number): EditorElem
         },
       };
   }
-}
-
-export function createDemoProject(): EditorProject {
-  return {
-    id: "demo",
-    name: "Birthday poster",
-    description: "A demo project to explore the editor",
-    posterWidth: 900,
-    posterHeight: 1200,
-    backgroundColor: "#0f172a",
-    elements: [
-      createElement("star-map", 0),
-      createElement("date", 1),
-      createElement("divider", 2),
-      createElement("text", 3),
-    ],
-  };
 }
 
 export function normalizeElementsOrder(elements: EditorElement[]): EditorElement[] {

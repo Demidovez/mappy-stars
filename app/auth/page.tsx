@@ -167,10 +167,6 @@ export default function AuthPage() {
               <Button onClick={submit} loading={isLoading}>
                 {mode === "login" ? t("login") : t("register")}
               </Button>
-
-              <Button variant="ghost" onClick={() => router.push("/projects/demo")}>
-                {t("demoEditor")}
-              </Button>
             </Stack>
           </Box>
         </Stack>

@@ -7,7 +7,6 @@ import { useEffect, useState } from "react";
 import { EditorShell } from "@/components/editor/editor-shell";
 import { getEditorState } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/auth-context";
-import { createDemoProject } from "@/lib/editor/defaults";
 import { useLocale } from "@/lib/i18n/locale-context";
 import { EditorProject } from "@/types/editor";
 
@@ -22,11 +21,6 @@ export default function ProjectEditorPage() {
   useEffect(() => {
     const load = async () => {
       const projectId = params.projectId;
-
-      if (projectId === "demo") {
-        setProject(createDemoProject());
-        return;
-      }
 
       if (!session) {
         return;
@@ -52,7 +46,7 @@ export default function ProjectEditorPage() {
     );
   }
 
-  if (!session && params.projectId !== "demo") {
+  if (!session) {
     return (
       <Center minH="100vh">
         <Stack gap="4" align="center">
@@ -83,7 +77,7 @@ export default function ProjectEditorPage() {
 
   return (
     <Box>
-      <EditorShell initialProject={project} demoMode={params.projectId === "demo"} />
+      <EditorShell initialProject={project} />
     </Box>
   );
 }

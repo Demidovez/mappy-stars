@@ -117,9 +117,6 @@ export default function ProjectsPage() {
             <Text>{t("authHint")}</Text>
             <HStack>
               <Button onClick={() => router.push("/auth")}>{t("auth")}</Button>
-              <Button variant="outline" onClick={() => router.push("/projects/demo")}>
-                {t("demoEditor")}
-              </Button>
             </HStack>
           </Stack>
         </Container>

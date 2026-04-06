@@ -35,10 +35,9 @@ import { ThemeToggle } from "../shared/theme-toggle";
 
 interface EditorShellProps {
   initialProject: EditorProject;
-  demoMode?: boolean;
 }
 
-export function EditorShell({ initialProject, demoMode = false }: EditorShellProps) {
+export function EditorShell({ initialProject }: EditorShellProps) {
   const { session } = useAuth();
   const { t } = useLocale();
   const { resolvedTheme } = useTheme();
@@ -59,43 +58,12 @@ export function EditorShell({ initialProject, demoMode = false }: EditorShellPro
     dispatch({ type: "load", project: initialProject });
   }, [initialProject]);
 
-  useEffect(() => {
-    if (!demoMode) {
-      return;
-    }
-
-    const rawProject = window.localStorage.getItem("mappy-stars-demo-project");
-
-    if (!rawProject) {
-      return;
-    }
-
-    try {
-      dispatch({
-        type: "load",
-        project: JSON.parse(rawProject) as EditorProject,
-      });
-    } catch {
-      window.localStorage.removeItem("mappy-stars-demo-project");
-    }
-  }, [demoMode]);
-
   const handleSave = async () => {
     setError(null);
     setFeedback(null);
     setIsSaving(true);
 
     try {
-      if (demoMode) {
-        window.localStorage.setItem(
-          "mappy-stars-demo-project",
-          JSON.stringify(state.project),
-        );
-        dispatch({ type: "markSaved" });
-        setFeedback(t("saveSuccess"));
-        return;
-      }
-
       if (!session) {
         throw new Error(t("authHint"));
       }
@@ -124,10 +92,6 @@ export function EditorShell({ initialProject, demoMode = false }: EditorShellPro
     setIsExporting(true);
 
     try {
-      if (demoMode) {
-        throw new Error(t("demoNotice"));
-      }
-
       if (!session) {
         throw new Error(t("authHint"));
       }
@@ -169,7 +133,6 @@ export function EditorShell({ initialProject, demoMode = false }: EditorShellPro
         <Stack gap="1">
           <HStack>
             <Heading size="lg">{state.project.name}</Heading>
-            {demoMode ? <Badge>{t("demoMode")}</Badge> : null}
             {session ? <Badge>{`${t("plan")}: ${session.user.subscriptionTier}`}</Badge> : null}
           </HStack>
           <Text color="gray.500">
@@ -247,7 +210,9 @@ export function EditorShell({ initialProject, demoMode = false }: EditorShellPro
         p="4"
         bg={isDark ? "gray.900" : "white"}
       >
-        <Text color="gray.500">{demoMode ? t("demoNotice") : t("authHint")}</Text>
+        <Text color="gray.500">
+          {session ? `${t("currentPlan")}: ${session.user.subscriptionTier}` : t("authHint")}
+        </Text>
       </Box>
     </Stack>
   );
