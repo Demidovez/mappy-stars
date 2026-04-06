@@ -1,0 +1,113 @@
+export type ElementType = "star-map" | "date" | "divider" | "text";
+
+export interface StarMapConfig {
+  date: string;
+  shape: "circle" | "square";
+  backgroundColor: string;
+  starsColor: string;
+}
+
+export interface DateConfig {
+  date: string;
+  format: "long" | "short" | "numeric";
+  color: string;
+  fontFamily: string;
+  fontSize: number;
+  fontWeight: number;
+}
+
+export interface DividerConfig {
+  color: string;
+  thickness: number;
+}
+
+export interface TextConfig {
+  text: string;
+  color: string;
+  fontFamily: string;
+  fontSize: number;
+  align: "left" | "center" | "right";
+}
+
+export interface BaseEditorElement<TConfig> {
+  id: string;
+  type: ElementType;
+  name: string;
+  layerOrder: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+  locked: boolean;
+  config: TConfig;
+}
+
+export type StarMapElement = BaseEditorElement<StarMapConfig> & {
+  type: "star-map";
+};
+
+export type DateElement = BaseEditorElement<DateConfig> & {
+  type: "date";
+};
+
+export type DividerElement = BaseEditorElement<DividerConfig> & {
+  type: "divider";
+};
+
+export type TextElement = BaseEditorElement<TextConfig> & {
+  type: "text";
+};
+
+export type EditorElement = StarMapElement | DateElement | DividerElement | TextElement;
+
+export interface EditorProject {
+  id: string;
+  name: string;
+  description: string | null;
+  posterWidth: number;
+  posterHeight: number;
+  backgroundColor: string;
+  elements: EditorElement[];
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface ProjectSummary {
+  id: string;
+  name: string;
+  description: string | null;
+  posterWidth: number;
+  posterHeight: number;
+  backgroundColor: string;
+  elementCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ApiUser {
+  id: string;
+  email: string;
+  displayName: string | null;
+  subscriptionTier: "FREE" | "PLUS" | "PRO";
+  promoCodeActivatedAt: string | null;
+  createdAt: string;
+}
+
+export interface AuthResponse {
+  accessToken: string;
+  refreshToken: string;
+  user: ApiUser;
+}
+
+export interface ExportJob {
+  id: string;
+  projectId: string;
+  format: "png" | "pdf";
+  status: "processing" | "completed" | "failed";
+  fileName: string | null;
+  mimeType: string | null;
+  errorMessage: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
