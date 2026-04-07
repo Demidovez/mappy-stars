@@ -1,7 +1,13 @@
-import { AuthResponse, EditorProject, ExportJob, ProjectSummary } from "@/types/editor";
+import {
+  AuthResponse,
+  EditorProject,
+  ExportJob,
+  ProjectSummary,
+} from "@/entities/project";
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "http://localhost:4000/api";
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
+  "http://localhost:4000/api";
 
 function toErrorMessage(body: unknown, fallback: string): string {
   if (!body || typeof body !== "object") {
@@ -16,7 +22,8 @@ function toErrorMessage(body: unknown, fallback: string): string {
 
   if (Array.isArray(message)) {
     const parts = message.filter(
-      (item): item is string => typeof item === "string" && item.trim().length > 0,
+      (item): item is string =>
+        typeof item === "string" && item.trim().length > 0,
     );
 
     if (parts.length > 0) {
@@ -55,7 +62,9 @@ async function request<T>(
       : null;
 
   if (!response.ok) {
-    throw new Error(toErrorMessage(body, response.statusText || "Request failed"));
+    throw new Error(
+      toErrorMessage(body, response.statusText || "Request failed"),
+    );
   }
 
   return body as T;
@@ -94,7 +103,10 @@ export function listProjects(accessToken: string) {
   return request<ProjectSummary[]>("/projects", {}, accessToken);
 }
 
-export function createProject(accessToken: string, payload?: { name?: string; description?: string }) {
+export function createProject(
+  accessToken: string,
+  payload?: { name?: string; description?: string },
+) {
   return request<EditorProject>(
     "/projects",
     {
@@ -116,7 +128,15 @@ export function deleteProject(accessToken: string, projectId: string) {
 }
 
 export function getEditorState(accessToken: string, projectId: string) {
-  return request<EditorProject>(`/projects/${projectId}/editor-state`, {}, accessToken);
+  return request<EditorProject>(
+    `/projects/${projectId}/editor-state`,
+    {},
+    accessToken,
+  );
+}
+
+export function getStarMapSvg(projectId: string, date: string) {
+  return `${API_BASE_URL}/projects/${projectId}/star-map?date=${date}`;
 }
 
 export function saveEditorState(accessToken: string, project: EditorProject) {
@@ -192,11 +212,14 @@ export async function downloadExportJob(
   jobId: string,
   fileName: string,
 ) {
-  const response = await fetch(`${API_BASE_URL}/exports/jobs/${jobId}/download`, {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
+  const response = await fetch(
+    `${API_BASE_URL}/exports/jobs/${jobId}/download`,
+    {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
     },
-  });
+  );
 
   if (!response.ok) {
     throw new Error("Failed to download export");

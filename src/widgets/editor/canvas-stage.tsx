@@ -1,11 +1,26 @@
 "use client";
 
 import { Box, Flex, Text } from "@chakra-ui/react";
-import { useMemo, useRef, useState, useEffect, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useMemo,
+  useRef,
+  useState,
+  useEffect,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { useTheme } from "next-themes";
+import NextImage from "next/image";
 
 import { useLocale } from "@/shared/lib/i18n";
-import { DateElement, DividerElement, EditorElement, EditorProject, StarMapElement, TextElement } from "@/entities/project";
+import {
+  DateElement,
+  DividerElement,
+  EditorElement,
+  EditorProject,
+  StarMapElement,
+  TextElement,
+} from "@/entities/project";
+import { getStarMapSvg } from "@/shared/api";
 
 interface DragState {
   elementId: string;
@@ -42,7 +57,10 @@ export function CanvasStage({
   const canvasFrame = isDark ? "gray.950" : "gray.100";
 
   const sortedElements = useMemo(
-    () => [...project.elements].sort((left, right) => left.layerOrder - right.layerOrder),
+    () =>
+      [...project.elements].sort(
+        (left, right) => left.layerOrder - right.layerOrder,
+      ),
     [project.elements],
   );
 
@@ -52,8 +70,16 @@ export function CanvasStage({
     }
 
     const rect = stageRef.current.getBoundingClientRect();
-    const x = clamp(event.clientX - rect.left - dragState.offsetX, 0, project.posterWidth);
-    const y = clamp(event.clientY - rect.top - dragState.offsetY, 0, project.posterHeight);
+    const x = clamp(
+      event.clientX - rect.left - dragState.offsetX,
+      0,
+      project.posterWidth,
+    );
+    const y = clamp(
+      event.clientY - rect.top - dragState.offsetY,
+      0,
+      project.posterHeight,
+    );
 
     onMove(dragState.elementId, x, y);
   };
@@ -152,8 +178,10 @@ function renderElementPreview(element: EditorElement) {
 }
 
 function StarMapPreview({ element }: { element: StarMapElement }) {
-  const gradient =
-    "radial-gradient(circle at 20% 20%, rgba(255,255,255,0.35) 1px, transparent 2px), radial-gradient(circle at 70% 40%, rgba(255,255,255,0.6) 1px, transparent 2px), radial-gradient(circle at 30% 70%, rgba(255,255,255,0.5) 1px, transparent 2px), radial-gradient(circle at 85% 80%, rgba(255,255,255,0.45) 1px, transparent 2px)";
+  const starMapUrl = getStarMapSvg(
+    element.projectId || "",
+    element.config.date,
+  );
 
   return (
     <Box
@@ -163,15 +191,17 @@ function StarMapPreview({ element }: { element: StarMapElement }) {
       borderRadius="full"
       borderWidth="1px"
       borderColor="whiteAlpha.300"
-      backgroundImage={gradient}
       position="relative"
+      overflow="hidden"
     >
-      <Box
-        position="absolute"
-        inset="12%"
-        borderWidth="1px"
-        borderColor="whiteAlpha.300"
-        borderRadius="full"
+      <NextImage
+        src={starMapUrl}
+        alt="Star Map"
+        fill
+        unoptimized
+        style={{
+          objectFit: "cover",
+        }}
       />
     </Box>
   );
@@ -226,7 +256,13 @@ function TextPreview({ element }: { element: TextElement }) {
       width="100%"
       height="100%"
       align="start"
-      justify={element.config.align === "left" ? "start" : element.config.align === "right" ? "end" : "center"}
+      justify={
+        element.config.align === "left"
+          ? "start"
+          : element.config.align === "right"
+            ? "end"
+            : "center"
+      }
       color={element.config.color}
       fontFamily={element.config.fontFamily}
       fontSize={`${element.config.fontSize}px`}
