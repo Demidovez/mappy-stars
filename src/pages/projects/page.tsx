@@ -6,6 +6,7 @@ import {
   Container,
   Heading,
   HStack,
+  Input,
   Stack,
   Text,
 } from "@chakra-ui/react";
@@ -29,11 +30,18 @@ export default function ProjectsPage() {
     useAuth();
   const { t } = useLocale();
   const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme === "dark";
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const isDark = mounted ? resolvedTheme === "dark" : true; // Default to dark on server
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
+  const [promoCode, setPromoCode] = useState("");
 
   useEffect(() => {
     const load = async () => {
@@ -91,15 +99,21 @@ export default function ProjectsPage() {
   };
 
   const handleActivatePromo = async () => {
+    if (!promoCode.trim()) return;
+    
     setError(null);
     setStatus(null);
+    setIsBusy(true);
 
     try {
-      await redeemPromoCode("VIP1");
+      await redeemPromoCode(promoCode.trim());
       await refreshProfile();
       setStatus("VIP1 activated");
+      setPromoCode("");
     } catch (promoError) {
       setError(promoError instanceof Error ? promoError.message : "Promo activation failed");
+    } finally {
+      setIsBusy(false);
     }
   };
 
@@ -136,9 +150,18 @@ export default function ProjectsPage() {
             </Stack>
 
             <HStack gap="2" wrap="wrap">
-              <Button variant="outline" onClick={handleActivatePromo}>
-                {t("activatePromo")}
-              </Button>
+              <HStack gap="2">
+                <Input
+                  placeholder={t("promoCode")}
+                  value={promoCode}
+                  onChange={(e) => setPromoCode(e.target.value)}
+                  maxW="150px"
+                  size="sm"
+                />
+                <Button variant="outline" size="sm" onClick={handleActivatePromo} loading={isBusy}>
+                  {t("activatePromo")}
+                </Button>
+              </HStack>
               <Button onClick={handleCreateProject} loading={isBusy}>
                 {t("createProject")}
               </Button>

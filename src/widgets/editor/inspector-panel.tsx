@@ -1,6 +1,7 @@
 "use client";
 
 import { Box, Input, Stack, Text, Textarea } from "@chakra-ui/react";
+import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import type { ReactNode } from "react";
 
@@ -27,7 +28,13 @@ export function InspectorPanel({
 }: InspectorPanelProps) {
   const { resolvedTheme } = useTheme();
   const { t } = useLocale();
-  const isDark = resolvedTheme === "dark";
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const isDark = mounted ? resolvedTheme === "dark" : true;
   const panelBg = isDark ? "gray.900" : "white";
   const panelBorder = isDark ? "gray.700" : "gray.200";
   const mutedText = isDark ? "gray.400" : "gray.500";

@@ -17,9 +17,9 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <ChakraProvider value={defaultSystem}>
-      <ThemeProvider attribute="class" disableTransitionOnChange>
+      <ThemeProvider attribute="class" defaultTheme="dark" disableTransitionOnChange>
         <LocaleProvider>
-          <AuthProvider>{mounted ? children : <div style={{ visibility: "hidden" }}>{children}</div>}</AuthProvider>
+          <AuthProvider>{children}</AuthProvider>
         </LocaleProvider>
       </ThemeProvider>
     </ChakraProvider>

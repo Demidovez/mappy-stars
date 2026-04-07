@@ -1,7 +1,7 @@
 "use client";
 
 import { Box, Flex, Text } from "@chakra-ui/react";
-import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useMemo, useRef, useState, useEffect, type PointerEvent as ReactPointerEvent } from "react";
 import { useTheme } from "next-themes";
 
 import { useLocale } from "@/shared/lib/i18n";
@@ -30,7 +30,13 @@ export function CanvasStage({
   const { t } = useLocale();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [dragState, setDragState] = useState<DragState | null>(null);
-  const isDark = resolvedTheme === "dark";
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const isDark = mounted ? resolvedTheme === "dark" : true;
   const panelBg = isDark ? "gray.900" : "white";
   const panelBorder = isDark ? "gray.700" : "gray.200";
   const canvasFrame = isDark ? "gray.950" : "gray.100";

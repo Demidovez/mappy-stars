@@ -14,6 +14,7 @@ import {
 } from "@chakra-ui/react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
+import { useEffect, useState } from "react";
 
 import { LocaleSwitcher, ThemeToggle } from "@/shared/ui";
 import { useAuth } from "@/entities/user";
@@ -24,7 +25,13 @@ export default function HomePage() {
   const { isAuthenticated, logout, session } = useAuth();
   const { t } = useLocale();
   const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme === "dark";
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const isDark = mounted ? resolvedTheme === "dark" : true; // Default to dark on server
   const pageBg = isDark ? "gray.950" : "gray.50";
   const sectionBg = isDark ? "gray.900" : "white";
   const previewBg = isDark ? "gray.950" : "gray.100";
