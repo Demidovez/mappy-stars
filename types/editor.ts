@@ -2,7 +2,6 @@ export type ElementType = "star-map" | "date" | "divider" | "text";
 
 export interface StarMapConfig {
   date: string;
-  shape: "circle" | "square";
   backgroundColor: string;
   starsColor: string;
 }

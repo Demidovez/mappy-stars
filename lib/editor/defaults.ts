@@ -22,7 +22,6 @@ export function createElement(type: ElementType, layerOrder: number): EditorElem
         locked: false,
         config: {
           date: today,
-          shape: "circle",
           backgroundColor: "#111827",
           starsColor: "#f8fafc",
         },

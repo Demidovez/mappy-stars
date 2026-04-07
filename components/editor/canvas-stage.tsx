@@ -154,7 +154,7 @@ function StarMapPreview({ element }: { element: StarMapElement }) {
       width="100%"
       height="100%"
       bg={element.config.backgroundColor}
-      borderRadius={element.config.shape === "circle" ? "full" : "2xl"}
+      borderRadius="full"
       borderWidth="1px"
       borderColor="whiteAlpha.300"
       backgroundImage={gradient}
@@ -165,7 +165,7 @@ function StarMapPreview({ element }: { element: StarMapElement }) {
         inset="12%"
         borderWidth="1px"
         borderColor="whiteAlpha.300"
-        borderRadius={element.config.shape === "circle" ? "full" : "xl"}
+        borderRadius="full"
       />
     </Box>
   );

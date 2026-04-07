@@ -186,17 +186,6 @@ function StarMapFields({
         />
       </Field>
 
-      <Field label={t("shape")}>
-        <SelectField
-          value={element.config.shape}
-          onChange={(value) => onConfigChange(element.id, { shape: value })}
-          options={[
-            { value: "circle", label: t("circle") },
-            { value: "square", label: t("square") },
-          ]}
-        />
-      </Field>
-
       <Field label={t("starBackground")}>
         <Input
           type="color"
