@@ -8,8 +8,7 @@ import {
   useEffect,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { useTheme } from "next-themes";
-import NextImage from "next/image";
+import { useTheme } from "@/shared/lib/theme";
 
 import { useLocale } from "@/shared/lib/i18n";
 import {
@@ -20,7 +19,8 @@ import {
   StarMapElement,
   TextElement,
 } from "@/entities/project";
-import { getStarMapSvg } from "@/shared/api";
+import { fetchStarMapPreview, getStarMapImage } from "@/shared/api";
+import { normalizeStarMapConfig } from "@/shared/lib/star-map-config";
 
 interface DragState {
   elementId: string;
@@ -31,6 +31,7 @@ interface DragState {
 interface CanvasStageProps {
   project: EditorProject;
   selectedElementId: string | null;
+  accessToken: string | null;
   onSelect: (elementId: string) => void;
   onMove: (elementId: string, x: number, y: number) => void;
 }
@@ -38,6 +39,7 @@ interface CanvasStageProps {
 export function CanvasStage({
   project,
   selectedElementId,
+  accessToken,
   onSelect,
   onMove,
 }: CanvasStageProps) {
@@ -153,7 +155,7 @@ export function CanvasStage({
                   onSelect(element.id);
                 }}
               >
-                {renderElementPreview(element)}
+                {renderElementPreview(element, accessToken)}
               </Box>
             );
           })}
@@ -163,10 +165,13 @@ export function CanvasStage({
   );
 }
 
-function renderElementPreview(element: EditorElement) {
+function renderElementPreview(
+  element: EditorElement,
+  accessToken: string | null,
+) {
   switch (element.type) {
     case "star-map":
-      return <StarMapPreview element={element} />;
+      return <StarMapPreview element={element} accessToken={accessToken} />;
     case "date":
       return <DatePreview element={element} />;
     case "divider":
@@ -177,32 +182,120 @@ function renderElementPreview(element: EditorElement) {
   }
 }
 
-function StarMapPreview({ element }: { element: StarMapElement }) {
-  const starMapUrl = getStarMapSvg(
-    element.projectId || "",
-    element.config.date,
+function StarMapPreview({
+  element,
+  accessToken,
+}: {
+  element: StarMapElement;
+  accessToken: string | null;
+}) {
+  const normalized = useMemo(
+    () => normalizeStarMapConfig(element.config),
+    [element.config],
   );
+  const previewKey = useMemo(
+    () => JSON.stringify(normalized),
+    [normalized],
+  );
+
+  const [liveSrc, setLiveSrc] = useState<string | null>(null);
+
+  const fallbackSrc =
+    element.projectId && !accessToken
+      ? getStarMapImage(element.projectId, previewKey)
+      : null;
+
+  useEffect(() => {
+    if (!accessToken || !element.projectId) {
+      setLiveSrc((prev) => {
+        if (prev?.startsWith("blob:")) {
+          URL.revokeObjectURL(prev);
+        }
+
+        return null;
+      });
+      return;
+    }
+
+    const ac = new AbortController();
+    const payload = normalizeStarMapConfig(
+      element.config,
+    ) as unknown as Record<string, unknown>;
+
+    void (async () => {
+      try {
+        const blob = await fetchStarMapPreview(
+          accessToken,
+          element.projectId!,
+          payload,
+          { signal: ac.signal },
+        );
+
+        if (ac.signal.aborted) {
+          return;
+        }
+
+        const next = URL.createObjectURL(blob);
+        setLiveSrc((prev) => {
+          if (prev?.startsWith("blob:")) {
+            URL.revokeObjectURL(prev);
+          }
+
+          return next;
+        });
+      } catch {
+        if (!ac.signal.aborted) {
+          setLiveSrc((prev) => {
+            if (prev?.startsWith("blob:")) {
+              URL.revokeObjectURL(prev);
+            }
+
+            return null;
+          });
+        }
+      }
+    })();
+
+    return () => {
+      ac.abort();
+      setLiveSrc((prev) => {
+        if (prev?.startsWith("blob:")) {
+          URL.revokeObjectURL(prev);
+        }
+
+        return null;
+      });
+    };
+  }, [accessToken, element.projectId, previewKey]);
+
+  const imageSrc = liveSrc ?? fallbackSrc;
+  const isCircle = normalized.shape === "circle";
 
   return (
     <Box
       width="100%"
       height="100%"
-      bg={element.config.backgroundColor}
-      borderRadius="full"
+      bg={normalized.backgroundColor}
+      borderRadius={isCircle ? "full" : "none"}
       borderWidth="1px"
       borderColor="whiteAlpha.300"
       position="relative"
       overflow="hidden"
     >
-      <NextImage
-        src={starMapUrl}
-        alt="Star Map"
-        fill
-        unoptimized
-        style={{
-          objectFit: "cover",
-        }}
-      />
+      {imageSrc ? (
+        // eslint-disable-next-line @next/next/no-img-element -- blob: and API URLs from preview endpoint
+        <img
+          src={imageSrc}
+          alt=""
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+          }}
+        />
+      ) : null}
     </Box>
   );
 }

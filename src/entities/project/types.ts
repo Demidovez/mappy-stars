@@ -2,8 +2,31 @@ export type ElementType = "star-map" | "date" | "divider" | "text";
 
 export interface StarMapConfig {
   date: string;
+  time: string;
+  lat: number;
+  lon: number;
+  lang: string;
+  showEquatorialLine: boolean;
+  showGalacticPlane: boolean;
+  showEclipticLine: boolean;
+  showSupergalacticPlane: boolean;
+  showMilkyWay: boolean;
+  showGrid: boolean;
+  showPlanets: boolean;
+  showStars: boolean;
+  showStarNames: boolean;
+  showPlanetNames: boolean;
+  showDSOs: boolean;
+  showDSONames: boolean;
+  showConstellationLines: boolean;
+  showConstellationNames: boolean;
+  showConstellationBoundaries: boolean;
+  width: number;
+  shape: "circle" | "rect";
+  starColor: string;
   backgroundColor: string;
-  starsColor: string;
+  useSpectralColors: boolean;
+  timezone: number;
 }
 
 export interface DateConfig {

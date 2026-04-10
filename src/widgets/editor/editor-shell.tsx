@@ -12,7 +12,6 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { useEffect, useMemo, useReducer, useState } from "react";
-import { useTheme } from "next-themes";
 
 import {
   saveEditorState,
@@ -167,6 +166,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
         <CanvasStage
           project={state.project}
           selectedElementId={state.selectedElementId}
+          accessToken={session?.accessToken ?? null}
           onSelect={(elementId) =>
             dispatch({
               type: "select",

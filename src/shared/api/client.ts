@@ -135,8 +135,36 @@ export function getEditorState(accessToken: string, projectId: string) {
   );
 }
 
-export function getStarMapSvg(projectId: string, date: string) {
-  return `${API_BASE_URL}/projects/${projectId}/star-map?date=${date}`;
+export function getStarMapImage(projectId: string, updatedAt?: string) {
+  return `${API_BASE_URL}/projects/${projectId}/star-map?v=${updatedAt || Date.now()}`;
+}
+
+export async function fetchStarMapPreview(
+  accessToken: string,
+  projectId: string,
+  payload: Record<string, unknown>,
+  init?: { signal?: AbortSignal },
+): Promise<Blob> {
+  const response = await fetch(
+    `${API_BASE_URL}/projects/${projectId}/star-map`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify(payload),
+      cache: "no-store",
+      signal: init?.signal,
+    },
+  );
+
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(text || response.statusText || "Star map preview failed");
+  }
+
+  return response.blob();
 }
 
 export function saveEditorState(accessToken: string, project: EditorProject) {
