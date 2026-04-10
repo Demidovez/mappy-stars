@@ -3,7 +3,8 @@ import { useLocale } from "@/shared/lib/i18n";
 
 export function useToggleTheme() {
   const { setTheme, resolvedTheme } = useTheme();
-  const toggleTheme = () => setTheme(resolvedTheme === "dark" ? "light" : "dark");
+  const toggleTheme = () =>
+    setTheme(resolvedTheme === "dark" ? "light" : "dark");
   return { toggleTheme, isDark: resolvedTheme === "dark" };
 }
 

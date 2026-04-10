@@ -193,10 +193,7 @@ function StarMapPreview({
     () => normalizeStarMapConfig(element.config),
     [element.config],
   );
-  const previewKey = useMemo(
-    () => JSON.stringify(normalized),
-    [normalized],
-  );
+  const previewKey = useMemo(() => JSON.stringify(normalized), [normalized]);
 
   const [liveSrc, setLiveSrc] = useState<string | null>(null);
 
@@ -218,9 +215,10 @@ function StarMapPreview({
     }
 
     const ac = new AbortController();
-    const payload = normalizeStarMapConfig(
-      element.config,
-    ) as unknown as Record<string, unknown>;
+    const payload = normalizeStarMapConfig(element.config) as unknown as Record<
+      string,
+      unknown
+    >;
 
     void (async () => {
       try {

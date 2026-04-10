@@ -13,9 +13,7 @@ import {
 } from "@chakra-ui/react";
 import { useEffect, useMemo, useReducer, useState } from "react";
 
-import {
-  saveEditorState,
-} from "@/shared/api";
+import { saveEditorState } from "@/shared/api";
 import { useAuth } from "@/entities/user";
 import {
   createInitialEditorState,
@@ -80,7 +78,9 @@ export function EditorShell({ initialProject }: EditorShellProps) {
       dispatch({
         type: "select",
         elementId:
-          project.elements.find((element) => element.id === state.selectedElementId)?.id ??
+          project.elements.find(
+            (element) => element.id === state.selectedElementId,
+          )?.id ??
           project.elements[0]?.id ??
           null,
       });
@@ -107,7 +107,9 @@ export function EditorShell({ initialProject }: EditorShellProps) {
       await exportPoster(activeProject.id, format);
       setFeedback(t("exportSuccess"));
     } catch (exportError) {
-      setError(exportError instanceof Error ? exportError.message : "Export failed");
+      setError(
+        exportError instanceof Error ? exportError.message : "Export failed",
+      );
     }
   };
 
@@ -122,11 +124,15 @@ export function EditorShell({ initialProject }: EditorShellProps) {
         <Stack gap="1">
           <HStack>
             <Heading size="lg">{state.project.name}</Heading>
-            {session ? <Badge>{`${t("plan")}: ${session.user.subscriptionTier}`}</Badge> : null}
+            {session ? (
+              <Badge>{`${t("plan")}: ${session.user.subscriptionTier}`}</Badge>
+            ) : null}
           </HStack>
           <Text color="gray.500">
             {state.isDirty ? t("statusUnsaved") : t("statusSynced")}
-            {state.lastSavedAt ? ` • ${t("lastSaved")}: ${new Date(state.lastSavedAt).toLocaleTimeString()}` : ""}
+            {state.lastSavedAt
+              ? ` • ${t("lastSaved")}: ${new Date(state.lastSavedAt).toLocaleTimeString()}`
+              : ""}
           </Text>
           {feedback ? <Text color="green.500">{feedback}</Text> : null}
           {error ? <Text color="red.400">{error}</Text> : null}
@@ -136,10 +142,18 @@ export function EditorShell({ initialProject }: EditorShellProps) {
           <Button onClick={handleSave} loading={isSaving}>
             {t("save")}
           </Button>
-          <Button variant="outline" onClick={() => handleExport("png")} loading={isExporting}>
+          <Button
+            variant="outline"
+            onClick={() => handleExport("png")}
+            loading={isExporting}
+          >
             {t("exportPng")}
           </Button>
-          <Button variant="outline" onClick={() => handleExport("pdf")} loading={isExporting}>
+          <Button
+            variant="outline"
+            onClick={() => handleExport("pdf")}
+            loading={isExporting}
+          >
             {t("exportPdf")}
           </Button>
           <LocaleSwitcher />
@@ -156,11 +170,15 @@ export function EditorShell({ initialProject }: EditorShellProps) {
           elements={state.project.elements}
           selectedElementId={state.selectedElementId}
           onSelect={(elementId) => dispatch({ type: "select", elementId })}
-          onAdd={(elementType: ElementType) => dispatch({ type: "addElement", elementType })}
+          onAdd={(elementType: ElementType) =>
+            dispatch({ type: "addElement", elementType })
+          }
           onReorder={(elementId, direction) =>
             dispatch({ type: "reorderElement", elementId, direction })
           }
-          onRemove={(elementId) => dispatch({ type: "removeElement", elementId })}
+          onRemove={(elementId) =>
+            dispatch({ type: "removeElement", elementId })
+          }
         />
 
         <CanvasStage
@@ -201,7 +219,9 @@ export function EditorShell({ initialProject }: EditorShellProps) {
         bg={isDark ? "gray.900" : "white"}
       >
         <Text color="gray.500">
-          {session ? `${t("currentPlan")}: ${session.user.subscriptionTier}` : t("authHint")}
+          {session
+            ? `${t("currentPlan")}: ${session.user.subscriptionTier}`
+            : t("authHint")}
         </Text>
       </Box>
     </Stack>

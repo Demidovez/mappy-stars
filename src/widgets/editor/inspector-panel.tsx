@@ -1,6 +1,14 @@
 "use client";
 
-import { Box, Checkbox, Input, SimpleGrid, Stack, Text, Textarea } from "@chakra-ui/react";
+import {
+  Box,
+  Checkbox,
+  Input,
+  SimpleGrid,
+  Stack,
+  Text,
+  Textarea,
+} from "@chakra-ui/react";
 import { useEffect, useState } from "react";
 import { useTheme } from "@/shared/lib/theme";
 import type { ReactNode } from "react";
@@ -21,7 +29,12 @@ interface InspectorPanelProps {
   project: EditorProject;
   selectedElement: EditorElement | null;
   onProjectFieldChange: (
-    field: "name" | "description" | "posterWidth" | "posterHeight" | "backgroundColor",
+    field:
+      | "name"
+      | "description"
+      | "posterWidth"
+      | "posterHeight"
+      | "backgroundColor",
     value: string | number | null,
   ) => void;
   onElementChange: (elementId: string, patch: Partial<EditorElement>) => void;
@@ -71,7 +84,9 @@ export function InspectorPanel({
         <Textarea
           rows={3}
           value={project.description ?? ""}
-          onChange={(event) => onProjectFieldChange("description", event.target.value)}
+          onChange={(event) =>
+            onProjectFieldChange("description", event.target.value)
+          }
         />
       </Field>
 
@@ -116,7 +131,9 @@ export function InspectorPanel({
               type="number"
               value={selectedElement.x}
               onChange={(event) =>
-                onElementChange(selectedElement.id, { x: Number(event.target.value) })
+                onElementChange(selectedElement.id, {
+                  x: Number(event.target.value),
+                })
               }
             />
           </Field>
@@ -126,7 +143,9 @@ export function InspectorPanel({
               type="number"
               value={selectedElement.y}
               onChange={(event) =>
-                onElementChange(selectedElement.id, { y: Number(event.target.value) })
+                onElementChange(selectedElement.id, {
+                  y: Number(event.target.value),
+                })
               }
             />
           </Field>
@@ -136,7 +155,9 @@ export function InspectorPanel({
               type="number"
               value={selectedElement.width}
               onChange={(event) =>
-                onElementChange(selectedElement.id, { width: Number(event.target.value) })
+                onElementChange(selectedElement.id, {
+                  width: Number(event.target.value),
+                })
               }
             />
           </Field>
@@ -146,7 +167,9 @@ export function InspectorPanel({
               type="number"
               value={selectedElement.height}
               onChange={(event) =>
-                onElementChange(selectedElement.id, { height: Number(event.target.value) })
+                onElementChange(selectedElement.id, {
+                  height: Number(event.target.value),
+                })
               }
             />
           </Field>
@@ -164,16 +187,28 @@ export function InspectorPanel({
           </Field>
 
           {selectedElement.type === "star-map" ? (
-            <StarMapFields element={selectedElement} onConfigChange={onConfigChange} />
+            <StarMapFields
+              element={selectedElement}
+              onConfigChange={onConfigChange}
+            />
           ) : null}
           {selectedElement.type === "date" ? (
-            <DateFields element={selectedElement} onConfigChange={onConfigChange} />
+            <DateFields
+              element={selectedElement}
+              onConfigChange={onConfigChange}
+            />
           ) : null}
           {selectedElement.type === "divider" ? (
-            <DividerFields element={selectedElement} onConfigChange={onConfigChange} />
+            <DividerFields
+              element={selectedElement}
+              onConfigChange={onConfigChange}
+            />
           ) : null}
           {selectedElement.type === "text" ? (
-            <TextFields element={selectedElement} onConfigChange={onConfigChange} />
+            <TextFields
+              element={selectedElement}
+              onConfigChange={onConfigChange}
+            />
           ) : null}
         </Stack>
       )}
@@ -274,7 +309,9 @@ function StarMapFields({
             type="number"
             value={c.timezone}
             onChange={(event) =>
-              onConfigChange(element.id, { timezone: Number(event.target.value) })
+              onConfigChange(element.id, {
+                timezone: Number(event.target.value),
+              })
             }
           />
         </Field>
@@ -500,7 +537,9 @@ function DateFields({
           type="number"
           value={element.config.fontWeight}
           onChange={(event) =>
-            onConfigChange(element.id, { fontWeight: Number(event.target.value) })
+            onConfigChange(element.id, {
+              fontWeight: Number(event.target.value),
+            })
           }
         />
       </Field>
@@ -534,7 +573,9 @@ function DividerFields({
           type="number"
           value={element.config.thickness}
           onChange={(event) =>
-            onConfigChange(element.id, { thickness: Number(event.target.value) })
+            onConfigChange(element.id, {
+              thickness: Number(event.target.value),
+            })
           }
         />
       </Field>
@@ -607,13 +648,7 @@ function TextFields({
   );
 }
 
-function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
+function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <Stack gap="1">
       <Text fontSize="sm" color="gray.500">
