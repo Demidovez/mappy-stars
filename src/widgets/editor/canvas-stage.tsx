@@ -199,9 +199,6 @@ function StarMapPreview({
   useEffect(() => {
     if (!accessToken || !element.projectId) {
       if (liveSrc) {
-        if (liveSrc.startsWith("blob:")) {
-          URL.revokeObjectURL(liveSrc);
-        }
         queueMicrotask(() => setLiveSrc(null));
       }
       return;
@@ -215,7 +212,7 @@ function StarMapPreview({
 
     void (async () => {
       try {
-        const blob = await fetchStarMapPreview(
+        const svgText = await fetchStarMapPreview(
           accessToken,
           element.projectId!,
           payload,
@@ -226,23 +223,10 @@ function StarMapPreview({
           return;
         }
 
-        const next = URL.createObjectURL(blob);
-        setLiveSrc((prev) => {
-          if (prev?.startsWith("blob:")) {
-            URL.revokeObjectURL(prev);
-          }
-
-          return next;
-        });
+        setLiveSrc(svgText);
       } catch {
         if (!ac.signal.aborted) {
-          setLiveSrc((prev) => {
-            if (prev?.startsWith("blob:")) {
-              URL.revokeObjectURL(prev);
-            }
-
-            return null;
-          });
+          setLiveSrc(null);
         }
       }
     })();
@@ -267,16 +251,18 @@ function StarMapPreview({
       overflow="hidden"
     >
       {imageSrc ? (
-        // eslint-disable-next-line @next/next/no-img-element -- blob: and API URLs from preview endpoint
-        <img
-          src={imageSrc}
-          alt=""
-          style={{
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
+        <Box
+          position="absolute"
+          inset="0"
+          width="100%"
+          height="100%"
+          dangerouslySetInnerHTML={{ __html: imageSrc }}
+          css={{
+            "& svg": {
+              width: "100%",
+              height: "100%",
+              display: "block",
+            },
           }}
         />
       ) : null}

@@ -144,7 +144,7 @@ export async function fetchStarMapPreview(
   projectId: string,
   payload: Record<string, unknown>,
   init?: { signal?: AbortSignal },
-): Promise<Blob> {
+): Promise<string> {
   const response = await fetch(
     `${API_BASE_URL}/projects/${projectId}/star-map`,
     {
@@ -164,7 +164,7 @@ export async function fetchStarMapPreview(
     throw new Error(text || response.statusText || "Star map preview failed");
   }
 
-  return response.blob();
+  return response.text();
 }
 
 export function saveEditorState(accessToken: string, project: EditorProject) {
