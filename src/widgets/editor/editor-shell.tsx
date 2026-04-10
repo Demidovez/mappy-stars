@@ -40,13 +40,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
   const { toggleTheme, isDark: isDarkTheme } = useToggleTheme();
   const { save, isSaving } = useSaveProject();
   const { exportPoster, isExporting } = useExportPoster();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const isDark = mounted ? isDarkTheme : true; // Default to dark on server
+  const isDark = isDarkTheme;
   const [state, dispatch] = useReducer(
     editorReducer,
     createInitialEditorState(initialProject),
@@ -59,10 +53,8 @@ export function EditorShell({ initialProject }: EditorShellProps) {
   const sectionBg = isDark ? "gray.900" : "white";
 
   useEffect(() => {
-    if (mounted) {
-      document.title = `${state.project.name} | Mappy-Stars`;
-    }
-  }, [mounted, state.project.name]);
+    document.title = `${state.project.name} | Mappy-Stars`;
+  }, [state.project.name]);
 
   useEffect(() => {
     dispatch({ type: "load", project: initialProject });

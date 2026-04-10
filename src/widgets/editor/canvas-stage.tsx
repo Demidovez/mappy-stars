@@ -8,7 +8,7 @@ import {
   useEffect,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { useTheme } from "@/shared/lib/theme";
+import { useTheme } from "next-themes";
 
 import { useLocale } from "@/shared/lib/i18n";
 import {
@@ -47,13 +47,7 @@ export function CanvasStage({
   const { t } = useLocale();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [dragState, setDragState] = useState<DragState | null>(null);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const isDark = mounted ? resolvedTheme === "dark" : true;
+  const isDark = resolvedTheme === "dark";
   const panelBg = isDark ? "gray.900" : "white";
   const panelBorder = isDark ? "gray.700" : "gray.200";
   const canvasFrame = isDark ? "gray.950" : "gray.100";
@@ -204,13 +198,12 @@ function StarMapPreview({
 
   useEffect(() => {
     if (!accessToken || !element.projectId) {
-      setLiveSrc((prev) => {
-        if (prev?.startsWith("blob:")) {
-          URL.revokeObjectURL(prev);
+      if (liveSrc) {
+        if (liveSrc.startsWith("blob:")) {
+          URL.revokeObjectURL(liveSrc);
         }
-
-        return null;
-      });
+        queueMicrotask(() => setLiveSrc(null));
+      }
       return;
     }
 
@@ -256,13 +249,6 @@ function StarMapPreview({
 
     return () => {
       ac.abort();
-      setLiveSrc((prev) => {
-        if (prev?.startsWith("blob:")) {
-          URL.revokeObjectURL(prev);
-        }
-
-        return null;
-      });
     };
   }, [accessToken, element.projectId, previewKey]);
 
