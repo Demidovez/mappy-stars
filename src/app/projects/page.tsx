@@ -53,7 +53,7 @@ export default function ProjectsListPage() {
               </div>
               <div className="flex items-center gap-3">
                 <Badge variant="secondary">
-                  {project.elementCount} {t("layers")}
+                  {project.elementCount} {t("layerCountUnit")}
                 </Badge>
                 <Button variant="ghost" size="sm">
                   {t("editor")}

@@ -6,19 +6,12 @@ import { useState } from "react";
 import { useAuth } from "@/entities/user";
 import { cn, EMAIL_PATTERN } from "@/shared/lib";
 import { useLocale } from "@/shared/lib/i18n";
-import {
-  useTheme,
-  LocaleSwitcher,
-  ThemeToggle,
-  Button,
-  Input,
-} from "@/shared/ui";
+import { LocaleSwitcher, ThemeToggle, Button, Input } from "@/shared/ui";
 
 export default function AuthPage() {
   const router = useRouter();
   const { register, login, isAuthenticated } = useAuth();
   const { t, locale, setLocale } = useLocale();
-  const { isDark } = useTheme();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
@@ -66,7 +59,9 @@ export default function AuthPage() {
 
       router.push("/projects");
     } catch (authError) {
-      setError(authError instanceof Error ? authError.message : "Auth failed");
+      setError(
+        authError instanceof Error ? authError.message : t("authFailed"),
+      );
     } finally {
       setIsLoading(false);
     }
@@ -75,8 +70,7 @@ export default function AuthPage() {
   return (
     <div
       className={cn(
-        "min-h-screen transition-colors duration-200",
-        isDark ? "bg-slate-950 text-slate-50" : "bg-slate-50 text-slate-950",
+        "min-h-screen transition-colors duration-200 bg-slate-50 text-slate-950 dark:bg-slate-950 dark:text-slate-50",
       )}
     >
       <div className="max-w-lg mx-auto px-4 py-10">
@@ -97,10 +91,7 @@ export default function AuthPage() {
 
           <div
             className={cn(
-              "border rounded-2xl p-6 transition-colors",
-              isDark
-                ? "bg-slate-900 border-slate-800"
-                : "bg-white border-slate-200 shadow-sm",
+              "border rounded-2xl p-6 transition-colors bg-white border-slate-200 shadow-sm dark:bg-slate-900 dark:border-slate-800",
             )}
           >
             <div className="flex flex-col gap-4">

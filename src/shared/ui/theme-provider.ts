@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useState, useCallback, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import {
   applyTheme,
@@ -18,20 +24,31 @@ export function useTheme() {
   });
 
   const mounted = useSyncExternalStore(
-    (callback) => {
-      window.addEventListener("resize", callback);
-      return () => window.removeEventListener("resize", callback);
-    },
+    () => () => {},
     () => true,
     () => false,
   );
 
-  const resolvedTheme = theme === "system" ? getSystemTheme() : theme;
+  const resolvedTheme = !mounted
+    ? theme === "dark"
+      ? "dark"
+      : "light"
+    : theme === "system"
+      ? getSystemTheme()
+      : theme;
 
   const setTheme = useCallback((newTheme: Theme) => {
     setThemeState(newTheme);
     localStorage.setItem(THEME_KEY, newTheme);
     applyTheme(newTheme);
+  }, []);
+
+  useLayoutEffect(() => {
+    const stored = (localStorage.getItem(THEME_KEY) as Theme) || "system";
+    queueMicrotask(() => {
+      setThemeState(stored);
+      applyTheme(stored);
+    });
   }, []);
 
   useEffect(() => {

@@ -1,7 +1,7 @@
 import { type EditorElement, type ElementType } from "@/entities/project";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { Badge, Button, useTheme } from "@/shared/ui";
+import { Badge, Button } from "@/shared/ui";
 
 interface ElementTreePanelProps {
   elements: EditorElement[];
@@ -20,19 +20,17 @@ export function ElementTreePanel({
   onReorder,
   onRemove,
 }: ElementTreePanelProps) {
-  const { isDark } = useTheme();
   const { t } = useLocale();
 
   return (
     <div
       className={cn(
-        "flex flex-col gap-4 border rounded-2xl p-4 min-h-full transition-colors",
-        isDark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200",
+        "flex flex-col gap-4 border rounded-2xl p-4 min-h-full transition-colors bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800",
       )}
     >
       <div>
         <p className="text-sm text-slate-500 dark:text-slate-400 mb-2">
-          {t("layers")}
+          {t("layersPanel")}
         </p>
         <div className="flex flex-wrap gap-2">
           <Button size={"sm"} onClick={() => onAdd("star-map")}>
@@ -63,12 +61,8 @@ export function ElementTreePanel({
             className={cn(
               "border rounded-xl p-3 cursor-pointer transition-colors outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
               selectedElementId === element.id
-                ? isDark
-                  ? "bg-blue-900/30 border-blue-800"
-                  : "bg-blue-50 border-blue-200"
-                : isDark
-                  ? "bg-slate-900 border-slate-800"
-                  : "bg-white border-slate-200",
+                ? "bg-blue-50 border-blue-200 dark:bg-blue-900/30 dark:border-blue-800"
+                : "bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800",
             )}
             onClick={() => onSelect(element.id)}
             onKeyDown={(event) => {

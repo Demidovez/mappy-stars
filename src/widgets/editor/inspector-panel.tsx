@@ -10,13 +10,7 @@ import {
 import { normalizeStarMapConfig } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import {
-  Input as ShadcnInput,
-  Textarea,
-  Checkbox,
-  Label,
-  useTheme,
-} from "@/shared/ui";
+import { Input as ShadcnInput, Textarea, Checkbox, Label } from "@/shared/ui";
 
 import type { ReactNode } from "react";
 
@@ -43,14 +37,12 @@ export function InspectorPanel({
   onElementChange,
   onConfigChange,
 }: InspectorPanelProps) {
-  const { isDark } = useTheme();
   const { t } = useLocale();
 
   return (
     <div
       className={cn(
-        "flex flex-col gap-4 border rounded-2xl p-4 min-h-full transition-colors",
-        isDark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200",
+        "flex flex-col gap-4 border rounded-2xl p-4 min-h-full transition-colors bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800",
       )}
     >
       <h2 className="font-semibold">{t("inspector")}</h2>
@@ -299,8 +291,8 @@ function StarMapFields({
             value={c.lang}
             onChange={(value) => onConfigChange(element.id, { lang: value })}
             options={[
-              { value: "en", label: "English" },
-              { value: "ru", label: "Русский" },
+              { value: "en", label: t("langEnglish") },
+              { value: "ru", label: t("langRussian") },
             ]}
           />
         </Field>
@@ -498,9 +490,9 @@ function DateFields({
           value={element.config.format}
           onChange={(value) => onConfigChange(element.id, { format: value })}
           options={[
-            { value: "long", label: "Long" },
-            { value: "short", label: "Short" },
-            { value: "numeric", label: "Numeric" },
+            { value: "long", label: t("dateFormatLong") },
+            { value: "short", label: t("dateFormatShort") },
+            { value: "numeric", label: t("dateFormatNumeric") },
           ]}
         />
       </Field>

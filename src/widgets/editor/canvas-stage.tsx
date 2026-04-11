@@ -21,7 +21,6 @@ import {
 } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { useTheme } from "@/shared/ui";
 
 interface DragState {
   elementId: string;
@@ -44,7 +43,6 @@ export function CanvasStage({
   onSelect,
   onMove,
 }: CanvasStageProps) {
-  const { isDark } = useTheme();
   const { t } = useLocale();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [dragState, setDragState] = useState<DragState | null>(null);
@@ -80,15 +78,13 @@ export function CanvasStage({
   return (
     <div
       className={cn(
-        "flex flex-col gap-4 border rounded-2xl p-4 min-h-full transition-colors",
-        isDark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200",
+        "flex flex-col gap-4 border rounded-2xl p-4 min-h-full transition-colors bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800",
       )}
     >
       <h2 className="font-semibold">{t("editor")}</h2>
       <div
         className={cn(
-          "rounded-xl p-3 lg:p-6 flex justify-center overflow-auto transition-colors",
-          isDark ? "bg-slate-950" : "bg-slate-100",
+          "rounded-xl p-3 lg:p-6 flex justify-center overflow-auto transition-colors bg-slate-100 dark:bg-slate-950",
         )}
       >
         <div

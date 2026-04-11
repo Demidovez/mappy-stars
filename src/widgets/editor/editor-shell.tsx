@@ -30,7 +30,7 @@ interface EditorShellProps {
 export function EditorShell({ initialProject }: EditorShellProps) {
   const { session } = useAuth();
   const { t, locale, setLocale } = useLocale();
-  const { toggleTheme, isDark } = useTheme();
+  const { toggleTheme } = useTheme();
   const { save, isSaving } = useSaveProject();
   const { exportPoster, isExporting } = useExportPoster();
 
@@ -99,8 +99,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
   return (
     <div
       className={cn(
-        "min-h-screen px-4 lg:px-6 py-5 flex flex-col gap-5 transition-colors duration-200",
-        isDark ? "bg-slate-950 text-slate-50" : "bg-slate-50 text-slate-950",
+        "min-h-screen px-4 lg:px-6 py-5 flex flex-col gap-5 transition-colors duration-200 bg-slate-50 text-slate-950 dark:bg-slate-950 dark:text-slate-50",
       )}
     >
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
@@ -212,10 +211,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
 
       <div
         className={cn(
-          "border rounded-2xl p-4 transition-colors",
-          isDark
-            ? "bg-slate-900 border-slate-800"
-            : "bg-white border-slate-200",
+          "border rounded-2xl p-4 transition-colors bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800",
         )}
       >
         <p className="text-sm text-slate-500 dark:text-slate-400">

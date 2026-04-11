@@ -6,9 +6,19 @@ import {
   type ApiUser,
 } from "./types";
 
-const API_BASE_URL =
-  (typeof process !== "undefined" ? process.env.NEXT_PUBLIC_API_URL : null) ??
-  "http://localhost:4000/api";
+/** Backend global prefix is `/api` (see Nest `setGlobalPrefix`). Env is the host origin, with or without `/api`. */
+function resolvePublicApiBase(): string {
+  const raw =
+    typeof process !== "undefined" ? process.env.NEXT_PUBLIC_API_URL : null;
+  const fallbackOrigin = "http://localhost:4000";
+  const trimmed = (raw ?? fallbackOrigin).replace(/\/$/, "");
+  if (trimmed.endsWith("/api")) {
+    return trimmed;
+  }
+  return `${trimmed}/api`;
+}
+
+const API_BASE_URL = resolvePublicApiBase();
 
 function toErrorMessage(body: unknown, fallback: string): string {
   if (!body || typeof body !== "object") {

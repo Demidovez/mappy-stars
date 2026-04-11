@@ -1,16 +1,21 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 
 import { LocaleContext, type LocaleContextValue } from "./locale-context-value";
 import { dictionaries, type Locale } from "./locale-types";
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(() => {
-    if (typeof window === "undefined") return "ru";
+  const [locale, setLocaleState] = useState<Locale>("ru");
+
+  useLayoutEffect(() => {
     const savedLocale = window.localStorage.getItem("mappy-stars-locale");
-    return savedLocale === "en" || savedLocale === "ru" ? savedLocale : "ru";
-  });
+    if (savedLocale === "en" || savedLocale === "ru") {
+      queueMicrotask(() => {
+        setLocaleState(savedLocale);
+      });
+    }
+  }, []);
 
   const value = useMemo<LocaleContextValue>(
     () => ({
