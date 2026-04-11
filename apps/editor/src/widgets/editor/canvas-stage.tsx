@@ -78,15 +78,19 @@ export function CanvasStage({
   };
 
   return (
-    <div className={cn(
-      "flex flex-col gap-4 border rounded-2xl p-4 min-h-full transition-colors",
-      isDark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"
-    )}>
+    <div
+      className={cn(
+        "flex flex-col gap-4 border rounded-2xl p-4 min-h-full transition-colors",
+        isDark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200",
+      )}
+    >
       <h2 className="font-semibold">{t("editor")}</h2>
-      <div className={cn(
-        "rounded-xl p-3 lg:p-6 flex justify-center overflow-auto transition-colors",
-        isDark ? "bg-slate-950" : "bg-slate-100"
-      )}>
+      <div
+        className={cn(
+          "rounded-xl p-3 lg:p-6 flex justify-center overflow-auto transition-colors",
+          isDark ? "bg-slate-950" : "bg-slate-100",
+        )}
+      >
         <div
           ref={stageRef}
           className="relative rounded-xl shadow-lg transition-shadow"
@@ -108,8 +112,10 @@ export function CanvasStage({
                 key={element.id}
                 className={cn(
                   "absolute overflow-hidden rounded-lg transition-[border-width,border-color]",
-                  isSelected ? "border-2 border-blue-400" : "border border-transparent",
-                  element.locked ? "cursor-default" : "cursor-move"
+                  isSelected
+                    ? "border-2 border-blue-400"
+                    : "border border-transparent",
+                  element.locked ? "cursor-default" : "cursor-move",
                 )}
                 style={{
                   left: `${element.x}px`,
@@ -232,7 +238,7 @@ function StarMapPreview({
     <div
       className={cn(
         "w-full h-full border border-white/10 relative overflow-hidden",
-        isCircle ? "rounded-full" : "rounded-none"
+        isCircle ? "rounded-full" : "rounded-none",
       )}
       style={{ backgroundColor: normalized.backgroundColor }}
     >
@@ -297,7 +303,7 @@ function TextPreview({ element }: { element: TextElement }) {
           ? "items-start justify-start"
           : element.config.align === "right"
             ? "items-start justify-end"
-            : "items-start justify-center"
+            : "items-start justify-center",
       )}
       style={{
         color: element.config.color,

@@ -2,10 +2,9 @@
 
 import { useEffect, useMemo, useReducer, useState } from "react";
 import { cn } from "@/shared/lib/utils";
-import { Badge } from "@/shared/ui/shadcn/ui/badge";
-import { Button } from "@/shared/ui/shadcn/ui/button";
+import { Badge, Button } from "@mappy-stars/ui";
+import { LocaleSwitcher, ThemeToggle } from "@/shared/ui-local";
 
-import { saveEditorState } from "@/shared/api";
 import { useAuth } from "@/entities/user";
 import {
   createInitialEditorState,
@@ -18,7 +17,6 @@ import { useLocale } from "@/shared/lib/i18n";
 import { CanvasStage } from "./canvas-stage";
 import { ElementTreePanel } from "./element-tree-panel";
 import { InspectorPanel } from "./inspector-panel";
-import { LocaleSwitcher, ThemeToggle } from "@/shared/ui";
 import { useSaveProject, useExportPoster } from "@/features/save-project";
 import { useToggleTheme } from "@/features/toggle-theme";
 
@@ -32,14 +30,14 @@ export function EditorShell({ initialProject }: EditorShellProps) {
   const { toggleTheme, isDark } = useToggleTheme();
   const { save, isSaving } = useSaveProject();
   const { exportPoster, isExporting } = useExportPoster();
-  
+
   const [state, dispatch] = useReducer(
     editorReducer,
     createInitialEditorState(initialProject),
   );
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  
+
   const selectedElement = useMemo(() => getSelectedElement(state), [state]);
 
   useEffect(() => {
@@ -96,14 +94,18 @@ export function EditorShell({ initialProject }: EditorShellProps) {
   };
 
   return (
-    <div className={cn(
-      "min-h-screen px-4 lg:px-6 py-5 flex flex-col gap-5 transition-colors duration-200",
-      isDark ? "bg-slate-950 text-slate-50" : "bg-slate-50 text-slate-950"
-    )}>
+    <div
+      className={cn(
+        "min-h-screen px-4 lg:px-6 py-5 flex flex-col gap-5 transition-colors duration-200",
+        isDark ? "bg-slate-950 text-slate-50" : "bg-slate-50 text-slate-950",
+      )}
+    >
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight">{state.project.name}</h1>
+            <h1 className="text-2xl font-bold tracking-tight">
+              {state.project.name}
+            </h1>
             {session && (
               <Badge variant={"secondary"}>
                 {`${t("plan")}: ${session.user.subscriptionTier}`}
@@ -113,11 +115,23 @@ export function EditorShell({ initialProject }: EditorShellProps) {
           <p className="text-sm text-slate-500 dark:text-slate-400">
             {state.isDirty ? t("statusUnsaved") : t("statusSynced")}
             {state.lastSavedAt && (
-              <> • {t("lastSaved")}: {new Date(state.lastSavedAt).toLocaleTimeString()}</>
+              <>
+                {" "}
+                • {t("lastSaved")}:{" "}
+                {new Date(state.lastSavedAt).toLocaleTimeString()}
+              </>
             )}
           </p>
-          {feedback && <p className="text-sm text-green-600 dark:text-green-400 font-medium">{feedback}</p>}
-          {error && <p className="text-sm text-red-600 dark:text-red-400 font-medium">{error}</p>}
+          {feedback && (
+            <p className="text-sm text-green-600 dark:text-green-400 font-medium">
+              {feedback}
+            </p>
+          )}
+          {error && (
+            <p className="text-sm text-red-600 dark:text-red-400 font-medium">
+              {error}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -189,10 +203,14 @@ export function EditorShell({ initialProject }: EditorShellProps) {
         />
       </div>
 
-      <div className={cn(
-        "border rounded-2xl p-4 transition-colors",
-        isDark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"
-      )}>
+      <div
+        className={cn(
+          "border rounded-2xl p-4 transition-colors",
+          isDark
+            ? "bg-slate-900 border-slate-800"
+            : "bg-white border-slate-200",
+        )}
+      >
         <p className="text-sm text-slate-500 dark:text-slate-400">
           {session
             ? `${t("currentPlan")}: ${session.user.subscriptionTier}`

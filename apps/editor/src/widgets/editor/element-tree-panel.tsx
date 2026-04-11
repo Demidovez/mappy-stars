@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { cn } from "@/shared/lib/utils";
-import { Button } from "@/shared/ui/shadcn/ui/button";
-import { Badge } from "@/shared/ui/shadcn/ui/badge";
+import { Badge, Button } from "@mappy-stars/ui";
 
 import { useLocale } from "@/shared/lib/i18n";
 import { EditorElement, ElementType } from "@/entities/project";

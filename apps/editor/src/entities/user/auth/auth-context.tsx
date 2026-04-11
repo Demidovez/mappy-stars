@@ -17,7 +17,7 @@ import {
   refreshSession,
   register as registerRequest,
 } from "@/shared/api";
-import { ApiUser, AuthResponse } from "../project/types";
+import { ApiUser, AuthResponse } from "@/entities/project/types";
 
 interface AuthSession {
   accessToken: string;

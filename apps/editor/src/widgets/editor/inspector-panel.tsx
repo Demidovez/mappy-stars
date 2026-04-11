@@ -3,10 +3,12 @@
 import { useTheme } from "next-themes";
 import type { ReactNode } from "react";
 import { cn } from "@/shared/lib/utils";
-import { Input as ShadcnInput } from "@/shared/ui/shadcn/ui/input";
-import { Textarea } from "@/shared/ui/shadcn/ui/textarea";
-import { Checkbox } from "@/shared/ui/shadcn/ui/checkbox";
-import { Label } from "@/shared/ui/shadcn/ui/label";
+import {
+  Input as ShadcnInput,
+  Textarea,
+  Checkbox,
+  Label,
+} from "@mappy-stars/ui";
 
 import { useLocale } from "@/shared/lib/i18n";
 import {

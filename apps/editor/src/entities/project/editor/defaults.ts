@@ -1,4 +1,4 @@
-import { EditorElement, ElementType } from "@/types/editor";
+import { EditorElement, ElementType } from "../types";
 
 function createId() {
   return crypto.randomUUID();
@@ -21,9 +21,32 @@ export function createElement(type: ElementType, layerOrder: number): EditorElem
         rotation: 0,
         locked: false,
         config: {
-          date: today,
           backgroundColor: "#111827",
-          starsColor: "#f8fafc",
+          starColor: "#f8fafc",
+          date: today,
+          time: "00:00:00",
+          lat: 55.7558,
+          lon: 37.6173,
+          lang: "en",
+          showEquatorialLine: false,
+          showGalacticPlane: false,
+          showEclipticLine: false,
+          showSupergalacticPlane: false,
+          showMilkyWay: true,
+          showGrid: true,
+          showPlanets: true,
+          showStars: true,
+          showStarNames: true,
+          showPlanetNames: true,
+          showDSOs: false,
+          showDSONames: false,
+          showConstellationLines: true,
+          showConstellationNames: true,
+          showConstellationBoundaries: false,
+          width: 660,
+          shape: "circle",
+          useSpectralColors: false,
+          timezone: 3,
         },
       };
     case "date":
