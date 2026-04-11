@@ -1,5 +1,3 @@
-"use client";
-
 import { Button } from "@mappy-stars/ui";
 import { Moon, Sun } from "lucide-react";
 

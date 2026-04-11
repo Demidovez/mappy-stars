@@ -1,7 +1,6 @@
-"use client";
+import { Button } from "@mappy-stars/ui";
 
 import { useLocale } from "@/shared/lib/i18n";
-import { Button } from "@mappy-stars/ui";
 
 export function LocaleSwitcher() {
   const { locale, setLocale } = useLocale();

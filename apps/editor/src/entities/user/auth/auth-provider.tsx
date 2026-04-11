@@ -1,9 +1,5 @@
-"use client";
-
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useState,
@@ -17,33 +13,15 @@ import {
   refreshSession,
   register as registerRequest,
 } from "@/shared/api";
-import { ApiUser, AuthResponse } from "@/entities/project/types";
 
-interface AuthSession {
-  accessToken: string;
-  refreshToken: string;
-  user: ApiUser;
-}
+import { AuthContext, AuthContextValue, AuthSession } from "./auth-context";
 
-interface AuthContextValue {
-  session: AuthSession | null;
-  isLoading: boolean;
-  isAuthenticated: boolean;
-  login: (payload: { email: string; password: string }) => Promise<void>;
-  register: (payload: {
-    email: string;
-    password: string;
-    displayName?: string;
-  }) => Promise<void>;
-  logout: () => void;
-  redeemPromoCode: (code: string) => Promise<void>;
-  refreshProfile: () => Promise<void>;
-}
+import type { AuthResponse } from "@/entities/project/types";
 
 const SESSION_KEY = "mappy-stars-session";
-const AuthContext = createContext<AuthContextValue | null>(null);
 
 function persistSession(session: AuthSession | null) {
+  if (typeof window === "undefined") return;
   if (!session) {
     window.localStorage.removeItem(SESSION_KEY);
     return;
@@ -159,18 +137,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       redeemPromoCode,
       refreshProfile,
     }),
-    [session, isLoading, login, register, logout, redeemPromoCode, refreshProfile],
+    [
+      session,
+      isLoading,
+      login,
+      register,
+      logout,
+      redeemPromoCode,
+      refreshProfile,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-
-  if (!context) {
-    throw new Error("useAuth must be used within AuthProvider");
-  }
-
-  return context;
 }

@@ -82,7 +82,11 @@ export type TextElement = BaseEditorElement<TextConfig> & {
   type: "text";
 };
 
-export type EditorElement = StarMapElement | DateElement | DividerElement | TextElement;
+export type EditorElement =
+  | StarMapElement
+  | DateElement
+  | DividerElement
+  | TextElement;
 
 export interface EditorProject {
   id: string;

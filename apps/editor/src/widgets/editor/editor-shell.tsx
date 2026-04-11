@@ -1,11 +1,6 @@
-"use client";
-
-import { useEffect, useMemo, useReducer, useState } from "react";
-import { cn } from "@/shared/lib/utils";
 import { Badge, Button } from "@mappy-stars/ui";
-import { LocaleSwitcher, ThemeToggle } from "@/shared/ui-local";
+import { useEffect, useMemo, useReducer, useState } from "react";
 
-import { useAuth } from "@/entities/user";
 import {
   createInitialEditorState,
   editorReducer,
@@ -13,12 +8,16 @@ import {
   EditorProject,
   ElementType,
 } from "@/entities/project";
+import { useAuth } from "@/entities/user/auth";
+import { useSaveProject, useExportPoster } from "@/features/save-project";
+import { useToggleTheme } from "@/features/toggle-theme";
 import { useLocale } from "@/shared/lib/i18n";
+import { cn } from "@/shared/lib/utils";
+import { LocaleSwitcher, ThemeToggle } from "@/shared/ui-local";
+
 import { CanvasStage } from "./canvas-stage";
 import { ElementTreePanel } from "./element-tree-panel";
 import { InspectorPanel } from "./inspector-panel";
-import { useSaveProject, useExportPoster } from "@/features/save-project";
-import { useToggleTheme } from "@/features/toggle-theme";
 
 interface EditorShellProps {
   initialProject: EditorProject;

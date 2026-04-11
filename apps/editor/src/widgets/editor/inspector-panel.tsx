@@ -1,16 +1,11 @@
-"use client";
-
-import { useTheme } from "next-themes";
-import type { ReactNode } from "react";
-import { cn } from "@/shared/lib/utils";
 import {
   Input as ShadcnInput,
   Textarea,
   Checkbox,
   Label,
 } from "@mappy-stars/ui";
+import { useTheme } from "next-themes";
 
-import { useLocale } from "@/shared/lib/i18n";
 import {
   DateElement,
   DividerElement,
@@ -20,7 +15,11 @@ import {
   StarMapElement,
   TextElement,
 } from "@/entities/project";
+import { useLocale } from "@/shared/lib/i18n";
 import { normalizeStarMapConfig } from "@/shared/lib/star-map-config";
+import { cn } from "@/shared/lib/utils";
+
+import type { ReactNode } from "react";
 
 interface InspectorPanelProps {
   project: EditorProject;
@@ -50,10 +49,12 @@ export function InspectorPanel({
   const isDark = resolvedTheme === "dark";
 
   return (
-    <div className={cn(
-      "flex flex-col gap-4 border rounded-2xl p-4 min-h-full transition-colors",
-      isDark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"
-    )}>
+    <div
+      className={cn(
+        "flex flex-col gap-4 border rounded-2xl p-4 min-h-full transition-colors",
+        isDark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200",
+      )}
+    >
       <h2 className="font-semibold">{t("inspector")}</h2>
 
       <Field label={t("projectName")}>
@@ -109,10 +110,14 @@ export function InspectorPanel({
       <div className="h-px bg-slate-200 dark:bg-slate-800 my-2" />
 
       {!selectedElement ? (
-        <p className="text-sm text-slate-500 dark:text-slate-400">{t("noSelection")}</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          {t("noSelection")}
+        </p>
       ) : (
         <div className="flex flex-col gap-4">
-          <h3 className="font-semibold text-blue-600 dark:text-blue-400">{selectedElement.name}</h3>
+          <h3 className="font-semibold text-blue-600 dark:text-blue-400">
+            {selectedElement.name}
+          </h3>
 
           <div className="grid grid-cols-2 gap-4">
             <Field label={t("positionX")}>

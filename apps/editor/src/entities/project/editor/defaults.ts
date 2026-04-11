@@ -4,7 +4,10 @@ function createId() {
   return crypto.randomUUID();
 }
 
-export function createElement(type: ElementType, layerOrder: number): EditorElement {
+export function createElement(
+  type: ElementType,
+  layerOrder: number,
+): EditorElement {
   const today = new Date().toISOString().slice(0, 10);
 
   switch (type) {
@@ -111,7 +114,9 @@ export function createElement(type: ElementType, layerOrder: number): EditorElem
   }
 }
 
-export function normalizeElementsOrder(elements: EditorElement[]): EditorElement[] {
+export function normalizeElementsOrder(
+  elements: EditorElement[],
+): EditorElement[] {
   return elements.map((element, index) => ({
     ...element,
     layerOrder: index,

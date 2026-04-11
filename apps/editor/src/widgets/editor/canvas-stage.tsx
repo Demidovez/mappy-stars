@@ -1,5 +1,4 @@
-"use client";
-
+import { useTheme } from "next-themes";
 import {
   useMemo,
   useRef,
@@ -7,10 +6,7 @@ import {
   useEffect,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { useTheme } from "next-themes";
-import { cn } from "@/shared/lib/utils";
 
-import { useLocale } from "@/shared/lib/i18n";
 import {
   DateElement,
   DividerElement,
@@ -20,7 +16,9 @@ import {
   TextElement,
 } from "@/entities/project";
 import { fetchStarMapPreview, getStarMapImage } from "@/shared/api";
+import { useLocale } from "@/shared/lib/i18n";
 import { normalizeStarMapConfig } from "@/shared/lib/star-map-config";
+import { cn } from "@/shared/lib/utils";
 
 interface DragState {
   elementId: string;
@@ -93,7 +91,9 @@ export function CanvasStage({
       >
         <div
           ref={stageRef}
-          className="relative rounded-xl shadow-lg transition-shadow"
+          role="button"
+          tabIndex={0}
+          className="relative rounded-xl shadow-lg transition-shadow outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           style={{
             width: `${project.posterWidth}px`,
             height: `${project.posterHeight}px`,
@@ -103,6 +103,11 @@ export function CanvasStage({
           onPointerUp={() => setDragState(null)}
           onPointerLeave={() => setDragState(null)}
           onClick={() => onSelect(project.elements[0]?.id ?? "")}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              onSelect(project.elements[0]?.id ?? "");
+            }
+          }}
         >
           {sortedElements.map((element) => {
             const isSelected = element.id === selectedElementId;
@@ -110,8 +115,10 @@ export function CanvasStage({
             return (
               <div
                 key={element.id}
+                role="button"
+                tabIndex={0}
                 className={cn(
-                  "absolute overflow-hidden rounded-lg transition-[border-width,border-color]",
+                  "absolute overflow-hidden rounded-lg transition-[border-width,border-color] outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
                   isSelected
                     ? "border-2 border-blue-400"
                     : "border border-transparent",
@@ -142,6 +149,12 @@ export function CanvasStage({
                 onClick={(event) => {
                   event.stopPropagation();
                   onSelect(element.id);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.stopPropagation();
+                    onSelect(element.id);
+                  }
                 }}
               >
                 {renderElementPreview(element, accessToken)}
@@ -229,7 +242,7 @@ function StarMapPreview({
     return () => {
       ac.abort();
     };
-  }, [accessToken, element.projectId, previewKey]);
+  }, [accessToken, element.projectId, previewKey, element.config, liveSrc]);
 
   const imageSrc = liveSrc ?? fallbackSrc;
   const isCircle = normalized.shape === "circle";

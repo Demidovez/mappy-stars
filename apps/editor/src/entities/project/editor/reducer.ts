@@ -1,5 +1,6 @@
-import { createElement, normalizeElementsOrder } from "./defaults";
 import { EditorElement, EditorProject, ElementType } from "../types";
+
+import { createElement, normalizeElementsOrder } from "./defaults";
 
 export interface EditorState {
   project: EditorProject;
@@ -11,7 +12,18 @@ export interface EditorState {
 type EditorAction =
   | { type: "load"; project: EditorProject }
   | { type: "select"; elementId: string | null }
-  | { type: "setProjectField"; field: keyof Pick<EditorProject, "name" | "description" | "posterWidth" | "posterHeight" | "backgroundColor">; value: string | number | null }
+  | {
+      type: "setProjectField";
+      field: keyof Pick<
+        EditorProject,
+        | "name"
+        | "description"
+        | "posterWidth"
+        | "posterHeight"
+        | "backgroundColor"
+      >;
+      value: string | number | null;
+    }
   | { type: "addElement"; elementType: ElementType }
   | { type: "updateElement"; elementId: string; patch: Partial<EditorElement> }
   | { type: "updateConfig"; elementId: string; patch: Record<string, unknown> }
@@ -29,7 +41,10 @@ export function createInitialEditorState(project: EditorProject): EditorState {
   };
 }
 
-export function editorReducer(state: EditorState, action: EditorAction): EditorState {
+export function editorReducer(
+  state: EditorState,
+  action: EditorAction,
+): EditorState {
   switch (action.type) {
     case "load":
       return createInitialEditorState(action.project);
@@ -52,7 +67,8 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         ...state.project.elements,
         createElement(action.elementType, state.project.elements.length),
       ]);
-      const selectedElementId = nextElements.at(-1)?.id ?? state.selectedElementId;
+      const selectedElementId =
+        nextElements.at(-1)?.id ?? state.selectedElementId;
 
       return {
         ...state,
@@ -71,7 +87,9 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         project: {
           ...state.project,
           elements: state.project.elements.map((element) =>
-            element.id === action.elementId ? ({ ...element, ...action.patch } as EditorElement) : element,
+            element.id === action.elementId
+              ? ({ ...element, ...action.patch } as EditorElement)
+              : element,
           ),
         },
       };
@@ -142,7 +160,9 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     }
     case "removeElement": {
       const nextElements = normalizeElementsOrder(
-        state.project.elements.filter((element) => element.id !== action.elementId),
+        state.project.elements.filter(
+          (element) => element.id !== action.elementId,
+        ),
       );
 
       return {
@@ -150,7 +170,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         isDirty: true,
         selectedElementId:
           state.selectedElementId === action.elementId
-            ? nextElements[0]?.id ?? null
+            ? (nextElements[0]?.id ?? null)
             : state.selectedElementId,
         project: {
           ...state.project,
@@ -171,6 +191,8 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
 
 export function getSelectedElement(state: EditorState): EditorElement | null {
   return (
-    state.project.elements.find((element) => element.id === state.selectedElementId) ?? null
+    state.project.elements.find(
+      (element) => element.id === state.selectedElementId,
+    ) ?? null
   );
 }

@@ -1,6 +1,11 @@
 import { useState } from "react";
-import { createProject, saveEditorState, createExportJob, downloadExportJob } from "@/shared/api";
+
 import { EditorProject } from "@/entities/project";
+import {
+  saveEditorState,
+  createExportJob,
+  downloadExportJob,
+} from "@/shared/api";
 
 export function useSaveProject() {
   const [isSaving, setIsSaving] = useState(false);
@@ -10,7 +15,7 @@ export function useSaveProject() {
     try {
       const accessToken = localStorage.getItem("mappy-stars-access-token");
       if (!accessToken) throw new Error("No access token");
-      
+
       const updatedProject = await saveEditorState(accessToken, project);
       return updatedProject;
     } finally {
@@ -31,12 +36,16 @@ export function useExportPoster() {
       if (!accessToken) throw new Error("No access token");
 
       const job = await createExportJob(accessToken, projectId, format);
-      
+
       // Poll for job completion or just download if immediate (simplified for now)
-      // For now, we assume the API returns the job and we might need to wait, 
+      // For now, we assume the API returns the job and we might need to wait,
       // but the UI expects a simple async call.
-      
-      await downloadExportJob(accessToken, job.id, `poster-${projectId}.${format}`);
+
+      await downloadExportJob(
+        accessToken,
+        job.id,
+        `poster-${projectId}.${format}`,
+      );
     } finally {
       setIsExporting(false);
     }
