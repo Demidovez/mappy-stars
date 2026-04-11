@@ -1,24 +1,15 @@
+"use client";
+
 import { useEffect, useState, useCallback, useSyncExternalStore } from "react";
 
-export type Theme = "light" | "dark" | "system";
+import {
+  applyTheme,
+  getSystemTheme,
+  type Theme,
+  THEME_KEY,
+} from "./theme-init";
 
-const THEME_KEY = "theme";
-
-const getSystemTheme = (): "light" | "dark" => {
-  if (typeof window === "undefined") return "light";
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-};
-
-export const applyTheme = (theme: Theme) => {
-  if (typeof window === "undefined") return;
-  
-  const root = window.document.documentElement;
-  const resolvedTheme = theme === "system" ? getSystemTheme() : theme;
-  
-  root.classList.remove("light", "dark");
-  root.classList.add(resolvedTheme);
-  root.style.colorScheme = resolvedTheme;
-};
+export type { Theme } from "./theme-init";
 
 export function useTheme() {
   const [theme, setThemeState] = useState<Theme>(() => {
@@ -77,18 +68,3 @@ export function useTheme() {
     toggleTheme: () => setTheme(resolvedTheme === "dark" ? "light" : "dark"),
   };
 }
-
-// Скрипт для вставки в <head> для предотвращения вспышки (FOUC)
-export const themeInitScript = `
-  (function() {
-    try {
-      var theme = localStorage.getItem('${THEME_KEY}') || 'system';
-      var resolvedTheme = theme;
-      if (theme === 'system') {
-        resolvedTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      }
-      document.documentElement.classList.add(resolvedTheme);
-      document.documentElement.style.colorScheme = resolvedTheme;
-    } catch (e) {}
-  })();
-`;

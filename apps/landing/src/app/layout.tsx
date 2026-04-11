@@ -1,4 +1,4 @@
-import { themeInitScript } from "@mappy-stars/ui";
+import { themeInitScript } from "@mappy-stars/ui/theme-init";
 
 import { AuthProvider } from "@/entities/user";
 import { Providers } from "@/shared/ui";

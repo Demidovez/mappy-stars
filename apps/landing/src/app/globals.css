@@ -1,2 +1,6 @@
 @import "tailwindcss";
-@import "@mappy-stars/ui/theme.css";
+
+/* Match theme-init: <html class="light" | "dark"> — avoids hydration mismatch vs prefers-color-scheme. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@import "../../../../packages/ui/theme.css";

@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "@mappy-stars/ui/theme.css";
+@import "../../../packages/ui/theme.css";
 
 :root {
   font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;

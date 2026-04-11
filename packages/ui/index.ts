@@ -14,6 +14,7 @@ export * from "./ui/tabs";
 export * from "./ui/textarea";
 export * from "./ui/tooltip";
 export * from "./utils";
+export * from "./theme-init";
 export * from "./theme-provider";
 export * from "./theme-toggle";
 export * from "./locale-switcher";
