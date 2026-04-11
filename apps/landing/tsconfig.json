@@ -25,6 +25,9 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "@mappy-stars/tailwind-config": [
+        "../../packages/config/tailwind"
       ]
     }
   },

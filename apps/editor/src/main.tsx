@@ -1,4 +1,4 @@
-import { applyTheme } from "@mappy-stars/ui";
+import { applyTheme, type Theme } from "@mappy-stars/ui";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
@@ -12,7 +12,7 @@ const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("Failed to find the root element");
 
 // Initialize theme
-const savedTheme = (localStorage.getItem("theme") as any) || "system";
+const savedTheme = (localStorage.getItem("theme") as Theme) || "system";
 applyTheme(savedTheme);
 
 createRoot(rootElement).render(

@@ -52,7 +52,7 @@ export default defineConfig(
         "warn",
         { argsIgnorePattern: "^_" },
       ],
-      "@typescript-eslint/no-explicit-any": "warn",
+      "@typescript-eslint/no-explicit-any": "error",
 
       "feature-sliced/layers-slices": "error",
       "feature-sliced/absolute-relative": "error",

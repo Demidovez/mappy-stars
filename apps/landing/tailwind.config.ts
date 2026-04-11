@@ -1,5 +1,6 @@
-import type { Config } from "tailwindcss";
 import sharedConfig from "@mappy-stars/tailwind-config";
+
+import type { Config } from "tailwindcss";
 
 const config: Config = {
   ...sharedConfig,
