@@ -1,0 +1,74 @@
+import { createRequire } from "node:module";
+
+import { defineConfig } from "eslint/config";
+import eslintConfigPrettier from "eslint-config-prettier";
+import fsd from "@conarti/eslint-plugin-feature-sliced";
+import prettier from "eslint-plugin-prettier";
+
+const require = createRequire(import.meta.url);
+const nextCoreWebVitals = require("eslint-config-next/core-web-vitals");
+
+export default defineConfig(
+  {
+    ignores: ["eslint.config.js"],
+  },
+  ...nextCoreWebVitals,
+  {
+    files: ["**/*.{ts,tsx}"],
+    languageOptions: {
+      parserOptions: {
+        project: ["./tsconfig.json"],
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    plugins: {
+      prettier,
+      "feature-sliced": fsd,
+    },
+    rules: {
+      "prettier/prettier": "error",
+
+      eqeqeq: ["error", "always", { null: "ignore" }],
+      "prefer-const": "error",
+      "object-shorthand": "error",
+      "no-throw-literal": "error",
+      "no-duplicate-imports": "off",
+      "import/no-duplicates": "error",
+
+      "no-console": ["warn", { allow: ["warn", "error"] }],
+      "import/order": [
+        "error",
+        {
+          groups: [
+            "builtin",
+            "external",
+            "internal",
+            "parent",
+            "sibling",
+            "index",
+            "object",
+            "type",
+          ],
+          "newlines-between": "always",
+          alphabetize: { order: "asc", caseInsensitive: true },
+        },
+      ],
+      "@typescript-eslint/no-unused-vars": [
+        "warn",
+        { argsIgnorePattern: "^_" },
+      ],
+      "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/consistent-type-imports": [
+        "error",
+        { prefer: "type-imports", fixStyle: "inline-type-imports" },
+      ],
+      "@typescript-eslint/array-type": ["error", { default: "array-simple" }],
+      "@typescript-eslint/no-non-null-assertion": "warn",
+
+      "feature-sliced/layers-slices": "error",
+      "feature-sliced/absolute-relative": "error",
+      "feature-sliced/public-api": "error",
+    },
+  },
+  eslintConfigPrettier,
+);
