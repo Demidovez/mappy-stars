@@ -34,7 +34,11 @@ case "$FILE_PATH" in
 *) exit 0 ;;
 esac
 
-cd "$FRONTEND_ROOT"
+# Find the directory of the file to run ESLint from there
+# This ensures it picks up the correct local config in a monorepo
+FILE_DIR="$(dirname "$FILE_PATH")"
+cd "$FILE_DIR"
+
 # Do not fail the hook if some issues remain unfixed
 npx eslint --fix "$FILE_PATH" 2>/dev/null || true
 exit 0
