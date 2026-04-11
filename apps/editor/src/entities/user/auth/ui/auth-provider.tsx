@@ -14,9 +14,10 @@ import {
   register as registerRequest,
 } from "@/shared/api";
 
-import { AuthContext, AuthContextValue, AuthSession } from "./auth-context";
+import { AuthContext } from "../model/auth-context";
 
-import type { AuthResponse } from "@/entities/project/types";
+import type { AuthContextValue, AuthSession } from "../model/auth-context";
+import type { AuthResponse } from "../model/types";
 
 const SESSION_KEY = "mappy-stars-session";
 

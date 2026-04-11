@@ -1,9 +1,10 @@
 import {
-  AuthResponse,
   EditorProject,
   ExportJob,
   ProjectSummary,
-} from "@/entities/project";
+  ApiUser,
+  AuthResponse,
+} from "./types";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
@@ -96,7 +97,7 @@ export function refreshSession(refreshToken: string) {
 }
 
 export function getProfile(accessToken: string) {
-  return request<AuthResponse["user"]>("/auth/me", {}, accessToken);
+  return request<ApiUser>("/auth/me", {}, accessToken);
 }
 
 export function listProjects(accessToken: string) {

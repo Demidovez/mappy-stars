@@ -1,6 +1,6 @@
 import { createContext } from "react";
 
-import { ApiUser } from "@/entities/project/types";
+import { ApiUser } from "./types";
 
 export interface AuthSession {
   accessToken: string;

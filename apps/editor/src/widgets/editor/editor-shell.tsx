@@ -8,7 +8,7 @@ import {
   EditorProject,
   ElementType,
 } from "@/entities/project";
-import { useAuth } from "@/entities/user/auth";
+import { useAuth } from "@/entities/user";
 import { useSaveProject, useExportPoster } from "@/features/save-project";
 import { useToggleTheme } from "@/features/toggle-theme";
 import { useLocale } from "@/shared/lib/i18n";

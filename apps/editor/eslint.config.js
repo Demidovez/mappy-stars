@@ -8,6 +8,7 @@ import jsxA11y from "eslint-plugin-jsx-a11y";
 import importPlugin from "eslint-plugin-import";
 import prettier from "eslint-plugin-prettier";
 import eslintConfigPrettier from "eslint-config-prettier";
+import fsd from "@conarti/eslint-plugin-feature-sliced";
 
 export default tseslint.config(
   {
@@ -35,6 +36,7 @@ export default tseslint.config(
       "jsx-a11y": jsxA11y,
       import: importPlugin,
       prettier,
+      "feature-sliced": fsd,
     },
     settings: {
       react: {
@@ -79,6 +81,11 @@ export default tseslint.config(
         { argsIgnorePattern: "^_" },
       ],
       "@typescript-eslint/no-explicit-any": "warn",
+
+      // FSD Rules
+      "feature-sliced/layers-slices": "error",
+      "feature-sliced/absolute-relative": "error",
+      "feature-sliced/public-api": "error",
     },
   },
   eslintConfigPrettier,
