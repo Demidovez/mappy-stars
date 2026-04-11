@@ -1,4 +1,13 @@
-import { useTheme } from "next-themes";
+import {
+  DateElement,
+  DividerElement,
+  EditorElement,
+  EditorProject,
+  StarMapElement,
+  TextElement,
+  normalizeStarMapConfig,
+} from "@mappy-stars/api";
+import { useTheme } from "@mappy-stars/ui";
 import {
   useMemo,
   useRef,
@@ -7,17 +16,8 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
-import {
-  DateElement,
-  DividerElement,
-  EditorElement,
-  EditorProject,
-  StarMapElement,
-  TextElement,
-} from "@/entities/project";
 import { fetchStarMapPreview, getStarMapImage } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
-import { normalizeStarMapConfig } from "@/shared/lib/star-map-config";
 import { cn } from "@/shared/lib/utils";
 
 interface DragState {
@@ -41,11 +41,10 @@ export function CanvasStage({
   onSelect,
   onMove,
 }: CanvasStageProps) {
-  const { resolvedTheme } = useTheme();
+  const { isDark } = useTheme();
   const { t } = useLocale();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [dragState, setDragState] = useState<DragState | null>(null);
-  const isDark = resolvedTheme === "dark";
 
   const sortedElements = useMemo(
     () =>

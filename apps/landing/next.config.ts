@@ -17,6 +17,14 @@ const nextConfig: NextConfig = {
         destination: `${EDITOR_URL}/editor/:path*`,
       },
       {
+        source: "/projects",
+        destination: `${EDITOR_URL}/editor`,
+      },
+      {
+        source: "/projects/:path*",
+        destination: `${EDITOR_URL}/editor/:path*`,
+      },
+      {
         source: "/api/:path*",
         destination: `${API_URL}/api/:path*`,
       },

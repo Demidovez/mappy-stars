@@ -16,8 +16,9 @@ import {
   redeemPromoCode as redeemPromoCodeRequest,
   refreshSession,
   register as registerRequest,
+  type ApiUser,
+  type AuthResponse,
 } from "@/shared/api";
-import { ApiUser, AuthResponse } from "../project/types";
 
 interface AuthSession {
   accessToken: string;
@@ -44,6 +45,7 @@ const SESSION_KEY = "mappy-stars-session";
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 function persistSession(session: AuthSession | null) {
+  if (typeof window === "undefined") return;
   if (!session) {
     window.localStorage.removeItem(SESSION_KEY);
     return;
@@ -159,7 +161,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       redeemPromoCode,
       refreshProfile,
     }),
-    [session, isLoading, login, register, logout, redeemPromoCode, refreshProfile],
+    [
+      session,
+      isLoading,
+      login,
+      register,
+      logout,
+      redeemPromoCode,
+      refreshProfile,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

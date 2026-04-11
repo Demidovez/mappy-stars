@@ -1,30 +1,24 @@
 "use client";
 
+import {
+  useTheme,
+  LocaleSwitcher,
+  ThemeToggle,
+  Button,
+  Input,
+} from "@mappy-stars/ui";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { useTheme } from "next-themes";
-import { cn } from "@/shared/lib/utils";
-import { Button } from "@/shared/ui/shadcn/ui/button";
-import { Input } from "@/shared/ui/shadcn/ui/input";
+import { useState } from "react";
 
-import { LocaleSwitcher, ThemeToggle } from "@/shared/ui";
 import { useAuth } from "@/entities/user";
+import { cn, EMAIL_PATTERN } from "@/shared/lib";
 import { useLocale } from "@/shared/lib/i18n";
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function AuthPage() {
   const router = useRouter();
   const { register, login, isAuthenticated } = useAuth();
-  const { t } = useLocale();
-  const { resolvedTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const isDark = mounted ? resolvedTheme === "dark" : true;
+  const { t, locale, setLocale } = useLocale();
+  const { isDark } = useTheme();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
@@ -79,27 +73,41 @@ export default function AuthPage() {
   };
 
   return (
-    <div className={cn(
-      "min-h-screen transition-colors duration-200",
-      isDark ? "bg-slate-950 text-slate-50" : "bg-slate-50 text-slate-950"
-    )}>
+    <div
+      className={cn(
+        "min-h-screen transition-colors duration-200",
+        isDark ? "bg-slate-950 text-slate-50" : "bg-slate-50 text-slate-950",
+      )}
+    >
       <div className="max-w-lg mx-auto px-4 py-10">
         <div className="flex flex-col gap-6">
           <header className="flex justify-between items-center">
             <h1 className="text-3xl font-bold tracking-tight">{t("auth")}</h1>
             <div className="flex items-center gap-2">
-              <LocaleSwitcher />
-              <ThemeToggle />
+              <LocaleSwitcher
+                currentLocale={locale}
+                onLocaleChange={setLocale}
+              />
+              <ThemeToggle
+                switchToLightThemeLabel={t("switchToLightTheme")}
+                switchToDarkThemeLabel={t("switchToDarkTheme")}
+              />
             </div>
           </header>
 
-          <div className={cn(
-            "border rounded-2xl p-6 transition-colors",
-            isDark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200 shadow-sm"
-          )}>
+          <div
+            className={cn(
+              "border rounded-2xl p-6 transition-colors",
+              isDark
+                ? "bg-slate-900 border-slate-800"
+                : "bg-white border-slate-200 shadow-sm",
+            )}
+          >
             <div className="flex flex-col gap-4">
               {isAuthenticated && (
-                <p className="text-sm text-slate-500 dark:text-slate-400">{t("openProjects")}</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  {t("openProjects")}
+                </p>
               )}
 
               <div className="flex gap-3">
@@ -149,7 +157,9 @@ export default function AuthPage() {
               />
               <Input
                 type="password"
-                autoComplete={mode === "login" ? "current-password" : "new-password"}
+                autoComplete={
+                  mode === "login" ? "current-password" : "new-password"
+                }
                 minLength={8}
                 placeholder={t("password")}
                 value={password}
@@ -165,12 +175,16 @@ export default function AuthPage() {
                 </p>
               )}
 
-              <Button 
-                className="w-full mt-2" 
-                onClick={submit} 
+              <Button
+                className="w-full mt-2"
+                onClick={submit}
                 disabled={isLoading}
               >
-                {isLoading ? "..." : (mode === "login" ? t("login") : t("register"))}
+                {isLoading
+                  ? "..."
+                  : mode === "login"
+                    ? t("login")
+                    : t("register")}
               </Button>
             </div>
           </div>

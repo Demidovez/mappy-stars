@@ -1,4 +1,10 @@
-import { Badge, Button } from "@mappy-stars/ui";
+import {
+  Badge,
+  Button,
+  useTheme,
+  LocaleSwitcher,
+  ThemeToggle,
+} from "@mappy-stars/ui";
 import { useEffect, useMemo, useReducer, useState } from "react";
 
 import {
@@ -10,10 +16,8 @@ import {
 } from "@/entities/project";
 import { useAuth } from "@/entities/user";
 import { useSaveProject, useExportPoster } from "@/features/save-project";
-import { useToggleTheme } from "@/features/toggle-theme";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { LocaleSwitcher, ThemeToggle } from "@/shared/ui-local";
 
 import { CanvasStage } from "./canvas-stage";
 import { ElementTreePanel } from "./element-tree-panel";
@@ -25,8 +29,8 @@ interface EditorShellProps {
 
 export function EditorShell({ initialProject }: EditorShellProps) {
   const { session } = useAuth();
-  const { t } = useLocale();
-  const { toggleTheme, isDark } = useToggleTheme();
+  const { t, locale, setLocale } = useLocale();
+  const { toggleTheme, isDark } = useTheme();
   const { save, isSaving } = useSaveProject();
   const { exportPoster, isExporting } = useExportPoster();
 
@@ -151,8 +155,12 @@ export function EditorShell({ initialProject }: EditorShellProps) {
           >
             {isExporting ? "..." : t("exportPdf")}
           </Button>
-          <LocaleSwitcher />
-          <ThemeToggle onClick={toggleTheme} />
+          <LocaleSwitcher currentLocale={locale} onLocaleChange={setLocale} />
+          <ThemeToggle
+            onClick={toggleTheme}
+            switchToLightThemeLabel={t("switchToLightTheme")}
+            switchToDarkThemeLabel={t("switchToDarkTheme")}
+          />
         </div>
       </div>
 

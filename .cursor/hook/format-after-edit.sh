@@ -34,11 +34,28 @@ case "$FILE_PATH" in
 *) exit 0 ;;
 esac
 
-# Find the directory of the file to run ESLint from there
-# This ensures it picks up the correct local config in a monorepo
-FILE_DIR="$(dirname "$FILE_PATH")"
-cd "$FILE_DIR"
+# Find the nearest directory with eslint.config.js or package.json
+CURRENT_DIR="$(dirname "$FILE_PATH")"
+while [[ "$CURRENT_DIR" != "/" && "$CURRENT_DIR" != "$FRONTEND_ROOT" ]]; do
+  if [[ -f "$CURRENT_DIR/eslint.config.js" ]] || [[ -f "$CURRENT_DIR/package.json" ]]; then
+    break
+  fi
+  CURRENT_DIR="$(dirname "$CURRENT_DIR")"
+done
 
-# Do not fail the hook if some issues remain unfixed
-npx eslint --fix "$FILE_PATH" 2>/dev/null || true
+cd "$CURRENT_DIR"
+
+# Run ESLint fix using local binary if available, otherwise npx
+if [[ -f "$FRONTEND_ROOT/node_modules/.bin/eslint" ]]; then
+  "$FRONTEND_ROOT/node_modules/.bin/eslint" --fix "$FILE_PATH" > /tmp/cursor-hook.log 2>&1 || true
+else
+  npx eslint --fix "$FILE_PATH" > /tmp/cursor-hook.log 2>&1 || true
+fi
+
+# Run Prettier using local binary if available, otherwise npx
+if [[ -f "$FRONTEND_ROOT/node_modules/.bin/prettier" ]]; then
+  "$FRONTEND_ROOT/node_modules/.bin/prettier" --write "$FILE_PATH" >> /tmp/cursor-hook.log 2>&1 || true
+else
+  npx prettier --write "$FILE_PATH" >> /tmp/cursor-hook.log 2>&1 || true
+fi
 exit 0

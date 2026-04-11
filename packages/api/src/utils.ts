@@ -1,4 +1,4 @@
-import type { StarMapConfig, StarMapElement } from "@/entities/project";
+import { StarMapConfig, StarMapElement } from "./types";
 
 /** Aligns partial / legacy API config with star-map-service expectations (also used for controlled form fields). */
 export function normalizeStarMapConfig(

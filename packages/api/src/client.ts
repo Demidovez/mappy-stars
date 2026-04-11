@@ -3,10 +3,11 @@ import {
   EditorProject,
   ExportJob,
   ProjectSummary,
-} from "@/entities/project";
+  ApiUser,
+} from "./types";
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
+  (typeof process !== "undefined" ? process.env.NEXT_PUBLIC_API_URL : null) ??
   "http://localhost:4000/api";
 
 function toErrorMessage(body: unknown, fallback: string): string {
@@ -14,7 +15,7 @@ function toErrorMessage(body: unknown, fallback: string): string {
     return fallback;
   }
 
-  const message = "message" in body ? body.message : undefined;
+  const message = "message" in body ? (body as any).message : undefined;
 
   if (typeof message === "string" && message.trim()) {
     return message;
@@ -31,7 +32,7 @@ function toErrorMessage(body: unknown, fallback: string): string {
     }
   }
 
-  const error = "error" in body ? body.error : undefined;
+  const error = "error" in body ? (body as any).error : undefined;
 
   if (typeof error === "string" && error.trim()) {
     return error;
@@ -96,7 +97,7 @@ export function refreshSession(refreshToken: string) {
 }
 
 export function getProfile(accessToken: string) {
-  return request<AuthResponse["user"]>("/auth/me", {}, accessToken);
+  return request<ApiUser>("/auth/me", {}, accessToken);
 }
 
 export function listProjects(accessToken: string) {

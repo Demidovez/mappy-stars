@@ -1,28 +1,23 @@
 "use client";
 
+import {
+  useTheme,
+  LocaleSwitcher,
+  ThemeToggle,
+  Badge,
+  Button,
+} from "@mappy-stars/ui";
 import { useRouter } from "next/navigation";
-import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
-import { cn } from "@/shared/lib/utils";
-import { Button } from "@/shared/ui/shadcn/ui/button";
-import { Badge } from "@/shared/ui/shadcn/ui/badge";
 
-import { LocaleSwitcher, ThemeToggle } from "@/shared/ui";
 import { useAuth } from "@/entities/user";
 import { useLocale } from "@/shared/lib/i18n";
+import { cn } from "@/shared/lib/utils";
 
 export default function HomePage() {
   const router = useRouter();
   const { isAuthenticated, logout, session } = useAuth();
-  const { t } = useLocale();
-  const { resolvedTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const isDark = mounted ? resolvedTheme === "dark" : true;
+  const { t, locale, setLocale } = useLocale();
+  const { isDark } = useTheme();
 
   const previewStars = [
     { top: "14%", left: "24%", size: "8px", opacity: 0.85 },
@@ -99,19 +94,26 @@ export default function HomePage() {
   };
 
   return (
-    <div className={cn(
-      "min-h-screen transition-colors duration-200",
-      isDark ? "bg-slate-950 text-slate-50" : "bg-slate-50 text-slate-950"
-    )}>
+    <div
+      className={cn(
+        "min-h-screen transition-colors duration-200",
+        isDark ? "bg-slate-950 text-slate-50" : "bg-slate-50 text-slate-950",
+      )}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
         <header className="flex justify-between items-center mb-10 lg:mb-14 flex-wrap gap-4">
           <h1 className="text-2xl font-bold tracking-tight">{t("appTitle")}</h1>
           <div className="flex items-center gap-2">
-            <LocaleSwitcher />
-            <ThemeToggle />
+            <LocaleSwitcher currentLocale={locale} onLocaleChange={setLocale} />
+            <ThemeToggle
+              switchToLightThemeLabel={t("switchToLightTheme")}
+              switchToDarkThemeLabel={t("switchToDarkTheme")}
+            />
             {isAuthenticated ? (
               <>
-                <Button onClick={() => router.push("/projects")}>{t("openProjects")}</Button>
+                <Button onClick={() => router.push("/projects")}>
+                  {t("openProjects")}
+                </Button>
                 <Button variant={"outline"} onClick={logout}>
                   {t("signOut")}
                 </Button>
@@ -142,10 +144,19 @@ export default function HomePage() {
               </div>
 
               <div className="flex flex-wrap gap-3">
-                <Button size={"lg"} className="px-8" onClick={handlePrimaryAction}>
+                <Button
+                  size={"lg"}
+                  className="px-8"
+                  onClick={handlePrimaryAction}
+                >
                   {isAuthenticated ? t("openProjects") : t("landingPrimaryCta")}
                 </Button>
-                <Button size={"lg"} variant={"outline"} className="px-8" onClick={handleSecondaryAction}>
+                <Button
+                  size={"lg"}
+                  variant={"outline"}
+                  className="px-8"
+                  onClick={handleSecondaryAction}
+                >
                   {t("landingSecondaryCta")}
                 </Button>
               </div>
@@ -157,37 +168,55 @@ export default function HomePage() {
                   isDark={isDark}
                 />
                 <LandingInfoCard
-                  title={session ? `${t("currentPlan")}: ${session.user.subscriptionTier}` : t("landingFeatureExportTitle")}
-                  description={session ? t("landingFeatureExperienceDesc") : t("authHint")}
+                  title={
+                    session
+                      ? `${t("currentPlan")}: ${session.user.subscriptionTier}`
+                      : t("landingFeatureExportTitle")
+                  }
+                  description={
+                    session ? t("landingFeatureExperienceDesc") : t("authHint")
+                  }
                   isDark={isDark}
                 />
               </div>
             </div>
 
-            <div className={cn(
-              "flex-1 border rounded-[2.5rem] p-5 md:p-6 transition-all",
-              isDark ? "bg-slate-900 border-slate-800 shadow-none" : "bg-white border-slate-200 shadow-xl"
-            )}>
+            <div
+              className={cn(
+                "flex-1 border rounded-[2.5rem] p-5 md:p-6 transition-all",
+                isDark
+                  ? "bg-slate-900 border-slate-800 shadow-none"
+                  : "bg-white border-slate-200 shadow-xl",
+              )}
+            >
               <div className="flex flex-col gap-5 h-full">
                 <div className="flex justify-between items-center flex-wrap gap-2">
                   <Badge className="px-3 py-1 rounded-full" variant={"outline"}>
                     {t("landingHeroCardBadge")}
                   </Badge>
                   <span className="text-sm text-slate-500 dark:text-slate-400">
-                    {session ? `${t("currentPlan")}: ${session.user.subscriptionTier}` : t("landingHeroEyebrow")}
+                    {session
+                      ? `${t("currentPlan")}: ${session.user.subscriptionTier}`
+                      : t("landingHeroEyebrow")}
                   </span>
                 </div>
 
-                <div className={cn(
-                  "flex-1 rounded-3xl border p-5 md:p-8 flex flex-col items-center justify-center gap-5",
-                  isDark 
-                    ? "bg-gradient-to-br from-blue-900/20 to-purple-900/20 border-slate-800" 
-                    : "bg-gradient-to-br from-blue-50 to-purple-100 border-slate-200"
-                )}>
-                  <div className={cn(
-                    "relative w-56 h-56 md:w-72 md:h-72 rounded-full border overflow-hidden transition-colors",
-                    isDark ? "bg-slate-950 border-slate-800" : "bg-slate-100 border-slate-200"
-                  )}>
+                <div
+                  className={cn(
+                    "flex-1 rounded-3xl border p-5 md:p-8 flex flex-col items-center justify-center gap-5",
+                    isDark
+                      ? "bg-gradient-to-br from-blue-900/20 to-purple-900/20 border-slate-800"
+                      : "bg-gradient-to-br from-blue-50 to-purple-100 border-slate-200",
+                  )}
+                >
+                  <div
+                    className={cn(
+                      "relative w-56 h-56 md:w-72 md:h-72 rounded-full border overflow-hidden transition-colors",
+                      isDark
+                        ? "bg-slate-950 border-slate-800"
+                        : "bg-slate-100 border-slate-200",
+                    )}
+                  >
                     {previewStars.map((star, i) => (
                       <div
                         key={i}
@@ -201,34 +230,42 @@ export default function HomePage() {
                         }}
                       />
                     ))}
-                    <div className={cn(
-                      "absolute inset-[12%] border rounded-full",
-                      isDark ? "border-white/10" : "border-slate-300"
-                    )} />
+                    <div
+                      className={cn(
+                        "absolute inset-[12%] border rounded-full",
+                        isDark ? "border-white/10" : "border-slate-300",
+                      )}
+                    />
                   </div>
 
                   <p className="text-xl md:text-2xl font-bold tracking-tight">
                     {t("landingHeroCardDate")}
                   </p>
 
-                  <div className={cn(
-                    "w-44 h-px",
-                    isDark ? "bg-white/10" : "bg-slate-300"
-                  )} />
+                  <div
+                    className={cn(
+                      "w-44 h-px",
+                      isDark ? "bg-white/10" : "bg-slate-300",
+                    )}
+                  />
 
                   <p className="text-center text-slate-500 dark:text-slate-400 max-w-sm text-sm md:text-base">
                     {t("landingHeroCardText")}
                   </p>
                 </div>
 
-                <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">{t("landingHeroCardTitle")}</p>
+                <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">
+                  {t("landingHeroCardTitle")}
+                </p>
               </div>
             </div>
           </section>
 
           <section id="landing-features" className="flex flex-col gap-6">
             <div className="flex flex-col gap-3 max-w-3xl">
-              <h2 className="text-3xl font-bold tracking-tight">{t("landingFeaturesTitle")}</h2>
+              <h2 className="text-3xl font-bold tracking-tight">
+                {t("landingFeaturesTitle")}
+              </h2>
               <p className="text-lg text-slate-500 dark:text-slate-400">
                 {t("landingFeaturesSubtitle")}
               </p>
@@ -248,7 +285,9 @@ export default function HomePage() {
 
           <section className="flex flex-col gap-6">
             <div className="flex flex-col gap-3 max-w-3xl">
-              <h2 className="text-3xl font-bold tracking-tight">{t("landingStepsTitle")}</h2>
+              <h2 className="text-3xl font-bold tracking-tight">
+                {t("landingStepsTitle")}
+              </h2>
               <p className="text-lg text-slate-500 dark:text-slate-400">
                 {t("landingStepsSubtitle")}
               </p>
@@ -268,7 +307,9 @@ export default function HomePage() {
 
           <section className="flex flex-col gap-6">
             <div className="flex flex-col gap-3 max-w-3xl">
-              <h2 className="text-3xl font-bold tracking-tight">{t("landingArchitectureTitle")}</h2>
+              <h2 className="text-3xl font-bold tracking-tight">
+                {t("landingArchitectureTitle")}
+              </h2>
               <p className="text-lg text-slate-500 dark:text-slate-400">
                 {t("landingArchitectureSubtitle")}
               </p>
@@ -286,33 +327,54 @@ export default function HomePage() {
             </div>
           </section>
 
-          <section className={cn(
-            "border rounded-[2.5rem] p-6 lg:p-10 transition-all",
-            isDark ? "bg-slate-900 border-slate-800 shadow-none" : "bg-white border-slate-200 shadow-xl"
-          )}>
+          <section
+            className={cn(
+              "border rounded-[2.5rem] p-6 lg:p-10 transition-all",
+              isDark
+                ? "bg-slate-900 border-slate-800 shadow-none"
+                : "bg-white border-slate-200 shadow-xl",
+            )}
+          >
             <div className="flex flex-col gap-6 max-w-3xl">
-              <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight">{t("landingFooterTitle")}</h2>
+              <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight">
+                {t("landingFooterTitle")}
+              </h2>
               <p className="text-lg text-slate-500 dark:text-slate-400">
                 {t("landingFooterSubtitle")}
               </p>
 
               <div className="flex flex-wrap gap-3">
-                <Button size={"lg"} className="px-8" onClick={handlePrimaryAction}>
+                <Button
+                  size={"lg"}
+                  className="px-8"
+                  onClick={handlePrimaryAction}
+                >
                   {isAuthenticated ? t("openProjects") : t("landingPrimaryCta")}
                 </Button>
                 {!isAuthenticated && (
-                  <Button size={"lg"} variant={"outline"} className="px-8" onClick={() => router.push("/auth")}>
+                  <Button
+                    size={"lg"}
+                    variant={"outline"}
+                    className="px-8"
+                    onClick={() => router.push("/auth")}
+                  >
                     {t("auth")}
                   </Button>
                 )}
               </div>
 
-              <div className={cn(
-                "border rounded-2xl p-4 transition-colors w-fit",
-                isDark ? "bg-slate-950 border-slate-800" : "bg-slate-50 border-slate-200"
-              )}>
+              <div
+                className={cn(
+                  "border rounded-2xl p-4 transition-colors w-fit",
+                  isDark
+                    ? "bg-slate-950 border-slate-800"
+                    : "bg-slate-50 border-slate-200",
+                )}
+              >
                 <p className="text-sm text-slate-500 dark:text-slate-400">
-                  {session ? `${t("currentPlan")}: ${session.user.subscriptionTier}` : t("authHint")}
+                  {session
+                    ? `${t("currentPlan")}: ${session.user.subscriptionTier}`
+                    : t("authHint")}
                 </p>
               </div>
             </div>
@@ -333,15 +395,17 @@ function LandingInfoCard({
   isDark: boolean;
 }) {
   return (
-    <div className={cn(
-      "border rounded-2xl p-6 h-full transition-colors",
-      isDark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"
-    )}>
+    <div
+      className={cn(
+        "border rounded-2xl p-6 h-full transition-colors",
+        isDark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200",
+      )}
+    >
       <div className="flex flex-col gap-3">
-        <h3 className="font-bold text-lg tracking-tight">
-          {title}
-        </h3>
-        <p className="text-slate-500 dark:text-slate-400 text-sm leading-relaxed">{description}</p>
+        <h3 className="font-bold text-lg tracking-tight">{title}</h3>
+        <p className="text-slate-500 dark:text-slate-400 text-sm leading-relaxed">
+          {description}
+        </p>
       </div>
     </div>
   );

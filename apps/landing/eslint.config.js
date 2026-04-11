@@ -18,6 +18,12 @@ export default defineConfig(
   ...nextCoreWebVitals,
   {
     files: ["**/*.{ts,tsx}"],
+    languageOptions: {
+      parserOptions: {
+        project: ["./tsconfig.json"],
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
     plugins: {
       prettier,
       "feature-sliced": fsd,

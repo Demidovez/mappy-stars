@@ -1,3 +1,4 @@
+import { normalizeStarMapConfig } from "@mappy-stars/api";
 import {
   Input as ShadcnInput,
   Textarea,
@@ -16,7 +17,6 @@ import {
   TextElement,
 } from "@/entities/project";
 import { useLocale } from "@/shared/lib/i18n";
-import { normalizeStarMapConfig } from "@/shared/lib/star-map-config";
 import { cn } from "@/shared/lib/utils";
 
 import type { ReactNode } from "react";

@@ -1,2 +1,1 @@
-export * from "./client";
-export * from "./types";
+export * from "@mappy-stars/api";
