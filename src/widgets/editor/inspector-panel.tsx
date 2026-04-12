@@ -1,3 +1,6 @@
+import { ChevronDownIcon, Loader2Icon } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+
 import {
   type DateElement,
   type DividerElement,
@@ -7,15 +10,22 @@ import {
   type StarMapElement,
   type TextElement,
 } from "@/entities/project";
-import { normalizeStarMapConfig, type ApiUser } from "@/shared/api";
+import {
+  getAppVersion,
+  normalizeStarMapConfig,
+  type ApiUser,
+} from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import {
+  Button,
+  ColorInput,
   Input as ShadcnInput,
   Textarea,
   Checkbox,
   Label,
   LocaleSwitcher,
+  ScrollArea,
   Select,
   SelectContent,
   SelectItem,
@@ -23,21 +33,28 @@ import {
   SelectValue,
   Separator,
   ThemeToggle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
 } from "@/shared/ui";
 
 import { UserAccountMenu } from "./user-account-menu";
 
 import type { Locale } from "@/shared/lib/i18n";
-import type { ReactNode } from "react";
 
 interface InspectorPanelProps {
   project: EditorProject;
   selectedElement: EditorElement | null;
   currentLocale: Locale;
   onLocaleChange: (locale: Locale) => void;
-  planFooterText: string;
   user: ApiUser | null;
   onLogout: () => void;
+  /** True while autosave debounce or save request is in progress */
+  saveFooterPending: boolean;
+  onExportPng: () => void;
+  onExportPdf: () => void;
+  isExporting: boolean;
   onProjectFieldChange: (
     field:
       | "name"
@@ -56,23 +73,78 @@ export function InspectorPanel({
   selectedElement,
   currentLocale,
   onLocaleChange,
-  planFooterText,
   user,
   onLogout,
+  saveFooterPending,
+  onExportPng,
+  onExportPdf,
+  isExporting,
   onProjectFieldChange,
   onElementChange,
   onConfigChange,
 }: InspectorPanelProps) {
   const { t } = useLocale();
+  const [serverVersion, setServerVersion] = useState<string | null | undefined>(
+    undefined,
+  );
+
+  useEffect(() => {
+    void getAppVersion()
+      .then((res) =>
+        setServerVersion(
+          typeof res.version === "string" && res.version.trim()
+            ? res.version.trim()
+            : null,
+        ),
+      )
+      .catch(() => setServerVersion(null));
+  }, []);
 
   return (
     <div
       className={cn(
-        "flex h-full min-h-0 flex-col border-l border-border p-4 transition-colors bg-card text-card-foreground",
+        "flex h-full min-h-0 flex-col border-l border-border transition-colors bg-card text-card-foreground",
       )}
     >
-      <div className="flex shrink-0 justify-end border-b border-border pb-4">
-        <div className="flex flex-wrap items-center justify-end gap-2">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+        <div className="min-w-0 shrink">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isExporting}
+                className="gap-1"
+                aria-label={t("export")}
+              >
+                <span className="truncate">
+                  {isExporting ? "…" : t("export")}
+                </span>
+                <ChevronDownIcon className="size-4 shrink-0 opacity-70" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="min-w-40">
+              <DropdownMenuItem
+                disabled={isExporting}
+                onSelect={() => {
+                  onExportPng();
+                }}
+              >
+                {t("exportPng")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={isExporting}
+                onSelect={() => {
+                  onExportPdf();
+                }}
+              >
+                {t("exportPdf")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
           <ThemeToggle
             switchToLightThemeLabel={t("switchToLightTheme")}
             switchToDarkThemeLabel={t("switchToDarkTheme")}
@@ -86,166 +158,209 @@ export function InspectorPanel({
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pt-4">
-        <h2 className="font-semibold">{t("inspector")}</h2>
+      <ScrollArea className="min-h-0 min-w-0 flex-1 overflow-hidden">
+        <div className="flex flex-col gap-4 px-4 pt-4 pb-4">
+          <h2 className="font-semibold">{t("inspector")}</h2>
 
-        <Field label={t("projectName")}>
-          <ShadcnInput
-            value={project.name}
-            onChange={(event) =>
-              onProjectFieldChange("name", event.target.value)
-            }
-          />
-        </Field>
-
-        <Field label={t("projectDescription")}>
-          <Textarea
-            rows={3}
-            value={project.description ?? ""}
-            onChange={(event) =>
-              onProjectFieldChange("description", event.target.value)
-            }
-          />
-        </Field>
-
-        <div className="grid grid-cols-2 gap-4">
-          <Field label={t("canvasWidth")}>
+          <Field label={t("projectName")}>
             <ShadcnInput
-              type="number"
-              value={project.posterWidth}
+              value={project.name}
               onChange={(event) =>
-                onProjectFieldChange("posterWidth", Number(event.target.value))
+                onProjectFieldChange("name", event.target.value)
               }
             />
           </Field>
 
-          <Field label={t("canvasHeight")}>
-            <ShadcnInput
-              type="number"
-              value={project.posterHeight}
+          <Field label={t("projectDescription")}>
+            <Textarea
+              rows={3}
+              value={project.description ?? ""}
               onChange={(event) =>
-                onProjectFieldChange("posterHeight", Number(event.target.value))
+                onProjectFieldChange("description", event.target.value)
               }
             />
           </Field>
-        </div>
 
-        <Field label={t("backgroundColor")}>
-          <ShadcnInput
-            type="color"
-            className="h-7 min-h-7 p-0.5"
-            value={project.backgroundColor}
-            onChange={(event) =>
-              onProjectFieldChange("backgroundColor", event.target.value)
-            }
-          />
-        </Field>
-
-        <Separator className="my-2" />
-
-        {!selectedElement ? (
-          <p className="text-sm text-muted-foreground">{t("noSelection")}</p>
-        ) : (
-          <div className="flex flex-col gap-4">
-            <h3 className="font-semibold text-foreground">
-              {selectedElement.name}
-            </h3>
-
-            <div className="grid grid-cols-2 gap-4">
-              <Field label={t("positionX")}>
-                <ShadcnInput
-                  type="number"
-                  value={selectedElement.x}
-                  onChange={(event) =>
-                    onElementChange(selectedElement.id, {
-                      x: Number(event.target.value),
-                    })
-                  }
-                />
-              </Field>
-
-              <Field label={t("positionY")}>
-                <ShadcnInput
-                  type="number"
-                  value={selectedElement.y}
-                  onChange={(event) =>
-                    onElementChange(selectedElement.id, {
-                      y: Number(event.target.value),
-                    })
-                  }
-                />
-              </Field>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <Field label={t("width")}>
-                <ShadcnInput
-                  type="number"
-                  value={selectedElement.width}
-                  onChange={(event) =>
-                    onElementChange(selectedElement.id, {
-                      width: Number(event.target.value),
-                    })
-                  }
-                />
-              </Field>
-
-              <Field label={t("height")}>
-                <ShadcnInput
-                  type="number"
-                  value={selectedElement.height}
-                  onChange={(event) =>
-                    onElementChange(selectedElement.id, {
-                      height: Number(event.target.value),
-                    })
-                  }
-                />
-              </Field>
-            </div>
-
-            <Field label={t("rotation")}>
+          <div className="grid grid-cols-2 gap-4">
+            <Field label={t("canvasWidth")}>
               <ShadcnInput
                 type="number"
-                value={selectedElement.rotation}
+                value={project.posterWidth}
                 onChange={(event) =>
-                  onElementChange(selectedElement.id, {
-                    rotation: Number(event.target.value),
-                  })
+                  onProjectFieldChange(
+                    "posterWidth",
+                    Number(event.target.value),
+                  )
                 }
               />
             </Field>
 
-            {selectedElement.type === "star-map" && (
-              <StarMapFields
-                element={selectedElement}
-                onConfigChange={onConfigChange}
+            <Field label={t("canvasHeight")}>
+              <ShadcnInput
+                type="number"
+                value={project.posterHeight}
+                onChange={(event) =>
+                  onProjectFieldChange(
+                    "posterHeight",
+                    Number(event.target.value),
+                  )
+                }
               />
-            )}
-            {selectedElement.type === "date" && (
-              <DateFields
-                element={selectedElement}
-                onConfigChange={onConfigChange}
-              />
-            )}
-            {selectedElement.type === "divider" && (
-              <DividerFields
-                element={selectedElement}
-                onConfigChange={onConfigChange}
-              />
-            )}
-            {selectedElement.type === "text" && (
-              <TextFields
-                element={selectedElement}
-                onConfigChange={onConfigChange}
-              />
-            )}
+            </Field>
           </div>
-        )}
-      </div>
 
-      <div className="shrink-0 border-t border-border pt-4">
-        <p className="text-sm text-muted-foreground">{planFooterText}</p>
-      </div>
+          <Field label={t("backgroundColor")}>
+            <ColorInput
+              value={project.backgroundColor}
+              onChange={(next) => onProjectFieldChange("backgroundColor", next)}
+            />
+          </Field>
+
+          <Separator className="my-2" />
+
+          {!selectedElement ? (
+            <p className="text-sm text-muted-foreground">{t("noSelection")}</p>
+          ) : (
+            <div className="flex flex-col gap-4">
+              <h3 className="font-semibold text-foreground">
+                {selectedElement.name}
+              </h3>
+
+              <div className="grid grid-cols-2 gap-4">
+                <Field label={t("positionX")}>
+                  <ShadcnInput
+                    type="number"
+                    step={0.01}
+                    value={roundPositionCoordinate(selectedElement.x)}
+                    onChange={(event) =>
+                      onElementChange(selectedElement.id, {
+                        x: roundPositionCoordinate(Number(event.target.value)),
+                      })
+                    }
+                  />
+                </Field>
+
+                <Field label={t("positionY")}>
+                  <ShadcnInput
+                    type="number"
+                    step={0.01}
+                    value={roundPositionCoordinate(selectedElement.y)}
+                    onChange={(event) =>
+                      onElementChange(selectedElement.id, {
+                        y: roundPositionCoordinate(Number(event.target.value)),
+                      })
+                    }
+                  />
+                </Field>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <Field label={t("width")}>
+                  <ShadcnInput
+                    type="number"
+                    value={selectedElement.width}
+                    onChange={(event) =>
+                      onElementChange(selectedElement.id, {
+                        width: Number(event.target.value),
+                      })
+                    }
+                  />
+                </Field>
+
+                <Field label={t("height")}>
+                  <ShadcnInput
+                    type="number"
+                    value={selectedElement.height}
+                    onChange={(event) =>
+                      onElementChange(selectedElement.id, {
+                        height: Number(event.target.value),
+                      })
+                    }
+                  />
+                </Field>
+              </div>
+
+              <Field label={t("rotation")}>
+                <ShadcnInput
+                  type="number"
+                  value={selectedElement.rotation}
+                  onChange={(event) =>
+                    onElementChange(selectedElement.id, {
+                      rotation: Number(event.target.value),
+                    })
+                  }
+                />
+              </Field>
+
+              {selectedElement.type === "star-map" && (
+                <StarMapFields
+                  element={selectedElement}
+                  onConfigChange={onConfigChange}
+                />
+              )}
+              {selectedElement.type === "date" && (
+                <DateFields
+                  element={selectedElement}
+                  onConfigChange={onConfigChange}
+                />
+              )}
+              {selectedElement.type === "divider" && (
+                <DividerFields
+                  element={selectedElement}
+                  onConfigChange={onConfigChange}
+                />
+              )}
+              {selectedElement.type === "text" && (
+                <TextFields
+                  element={selectedElement}
+                  onConfigChange={onConfigChange}
+                />
+              )}
+            </div>
+          )}
+        </div>
+      </ScrollArea>
+
+      <footer
+        className={cn(
+          "shrink-0 border-t border-border px-4 pt-2.5 pb-2 text-xs text-muted-foreground",
+        )}
+      >
+        <div className="relative h-6 w-full">
+          <span
+            className={cn(
+              "absolute inset-0 flex items-center gap-2 transition-opacity duration-1000 ease-in-out motion-reduce:transition-none",
+              saveFooterPending
+                ? "opacity-100"
+                : "pointer-events-none opacity-0",
+            )}
+          >
+            <span className="min-w-0 truncate">{t("statusSaving")}</span>
+            <Loader2Icon
+              className="size-3.5 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none"
+              aria-hidden
+            />
+          </span>
+          <span
+            className={cn(
+              "absolute inset-0 flex items-center transition-opacity duration-1000 ease-in-out motion-reduce:transition-none",
+              saveFooterPending
+                ? "pointer-events-none opacity-0"
+                : "opacity-100",
+            )}
+          >
+            <span className="min-w-0 truncate">
+              {serverVersion === undefined ? (
+                <span aria-hidden>…</span>
+              ) : serverVersion ? (
+                <>
+                  {t("appVersionPrefix")} {serverVersion}
+                </>
+              ) : null}
+            </span>
+          </span>
+        </div>
+      </footer>
     </div>
   );
 }
@@ -372,24 +487,18 @@ function StarMapFields({
       </Field>
 
       <Field label={t("starBackground")}>
-        <ShadcnInput
-          type="color"
-          className="h-7 min-h-7 p-0.5"
+        <ColorInput
           value={c.backgroundColor}
-          onChange={(event) =>
-            onConfigChange(element.id, { backgroundColor: event.target.value })
+          onChange={(next) =>
+            onConfigChange(element.id, { backgroundColor: next })
           }
         />
       </Field>
 
       <Field label={t("starColor")}>
-        <ShadcnInput
-          type="color"
-          className="h-7 min-h-7 p-0.5"
+        <ColorInput
           value={c.starColor}
-          onChange={(event) =>
-            onConfigChange(element.id, { starColor: event.target.value })
-          }
+          onChange={(next) => onConfigChange(element.id, { starColor: next })}
         />
       </Field>
 
@@ -545,13 +654,9 @@ function DateFields({
       </Field>
 
       <Field label={t("textColor")}>
-        <ShadcnInput
-          type="color"
-          className="h-7 min-h-7 p-0.5"
+        <ColorInput
           value={element.config.color}
-          onChange={(event) =>
-            onConfigChange(element.id, { color: event.target.value })
-          }
+          onChange={(next) => onConfigChange(element.id, { color: next })}
         />
       </Field>
 
@@ -601,13 +706,9 @@ function DividerFields({
   return (
     <div className="flex flex-col gap-3">
       <Field label={t("textColor")}>
-        <ShadcnInput
-          type="color"
-          className="h-7 min-h-7 p-0.5"
+        <ColorInput
           value={element.config.color}
-          onChange={(event) =>
-            onConfigChange(element.id, { color: event.target.value })
-          }
+          onChange={(next) => onConfigChange(element.id, { color: next })}
         />
       </Field>
 
@@ -648,13 +749,9 @@ function TextFields({
       </Field>
 
       <Field label={t("textColor")}>
-        <ShadcnInput
-          type="color"
-          className="h-7 min-h-7 p-0.5"
+        <ColorInput
           value={element.config.color}
-          onChange={(event) =>
-            onConfigChange(element.id, { color: event.target.value })
-          }
+          onChange={(next) => onConfigChange(element.id, { color: next })}
         />
       </Field>
 
@@ -690,6 +787,13 @@ function TextFields({
       </Field>
     </div>
   );
+}
+
+function roundPositionCoordinate(value: number): number {
+  if (!Number.isFinite(value)) {
+    return 0;
+  }
+  return Number(value.toFixed(2));
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {

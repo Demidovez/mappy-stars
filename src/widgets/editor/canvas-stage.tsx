@@ -233,7 +233,7 @@ function StarMapPreview({
     return () => {
       ac.abort();
     };
-  }, [accessToken, element.projectId, previewKey, element.config, liveSrc]);
+  }, [accessToken, element.projectId, previewKey]); // eslint-disable-line react-hooks/exhaustive-deps -- previewKey tracks config; omit element.config (new refs after load) and liveSrc (refetch loop)
 
   const imageSrc = liveSrc ?? fallbackSrc;
   const isCircle = normalized.shape === "circle";

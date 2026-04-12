@@ -36,10 +36,9 @@ export function normalizeStarMapConfig(
   const bool = (key: string, defaultValue: boolean) =>
     typeof raw[key] === "boolean" ? (raw[key] as boolean) : defaultValue;
 
-  const starColor = /^#[0-9a-f]{6}$/i.test(starColorRaw)
-    ? starColorRaw
-    : "#FFFFFF";
-  const backgroundColor = /^#[0-9a-f]{6}$/i.test(backgroundColorRaw)
+  const hex6or8 = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
+  const starColor = hex6or8.test(starColorRaw) ? starColorRaw : "#FFFFFF";
+  const backgroundColor = hex6or8.test(backgroundColorRaw)
     ? backgroundColorRaw
     : "#000000";
 

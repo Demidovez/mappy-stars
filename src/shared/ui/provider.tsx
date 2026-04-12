@@ -2,6 +2,7 @@
 
 import { LocaleProvider } from "../lib/i18n";
 
+import { Toaster } from "./shadcn/sonner";
 import { TooltipProvider } from "./shadcn/tooltip";
 import { ThemeProvider } from "./theme-provider";
 
@@ -16,7 +17,10 @@ export function Providers({ children }: { children: ReactNode }) {
       disableTransitionOnChange
     >
       <TooltipProvider>
-        <LocaleProvider>{children}</LocaleProvider>
+        <LocaleProvider>
+          {children}
+          <Toaster position="top-center" />
+        </LocaleProvider>
       </TooltipProvider>
     </ThemeProvider>
   );

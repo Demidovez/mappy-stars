@@ -62,7 +62,7 @@ export function UserAccountMenu({ user, onLogout }: UserAccountMenuProps) {
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
-            className="text-red-600 focus:text-red-600 dark:text-red-400 dark:focus:text-red-400"
+            variant="destructive"
             onSelect={() => setLogoutOpen(true)}
           >
             <LogOut />

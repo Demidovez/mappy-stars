@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useReducer, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
+import { toast } from "sonner";
 
 import {
   createInitialEditorState,
@@ -9,6 +17,7 @@ import {
 } from "@/entities/project";
 import { useAuth } from "@/entities/user";
 import { useSaveProject, useExportPoster } from "@/features/save-project";
+import { getEditorAutosaveDebounceMs } from "@/shared/lib/editor-autosave";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
@@ -24,6 +33,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
   const { session, logout } = useAuth();
   const { t, locale, setLocale } = useLocale();
   const { save, isSaving } = useSaveProject();
+  const saveRef = useRef(save);
   const { exportPoster, isExporting } = useExportPoster();
 
   const [state, dispatch] = useReducer(
@@ -32,6 +42,21 @@ export function EditorShell({ initialProject }: EditorShellProps) {
   );
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const stateRef = useRef(state);
+
+  const saveErrorToastIdRef = useRef<number | null>(null);
+  const saveErrorToastSeqRef = useRef(0);
+
+  const dismissSaveErrorToast = useCallback(() => {
+    const id = saveErrorToastIdRef.current;
+    if (id != null) {
+      toast.dismiss(id);
+      saveErrorToastIdRef.current = null;
+    }
+  }, []);
+
+  const autosaveDebounceMs = useMemo(() => getEditorAutosaveDebounceMs(), []);
 
   const selectedElement = useMemo(() => getSelectedElement(state), [state]);
 
@@ -43,28 +68,89 @@ export function EditorShell({ initialProject }: EditorShellProps) {
     dispatch({ type: "load", project: initialProject });
   }, [initialProject]);
 
-  const handleSave = async () => {
-    setError(null);
-    setFeedback(null);
-
+  const flushSave = async (project: EditorProject, silent: boolean) => {
+    if (!silent) {
+      setFeedback(null);
+    }
     try {
-      const project = await save(state.project);
-      dispatch({ type: "load", project });
+      const saved = await saveRef.current(project);
+      const selId = stateRef.current.selectedElementId;
+      dispatch({ type: "load", project: saved });
       dispatch({
         type: "select",
         elementId:
-          project.elements.find(
-            (element) => element.id === state.selectedElementId,
-          )?.id ??
-          project.elements[0]?.id ??
+          saved.elements.find((element) => element.id === selId)?.id ??
+          saved.elements[0]?.id ??
           null,
       });
       dispatch({ type: "markSaved" });
-      setFeedback(t("saveSuccess"));
+      if (!silent) {
+        setFeedback(t("saveSuccess"));
+      }
+      dismissSaveErrorToast();
+      return saved;
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Save failed");
+      const message =
+        saveError instanceof Error ? saveError.message : "Save failed";
+      dismissSaveErrorToast();
+      const toastId = ++saveErrorToastSeqRef.current;
+      saveErrorToastIdRef.current = toastId;
+      toast.error(t("saveErrorToastTitle"), {
+        id: toastId,
+        description: message,
+        duration: Number.POSITIVE_INFINITY,
+        closeButton: true,
+        className: "relative pr-10",
+        action: {
+          label: t("retry"),
+          onClick: (event) => {
+            event.preventDefault();
+            dismissSaveErrorToast();
+            void (async () => {
+              const latest = stateRef.current;
+              if (!latest.isDirty) {
+                return;
+              }
+              try {
+                await flushSaveRef.current(latest.project, true);
+              } catch {
+                /* new error toast from flushSave */
+              }
+            })();
+          },
+        },
+      });
+      throw saveError;
     }
   };
+
+  const flushSaveRef = useRef(flushSave);
+
+  useEffect(() => {
+    saveRef.current = save;
+    stateRef.current = state;
+    flushSaveRef.current = flushSave;
+  });
+
+  useEffect(() => {
+    if (!state.isDirty) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        const latest = stateRef.current;
+        if (!latest.isDirty) {
+          return;
+        }
+        try {
+          await flushSaveRef.current(latest.project, true);
+        } catch {
+          // Error state is set inside flushSave
+        }
+      })();
+    }, autosaveDebounceMs);
+    return () => window.clearTimeout(timer);
+  }, [state.project, state.isDirty, autosaveDebounceMs]);
 
   const handleExport = async (format: "png" | "pdf") => {
     setError(null);
@@ -74,23 +160,19 @@ export function EditorShell({ initialProject }: EditorShellProps) {
       let activeProject = state.project;
 
       if (state.isDirty) {
-        activeProject = await save(state.project);
-        dispatch({ type: "load", project: activeProject });
-        dispatch({ type: "markSaved" });
+        activeProject = await flushSave(state.project, true);
       }
 
       await exportPoster(activeProject.id, format);
       setFeedback(t("exportSuccess"));
     } catch (exportError) {
-      setError(
-        exportError instanceof Error ? exportError.message : "Export failed",
-      );
+      const msg =
+        exportError instanceof Error ? exportError.message : "Export failed";
+      if (!state.isDirty) {
+        setError(msg);
+      }
     }
   };
-
-  const planFooterText = session
-    ? `${t("currentPlan")}: ${session.user.subscriptionTier}`
-    : t("authHint");
 
   return (
     <div
@@ -107,15 +189,8 @@ export function EditorShell({ initialProject }: EditorShellProps) {
           <ElementTreePanel
             projectName={state.project.name}
             subscriptionTier={session?.user.subscriptionTier ?? null}
-            isDirty={state.isDirty}
-            lastSavedAt={state.lastSavedAt}
             feedback={feedback}
             error={error}
-            onSave={handleSave}
-            isSaving={isSaving}
-            onExportPng={() => handleExport("png")}
-            onExportPdf={() => handleExport("pdf")}
-            isExporting={isExporting}
             elements={state.project.elements}
             selectedElementId={state.selectedElementId}
             onSelect={(elementId) => dispatch({ type: "select", elementId })}
@@ -154,9 +229,12 @@ export function EditorShell({ initialProject }: EditorShellProps) {
             selectedElement={selectedElement}
             currentLocale={locale}
             onLocaleChange={setLocale}
-            planFooterText={planFooterText}
             user={session?.user ?? null}
             onLogout={logout}
+            saveFooterPending={state.isDirty || isSaving}
+            onExportPng={() => handleExport("png")}
+            onExportPdf={() => handleExport("pdf")}
+            isExporting={isExporting}
             onProjectFieldChange={(field, value) =>
               dispatch({ type: "setProjectField", field, value })
             }

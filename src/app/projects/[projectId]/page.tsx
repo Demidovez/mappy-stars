@@ -1,13 +1,13 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { type EditorProject } from "@/entities/project";
 import { useAuth } from "@/entities/user";
 import { getEditorState } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
-import { Alert, AlertDescription, Skeleton } from "@/shared/ui";
+import { Alert, AlertDescription, Button, Skeleton } from "@/shared/ui";
 import { EditorShell } from "@/widgets/editor";
 
 type ProjectEditorLoadedProps = {
@@ -84,9 +84,10 @@ function ProjectEditorLoaded({
 
 export default function ProjectEditorPage() {
   const params = useParams();
+  const router = useRouter();
   const projectId =
     typeof params?.projectId === "string" ? params.projectId : undefined;
-  const { session } = useAuth();
+  const { session, isLoading: authLoading } = useAuth();
   const { t } = useLocale();
 
   if (!projectId) {
@@ -97,11 +98,20 @@ export default function ProjectEditorPage() {
     );
   }
 
-  if (!session?.accessToken) {
+  if (authLoading) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-8">
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-4 w-64 max-w-full" />
+      </div>
+    );
+  }
+
+  if (!session?.accessToken) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-8 text-center">
+        <p className="max-w-md text-muted-foreground">{t("authHint")}</p>
+        <Button onClick={() => router.push("/auth")}>{t("auth")}</Button>
       </div>
     );
   }

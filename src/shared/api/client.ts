@@ -147,6 +147,10 @@ export function getEditorState(accessToken: string, projectId: string) {
   );
 }
 
+export function getAppVersion() {
+  return request<{ version: string }>("/health/version", { method: "GET" });
+}
+
 export function getStarMapImage(projectId: string, updatedAt?: string) {
   return `${API_BASE_URL}/projects/${projectId}/star-map?v=${updatedAt || Date.now()}`;
 }

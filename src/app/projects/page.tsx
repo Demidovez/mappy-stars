@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useAuth } from "@/entities/user";
@@ -18,20 +19,38 @@ import {
 } from "@/shared/ui";
 
 export default function ProjectsListPage() {
-  const { session } = useAuth();
+  const router = useRouter();
+  const { session, isLoading: authLoading } = useAuth();
   const { t } = useLocale();
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (session?.accessToken) {
-      listProjects(session.accessToken)
-        .then(setProjects)
-        .finally(() => setIsLoading(false));
+    if (!session?.accessToken) {
+      setIsLoading(false);
+      return;
     }
+
+    let cancelled = false;
+    setIsLoading(true);
+    listProjects(session.accessToken)
+      .then((data) => {
+        if (!cancelled) {
+          setProjects(data);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [session]);
 
-  if (isLoading) {
+  if (authLoading || isLoading) {
     return (
       <div className="mx-auto max-w-4xl space-y-8 p-6">
         <div className="flex items-center justify-between gap-4">
@@ -43,6 +62,15 @@ export default function ProjectsListPage() {
           <Skeleton className="h-28 w-full rounded-lg" />
           <Skeleton className="h-28 w-full rounded-lg" />
         </div>
+      </div>
+    );
+  }
+
+  if (!session?.accessToken) {
+    return (
+      <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-24 text-center">
+        <p className="text-muted-foreground">{t("authHint")}</p>
+        <Button onClick={() => router.push("/auth")}>{t("auth")}</Button>
       </div>
     );
   }
