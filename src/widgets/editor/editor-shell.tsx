@@ -164,7 +164,6 @@ export function EditorShell({ initialProject }: EditorShellProps) {
       }
 
       await exportPoster(activeProject.id, format);
-      setFeedback(t("exportSuccess"));
     } catch (exportError) {
       const msg =
         exportError instanceof Error ? exportError.message : "Export failed";

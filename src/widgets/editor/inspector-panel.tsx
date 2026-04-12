@@ -1,4 +1,4 @@
-import { ChevronDownIcon, Loader2Icon } from "lucide-react";
+import { ChevronDownIcon, DownloadIcon, Loader2Icon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import {
@@ -118,8 +118,29 @@ export function InspectorPanel({
                 className="gap-1"
                 aria-label={t("export")}
               >
-                <span className="truncate">
-                  {isExporting ? "…" : t("export")}
+                <DownloadIcon
+                  className="size-4 shrink-0 opacity-70"
+                  aria-hidden
+                />
+                <span className="inline-grid min-w-0 shrink justify-items-stretch">
+                  <span
+                    className="invisible col-start-1 row-start-1 min-w-0 truncate"
+                    aria-hidden
+                  >
+                    {t("export")}
+                  </span>
+                  {isExporting ? (
+                    <span className="col-start-1 row-start-1 flex min-h-5 items-center justify-center">
+                      <Loader2Icon
+                        className="size-4 shrink-0 animate-spin opacity-70"
+                        aria-hidden
+                      />
+                    </span>
+                  ) : (
+                    <span className="col-start-1 row-start-1 min-w-0 truncate">
+                      {t("export")}
+                    </span>
+                  )}
                 </span>
                 <ChevronDownIcon className="size-4 shrink-0 opacity-70" />
               </Button>
