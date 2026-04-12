@@ -34,6 +34,10 @@ const VIEWPORT_PADDING = 48;
 const ZOOM_BASELINE_EPSILON = 0.001;
 /** Mask alpha outside the poster (inside = 1). */
 const OUTSIDE_POSTER_MASK_ALPHA = 0.2;
+/** Screen-space snap distance (CSS px); converted to poster units via zoom. */
+const ALIGN_SNAP_SCREEN_PX = 6;
+/** Figma-style alignment guide color. */
+const ALIGN_GUIDE_COLOR = "rgba(255, 59, 48, 0.95)";
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -126,6 +130,66 @@ interface DragState {
   offsetY: number;
 }
 
+interface AlignmentGuides {
+  verticalX: number | null;
+  horizontalY: number | null;
+}
+
+function buildAlignmentTargets(
+  elements: readonly EditorElement[],
+  excludeId: string,
+  posterWidth: number,
+  posterHeight: number,
+): { xs: number[]; ys: number[] } {
+  const xs = new Set<number>([0, posterWidth / 2, posterWidth]);
+  const ys = new Set<number>([0, posterHeight / 2, posterHeight]);
+
+  for (const el of elements) {
+    if (el.id === excludeId) {
+      continue;
+    }
+    xs.add(el.x);
+    xs.add(el.x + el.width / 2);
+    xs.add(el.x + el.width);
+    ys.add(el.y);
+    ys.add(el.y + el.height / 2);
+    ys.add(el.y + el.height);
+  }
+
+  return { xs: [...xs], ys: [...ys] };
+}
+
+/**
+ * Snap one axis (left / right / center vs targets). Returns poster-space position and guide coordinate.
+ */
+function snapScalarAxis(
+  rawStart: number,
+  size: number,
+  targets: readonly number[],
+  threshold: number,
+): { value: number; guide: number | null } {
+  let bestDist = threshold;
+  let result = rawStart;
+  let guide: number | null = null;
+
+  for (const t of targets) {
+    const candidates: Array<{ pos: number; dist: number }> = [
+      { pos: t, dist: Math.abs(rawStart - t) },
+      { pos: t - size, dist: Math.abs(rawStart + size - t) },
+      { pos: t - size / 2, dist: Math.abs(rawStart + size / 2 - t) },
+    ];
+    for (const c of candidates) {
+      if (c.dist < bestDist) {
+        bestDist = c.dist;
+        result = c.pos;
+        guide = t;
+      }
+    }
+  }
+
+  return { value: result, guide };
+}
+
 interface ViewportPanDrag {
   pointerId: number;
   startClientX: number;
@@ -137,7 +201,7 @@ interface ViewportPanDrag {
 interface CanvasStageProps {
   project: EditorProject;
   selectedElementId: string | null;
-  accessToken: string | null;
+  isAuthenticated: boolean;
   onSelect: (elementId: string | null) => void;
   onMove: (elementId: string, x: number, y: number) => void;
 }
@@ -145,7 +209,7 @@ interface CanvasStageProps {
 export function CanvasStage({
   project,
   selectedElementId,
-  accessToken,
+  isAuthenticated,
   onSelect,
   onMove,
 }: CanvasStageProps) {
@@ -165,6 +229,8 @@ export function CanvasStage({
     number | null
   >(null);
   const [dragState, setDragState] = useState<DragState | null>(null);
+  const [alignmentGuides, setAlignmentGuides] =
+    useState<AlignmentGuides | null>(null);
 
   useLayoutEffect(() => {
     viewRef.current = { zoom, panX, panY };
@@ -352,11 +418,37 @@ export function CanvasStage({
     const { zoom: z, panX: px, panY: py } = viewRef.current;
     const p = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
 
-    onMove(
+    const rawX = p.x - dragState.offsetX;
+    const rawY = p.y - dragState.offsetY;
+    const dragged = project.elements.find((e) => e.id === dragState.elementId);
+
+    if (!dragged) {
+      onMove(dragState.elementId, rawX, rawY);
+      setAlignmentGuides(null);
+      return;
+    }
+
+    const threshold = ALIGN_SNAP_SCREEN_PX / z;
+    const { xs, ys } = buildAlignmentTargets(
+      project.elements,
       dragState.elementId,
-      p.x - dragState.offsetX,
-      p.y - dragState.offsetY,
+      project.posterWidth,
+      project.posterHeight,
     );
+    const sx = snapScalarAxis(rawX, dragged.width, xs, threshold);
+    const sy = snapScalarAxis(rawY, dragged.height, ys, threshold);
+
+    setAlignmentGuides({
+      verticalX: sx.guide,
+      horizontalY: sy.guide,
+    });
+
+    onMove(dragState.elementId, sx.value, sy.value);
+  };
+
+  const endElementDrag = () => {
+    setDragState(null);
+    setAlignmentGuides(null);
   };
 
   const applyFitToViewport = useCallback(() => {
@@ -444,8 +536,8 @@ export function CanvasStage({
             backgroundColor: project.backgroundColor,
           }}
           onPointerMove={handlePointerMove}
-          onPointerUp={() => setDragState(null)}
-          onPointerLeave={() => setDragState(null)}
+          onPointerUp={endElementDrag}
+          onPointerLeave={endElementDrag}
           onClick={(event) => {
             if (event.target === event.currentTarget) {
               onSelect(null);
@@ -536,7 +628,7 @@ export function CanvasStage({
                       element.height,
                     )}
                   >
-                    {renderElementPreview(element, accessToken, zoom)}
+                    {renderElementPreview(element, isAuthenticated, zoom)}
                   </div>
                   {isSelected ? (
                     <div
@@ -548,6 +640,40 @@ export function CanvasStage({
               </div>
             );
           })}
+
+          {alignmentGuides &&
+          (alignmentGuides.verticalX !== null ||
+            alignmentGuides.horizontalY !== null) ? (
+            <div
+              className="pointer-events-none absolute inset-0 z-[15]"
+              aria-hidden
+            >
+              {alignmentGuides.verticalX !== null ? (
+                <div
+                  className="absolute top-0"
+                  style={{
+                    left: alignmentGuides.verticalX * zoom,
+                    width: 1,
+                    height: project.posterHeight * zoom,
+                    backgroundColor: ALIGN_GUIDE_COLOR,
+                    boxShadow: "0 0 0 0.5px rgba(255,255,255,0.35)",
+                  }}
+                />
+              ) : null}
+              {alignmentGuides.horizontalY !== null ? (
+                <div
+                  className="absolute left-0"
+                  style={{
+                    top: alignmentGuides.horizontalY * zoom,
+                    height: 1,
+                    width: project.posterWidth * zoom,
+                    backgroundColor: ALIGN_GUIDE_COLOR,
+                    boxShadow: "0 0 0 0.5px rgba(255,255,255,0.35)",
+                  }}
+                />
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -585,7 +711,7 @@ export function CanvasStage({
 
 function renderElementPreview(
   element: EditorElement,
-  accessToken: string | null,
+  isAuthenticated: boolean,
   layoutZoom: number,
 ) {
   switch (element.type) {
@@ -593,7 +719,7 @@ function renderElementPreview(
       return (
         <StarMapPreview
           element={element}
-          accessToken={accessToken}
+          isAuthenticated={isAuthenticated}
           layoutZoom={layoutZoom}
         />
       );
@@ -609,11 +735,11 @@ function renderElementPreview(
 
 function StarMapPreview({
   element,
-  accessToken,
+  isAuthenticated,
   layoutZoom,
 }: {
   element: StarMapElement;
-  accessToken: string | null;
+  isAuthenticated: boolean;
   layoutZoom: number;
 }) {
   const normalized = useMemo(
@@ -626,15 +752,14 @@ function StarMapPreview({
   const [isPreviewRefreshing, setIsPreviewRefreshing] = useState(false);
 
   const fallbackSrc =
-    element.projectId && !accessToken
+    element.projectId && !isAuthenticated
       ? getStarMapImage(element.projectId, previewKey)
       : null;
 
   useEffect(() => {
     const projectId = element.projectId;
-    const token = accessToken;
 
-    if (!token || !projectId) {
+    if (!isAuthenticated || !projectId) {
       if (liveSrc) {
         queueMicrotask(() => setLiveSrc(null));
       }
@@ -647,14 +772,9 @@ function StarMapPreview({
 
     void (async () => {
       try {
-        const svgText = await fetchStarMapPreview(
-          token,
-          projectId,
-          previewKey,
-          {
-            signal: ac.signal,
-          },
-        );
+        const svgText = await fetchStarMapPreview(projectId, previewKey, {
+          signal: ac.signal,
+        });
 
         if (ac.signal.aborted) {
           return;
@@ -675,7 +795,7 @@ function StarMapPreview({
     return () => {
       ac.abort();
     };
-  }, [accessToken, element.projectId, previewKey]); // eslint-disable-line react-hooks/exhaustive-deps -- previewKey tracks config; omit element.config (new refs after load) and liveSrc (refetch loop)
+  }, [isAuthenticated, element.projectId, previewKey]); // eslint-disable-line react-hooks/exhaustive-deps -- previewKey tracks config; omit element.config (new refs after load) and liveSrc (refetch loop)
 
   const imageSrc = liveSrc ?? fallbackSrc;
   const isCircle = normalized.shape === "circle";

@@ -1,3 +1,6 @@
+import { getApiBaseUrl } from "./api-base-url";
+import { authorizedFetch, postRefreshTokens } from "./auth-bridge";
+import { ApiRequestError, toErrorMessage } from "./http-error";
 import {
   type AuthResponse,
   type EditorProject,
@@ -6,164 +9,140 @@ import {
   type ApiUser,
 } from "./types";
 
-/** Backend global prefix is `/api` (see Nest `setGlobalPrefix`). Env is the host origin, with or without `/api`. */
-function resolvePublicApiBase(): string {
-  const raw =
-    typeof process !== "undefined" ? process.env.NEXT_PUBLIC_API_URL : null;
-  const fallbackOrigin = "http://localhost:4000";
-  const trimmed = (raw ?? fallbackOrigin).replace(/\/$/, "");
-  if (trimmed.endsWith("/api")) {
-    return trimmed;
+const API_BASE_URL = getApiBaseUrl();
+
+async function parseJsonBody(response: Response): Promise<unknown> {
+  const contentType = response.headers.get("content-type") ?? "";
+  if (contentType.includes("application/json") && response.status !== 204) {
+    return response.json();
   }
-  return `${trimmed}/api`;
+  return null;
 }
 
-const API_BASE_URL = resolvePublicApiBase();
-
-function toErrorMessage(body: unknown, fallback: string): string {
-  if (!body || typeof body !== "object") {
-    return fallback;
-  }
-
-  const record = body as Record<string, unknown>;
-  const message = "message" in body ? record.message : undefined;
-
-  if (typeof message === "string" && message.trim()) {
-    return message;
-  }
-
-  if (Array.isArray(message)) {
-    const parts = message.filter(
-      (item): item is string =>
-        typeof item === "string" && item.trim().length > 0,
-    );
-
-    if (parts.length > 0) {
-      return parts.join("\n");
-    }
-  }
-
-  const error = "error" in body ? record.error : undefined;
-
-  if (typeof error === "string" && error.trim()) {
-    return error;
-  }
-
-  return fallback;
-}
-
-async function request<T>(
+async function publicJsonRequest<T>(
   path: string,
   init: RequestInit = {},
-  accessToken?: string | null,
 ): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
-      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       ...(init.headers ?? {}),
     },
     cache: "no-store",
   });
 
-  const contentType = response.headers.get("content-type") ?? "";
-  const body =
-    contentType.includes("application/json") && response.status !== 204
-      ? await response.json()
-      : null;
+  const body = await parseJsonBody(response);
 
   if (!response.ok) {
-    throw new Error(
+    throw new ApiRequestError(
       toErrorMessage(body, response.statusText || "Request failed"),
+      response.status,
+      body,
     );
   }
 
   return body as T;
 }
 
+async function authorizedJsonRequest<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
+  const response = await authorizedFetch(`${API_BASE_URL}${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(init.headers ?? {}),
+    },
+    cache: "no-store",
+  });
+
+  const body = await parseJsonBody(response);
+
+  if (!response.ok) {
+    throw new ApiRequestError(
+      toErrorMessage(body, response.statusText || "Request failed"),
+      response.status,
+      body,
+    );
+  }
+
+  return body as T;
+}
+
+export { ApiRequestError } from "./http-error";
+
 export function register(payload: {
   email: string;
   password: string;
   displayName?: string;
 }) {
-  return request<AuthResponse>("/auth/register", {
+  return publicJsonRequest<AuthResponse>("/auth/register", {
     method: "POST",
     body: JSON.stringify(payload),
   });
 }
 
 export function login(payload: { email: string; password: string }) {
-  return request<AuthResponse>("/auth/login", {
+  return publicJsonRequest<AuthResponse>("/auth/login", {
     method: "POST",
     body: JSON.stringify(payload),
   });
 }
 
+/** Public refresh (no Authorization header). Used on bootstrap and inside the auth bridge. */
 export function refreshSession(refreshToken: string) {
-  return request<AuthResponse>("/auth/refresh", {
-    method: "POST",
-    body: JSON.stringify({ refreshToken }),
+  return postRefreshTokens(refreshToken);
+}
+
+export function getProfile() {
+  return authorizedJsonRequest<ApiUser>("/auth/me", { method: "GET" });
+}
+
+export function listProjects() {
+  return authorizedJsonRequest<ProjectSummary[]>("/projects", {
+    method: "GET",
   });
 }
 
-export function getProfile(accessToken: string) {
-  return request<ApiUser>("/auth/me", {}, accessToken);
+export function createProject(payload?: {
+  name?: string;
+  description?: string;
+}) {
+  return authorizedJsonRequest<EditorProject>("/projects", {
+    method: "POST",
+    body: JSON.stringify(payload ?? {}),
+  });
 }
 
-export function listProjects(accessToken: string) {
-  return request<ProjectSummary[]>("/projects", {}, accessToken);
-}
-
-export function createProject(
-  accessToken: string,
-  payload?: { name?: string; description?: string },
-) {
-  return request<EditorProject>(
-    "/projects",
-    {
-      method: "POST",
-      body: JSON.stringify(payload ?? {}),
-    },
-    accessToken,
-  );
-}
-
-export function deleteProject(accessToken: string, projectId: string) {
-  return request<{ success: boolean }>(
-    `/projects/${projectId}`,
-    {
-      method: "DELETE",
-    },
-    accessToken,
-  );
+export function deleteProject(projectId: string) {
+  return authorizedJsonRequest<{ success: boolean }>(`/projects/${projectId}`, {
+    method: "DELETE",
+  });
 }
 
 export function updateProject(
-  accessToken: string,
   projectId: string,
   payload: { name?: string; description?: string | null },
 ) {
-  return request<ProjectSummary>(
-    `/projects/${projectId}`,
-    {
-      method: "PATCH",
-      body: JSON.stringify(payload),
-    },
-    accessToken,
-  );
+  return authorizedJsonRequest<ProjectSummary>(`/projects/${projectId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
 }
 
-export function getEditorState(accessToken: string, projectId: string) {
-  return request<EditorProject>(
+export function getEditorState(projectId: string) {
+  return authorizedJsonRequest<EditorProject>(
     `/projects/${projectId}/editor-state`,
-    {},
-    accessToken,
+    { method: "GET" },
   );
 }
 
 export function getAppVersion() {
-  return request<{ version: string }>("/health/version", { method: "GET" });
+  return publicJsonRequest<{ version: string }>("/health/version", {
+    method: "GET",
+  });
 }
 
 export function getStarMapImage(projectId: string, updatedAt?: string) {
@@ -186,7 +165,6 @@ function base64UrlEncodeUtf8(plain: string): string {
  * `normalizedConfigJson` must match `JSON.stringify(normalizeStarMapConfig(...))` for a stable URL.
  */
 export async function fetchStarMapPreview(
-  accessToken: string,
   projectId: string,
   normalizedConfigJson: string,
   init?: { signal?: AbortSignal },
@@ -194,11 +172,8 @@ export async function fetchStarMapPreview(
   const configParam = base64UrlEncodeUtf8(normalizedConfigJson);
   const url = `${API_BASE_URL}/projects/${projectId}/star-map/preview?config=${encodeURIComponent(configParam)}`;
 
-  const response = await fetch(url, {
+  const response = await authorizedFetch(url, {
     method: "GET",
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
     cache: "default",
     signal: init?.signal,
   });
@@ -211,8 +186,8 @@ export async function fetchStarMapPreview(
   return response.text();
 }
 
-export function saveEditorState(accessToken: string, project: EditorProject) {
-  return request<EditorProject>(
+export function saveEditorState(project: EditorProject) {
+  return authorizedJsonRequest<EditorProject>(
     `/projects/${project.id}/editor-state`,
     {
       method: "PUT",
@@ -236,61 +211,43 @@ export function saveEditorState(accessToken: string, project: EditorProject) {
         })),
       }),
     },
-    accessToken,
   );
 }
 
-export function redeemPromoCode(accessToken: string, code: string) {
-  return request<{
+export function redeemPromoCode(code: string) {
+  return authorizedJsonRequest<{
     success: boolean;
     currentTier: string;
     promoCode: string;
     activatedAt: string;
-  }>(
-    "/billing/promo-codes/redeem",
-    {
-      method: "POST",
-      body: JSON.stringify({ code }),
-    },
-    accessToken,
-  );
+  }>("/billing/promo-codes/redeem", {
+    method: "POST",
+    body: JSON.stringify({ code }),
+  });
 }
 
-export function getBillingState(accessToken: string) {
-  return request<{
+export function getBillingState() {
+  return authorizedJsonRequest<{
     currentTier: string;
     promoCodeActivatedAt: string | null;
     availableTiers: string[];
-  }>("/billing/me", {}, accessToken);
+  }>("/billing/me", { method: "GET" });
 }
 
-export function createExportJob(
-  accessToken: string,
-  projectId: string,
-  format: "png" | "pdf",
-) {
-  return request<ExportJob>(
+export function createExportJob(projectId: string, format: "png" | "pdf") {
+  return authorizedJsonRequest<ExportJob>(
     `/exports/projects/${projectId}/jobs`,
     {
       method: "POST",
       body: JSON.stringify({ format }),
     },
-    accessToken,
   );
 }
 
-export async function downloadExportJob(
-  accessToken: string,
-  jobId: string,
-  fileName: string,
-) {
-  const response = await fetch(
+export async function downloadExportJob(jobId: string, fileName: string) {
+  const response = await authorizedFetch(
     `${API_BASE_URL}/exports/jobs/${jobId}/download`,
-    {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-    },
+    { method: "GET" },
   );
 
   if (!response.ok) {

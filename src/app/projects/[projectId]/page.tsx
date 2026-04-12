@@ -11,14 +11,10 @@ import { Alert, AlertDescription, Button, Skeleton } from "@/shared/ui";
 import { EditorShell } from "@/widgets/editor";
 
 type ProjectEditorLoadedProps = {
-  accessToken: string;
   projectId: string;
 };
 
-function ProjectEditorLoaded({
-  accessToken,
-  projectId,
-}: ProjectEditorLoadedProps) {
+function ProjectEditorLoaded({ projectId }: ProjectEditorLoadedProps) {
   const { t } = useLocale();
   const [project, setProject] = useState<EditorProject | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -27,7 +23,7 @@ function ProjectEditorLoaded({
   useEffect(() => {
     let cancelled = false;
 
-    getEditorState(accessToken, projectId)
+    getEditorState(projectId)
       .then((data) => {
         if (!cancelled) {
           setProject(data);
@@ -50,7 +46,7 @@ function ProjectEditorLoaded({
     return () => {
       cancelled = true;
     };
-  }, [accessToken, projectId]);
+  }, [projectId]);
 
   if (isLoading) {
     return (
@@ -107,7 +103,7 @@ export default function ProjectEditorPage() {
     );
   }
 
-  if (!session?.accessToken) {
+  if (!session) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-8 text-center">
         <p className="max-w-md text-muted-foreground">{t("authHint")}</p>
@@ -118,8 +114,7 @@ export default function ProjectEditorPage() {
 
   return (
     <ProjectEditorLoaded
-      key={`${projectId}-${session.accessToken}`}
-      accessToken={session.accessToken}
+      key={`${projectId}-${session.user.id}`}
       projectId={projectId}
     />
   );

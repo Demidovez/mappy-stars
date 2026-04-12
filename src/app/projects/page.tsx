@@ -52,14 +52,14 @@ export default function ProjectsListPage() {
   );
 
   useEffect(() => {
-    if (!session?.accessToken) {
+    if (!session) {
       setIsLoading(false);
       return;
     }
 
     let cancelled = false;
     setIsLoading(true);
-    listProjects(session.accessToken)
+    listProjects()
       .then((data) => {
         if (!cancelled) {
           setProjects(data);
@@ -91,7 +91,7 @@ export default function ProjectsListPage() {
   }, [descriptionTarget]);
 
   const handleRenameSave = async () => {
-    if (!session?.accessToken || !renameTarget) {
+    if (!session || !renameTarget) {
       return;
     }
     const trimmed = renameName.trim();
@@ -101,11 +101,7 @@ export default function ProjectsListPage() {
     setRenameSaving(true);
     setProjectDialogError(null);
     try {
-      const updated = await updateProject(
-        session.accessToken,
-        renameTarget.id,
-        { name: trimmed },
-      );
+      const updated = await updateProject(renameTarget.id, { name: trimmed });
       setProjects((prev) =>
         prev.map((p) => (p.id === updated.id ? updated : p)),
       );
@@ -120,17 +116,15 @@ export default function ProjectsListPage() {
   };
 
   const handleDescriptionSave = async () => {
-    if (!session?.accessToken || !descriptionTarget) {
+    if (!session || !descriptionTarget) {
       return;
     }
     setDescriptionSaving(true);
     setProjectDialogError(null);
     try {
-      const updated = await updateProject(
-        session.accessToken,
-        descriptionTarget.id,
-        { description: descriptionDraft.trim() || "" },
-      );
+      const updated = await updateProject(descriptionTarget.id, {
+        description: descriptionDraft.trim() || "",
+      });
       setProjects((prev) =>
         prev.map((p) => (p.id === updated.id ? updated : p)),
       );
@@ -160,7 +154,7 @@ export default function ProjectsListPage() {
     );
   }
 
-  if (!session?.accessToken) {
+  if (!session) {
     return (
       <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-24 text-center">
         <p className="text-muted-foreground">{t("authHint")}</p>

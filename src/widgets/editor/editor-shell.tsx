@@ -185,7 +185,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
         <div className="min-h-0 xl:h-full">
           <ElementTreePanel
             projectId={state.project.id}
-            accessToken={session?.accessToken ?? null}
+            isAuthenticated={Boolean(session)}
             onProjectMetaPatched={(patch) =>
               dispatch({ type: "patchProjectMeta", patch })
             }
@@ -212,7 +212,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
           <CanvasStage
             project={state.project}
             selectedElementId={state.selectedElementId}
-            accessToken={session?.accessToken ?? null}
+            isAuthenticated={Boolean(session)}
             onSelect={(elementId) => dispatch({ type: "select", elementId })}
             onMove={(elementId, x, y) =>
               dispatch({ type: "moveElement", elementId, x, y })

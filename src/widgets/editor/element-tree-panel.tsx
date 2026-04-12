@@ -37,7 +37,7 @@ import {
 
 interface ElementTreePanelProps {
   projectId: string;
-  accessToken: string | null;
+  isAuthenticated: boolean;
   onProjectMetaPatched: (patch: {
     name?: string;
     description?: string | null;
@@ -58,7 +58,7 @@ interface ElementTreePanelProps {
 
 export function ElementTreePanel({
   projectId,
-  accessToken,
+  isAuthenticated,
   onProjectMetaPatched,
   projectName,
   projectDescription,
@@ -89,13 +89,13 @@ export function ElementTreePanel({
 
   const handleRenameSave = async () => {
     const trimmed = renameName.trim();
-    if (!trimmed || !accessToken) {
+    if (!trimmed || !isAuthenticated) {
       return;
     }
     setRenameSaving(true);
     setProjectDialogError(null);
     try {
-      const updated = await updateProject(accessToken, projectId, {
+      const updated = await updateProject(projectId, {
         name: trimmed,
       });
       onProjectMetaPatched({
@@ -114,13 +114,13 @@ export function ElementTreePanel({
   };
 
   const handleDescriptionSave = async () => {
-    if (!accessToken) {
+    if (!isAuthenticated) {
       return;
     }
     setDescriptionSaving(true);
     setProjectDialogError(null);
     try {
-      const updated = await updateProject(accessToken, projectId, {
+      const updated = await updateProject(projectId, {
         description: descriptionDraft.trim() || "",
       });
       onProjectMetaPatched({
@@ -181,7 +181,7 @@ export function ElementTreePanel({
                   "size-8 shrink-0",
                   hasDescription ? "mt-0.5" : null,
                 )}
-                disabled={!accessToken}
+                disabled={!isAuthenticated}
                 aria-label={t("projectMenuAriaLabel")}
               >
                 <EllipsisVerticalIcon className="size-4" aria-hidden />
@@ -189,7 +189,7 @@ export function ElementTreePanel({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-48">
               <DropdownMenuItem
-                disabled={!accessToken}
+                disabled={!isAuthenticated}
                 onSelect={() => {
                   setRenameName(projectName);
                   setProjectDialogError(null);
@@ -200,7 +200,7 @@ export function ElementTreePanel({
                 {t("renameProject")}
               </DropdownMenuItem>
               <DropdownMenuItem
-                disabled={!accessToken}
+                disabled={!isAuthenticated}
                 onSelect={() => {
                   setDescriptionDraft(projectDescription ?? "");
                   setProjectDialogError(null);
