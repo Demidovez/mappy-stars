@@ -70,5 +70,12 @@ export default defineConfig(
       "feature-sliced/public-api": "error",
     },
   },
+  // shadcn CLI emits `@/shared/lib/utils`; allow aliases inside generated primitives.
+  {
+    files: ["src/shared/ui/shadcn/**/*.{ts,tsx}"],
+    rules: {
+      "feature-sliced/absolute-relative": "off",
+    },
+  },
   eslintConfigPrettier,
 );
