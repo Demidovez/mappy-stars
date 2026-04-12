@@ -4,6 +4,7 @@ import {
   useRef,
   useState,
   useEffect,
+  useLayoutEffect,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
@@ -22,10 +23,43 @@ import {
 } from "@/shared/api";
 import { cn } from "@/shared/lib/utils";
 
+const MIN_ZOOM = 0.05;
+const MAX_ZOOM = 8;
+const ZOOM_WHEEL_SENSITIVITY = 0.002;
+const VIEWPORT_PADDING = 48;
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function spaceKeyActivatesCanvasPan(
+  target: EventTarget | null,
+  canvasRoot: HTMLElement | null,
+): boolean {
+  if (!target || !(target instanceof HTMLElement)) {
+    return false;
+  }
+  if (target.closest("input, textarea, select, [contenteditable='true']")) {
+    return false;
+  }
+  if (!canvasRoot || !canvasRoot.contains(target)) {
+    return false;
+  }
+  return true;
+}
+
 interface DragState {
   elementId: string;
   offsetX: number;
   offsetY: number;
+}
+
+interface ViewportPanDrag {
+  pointerId: number;
+  startClientX: number;
+  startClientY: number;
+  startPanX: number;
+  startPanY: number;
 }
 
 interface CanvasStageProps {
@@ -43,8 +77,24 @@ export function CanvasStage({
   onSelect,
   onMove,
 }: CanvasStageProps) {
+  const viewportRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const viewRef = useRef({ zoom: 1, panX: 0, panY: 0 });
+  const panDragRef = useRef<ViewportPanDrag | null>(null);
+  const fittedForRef = useRef<string | null>(null);
+
+  const [zoom, setZoom] = useState(1);
+  const [panX, setPanX] = useState(0);
+  const [panY, setPanY] = useState(0);
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const [viewportPanPointerId, setViewportPanPointerId] = useState<
+    number | null
+  >(null);
   const [dragState, setDragState] = useState<DragState | null>(null);
+
+  useLayoutEffect(() => {
+    viewRef.current = { zoom, panX, panY };
+  }, [zoom, panX, panY]);
 
   const sortedElements = useMemo(
     () =>
@@ -54,106 +104,323 @@ export function CanvasStage({
     [project.elements],
   );
 
-  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!dragState || !stageRef.current) {
+  const clientToPoster = (
+    clientX: number,
+    clientY: number,
+    viewportRect: DOMRect,
+    z: number,
+    px: number,
+    py: number,
+  ) => {
+    const x = (clientX - viewportRect.left - px) / z;
+    const y = (clientY - viewportRect.top - py) / z;
+    return { x, y };
+  };
+
+  useLayoutEffect(() => {
+    fittedForRef.current = null;
+  }, [project.id, project.posterWidth, project.posterHeight]);
+
+  useLayoutEffect(() => {
+    const el = viewportRef.current;
+    if (!el) {
       return;
     }
 
-    const rect = stageRef.current.getBoundingClientRect();
-    const x = event.clientX - rect.left - dragState.offsetX;
-    const y = event.clientY - rect.top - dragState.offsetY;
+    const fitKey = `${project.id}:${project.posterWidth}x${project.posterHeight}`;
 
-    onMove(dragState.elementId, x, y);
+    const tryFit = () => {
+      if (fittedForRef.current === fitKey) {
+        return;
+      }
+      const r = el.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8) {
+        return;
+      }
+      const zw = (r.width - VIEWPORT_PADDING) / project.posterWidth;
+      const zh = (r.height - VIEWPORT_PADDING) / project.posterHeight;
+      const nextZoom = clamp(Math.min(zw, zh), MIN_ZOOM, MAX_ZOOM);
+      fittedForRef.current = fitKey;
+      setZoom(nextZoom);
+      setPanX((r.width - project.posterWidth * nextZoom) / 2);
+      setPanY((r.height - project.posterHeight * nextZoom) / 2);
+    };
+
+    const ro = new ResizeObserver(() => {
+      requestAnimationFrame(tryFit);
+    });
+    ro.observe(el);
+    requestAnimationFrame(tryFit);
+    return () => ro.disconnect();
+  }, [project.id, project.posterHeight, project.posterWidth]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== "Space") {
+        return;
+      }
+      if (!spaceKeyActivatesCanvasPan(event.target, viewportRef.current)) {
+        return;
+      }
+      event.preventDefault();
+      setSpaceHeld(true);
+    };
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.code !== "Space") {
+        return;
+      }
+      setSpaceHeld(false);
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("keyup", onKeyUp, true);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("keyup", onKeyUp, true);
+    };
+  }, []);
+
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) {
+      return;
+    }
+
+    const onWheel = (event: WheelEvent) => {
+      const rect = el.getBoundingClientRect();
+      const { zoom: z, panX: px, panY: py } = viewRef.current;
+
+      let deltaX = event.deltaX;
+      let deltaY = event.deltaY;
+      if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) {
+        deltaX *= 16;
+        deltaY *= 16;
+      } else if (event.deltaMode === WheelEvent.DOM_DELTA_PAGE) {
+        deltaX *= rect.width;
+        deltaY *= rect.height;
+      }
+
+      const zoomGesture = event.ctrlKey || event.metaKey;
+
+      if (zoomGesture) {
+        event.preventDefault();
+        const mx = event.clientX - rect.left;
+        const my = event.clientY - rect.top;
+        const ox = (mx - px) / z;
+        const oy = (my - py) / z;
+        const factor = Math.exp(-deltaY * ZOOM_WHEEL_SENSITIVITY);
+        const newZoom = clamp(z * factor, MIN_ZOOM, MAX_ZOOM);
+        const newPanX = mx - ox * newZoom;
+        const newPanY = my - oy * newZoom;
+        viewRef.current = {
+          zoom: newZoom,
+          panX: newPanX,
+          panY: newPanY,
+        };
+        setZoom(newZoom);
+        setPanX(newPanX);
+        setPanY(newPanY);
+        return;
+      }
+
+      event.preventDefault();
+      const nextPanX = px - deltaX;
+      const nextPanY = py - deltaY;
+      viewRef.current = { zoom: z, panX: nextPanX, panY: nextPanY };
+      setPanX(nextPanX);
+      setPanY(nextPanY);
+    };
+
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
+
+  const endViewportPan = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = panDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) {
+      return;
+    }
+    panDragRef.current = null;
+    setViewportPanPointerId(null);
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    } catch {
+      /* capture may already be released */
+    }
+  };
+
+  const handleViewportPointerMove = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
+    const drag = panDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) {
+      return;
+    }
+    const nextPanX = drag.startPanX + event.clientX - drag.startClientX;
+    const nextPanY = drag.startPanY + event.clientY - drag.startClientY;
+    viewRef.current = {
+      zoom: viewRef.current.zoom,
+      panX: nextPanX,
+      panY: nextPanY,
+    };
+    setPanX(nextPanX);
+    setPanY(nextPanY);
+  };
+
+  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!dragState || !viewportRef.current) {
+      return;
+    }
+
+    const rect = viewportRef.current.getBoundingClientRect();
+    const { zoom: z, panX: px, panY: py } = viewRef.current;
+    const p = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
+
+    onMove(
+      dragState.elementId,
+      p.x - dragState.offsetX,
+      p.y - dragState.offsetY,
+    );
   };
 
   return (
-    <div className="flex h-full min-h-0 min-w-0 items-start justify-center overflow-auto bg-[#232323]">
+    <div
+      ref={viewportRef}
+      className={cn(
+        "relative h-full min-h-0 min-w-0 touch-none overflow-hidden bg-[#232323] select-none",
+        spaceHeld && viewportPanPointerId === null && "cursor-grab",
+        viewportPanPointerId !== null && "cursor-grabbing",
+      )}
+      aria-label="Poster canvas"
+      onPointerDownCapture={(event) => {
+        const spacePan = spaceHeld && event.button === 0;
+        const middlePan = event.button === 1;
+        if (!spacePan && !middlePan) {
+          return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        const v = viewRef.current;
+        panDragRef.current = {
+          pointerId: event.pointerId,
+          startClientX: event.clientX,
+          startClientY: event.clientY,
+          startPanX: v.panX,
+          startPanY: v.panY,
+        };
+        setViewportPanPointerId(event.pointerId);
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={handleViewportPointerMove}
+      onPointerUp={endViewportPan}
+      onPointerCancel={endViewportPan}
+      onLostPointerCapture={endViewportPan}
+    >
       <div
-        ref={stageRef}
-        role="button"
-        tabIndex={0}
-        className="relative shrink-0 overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="pointer-events-none absolute left-0 top-0 origin-top-left will-change-transform"
         style={{
-          width: `${project.posterWidth}px`,
-          height: `${project.posterHeight}px`,
-          backgroundColor: project.backgroundColor,
-        }}
-        onPointerMove={handlePointerMove}
-        onPointerUp={() => setDragState(null)}
-        onPointerLeave={() => setDragState(null)}
-        onClick={() => onSelect(project.elements[0]?.id ?? "")}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            onSelect(project.elements[0]?.id ?? "");
-          }
+          transform: `translate(${panX}px, ${panY}px) scale(${zoom})`,
         }}
       >
-        {sortedElements.map((element) => {
-          const isSelected = element.id === selectedElementId;
+        <div
+          ref={stageRef}
+          role="button"
+          tabIndex={0}
+          className="pointer-events-auto relative shrink-0 overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          style={{
+            width: `${project.posterWidth}px`,
+            height: `${project.posterHeight}px`,
+            backgroundColor: project.backgroundColor,
+          }}
+          onPointerMove={handlePointerMove}
+          onPointerUp={() => setDragState(null)}
+          onPointerLeave={() => setDragState(null)}
+          onClick={() => onSelect(project.elements[0]?.id ?? "")}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              onSelect(project.elements[0]?.id ?? "");
+            }
+          }}
+        >
+          {sortedElements.map((element) => {
+            const isSelected = element.id === selectedElementId;
 
-          return (
-            <div
-              key={element.id}
-              role="button"
-              tabIndex={0}
-              className={cn(
-                "absolute outline-none focus-visible:ring-2 focus-visible:ring-[#2198ed]",
-                element.locked ? "cursor-default" : "cursor-move",
-              )}
-              style={{
-                left: `${element.x}px`,
-                top: `${element.y}px`,
-                width: `${element.width}px`,
-                height: `${element.height}px`,
-                transform: `rotate(${element.rotation}deg)`,
-                transformOrigin: "center",
-              }}
-              onPointerDown={(event) => {
-                if (element.locked || !stageRef.current) {
-                  return;
-                }
+            return (
+              <div
+                key={element.id}
+                role="button"
+                tabIndex={0}
+                className={cn(
+                  "absolute outline-none focus-visible:ring-2 focus-visible:ring-[#2198ed]",
+                  element.locked
+                    ? "cursor-default"
+                    : spaceHeld
+                      ? "cursor-grab"
+                      : "cursor-move",
+                )}
+                style={{
+                  left: `${element.x}px`,
+                  top: `${element.y}px`,
+                  width: `${element.width}px`,
+                  height: `${element.height}px`,
+                  transform: `rotate(${element.rotation}deg)`,
+                  transformOrigin: "center",
+                }}
+                onPointerDown={(event) => {
+                  if (spaceHeld || element.locked || !viewportRef.current) {
+                    return;
+                  }
 
-                event.stopPropagation();
-                const rect = stageRef.current.getBoundingClientRect();
-                setDragState({
-                  elementId: element.id,
-                  offsetX: event.clientX - rect.left - element.x,
-                  offsetY: event.clientY - rect.top - element.y,
-                });
-                onSelect(element.id);
-              }}
-              onClick={(event) => {
-                event.stopPropagation();
-                onSelect(element.id);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
+                  event.stopPropagation();
+                  const rect = viewportRef.current.getBoundingClientRect();
+                  const { zoom: z, panX: px, panY: py } = viewRef.current;
+                  const p = clientToPoster(
+                    event.clientX,
+                    event.clientY,
+                    rect,
+                    z,
+                    px,
+                    py,
+                  );
+                  setDragState({
+                    elementId: element.id,
+                    offsetX: p.x - element.x,
+                    offsetY: p.y - element.y,
+                  });
+                  onSelect(element.id);
+                }}
+                onClick={(event) => {
                   event.stopPropagation();
                   onSelect(element.id);
-                }
-              }}
-            >
-              {isSelected ? (
-                <span
-                  className="absolute bottom-full left-0 z-10 max-w-48 truncate rounded-t-sm bg-[#2198ed] px-1.5 py-0.5 text-left text-[11px] font-medium leading-tight text-white shadow-sm"
-                  title={element.name}
-                >
-                  {element.name}
-                </span>
-              ) : null}
-              <div
-                className={cn(
-                  "h-full w-full overflow-hidden transition-none",
-                  isSelected
-                    ? "border-2 border-[#2198ed]"
-                    : "border-2 border-transparent",
-                )}
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.stopPropagation();
+                    onSelect(element.id);
+                  }
+                }}
               >
-                {renderElementPreview(element, accessToken)}
+                {isSelected ? (
+                  <span
+                    className="absolute bottom-full left-0 z-10 max-w-48 truncate rounded-t-sm bg-[#2198ed] px-1.5 py-0.5 text-left text-[11px] font-medium leading-tight text-white shadow-sm"
+                    title={element.name}
+                  >
+                    {element.name}
+                  </span>
+                ) : null}
+                <div
+                  className={cn(
+                    "h-full w-full overflow-hidden transition-none",
+                    isSelected
+                      ? "border-2 border-[#2198ed]"
+                      : "border-2 border-transparent",
+                  )}
+                >
+                  {renderElementPreview(element, accessToken)}
+                </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
     </div>
   );
