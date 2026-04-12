@@ -2,6 +2,7 @@
 
 import { LocaleProvider } from "../lib/i18n";
 
+import { TooltipProvider } from "./shadcn/tooltip";
 import { ThemeProvider } from "./theme-provider";
 
 import type { ReactNode } from "react";
@@ -14,7 +15,9 @@ export function Providers({ children }: { children: ReactNode }) {
       enableSystem
       disableTransitionOnChange
     >
-      <LocaleProvider>{children}</LocaleProvider>
+      <TooltipProvider>
+        <LocaleProvider>{children}</LocaleProvider>
+      </TooltipProvider>
     </ThemeProvider>
   );
 }
