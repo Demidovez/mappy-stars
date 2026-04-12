@@ -61,16 +61,8 @@ export function CanvasStage({
     }
 
     const rect = stageRef.current.getBoundingClientRect();
-    const x = clamp(
-      event.clientX - rect.left - dragState.offsetX,
-      0,
-      project.posterWidth,
-    );
-    const y = clamp(
-      event.clientY - rect.top - dragState.offsetY,
-      0,
-      project.posterHeight,
-    );
+    const x = event.clientX - rect.left - dragState.offsetX;
+    const y = event.clientY - rect.top - dragState.offsetY;
 
     onMove(dragState.elementId, x, y);
   };
@@ -87,78 +79,94 @@ export function CanvasStage({
           "rounded-xl p-3 lg:p-6 flex justify-center overflow-auto transition-colors bg-muted dark:bg-neutral-950",
         )}
       >
-        <div
-          ref={stageRef}
-          role="button"
-          tabIndex={0}
-          className="relative rounded-xl shadow-lg transition-shadow outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          style={{
-            width: `${project.posterWidth}px`,
-            height: `${project.posterHeight}px`,
-            backgroundColor: project.backgroundColor,
-          }}
-          onPointerMove={handlePointerMove}
-          onPointerUp={() => setDragState(null)}
-          onPointerLeave={() => setDragState(null)}
-          onClick={() => onSelect(project.elements[0]?.id ?? "")}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" || event.key === " ") {
-              onSelect(project.elements[0]?.id ?? "");
-            }
-          }}
-        >
-          {sortedElements.map((element) => {
-            const isSelected = element.id === selectedElementId;
+        <div className="rounded-none shadow-lg transition-shadow">
+          <div
+            ref={stageRef}
+            role="button"
+            tabIndex={0}
+            className="relative rounded-none overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            style={{
+              width: `${project.posterWidth}px`,
+              height: `${project.posterHeight}px`,
+              backgroundColor: project.backgroundColor,
+            }}
+            onPointerMove={handlePointerMove}
+            onPointerUp={() => setDragState(null)}
+            onPointerLeave={() => setDragState(null)}
+            onClick={() => onSelect(project.elements[0]?.id ?? "")}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                onSelect(project.elements[0]?.id ?? "");
+              }
+            }}
+          >
+            {sortedElements.map((element) => {
+              const isSelected = element.id === selectedElementId;
 
-            return (
-              <div
-                key={element.id}
-                role="button"
-                tabIndex={0}
-                className={cn(
-                  "absolute overflow-hidden rounded-lg transition-[border-width,border-color] outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  isSelected
-                    ? "border-2 border-foreground/55"
-                    : "border border-transparent",
-                  element.locked ? "cursor-default" : "cursor-move",
-                )}
-                style={{
-                  left: `${element.x}px`,
-                  top: `${element.y}px`,
-                  width: `${element.width}px`,
-                  height: `${element.height}px`,
-                  transform: `rotate(${element.rotation}deg)`,
-                  transformOrigin: "center",
-                }}
-                onPointerDown={(event) => {
-                  if (element.locked || !stageRef.current) {
-                    return;
-                  }
+              return (
+                <div
+                  key={element.id}
+                  role="button"
+                  tabIndex={0}
+                  className={cn(
+                    "absolute outline-none focus-visible:ring-2 focus-visible:ring-[#2198ed]",
+                    element.locked ? "cursor-default" : "cursor-move",
+                  )}
+                  style={{
+                    left: `${element.x}px`,
+                    top: `${element.y}px`,
+                    width: `${element.width}px`,
+                    height: `${element.height}px`,
+                    transform: `rotate(${element.rotation}deg)`,
+                    transformOrigin: "center",
+                  }}
+                  onPointerDown={(event) => {
+                    if (element.locked || !stageRef.current) {
+                      return;
+                    }
 
-                  event.stopPropagation();
-                  const rect = stageRef.current.getBoundingClientRect();
-                  setDragState({
-                    elementId: element.id,
-                    offsetX: event.clientX - rect.left - element.x,
-                    offsetY: event.clientY - rect.top - element.y,
-                  });
-                  onSelect(element.id);
-                }}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onSelect(element.id);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
+                    event.stopPropagation();
+                    const rect = stageRef.current.getBoundingClientRect();
+                    setDragState({
+                      elementId: element.id,
+                      offsetX: event.clientX - rect.left - element.x,
+                      offsetY: event.clientY - rect.top - element.y,
+                    });
+                    onSelect(element.id);
+                  }}
+                  onClick={(event) => {
                     event.stopPropagation();
                     onSelect(element.id);
-                  }
-                }}
-              >
-                {renderElementPreview(element, accessToken)}
-              </div>
-            );
-          })}
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.stopPropagation();
+                      onSelect(element.id);
+                    }
+                  }}
+                >
+                  {isSelected ? (
+                    <span
+                      className="absolute bottom-full left-0 z-10 max-w-48 truncate rounded-t-sm bg-[#2198ed] px-1.5 py-0.5 text-left text-[11px] font-medium leading-tight text-white shadow-sm"
+                      title={element.name}
+                    >
+                      {element.name}
+                    </span>
+                  ) : null}
+                  <div
+                    className={cn(
+                      "h-full w-full overflow-hidden rounded-none transition-none",
+                      isSelected
+                        ? "border-2 border-[#2198ed]"
+                        : "border-2 border-transparent",
+                    )}
+                  >
+                    {renderElementPreview(element, accessToken)}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>
@@ -326,8 +334,4 @@ function TextPreview({ element }: { element: TextElement }) {
       {element.config.text}
     </div>
   );
-}
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
 }
