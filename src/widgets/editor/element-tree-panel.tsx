@@ -1,3 +1,6 @@
+import { ArrowLeftIcon } from "lucide-react";
+import Link from "next/link";
+
 import { type EditorElement, type ElementType } from "@/entities/project";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
@@ -45,8 +48,18 @@ export function ElementTreePanel({
       )}
     >
       <div className="flex shrink-0 flex-col gap-3 border-b border-border px-4 pt-4 pb-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xl font-bold tracking-tight truncate min-w-0">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-9 shrink-0"
+            asChild
+          >
+            <Link href="/projects" aria-label={t("backToProjects")}>
+              <ArrowLeftIcon className="size-5" />
+            </Link>
+          </Button>
+          <h1 className="min-w-0 flex-1 truncate text-xl font-bold tracking-tight">
             {projectName}
           </h1>
           {subscriptionTier ? (

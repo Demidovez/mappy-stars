@@ -139,6 +139,21 @@ export function deleteProject(accessToken: string, projectId: string) {
   );
 }
 
+export function updateProject(
+  accessToken: string,
+  projectId: string,
+  payload: { name?: string; description?: string | null },
+) {
+  return request<ProjectSummary>(
+    `/projects/${projectId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    },
+    accessToken,
+  );
+}
+
 export function getEditorState(accessToken: string, projectId: string) {
   return request<EditorProject>(
     `/projects/${projectId}/editor-state`,
@@ -155,25 +170,38 @@ export function getStarMapImage(projectId: string, updatedAt?: string) {
   return `${API_BASE_URL}/projects/${projectId}/star-map?v=${updatedAt || Date.now()}`;
 }
 
+/** Base64url (no padding) for stable, URL-safe preview cache keys. */
+function base64UrlEncodeUtf8(plain: string): string {
+  const bytes = new TextEncoder().encode(plain);
+  let binary = "";
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte);
+  }
+  const base64 = btoa(binary);
+  return base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/**
+ * Fetches live star-map SVG via GET so the browser HTTP cache can reuse responses.
+ * `normalizedConfigJson` must match `JSON.stringify(normalizeStarMapConfig(...))` for a stable URL.
+ */
 export async function fetchStarMapPreview(
   accessToken: string,
   projectId: string,
-  payload: Record<string, unknown>,
+  normalizedConfigJson: string,
   init?: { signal?: AbortSignal },
 ): Promise<string> {
-  const response = await fetch(
-    `${API_BASE_URL}/projects/${projectId}/star-map`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${accessToken}`,
-      },
-      body: JSON.stringify(payload),
-      cache: "no-store",
-      signal: init?.signal,
+  const configParam = base64UrlEncodeUtf8(normalizedConfigJson);
+  const url = `${API_BASE_URL}/projects/${projectId}/star-map/preview?config=${encodeURIComponent(configParam)}`;
+
+  const response = await fetch(url, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
     },
-  );
+    cache: "default",
+    signal: init?.signal,
+  });
 
   if (!response.ok) {
     const text = await response.text();

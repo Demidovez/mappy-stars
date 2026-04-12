@@ -56,12 +56,7 @@ interface InspectorPanelProps {
   onExportPdf: () => void;
   isExporting: boolean;
   onProjectFieldChange: (
-    field:
-      | "name"
-      | "description"
-      | "posterWidth"
-      | "posterHeight"
-      | "backgroundColor",
+    field: "posterWidth" | "posterHeight" | "backgroundColor",
     value: string | number | null,
   ) => void;
   onElementChange: (elementId: string, patch: Partial<EditorElement>) => void;
@@ -182,25 +177,6 @@ export function InspectorPanel({
       <ScrollArea className="min-h-0 min-w-0 flex-1 overflow-hidden">
         <div className="flex flex-col gap-4 px-4 pt-4 pb-4">
           <h2 className="font-semibold">{t("inspector")}</h2>
-
-          <Field label={t("projectName")}>
-            <ShadcnInput
-              value={project.name}
-              onChange={(event) =>
-                onProjectFieldChange("name", event.target.value)
-              }
-            />
-          </Field>
-
-          <Field label={t("projectDescription")}>
-            <Textarea
-              rows={3}
-              value={project.description ?? ""}
-              onChange={(event) =>
-                onProjectFieldChange("description", event.target.value)
-              }
-            />
-          </Field>
 
           <div className="grid grid-cols-2 gap-4">
             <Field label={t("canvasWidth")}>

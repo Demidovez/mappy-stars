@@ -20,11 +20,7 @@ type EditorAction =
       type: "setProjectField";
       field: keyof Pick<
         EditorProject,
-        | "name"
-        | "description"
-        | "posterWidth"
-        | "posterHeight"
-        | "backgroundColor"
+        "posterWidth" | "posterHeight" | "backgroundColor"
       >;
       value: string | number | null;
     }

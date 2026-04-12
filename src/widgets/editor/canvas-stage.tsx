@@ -207,16 +207,17 @@ function StarMapPreview({
     }
 
     const ac = new AbortController();
-    const payload = normalizeStarMapConfig(element.config) as unknown as Record<
-      string,
-      unknown
-    >;
 
     void (async () => {
       try {
-        const svgText = await fetchStarMapPreview(token, projectId, payload, {
-          signal: ac.signal,
-        });
+        const svgText = await fetchStarMapPreview(
+          token,
+          projectId,
+          previewKey,
+          {
+            signal: ac.signal,
+          },
+        );
 
         if (ac.signal.aborted) {
           return;
