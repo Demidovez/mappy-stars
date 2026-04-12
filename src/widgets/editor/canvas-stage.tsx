@@ -6,6 +6,7 @@ import {
   useEffect,
   useLayoutEffect,
   useCallback,
+  type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
@@ -31,6 +32,8 @@ const MAX_ZOOM = 8;
 const ZOOM_WHEEL_SENSITIVITY = 0.002;
 const VIEWPORT_PADDING = 48;
 const ZOOM_BASELINE_EPSILON = 0.001;
+/** Mask alpha outside the poster (inside = 1). */
+const OUTSIDE_POSTER_MASK_ALPHA = 0.2;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -65,6 +68,56 @@ function spaceKeyActivatesCanvasPan(
     return false;
   }
   return true;
+}
+
+/**
+ * Fades element chrome + content to 50% opacity where it extends past the poster
+ * (layout coordinates: poster is 0..posterW x 0..posterH in poster space; sizes use layoutZoom).
+ */
+function posterOverflowMaskStyle(
+  layoutZoom: number,
+  posterWidth: number,
+  posterHeight: number,
+  elementX: number,
+  elementY: number,
+  elementWidth: number,
+  elementHeight: number,
+): CSSProperties {
+  const el = elementX * layoutZoom;
+  const et = elementY * layoutZoom;
+  const ew = elementWidth * layoutZoom;
+  const eh = elementHeight * layoutZoom;
+  const W = posterWidth * layoutZoom;
+  const H = posterHeight * layoutZoom;
+
+  const x1 = Math.max(0, el);
+  const y1 = Math.max(0, et);
+  const x2 = Math.min(W, el + ew);
+  const y2 = Math.min(H, et + eh);
+  const iw = x2 - x1;
+  const ih = y2 - y1;
+
+  const clipLeft = x1 - el;
+  const clipTop = y1 - et;
+
+  const innerRect =
+    iw > 0 && ih > 0
+      ? `<rect x="${clipLeft}" y="${clipTop}" width="${iw}" height="${ih}" fill="white" fill-opacity="1"/>`
+      : "";
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${ew}" height="${eh}"><rect width="100%" height="100%" fill="white" fill-opacity="${OUTSIDE_POSTER_MASK_ALPHA}"/>${innerRect}</svg>`;
+  const href = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;
+
+  return {
+    WebkitMaskImage: href,
+    maskImage: href,
+    WebkitMaskSize: "100% 100%",
+    maskSize: "100% 100%",
+    WebkitMaskRepeat: "no-repeat",
+    maskRepeat: "no-repeat",
+    WebkitMaskPosition: "0 0",
+    maskPosition: "0 0",
+  };
 }
 
 interface DragState {
@@ -376,7 +429,7 @@ export function CanvasStage({
           ref={stageRef}
           role="button"
           tabIndex={0}
-          className="pointer-events-auto relative shrink-0 overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="pointer-events-auto relative shrink-0 overflow-visible outline-none focus-visible:ring-2 focus-visible:ring-ring"
           style={{
             width: `${project.posterWidth * zoom}px`,
             height: `${project.posterHeight * zoom}px`,
@@ -401,7 +454,7 @@ export function CanvasStage({
                 role="button"
                 tabIndex={0}
                 className={cn(
-                  "absolute outline-none focus-visible:shadow-[0_0_0_calc(2px*var(--canvas-layout-zoom))_#2198ed]",
+                  "absolute outline-none focus-visible:shadow-[0_0_0_2px_#2198ed]",
                   element.locked
                     ? "cursor-default"
                     : spaceHeld
@@ -415,8 +468,6 @@ export function CanvasStage({
                   height: `${element.height * zoom}px`,
                   transform: `rotate(${element.rotation}deg)`,
                   transformOrigin: "center",
-                  // Unitless multiplier for focus ring width (2px * zoom in poster space).
-                  ["--canvas-layout-zoom" as string]: String(zoom),
                 }}
                 onPointerDown={(event) => {
                   if (spaceHeld || element.locked || !viewportRef.current) {
@@ -454,18 +505,7 @@ export function CanvasStage({
               >
                 {isSelected ? (
                   <span
-                    className="absolute bottom-full left-0 z-10 truncate rounded-t-sm bg-[#2198ed] text-left font-medium leading-tight text-white shadow-sm"
-                    style={{
-                      // ~Tailwind max-w-48 (12rem) at zoom 1, scaled with layout zoom.
-                      maxWidth: `${192 * zoom}px`,
-                      paddingLeft: `${6 * zoom}px`,
-                      paddingRight: `${6 * zoom}px`,
-                      paddingTop: `${2 * zoom}px`,
-                      paddingBottom: `${2 * zoom}px`,
-                      fontSize: `${11 * zoom}px`,
-                      borderTopLeftRadius: `${2 * zoom}px`,
-                      borderTopRightRadius: `${2 * zoom}px`,
-                    }}
+                    className="absolute bottom-full left-0 z-10 max-w-48 translate-y-px truncate rounded-t-[3px] bg-[#2198ed] px-1.5 py-0.5 text-left text-[11px] font-medium leading-tight text-white shadow-sm"
                     title={element.name}
                   >
                     {element.name}
@@ -477,8 +517,17 @@ export function CanvasStage({
                     isSelected ? "border-[#2198ed]" : "border-transparent",
                   )}
                   style={{
-                    borderWidth: `${2 * zoom}px`,
+                    borderWidth: "2px",
                     borderStyle: "solid",
+                    ...posterOverflowMaskStyle(
+                      zoom,
+                      project.posterWidth,
+                      project.posterHeight,
+                      element.x,
+                      element.y,
+                      element.width,
+                      element.height,
+                    ),
                   }}
                 >
                   {renderElementPreview(element, accessToken, zoom)}
