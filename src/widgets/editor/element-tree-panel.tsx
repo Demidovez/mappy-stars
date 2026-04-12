@@ -21,7 +21,7 @@ interface ElementTreePanelProps {
   error: string | null;
   elements: EditorElement[];
   selectedElementId: string | null;
-  onSelect: (elementId: string) => void;
+  onSelect: (elementId: string | null) => void;
   onAdd: (elementType: ElementType) => void;
   onReorder: (elementId: string, direction: "up" | "down") => void;
   onRemove: (elementId: string) => void;

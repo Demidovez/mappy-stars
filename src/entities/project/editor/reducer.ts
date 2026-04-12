@@ -35,7 +35,7 @@ type EditorAction =
 export function createInitialEditorState(project: EditorProject): EditorState {
   return {
     project,
-    selectedElementId: project.elements[0]?.id ?? null,
+    selectedElementId: null,
     isDirty: false,
     lastSavedAt: null,
   };
@@ -53,19 +53,40 @@ export function editorReducer(
         ...state,
         selectedElementId: action.elementId,
       };
-    case "setProjectField":
+    case "setProjectField": {
+      const nextElements =
+        action.field === "backgroundColor" && typeof action.value === "string"
+          ? state.project.elements.map((element) =>
+              element.type === "star-map"
+                ? {
+                    ...element,
+                    config: {
+                      ...element.config,
+                      backgroundColor: action.value as string,
+                    },
+                  }
+                : element,
+            )
+          : state.project.elements;
+
       return {
         ...state,
         isDirty: true,
         project: {
           ...state.project,
           [action.field]: action.value,
+          elements: nextElements,
         },
       };
+    }
     case "addElement": {
       const nextElements = normalizeElementsOrder([
         ...state.project.elements,
-        createElement(action.elementType, state.project.elements.length),
+        createElement(
+          action.elementType,
+          state.project.elements.length,
+          state.project.backgroundColor,
+        ),
       ]);
       const selectedElementId =
         nextElements.at(-1)?.id ?? state.selectedElementId;
@@ -170,7 +191,7 @@ export function editorReducer(
         isDirty: true,
         selectedElementId:
           state.selectedElementId === action.elementId
-            ? (nextElements[0]?.id ?? null)
+            ? null
             : state.selectedElementId,
         project: {
           ...state.project,

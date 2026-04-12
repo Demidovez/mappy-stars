@@ -138,7 +138,7 @@ interface CanvasStageProps {
   project: EditorProject;
   selectedElementId: string | null;
   accessToken: string | null;
-  onSelect: (elementId: string) => void;
+  onSelect: (elementId: string | null) => void;
   onMove: (elementId: string, x: number, y: number) => void;
 }
 
@@ -396,6 +396,14 @@ export function CanvasStage({
       )}
       aria-label="Poster canvas"
       onPointerDownCapture={(event) => {
+        if (
+          event.target === event.currentTarget &&
+          event.button === 0 &&
+          !spaceHeld
+        ) {
+          onSelect(null);
+        }
+
         const spacePan = spaceHeld && event.button === 0;
         const middlePan = event.button === 1;
         if (!spacePan && !middlePan) {
@@ -438,10 +446,14 @@ export function CanvasStage({
           onPointerMove={handlePointerMove}
           onPointerUp={() => setDragState(null)}
           onPointerLeave={() => setDragState(null)}
-          onClick={() => onSelect(project.elements[0]?.id ?? "")}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              onSelect(null);
+            }
+          }}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
-              onSelect(project.elements[0]?.id ?? "");
+              onSelect(null);
             }
           }}
         >
@@ -511,15 +523,10 @@ export function CanvasStage({
                     {element.name}
                   </span>
                 ) : null}
-                <div
-                  className={cn(
-                    "h-full w-full overflow-hidden transition-none",
-                    isSelected ? "border-[#2198ed]" : "border-transparent",
-                  )}
-                  style={{
-                    borderWidth: "2px",
-                    borderStyle: "solid",
-                    ...posterOverflowMaskStyle(
+                <div className="relative h-full w-full">
+                  <div
+                    className="h-full w-full overflow-hidden transition-none"
+                    style={posterOverflowMaskStyle(
                       zoom,
                       project.posterWidth,
                       project.posterHeight,
@@ -527,10 +534,16 @@ export function CanvasStage({
                       element.y,
                       element.width,
                       element.height,
-                    ),
-                  }}
-                >
-                  {renderElementPreview(element, accessToken, zoom)}
+                    )}
+                  >
+                    {renderElementPreview(element, accessToken, zoom)}
+                  </div>
+                  {isSelected ? (
+                    <div
+                      className="pointer-events-none absolute inset-0 z-[1] border-2 border-[#2198ed]"
+                      aria-hidden
+                    />
+                  ) : null}
                 </div>
               </div>
             );

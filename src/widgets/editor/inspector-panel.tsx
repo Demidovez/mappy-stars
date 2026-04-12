@@ -178,45 +178,49 @@ export function InspectorPanel({
         <div className="flex flex-col gap-4 px-4 pt-4 pb-4">
           <h2 className="font-semibold">{t("inspector")}</h2>
 
-          <div className="grid grid-cols-2 gap-4">
-            <Field label={t("canvasWidth")}>
-              <ShadcnInput
-                type="number"
-                value={project.posterWidth}
-                onChange={(event) =>
-                  onProjectFieldChange(
-                    "posterWidth",
-                    Number(event.target.value),
-                  )
-                }
-              />
-            </Field>
-
-            <Field label={t("canvasHeight")}>
-              <ShadcnInput
-                type="number"
-                value={project.posterHeight}
-                onChange={(event) =>
-                  onProjectFieldChange(
-                    "posterHeight",
-                    Number(event.target.value),
-                  )
-                }
-              />
-            </Field>
-          </div>
-
-          <Field label={t("backgroundColor")}>
-            <ColorInput
-              value={project.backgroundColor}
-              onChange={(next) => onProjectFieldChange("backgroundColor", next)}
-            />
-          </Field>
-
-          <Separator className="my-2" />
-
           {!selectedElement ? (
-            <p className="text-sm text-muted-foreground">{t("noSelection")}</p>
+            <div className="flex flex-col gap-4">
+              <h3 className="font-semibold text-foreground">
+                {t("inspectorCanvasSection")}
+              </h3>
+
+              <div className="grid grid-cols-2 gap-4">
+                <Field label={t("canvasWidth")}>
+                  <ShadcnInput
+                    type="number"
+                    value={project.posterWidth}
+                    onChange={(event) =>
+                      onProjectFieldChange(
+                        "posterWidth",
+                        Number(event.target.value),
+                      )
+                    }
+                  />
+                </Field>
+
+                <Field label={t("canvasHeight")}>
+                  <ShadcnInput
+                    type="number"
+                    value={project.posterHeight}
+                    onChange={(event) =>
+                      onProjectFieldChange(
+                        "posterHeight",
+                        Number(event.target.value),
+                      )
+                    }
+                  />
+                </Field>
+              </div>
+
+              <Field label={t("backgroundColor")}>
+                <ColorInput
+                  value={project.backgroundColor}
+                  onChange={(next) =>
+                    onProjectFieldChange("backgroundColor", next)
+                  }
+                />
+              </Field>
+            </div>
           ) : (
             <div className="flex flex-col gap-4">
               <h3 className="font-semibold text-foreground">
@@ -313,6 +317,12 @@ export function InspectorPanel({
                   onConfigChange={onConfigChange}
                 />
               )}
+
+              <Separator className="my-2" />
+
+              <p className="text-xs text-muted-foreground">
+                {t("inspectorCanvasHint")}
+              </p>
             </div>
           )}
         </div>
@@ -340,13 +350,16 @@ export function InspectorPanel({
           </span>
           <span
             className={cn(
-              "absolute inset-0 flex items-center transition-opacity duration-1000 ease-in-out motion-reduce:transition-none",
+              "absolute inset-0 flex items-center justify-between gap-3 transition-opacity duration-1000 ease-in-out motion-reduce:transition-none",
               saveFooterPending
                 ? "pointer-events-none opacity-0"
                 : "opacity-100",
             )}
           >
             <span className="min-w-0 truncate">
+              {user ? `${t("plan")}: ${user.subscriptionTier}` : null}
+            </span>
+            <span className="min-w-0 truncate text-right">
               {serverVersion === undefined ? (
                 <span aria-hidden>…</span>
               ) : serverVersion ? (
@@ -480,15 +493,6 @@ function StarMapFields({
             { value: "circle", label: t("circle") },
             { value: "rect", label: t("rect") },
           ]}
-        />
-      </Field>
-
-      <Field label={t("starBackground")}>
-        <ColorInput
-          value={c.backgroundColor}
-          onChange={(next) =>
-            onConfigChange(element.id, { backgroundColor: next })
-          }
         />
       </Field>
 

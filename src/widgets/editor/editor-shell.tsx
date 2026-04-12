@@ -79,9 +79,9 @@ export function EditorShell({ initialProject }: EditorShellProps) {
       dispatch({
         type: "select",
         elementId:
-          saved.elements.find((element) => element.id === selId)?.id ??
-          saved.elements[0]?.id ??
-          null,
+          selId != null && saved.elements.some((e) => e.id === selId)
+            ? selId
+            : null,
       });
       dispatch({ type: "markSaved" });
       if (!silent) {
@@ -208,12 +208,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
             project={state.project}
             selectedElementId={state.selectedElementId}
             accessToken={session?.accessToken ?? null}
-            onSelect={(elementId) =>
-              dispatch({
-                type: "select",
-                elementId: elementId || null,
-              })
-            }
+            onSelect={(elementId) => dispatch({ type: "select", elementId })}
             onMove={(elementId, x, y) =>
               dispatch({ type: "moveElement", elementId, x, y })
             }

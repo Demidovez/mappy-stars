@@ -7,6 +7,7 @@ function createId() {
 export function createElement(
   type: ElementType,
   layerOrder: number,
+  posterBackgroundColor?: string,
 ): EditorElement {
   const today = new Date().toISOString().slice(0, 10);
 
@@ -24,7 +25,7 @@ export function createElement(
         rotation: 0,
         locked: false,
         config: {
-          backgroundColor: "#111827",
+          backgroundColor: posterBackgroundColor ?? "#111827",
           starColor: "#f8fafc",
           date: today,
           time: "00:00:00",

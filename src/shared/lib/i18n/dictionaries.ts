@@ -88,6 +88,9 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     authHint: "Sign in to save projects and export posters.",
 
     inspector: "Inspector",
+    inspectorCanvasSection: "Canvas",
+    inspectorCanvasHint:
+      "Width, height, and poster background are edited when the canvas is selected (click empty space on the canvas or outside the poster).",
     projectName: "Project name",
     projectDescription: "Description",
     canvasWidth: "Canvas width",
@@ -269,6 +272,9 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     authHint: "Войдите, чтобы сохранять проекты и экспортировать постеры.",
 
     inspector: "Инспектор",
+    inspectorCanvasSection: "Холст",
+    inspectorCanvasHint:
+      "Ширина, высота и фон постера настраиваются, когда выбран холст (клик по пустому месту на холсте или вне постера).",
     projectName: "Название проекта",
     projectDescription: "Описание",
     canvasWidth: "Ширина холста",
