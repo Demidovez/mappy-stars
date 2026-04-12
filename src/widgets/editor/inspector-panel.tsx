@@ -22,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
   Separator,
+  ThemeToggle,
 } from "@/shared/ui";
 
 import { UserAccountMenu } from "./user-account-menu";
@@ -72,9 +73,14 @@ export function InspectorPanel({
     >
       <div className="flex shrink-0 justify-end border-b border-border pb-4">
         <div className="flex flex-wrap items-center justify-end gap-2">
+          <ThemeToggle
+            switchToLightThemeLabel={t("switchToLightTheme")}
+            switchToDarkThemeLabel={t("switchToDarkTheme")}
+          />
           <LocaleSwitcher
             currentLocale={currentLocale}
             onLocaleChange={onLocaleChange}
+            triggerAriaLabel={t("localeSwitcherAriaLabel")}
           />
           {user ? <UserAccountMenu user={user} onLogout={onLogout} /> : null}
         </div>
@@ -127,7 +133,7 @@ export function InspectorPanel({
         <Field label={t("backgroundColor")}>
           <ShadcnInput
             type="color"
-            className="h-10 p-1"
+            className="h-7 min-h-7 p-0.5"
             value={project.backgroundColor}
             onChange={(event) =>
               onProjectFieldChange("backgroundColor", event.target.value)
@@ -368,7 +374,7 @@ function StarMapFields({
       <Field label={t("starBackground")}>
         <ShadcnInput
           type="color"
-          className="h-10 p-1"
+          className="h-7 min-h-7 p-0.5"
           value={c.backgroundColor}
           onChange={(event) =>
             onConfigChange(element.id, { backgroundColor: event.target.value })
@@ -379,7 +385,7 @@ function StarMapFields({
       <Field label={t("starColor")}>
         <ShadcnInput
           type="color"
-          className="h-10 p-1"
+          className="h-7 min-h-7 p-0.5"
           value={c.starColor}
           onChange={(event) =>
             onConfigChange(element.id, { starColor: event.target.value })
@@ -541,7 +547,7 @@ function DateFields({
       <Field label={t("textColor")}>
         <ShadcnInput
           type="color"
-          className="h-10 p-1"
+          className="h-7 min-h-7 p-0.5"
           value={element.config.color}
           onChange={(event) =>
             onConfigChange(element.id, { color: event.target.value })
@@ -597,7 +603,7 @@ function DividerFields({
       <Field label={t("textColor")}>
         <ShadcnInput
           type="color"
-          className="h-10 p-1"
+          className="h-7 min-h-7 p-0.5"
           value={element.config.color}
           onChange={(event) =>
             onConfigChange(element.id, { color: event.target.value })
@@ -644,7 +650,7 @@ function TextFields({
       <Field label={t("textColor")}>
         <ShadcnInput
           type="color"
-          className="h-10 p-1"
+          className="h-7 min-h-7 p-0.5"
           value={element.config.color}
           onChange={(event) =>
             onConfigChange(element.id, { color: event.target.value })

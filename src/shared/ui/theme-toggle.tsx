@@ -1,7 +1,10 @@
 "use client";
 
+import { Moon, Sun } from "lucide-react";
+import { useTheme } from "next-themes";
+import { useSyncExternalStore } from "react";
+
 import { Button } from "./shadcn/button";
-import { useTheme } from "./theme-provider";
 
 interface ThemeToggleProps {
   onClick?: () => void;
@@ -14,12 +17,26 @@ export function ThemeToggle({
   switchToLightThemeLabel = "Light",
   switchToDarkThemeLabel = "Dark",
 }: ThemeToggleProps) {
-  const { resolvedTheme, mounted, toggleTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+
+  const isDark = resolvedTheme === "dark";
 
   if (!mounted) {
     return (
-      <Button size="sm" variant="outline">
-        ...
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        className="shrink-0"
+        disabled
+        aria-hidden
+      >
+        <Moon className="size-3.5 opacity-40" aria-hidden />
       </Button>
     );
   }
@@ -28,15 +45,24 @@ export function ThemeToggle({
     if (onClick) {
       onClick();
     } else {
-      toggleTheme();
+      setTheme(isDark ? "light" : "dark");
     }
   };
 
   return (
-    <Button size="sm" variant="outline" onClick={handleClick}>
-      {resolvedTheme === "dark"
-        ? switchToLightThemeLabel
-        : switchToDarkThemeLabel}
+    <Button
+      type="button"
+      variant="outline"
+      size="icon"
+      className="shrink-0"
+      onClick={handleClick}
+      aria-label={isDark ? switchToLightThemeLabel : switchToDarkThemeLabel}
+    >
+      {isDark ? (
+        <Sun className="size-3.5" aria-hidden />
+      ) : (
+        <Moon className="size-3.5" aria-hidden />
+      )}
     </Button>
   );
 }

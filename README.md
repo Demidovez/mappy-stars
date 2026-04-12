@@ -6,7 +6,7 @@ Single [Next.js](https://nextjs.org/) application: marketing home, authenticatio
 
 - **Next.js** 16 (Turbopack in dev), **React** 19
 - **Tailwind CSS** v4 (`@tailwindcss/postcss`), theme tokens in `src/shared/ui/theme.css`
-- **[shadcn/ui](https://ui.shadcn.com/)** (New York style): components in `src/shared/ui/shadcn`, CLI config in `components.json` (FSD: `shared` layer)
+- **[shadcn/ui](https://ui.shadcn.com/)** (**radix-mira** — компактный стиль для плотных UI, см. [Create → Mira](https://ui.shadcn.com/create?style=mira)): примитивы в `src/shared/ui/shadcn`, настройка CLI в `components.json`
 - **Feature-Sliced Design** under `src/`
 
 ## Requirements

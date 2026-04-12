@@ -101,10 +101,14 @@ export default function HomePage() {
         <header className="mb-10 flex flex-wrap items-center justify-between gap-4 lg:mb-14">
           <h1 className="text-2xl font-bold tracking-tight">{t("appTitle")}</h1>
           <div className="flex items-center gap-2">
-            <LocaleSwitcher currentLocale={locale} onLocaleChange={setLocale} />
             <ThemeToggle
               switchToLightThemeLabel={t("switchToLightTheme")}
               switchToDarkThemeLabel={t("switchToDarkTheme")}
+            />
+            <LocaleSwitcher
+              currentLocale={locale}
+              onLocaleChange={setLocale}
+              triggerAriaLabel={t("localeSwitcherAriaLabel")}
             />
             {isAuthenticated ? (
               <>

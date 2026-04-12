@@ -2,8 +2,19 @@
 
 import { LocaleProvider } from "../lib/i18n";
 
+import { ThemeProvider } from "./theme-provider";
+
 import type { ReactNode } from "react";
 
 export function Providers({ children }: { children: ReactNode }) {
-  return <LocaleProvider>{children}</LocaleProvider>;
+  return (
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="system"
+      enableSystem
+      disableTransitionOnChange
+    >
+      <LocaleProvider>{children}</LocaleProvider>
+    </ThemeProvider>
+  );
 }
