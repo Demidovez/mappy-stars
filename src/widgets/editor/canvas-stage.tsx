@@ -337,7 +337,7 @@ export function CanvasStage({
     <div
       ref={viewportRef}
       className={cn(
-        "relative h-full min-h-0 min-w-0 touch-none overflow-hidden bg-[#232323] select-none",
+        "relative h-full min-h-0 min-w-0 touch-none overflow-hidden bg-[#ebebeb] select-none dark:bg-[#232323]",
         spaceHeld && viewportPanPointerId === null && "cursor-grab",
         viewportPanPointerId !== null && "cursor-grabbing",
       )}
