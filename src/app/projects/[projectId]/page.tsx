@@ -7,6 +7,7 @@ import { type EditorProject } from "@/entities/project";
 import { useAuth } from "@/entities/user";
 import { getEditorState } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
+import { Alert, AlertDescription, Skeleton } from "@/shared/ui";
 import { EditorShell } from "@/widgets/editor";
 
 type ProjectEditorLoadedProps = {
@@ -53,23 +54,26 @@ function ProjectEditorLoaded({
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <p className="text-lg font-medium animate-pulse">{t("loading")}</p>
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-8">
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-4 w-72 max-w-full" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <p className="text-red-600 font-medium">{error}</p>
+      <div className="flex min-h-screen items-center justify-center p-8">
+        <Alert variant="destructive" className="max-w-md">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       </div>
     );
   }
 
   if (!project) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <div className="flex min-h-screen items-center justify-center p-8">
         <p className="text-muted-foreground">{t("noSelection")}</p>
       </div>
     );
@@ -87,7 +91,7 @@ export default function ProjectEditorPage() {
 
   if (!projectId) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <div className="flex min-h-screen items-center justify-center p-8">
         <p className="text-muted-foreground">{t("noSelection")}</p>
       </div>
     );
@@ -95,8 +99,9 @@ export default function ProjectEditorPage() {
 
   if (!session?.accessToken) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <p className="text-lg font-medium animate-pulse">{t("loading")}</p>
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-8">
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-4 w-64 max-w-full" />
       </div>
     );
   }

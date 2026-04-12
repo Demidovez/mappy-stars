@@ -1,6 +1,6 @@
 import { createContext } from "react";
 
-import { type Locale } from "./locale-types";
+import { type Locale } from "./dictionaries";
 
 export interface LocaleContextValue {
   locale: Locale;

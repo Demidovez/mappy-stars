@@ -4,7 +4,17 @@ import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/entities/user";
 import { useLocale } from "@/shared/lib/i18n";
-import { LocaleSwitcher, ThemeToggle, Badge, Button } from "@/shared/ui";
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  LocaleSwitcher,
+  ThemeToggle,
+} from "@/shared/ui";
 
 export default function HomePage() {
   const router = useRouter();
@@ -87,8 +97,8 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground transition-colors duration-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
-        <header className="flex justify-between items-center mb-10 lg:mb-14 flex-wrap gap-4">
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <header className="mb-10 flex flex-wrap items-center justify-between gap-4 lg:mb-14">
           <h1 className="text-2xl font-bold tracking-tight">{t("appTitle")}</h1>
           <div className="flex items-center gap-2">
             <LocaleSwitcher currentLocale={locale} onLocaleChange={setLocale} />
@@ -101,7 +111,7 @@ export default function HomePage() {
                 <Button onClick={() => router.push("/projects")}>
                   {t("openProjects")}
                 </Button>
-                <Button variant={"outline"} onClick={logout}>
+                <Button variant="outline" onClick={logout}>
                   {t("signOut")}
                 </Button>
               </>
@@ -112,35 +122,35 @@ export default function HomePage() {
         </header>
 
         <main className="flex flex-col gap-12 lg:gap-20">
-          <section className="flex flex-col xl:flex-row gap-8 xl:gap-10 items-stretch">
-            <div className="flex-1 flex flex-col gap-6 justify-center">
+          <section className="flex flex-col items-stretch gap-8 xl:flex-row xl:gap-10">
+            <div className="flex flex-1 flex-col justify-center gap-6">
               <Badge
-                className="w-fit px-3 py-1 rounded-full"
-                variant={"secondary"}
+                className="w-fit rounded-full px-3 py-1"
+                variant="secondary"
               >
                 {t("landingHeroEyebrow")}
               </Badge>
 
               <div className="flex flex-col gap-4">
-                <h2 className="text-4xl md:text-5xl xl:text-6xl font-extrabold leading-tight tracking-tighter max-w-4xl">
+                <h2 className="max-w-4xl text-4xl font-extrabold leading-tight tracking-tighter md:text-5xl xl:text-6xl">
                   {t("heroTitle")}
                 </h2>
-                <p className="text-lg md:text-xl text-muted-foreground max-w-3xl">
+                <p className="max-w-3xl text-lg text-muted-foreground md:text-xl">
                   {t("heroSubtitle")}
                 </p>
               </div>
 
               <div className="flex flex-wrap gap-3">
                 <Button
-                  size={"lg"}
+                  size="lg"
                   className="px-8"
                   onClick={handlePrimaryAction}
                 >
                   {isAuthenticated ? t("openProjects") : t("landingPrimaryCta")}
                 </Button>
                 <Button
-                  size={"lg"}
-                  variant={"outline"}
+                  size="lg"
+                  variant="outline"
                   className="px-8"
                   onClick={handleSecondaryAction}
                 >
@@ -148,7 +158,7 @@ export default function HomePage() {
                 </Button>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <LandingInfoCard
                   title={t("landingFeatureEditorTitle")}
                   description={t("landingFeatureEditorDesc")}
@@ -166,10 +176,10 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="flex-1 rounded-[2.5rem] border border-border bg-card p-5 shadow-xl transition-all dark:shadow-none md:p-6">
-              <div className="flex flex-col gap-5 h-full">
-                <div className="flex justify-between items-center flex-wrap gap-2">
-                  <Badge className="px-3 py-1 rounded-full" variant={"outline"}>
+            <Card className="flex flex-1 flex-col rounded-2xl shadow-lg transition-shadow dark:shadow-none">
+              <CardHeader className="pb-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Badge className="rounded-full px-3 py-1" variant="outline">
                     {t("landingHeroCardBadge")}
                   </Badge>
                   <span className="text-sm text-muted-foreground">
@@ -178,9 +188,10 @@ export default function HomePage() {
                       : t("landingHeroEyebrow")}
                   </span>
                 </div>
-
-                <div className="flex flex-1 flex-col items-center justify-center gap-5 rounded-3xl border border-border bg-linear-to-br from-neutral-100 to-neutral-200 p-5 dark:from-neutral-950 dark:to-neutral-900 md:p-8">
-                  <div className="relative h-56 w-56 overflow-hidden rounded-full border border-border bg-muted transition-colors dark:bg-neutral-950 md:h-72 md:w-72">
+              </CardHeader>
+              <CardContent className="flex flex-1 flex-col gap-5 pt-0">
+                <div className="flex flex-1 flex-col items-center justify-center gap-5 rounded-xl border bg-muted/40 p-5 dark:bg-muted/20 md:p-8">
+                  <div className="relative h-56 w-56 overflow-hidden rounded-full border bg-muted md:h-72 md:w-72">
                     {previewStars.map((star, i) => (
                       <div
                         key={i}
@@ -197,26 +208,26 @@ export default function HomePage() {
                     <div className="absolute inset-[12%] rounded-full border border-neutral-300 dark:border-white/10" />
                   </div>
 
-                  <p className="text-xl md:text-2xl font-bold tracking-tight">
+                  <p className="text-xl font-bold tracking-tight md:text-2xl">
                     {t("landingHeroCardDate")}
                   </p>
 
-                  <div className="h-px w-44 bg-neutral-300 dark:bg-white/10" />
+                  <div className="h-px w-44 bg-border" />
 
-                  <p className="text-center text-muted-foreground max-w-sm text-sm md:text-base">
+                  <p className="max-w-sm text-center text-sm text-muted-foreground md:text-base">
                     {t("landingHeroCardText")}
                   </p>
                 </div>
 
-                <p className="text-muted-foreground text-sm font-medium">
+                <p className="text-sm font-medium text-muted-foreground">
                   {t("landingHeroCardTitle")}
                 </p>
-              </div>
-            </div>
+              </CardContent>
+            </Card>
           </section>
 
           <section id="landing-features" className="flex flex-col gap-6">
-            <div className="flex flex-col gap-3 max-w-3xl">
+            <div className="flex max-w-3xl flex-col gap-3">
               <h2 className="text-3xl font-bold tracking-tight">
                 {t("landingFeaturesTitle")}
               </h2>
@@ -225,7 +236,7 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
               {features.map((feature) => (
                 <LandingInfoCard
                   key={feature.title}
@@ -237,7 +248,7 @@ export default function HomePage() {
           </section>
 
           <section className="flex flex-col gap-6">
-            <div className="flex flex-col gap-3 max-w-3xl">
+            <div className="flex max-w-3xl flex-col gap-3">
               <h2 className="text-3xl font-bold tracking-tight">
                 {t("landingStepsTitle")}
               </h2>
@@ -246,7 +257,7 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
               {steps.map((step) => (
                 <LandingInfoCard
                   key={step.title}
@@ -258,7 +269,7 @@ export default function HomePage() {
           </section>
 
           <section className="flex flex-col gap-6">
-            <div className="flex flex-col gap-3 max-w-3xl">
+            <div className="flex max-w-3xl flex-col gap-3">
               <h2 className="text-3xl font-bold tracking-tight">
                 {t("landingArchitectureTitle")}
               </h2>
@@ -267,7 +278,7 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               {architecture.map((item) => (
                 <LandingInfoCard
                   key={item.title}
@@ -278,18 +289,19 @@ export default function HomePage() {
             </div>
           </section>
 
-          <section className="rounded-[2.5rem] border border-border bg-card p-6 shadow-xl transition-all dark:shadow-none lg:p-10">
-            <div className="flex flex-col gap-6 max-w-3xl">
-              <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight">
+          <Card className="rounded-2xl shadow-lg transition-shadow dark:shadow-none">
+            <CardHeader className="max-w-3xl space-y-2">
+              <CardTitle className="text-3xl font-extrabold tracking-tight md:text-4xl">
                 {t("landingFooterTitle")}
-              </h2>
-              <p className="text-lg text-muted-foreground">
+              </CardTitle>
+              <CardDescription className="text-lg">
                 {t("landingFooterSubtitle")}
-              </p>
-
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex max-w-3xl flex-col gap-6">
               <div className="flex flex-wrap gap-3">
                 <Button
-                  size={"lg"}
+                  size="lg"
                   className="px-8"
                   onClick={handlePrimaryAction}
                 >
@@ -297,8 +309,8 @@ export default function HomePage() {
                 </Button>
                 {!isAuthenticated && (
                   <Button
-                    size={"lg"}
-                    variant={"outline"}
+                    size="lg"
+                    variant="outline"
                     className="px-8"
                     onClick={() => router.push("/auth")}
                   >
@@ -307,15 +319,17 @@ export default function HomePage() {
                 )}
               </div>
 
-              <div className="w-fit rounded-2xl border border-border bg-muted p-4 transition-colors">
-                <p className="text-sm text-muted-foreground">
-                  {session
-                    ? `${t("currentPlan")}: ${session.user.subscriptionTier}`
-                    : t("authHint")}
-                </p>
-              </div>
-            </div>
-          </section>
+              <Card className="w-fit border-dashed bg-muted/30">
+                <CardContent className="p-4">
+                  <p className="text-sm text-muted-foreground">
+                    {session
+                      ? `${t("currentPlan")}: ${session.user.subscriptionTier}`
+                      : t("authHint")}
+                  </p>
+                </CardContent>
+              </Card>
+            </CardContent>
+          </Card>
         </main>
       </div>
     </div>
@@ -330,13 +344,13 @@ function LandingInfoCard({
   description: string;
 }) {
   return (
-    <div className="h-full rounded-2xl border border-border bg-card p-6 transition-colors">
-      <div className="flex flex-col gap-3">
-        <h3 className="font-bold text-lg tracking-tight">{title}</h3>
-        <p className="text-muted-foreground text-sm leading-relaxed">
+    <Card className="h-full transition-colors hover:bg-accent/5">
+      <CardHeader>
+        <CardTitle className="text-lg">{title}</CardTitle>
+        <CardDescription className="text-sm leading-relaxed">
           {description}
-        </p>
-      </div>
-    </div>
+        </CardDescription>
+      </CardHeader>
+    </Card>
   );
 }

@@ -1,5 +1,14 @@
 export type Locale = "en" | "ru";
 
+/** UI languages in display order; extend when adding new locales. */
+export const SUPPORTED_LOCALES: readonly Locale[] = ["en", "ru"];
+
+/** End-user label for each locale, written in that language. */
+export const LOCALE_NATIVE_NAMES: Record<Locale, string> = {
+  en: "English",
+  ru: "Русский",
+};
+
 export const dictionaries: Record<Locale, Record<string, string>> = {
   en: {
     appTitle: "Mappy-Stars",
@@ -45,7 +54,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
       "The product is split into focused services so the editor remains fast and poster generation stays secure.",
     landingArchitectureFrontendTitle: "Frontend",
     landingArchitectureFrontendDesc:
-      "Next.js, React, Chakra UI, localization, responsive layout, and the editor experience.",
+      "Next.js, React, Tailwind CSS, Radix UI, localization, responsive layout, and the editor experience.",
     landingArchitectureBackendTitle: "Backend",
     landingArchitectureBackendDesc:
       "NestJS modules for authentication, projects, promo codes, subscriptions, and export jobs.",
@@ -155,6 +164,16 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     createProject: "New project",
     emptyProjects: "You have no projects yet.",
     createFirstProject: "Create your first project",
+    userProfile: "Profile",
+    userSettings: "Settings",
+    signOutConfirmTitle: "Sign out?",
+    signOutConfirmDescription:
+      "You will need to sign in again to access your projects.",
+    cancel: "Cancel",
+    userMenuAriaLabel: "Account menu",
+    dialogPlaceholderBody: "This section will be available soon.",
+    settingsTheme: "Theme",
+    settingsDialogDescription: "Interface preferences",
   },
   ru: {
     appTitle: "Mappy-Stars",
@@ -200,7 +219,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
       "Продукт разделен на отдельные сервисы, чтобы редактор оставался быстрым, а генерация постеров — безопасной.",
     landingArchitectureFrontendTitle: "Frontend",
     landingArchitectureFrontendDesc:
-      "Next.js, React, Chakra UI, локализация, адаптивная верстка и сам редактор.",
+      "Next.js, React, Tailwind CSS, Radix UI, локализация, адаптивная верстка и сам редактор.",
     landingArchitectureBackendTitle: "Backend",
     landingArchitectureBackendDesc:
       "NestJS-модули для авторизации, проектов, промокодов, тарифов и экспортных задач.",
@@ -310,5 +329,15 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     createProject: "Новый проект",
     emptyProjects: "У вас пока нет проектов.",
     createFirstProject: "Создать первый проект",
+    userProfile: "Профиль",
+    userSettings: "Настройки",
+    signOutConfirmTitle: "Выйти из аккаунта?",
+    signOutConfirmDescription:
+      "Чтобы снова работать с проектами, нужно будет войти заново.",
+    cancel: "Отмена",
+    userMenuAriaLabel: "Меню аккаунта",
+    dialogPlaceholderBody: "Раздел появится позже.",
+    settingsTheme: "Тема",
+    settingsDialogDescription: "Настройки интерфейса",
   },
 };

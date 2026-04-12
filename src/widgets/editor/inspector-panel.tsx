@@ -7,16 +7,36 @@ import {
   type StarMapElement,
   type TextElement,
 } from "@/entities/project";
-import { normalizeStarMapConfig } from "@/shared/api";
+import { normalizeStarMapConfig, type ApiUser } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { Input as ShadcnInput, Textarea, Checkbox, Label } from "@/shared/ui";
+import {
+  Input as ShadcnInput,
+  Textarea,
+  Checkbox,
+  Label,
+  LocaleSwitcher,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Separator,
+} from "@/shared/ui";
 
+import { UserAccountMenu } from "./user-account-menu";
+
+import type { Locale } from "@/shared/lib/i18n";
 import type { ReactNode } from "react";
 
 interface InspectorPanelProps {
   project: EditorProject;
   selectedElement: EditorElement | null;
+  currentLocale: Locale;
+  onLocaleChange: (locale: Locale) => void;
+  planFooterText: string;
+  user: ApiUser | null;
+  onLogout: () => void;
   onProjectFieldChange: (
     field:
       | "name"
@@ -33,6 +53,11 @@ interface InspectorPanelProps {
 export function InspectorPanel({
   project,
   selectedElement,
+  currentLocale,
+  onLocaleChange,
+  planFooterText,
+  user,
+  onLogout,
   onProjectFieldChange,
   onElementChange,
   onConfigChange,
@@ -42,161 +67,179 @@ export function InspectorPanel({
   return (
     <div
       className={cn(
-        "flex flex-col gap-4 border border-border rounded-2xl p-4 min-h-full transition-colors bg-card text-card-foreground",
+        "flex h-full min-h-0 flex-col border-l border-border p-4 transition-colors bg-card text-card-foreground",
       )}
     >
-      <h2 className="font-semibold">{t("inspector")}</h2>
-
-      <Field label={t("projectName")}>
-        <ShadcnInput
-          value={project.name}
-          onChange={(event) => onProjectFieldChange("name", event.target.value)}
-        />
-      </Field>
-
-      <Field label={t("projectDescription")}>
-        <Textarea
-          rows={3}
-          value={project.description ?? ""}
-          onChange={(event) =>
-            onProjectFieldChange("description", event.target.value)
-          }
-        />
-      </Field>
-
-      <div className="grid grid-cols-2 gap-4">
-        <Field label={t("canvasWidth")}>
-          <ShadcnInput
-            type="number"
-            value={project.posterWidth}
-            onChange={(event) =>
-              onProjectFieldChange("posterWidth", Number(event.target.value))
-            }
+      <div className="flex shrink-0 justify-end border-b border-border pb-4">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <LocaleSwitcher
+            currentLocale={currentLocale}
+            onLocaleChange={onLocaleChange}
           />
-        </Field>
-
-        <Field label={t("canvasHeight")}>
-          <ShadcnInput
-            type="number"
-            value={project.posterHeight}
-            onChange={(event) =>
-              onProjectFieldChange("posterHeight", Number(event.target.value))
-            }
-          />
-        </Field>
+          {user ? <UserAccountMenu user={user} onLogout={onLogout} /> : null}
+        </div>
       </div>
 
-      <Field label={t("backgroundColor")}>
-        <ShadcnInput
-          type="color"
-          className="h-10 p-1"
-          value={project.backgroundColor}
-          onChange={(event) =>
-            onProjectFieldChange("backgroundColor", event.target.value)
-          }
-        />
-      </Field>
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pt-4">
+        <h2 className="font-semibold">{t("inspector")}</h2>
 
-      <div className="h-px bg-border my-2" />
+        <Field label={t("projectName")}>
+          <ShadcnInput
+            value={project.name}
+            onChange={(event) =>
+              onProjectFieldChange("name", event.target.value)
+            }
+          />
+        </Field>
 
-      {!selectedElement ? (
-        <p className="text-sm text-muted-foreground">{t("noSelection")}</p>
-      ) : (
-        <div className="flex flex-col gap-4">
-          <h3 className="font-semibold text-foreground">
-            {selectedElement.name}
-          </h3>
+        <Field label={t("projectDescription")}>
+          <Textarea
+            rows={3}
+            value={project.description ?? ""}
+            onChange={(event) =>
+              onProjectFieldChange("description", event.target.value)
+            }
+          />
+        </Field>
 
-          <div className="grid grid-cols-2 gap-4">
-            <Field label={t("positionX")}>
-              <ShadcnInput
-                type="number"
-                value={selectedElement.x}
-                onChange={(event) =>
-                  onElementChange(selectedElement.id, {
-                    x: Number(event.target.value),
-                  })
-                }
-              />
-            </Field>
-
-            <Field label={t("positionY")}>
-              <ShadcnInput
-                type="number"
-                value={selectedElement.y}
-                onChange={(event) =>
-                  onElementChange(selectedElement.id, {
-                    y: Number(event.target.value),
-                  })
-                }
-              />
-            </Field>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <Field label={t("width")}>
-              <ShadcnInput
-                type="number"
-                value={selectedElement.width}
-                onChange={(event) =>
-                  onElementChange(selectedElement.id, {
-                    width: Number(event.target.value),
-                  })
-                }
-              />
-            </Field>
-
-            <Field label={t("height")}>
-              <ShadcnInput
-                type="number"
-                value={selectedElement.height}
-                onChange={(event) =>
-                  onElementChange(selectedElement.id, {
-                    height: Number(event.target.value),
-                  })
-                }
-              />
-            </Field>
-          </div>
-
-          <Field label={t("rotation")}>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label={t("canvasWidth")}>
             <ShadcnInput
               type="number"
-              value={selectedElement.rotation}
+              value={project.posterWidth}
               onChange={(event) =>
-                onElementChange(selectedElement.id, {
-                  rotation: Number(event.target.value),
-                })
+                onProjectFieldChange("posterWidth", Number(event.target.value))
               }
             />
           </Field>
 
-          {selectedElement.type === "star-map" && (
-            <StarMapFields
-              element={selectedElement}
-              onConfigChange={onConfigChange}
+          <Field label={t("canvasHeight")}>
+            <ShadcnInput
+              type="number"
+              value={project.posterHeight}
+              onChange={(event) =>
+                onProjectFieldChange("posterHeight", Number(event.target.value))
+              }
             />
-          )}
-          {selectedElement.type === "date" && (
-            <DateFields
-              element={selectedElement}
-              onConfigChange={onConfigChange}
-            />
-          )}
-          {selectedElement.type === "divider" && (
-            <DividerFields
-              element={selectedElement}
-              onConfigChange={onConfigChange}
-            />
-          )}
-          {selectedElement.type === "text" && (
-            <TextFields
-              element={selectedElement}
-              onConfigChange={onConfigChange}
-            />
-          )}
+          </Field>
         </div>
-      )}
+
+        <Field label={t("backgroundColor")}>
+          <ShadcnInput
+            type="color"
+            className="h-10 p-1"
+            value={project.backgroundColor}
+            onChange={(event) =>
+              onProjectFieldChange("backgroundColor", event.target.value)
+            }
+          />
+        </Field>
+
+        <Separator className="my-2" />
+
+        {!selectedElement ? (
+          <p className="text-sm text-muted-foreground">{t("noSelection")}</p>
+        ) : (
+          <div className="flex flex-col gap-4">
+            <h3 className="font-semibold text-foreground">
+              {selectedElement.name}
+            </h3>
+
+            <div className="grid grid-cols-2 gap-4">
+              <Field label={t("positionX")}>
+                <ShadcnInput
+                  type="number"
+                  value={selectedElement.x}
+                  onChange={(event) =>
+                    onElementChange(selectedElement.id, {
+                      x: Number(event.target.value),
+                    })
+                  }
+                />
+              </Field>
+
+              <Field label={t("positionY")}>
+                <ShadcnInput
+                  type="number"
+                  value={selectedElement.y}
+                  onChange={(event) =>
+                    onElementChange(selectedElement.id, {
+                      y: Number(event.target.value),
+                    })
+                  }
+                />
+              </Field>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <Field label={t("width")}>
+                <ShadcnInput
+                  type="number"
+                  value={selectedElement.width}
+                  onChange={(event) =>
+                    onElementChange(selectedElement.id, {
+                      width: Number(event.target.value),
+                    })
+                  }
+                />
+              </Field>
+
+              <Field label={t("height")}>
+                <ShadcnInput
+                  type="number"
+                  value={selectedElement.height}
+                  onChange={(event) =>
+                    onElementChange(selectedElement.id, {
+                      height: Number(event.target.value),
+                    })
+                  }
+                />
+              </Field>
+            </div>
+
+            <Field label={t("rotation")}>
+              <ShadcnInput
+                type="number"
+                value={selectedElement.rotation}
+                onChange={(event) =>
+                  onElementChange(selectedElement.id, {
+                    rotation: Number(event.target.value),
+                  })
+                }
+              />
+            </Field>
+
+            {selectedElement.type === "star-map" && (
+              <StarMapFields
+                element={selectedElement}
+                onConfigChange={onConfigChange}
+              />
+            )}
+            {selectedElement.type === "date" && (
+              <DateFields
+                element={selectedElement}
+                onConfigChange={onConfigChange}
+              />
+            )}
+            {selectedElement.type === "divider" && (
+              <DividerFields
+                element={selectedElement}
+                onConfigChange={onConfigChange}
+              />
+            )}
+            {selectedElement.type === "text" && (
+              <TextFields
+                element={selectedElement}
+                onConfigChange={onConfigChange}
+              />
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="shrink-0 border-t border-border pt-4">
+        <p className="text-sm text-muted-foreground">{planFooterText}</p>
+      </div>
     </div>
   );
 }
@@ -662,16 +705,17 @@ function SelectField({
   options: Array<{ value: string; label: string }>;
 }) {
   return (
-    <select
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-    >
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger className="w-full">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

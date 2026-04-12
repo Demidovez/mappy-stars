@@ -11,13 +11,6 @@ import { useAuth } from "@/entities/user";
 import { useSaveProject, useExportPoster } from "@/features/save-project";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import {
-  Badge,
-  Button,
-  useTheme,
-  LocaleSwitcher,
-  ThemeToggle,
-} from "@/shared/ui";
 
 import { CanvasStage } from "./canvas-stage";
 import { ElementTreePanel } from "./element-tree-panel";
@@ -28,9 +21,8 @@ interface EditorShellProps {
 }
 
 export function EditorShell({ initialProject }: EditorShellProps) {
-  const { session } = useAuth();
+  const { session, logout } = useAuth();
   const { t, locale, setLocale } = useLocale();
-  const { toggleTheme } = useTheme();
   const { save, isSaving } = useSaveProject();
   const { exportPoster, isExporting } = useExportPoster();
 
@@ -96,129 +88,86 @@ export function EditorShell({ initialProject }: EditorShellProps) {
     }
   };
 
+  const planFooterText = session
+    ? `${t("currentPlan")}: ${session.user.subscriptionTier}`
+    : t("authHint");
+
   return (
     <div
       className={cn(
-        "min-h-screen px-4 lg:px-6 py-5 flex flex-col gap-5 transition-colors duration-200 bg-neutral-50 text-foreground dark:bg-background",
+        "flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground transition-colors duration-200",
       )}
     >
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight">
-              {state.project.name}
-            </h1>
-            {session && (
-              <Badge variant={"secondary"}>
-                {`${t("plan")}: ${session.user.subscriptionTier}`}
-              </Badge>
-            )}
-          </div>
-          <p className="text-sm text-muted-foreground">
-            {state.isDirty ? t("statusUnsaved") : t("statusSynced")}
-            {state.lastSavedAt && (
-              <>
-                {" "}
-                • {t("lastSaved")}:{" "}
-                {new Date(state.lastSavedAt).toLocaleTimeString()}
-              </>
-            )}
-          </p>
-          {feedback && (
-            <p className="text-sm text-green-600 dark:text-green-400 font-medium">
-              {feedback}
-            </p>
-          )}
-          {error && (
-            <p className="text-sm text-red-600 dark:text-red-400 font-medium">
-              {error}
-            </p>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={handleSave} disabled={isSaving}>
-            {isSaving ? "..." : t("save")}
-          </Button>
-          <Button
-            variant={"outline"}
-            onClick={() => handleExport("png")}
-            disabled={isExporting}
-          >
-            {isExporting ? "..." : t("exportPng")}
-          </Button>
-          <Button
-            variant={"outline"}
-            onClick={() => handleExport("pdf")}
-            disabled={isExporting}
-          >
-            {isExporting ? "..." : t("exportPdf")}
-          </Button>
-          <LocaleSwitcher currentLocale={locale} onLocaleChange={setLocale} />
-          <ThemeToggle
-            onClick={toggleTheme}
-            switchToLightThemeLabel={t("switchToLightTheme")}
-            switchToDarkThemeLabel={t("switchToDarkTheme")}
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 xl:grid-cols-[300px_minmax(0,1fr)_320px] gap-5 items-start">
-        <ElementTreePanel
-          elements={state.project.elements}
-          selectedElementId={state.selectedElementId}
-          onSelect={(elementId) => dispatch({ type: "select", elementId })}
-          onAdd={(elementType: ElementType) =>
-            dispatch({ type: "addElement", elementType })
-          }
-          onReorder={(elementId, direction) =>
-            dispatch({ type: "reorderElement", elementId, direction })
-          }
-          onRemove={(elementId) =>
-            dispatch({ type: "removeElement", elementId })
-          }
-        />
-
-        <CanvasStage
-          project={state.project}
-          selectedElementId={state.selectedElementId}
-          accessToken={session?.accessToken ?? null}
-          onSelect={(elementId) =>
-            dispatch({
-              type: "select",
-              elementId: elementId || null,
-            })
-          }
-          onMove={(elementId, x, y) =>
-            dispatch({ type: "moveElement", elementId, x, y })
-          }
-        />
-
-        <InspectorPanel
-          project={state.project}
-          selectedElement={selectedElement}
-          onProjectFieldChange={(field, value) =>
-            dispatch({ type: "setProjectField", field, value })
-          }
-          onElementChange={(elementId, patch) =>
-            dispatch({ type: "updateElement", elementId, patch })
-          }
-          onConfigChange={(elementId, patch) =>
-            dispatch({ type: "updateConfig", elementId, patch })
-          }
-        />
-      </div>
-
       <div
         className={cn(
-          "border border-border rounded-2xl p-4 transition-colors bg-card text-card-foreground",
+          "grid min-h-0 flex-1 grid-cols-1 gap-0 xl:grid-cols-[300px_minmax(0,1fr)_320px] xl:grid-rows-1",
         )}
       >
-        <p className="text-sm text-muted-foreground">
-          {session
-            ? `${t("currentPlan")}: ${session.user.subscriptionTier}`
-            : t("authHint")}
-        </p>
+        <div className="min-h-0 xl:h-full">
+          <ElementTreePanel
+            projectName={state.project.name}
+            subscriptionTier={session?.user.subscriptionTier ?? null}
+            isDirty={state.isDirty}
+            lastSavedAt={state.lastSavedAt}
+            feedback={feedback}
+            error={error}
+            onSave={handleSave}
+            isSaving={isSaving}
+            onExportPng={() => handleExport("png")}
+            onExportPdf={() => handleExport("pdf")}
+            isExporting={isExporting}
+            elements={state.project.elements}
+            selectedElementId={state.selectedElementId}
+            onSelect={(elementId) => dispatch({ type: "select", elementId })}
+            onAdd={(elementType: ElementType) =>
+              dispatch({ type: "addElement", elementType })
+            }
+            onReorder={(elementId, direction) =>
+              dispatch({ type: "reorderElement", elementId, direction })
+            }
+            onRemove={(elementId) =>
+              dispatch({ type: "removeElement", elementId })
+            }
+          />
+        </div>
+
+        <div className="flex min-h-0 min-w-0 flex-col xl:h-full">
+          <CanvasStage
+            project={state.project}
+            selectedElementId={state.selectedElementId}
+            accessToken={session?.accessToken ?? null}
+            onSelect={(elementId) =>
+              dispatch({
+                type: "select",
+                elementId: elementId || null,
+              })
+            }
+            onMove={(elementId, x, y) =>
+              dispatch({ type: "moveElement", elementId, x, y })
+            }
+          />
+        </div>
+
+        <div className="min-h-0 xl:h-full">
+          <InspectorPanel
+            project={state.project}
+            selectedElement={selectedElement}
+            currentLocale={locale}
+            onLocaleChange={setLocale}
+            planFooterText={planFooterText}
+            user={session?.user ?? null}
+            onLogout={logout}
+            onProjectFieldChange={(field, value) =>
+              dispatch({ type: "setProjectField", field, value })
+            }
+            onElementChange={(elementId, patch) =>
+              dispatch({ type: "updateElement", elementId, patch })
+            }
+            onConfigChange={(elementId, patch) =>
+              dispatch({ type: "updateConfig", elementId, patch })
+            }
+          />
+        </div>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "./kit/button";
+import { Button } from "./shadcn/button";
 import { useTheme } from "./theme-provider";
 
 interface ThemeToggleProps {

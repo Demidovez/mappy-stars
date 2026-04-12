@@ -6,7 +6,16 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/entities/user";
 import { listProjects, type ProjectSummary } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
-import { Button, Badge } from "@/shared/ui";
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Skeleton,
+} from "@/shared/ui";
 
 export default function ProjectsListPage() {
   const { session } = useAuth();
@@ -22,43 +31,59 @@ export default function ProjectsListPage() {
     }
   }, [session]);
 
-  if (isLoading) return <div className="p-12 text-center">{t("loading")}</div>;
+  if (isLoading) {
+    return (
+      <div className="mx-auto max-w-4xl space-y-8 p-6">
+        <div className="flex items-center justify-between gap-4">
+          <Skeleton className="h-10 w-48" />
+          <Skeleton className="h-10 w-36" />
+        </div>
+        <div className="space-y-4">
+          <Skeleton className="h-28 w-full rounded-lg" />
+          <Skeleton className="h-28 w-full rounded-lg" />
+          <Skeleton className="h-28 w-full rounded-lg" />
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
-      <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold">{t("projects")}</h1>
+    <div className="mx-auto max-w-4xl space-y-8 p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-3xl font-bold tracking-tight">{t("projects")}</h1>
         <Button>{t("createProject")}</Button>
       </div>
 
       {projects.length === 0 ? (
-        <div className="text-center py-12 bg-muted/50 dark:bg-muted/20 rounded-xl border-2 border-dashed border-border">
-          <p className="text-muted-foreground mb-4">{t("emptyProjects")}</p>
-          <Button variant="outline">{t("createFirstProject")}</Button>
-        </div>
+        <Card className="border-dashed">
+          <CardContent className="flex flex-col items-center gap-4 py-12 text-center">
+            <p className="text-muted-foreground">{t("emptyProjects")}</p>
+            <Button variant="outline">{t("createFirstProject")}</Button>
+          </CardContent>
+        </Card>
       ) : (
         <div className="grid gap-4">
           {projects.map((project) => (
-            <Link
-              key={project.id}
-              href={`/projects/${project.id}`}
-              className="p-4 bg-card text-card-foreground border border-border rounded-xl shadow-sm flex justify-between items-center hover:border-foreground/25 transition-colors"
-            >
-              <div>
-                <h3 className="font-semibold text-lg">{project.name}</h3>
-                <p className="text-sm text-muted-foreground">
-                  {t("lastSaved")}:{" "}
-                  {new Date(project.updatedAt).toLocaleDateString()}
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <Badge variant="secondary">
-                  {project.elementCount} {t("layerCountUnit")}
-                </Badge>
-                <Button variant="ghost" size="sm">
-                  {t("editor")}
-                </Button>
-              </div>
+            <Link key={project.id} href={`/projects/${project.id}`}>
+              <Card className="transition-colors hover:border-primary/40 hover:shadow-md">
+                <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4 space-y-0 pb-4">
+                  <div className="space-y-1">
+                    <CardTitle>{project.name}</CardTitle>
+                    <CardDescription>
+                      {t("lastSaved")}:{" "}
+                      {new Date(project.updatedAt).toLocaleDateString()}
+                    </CardDescription>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Badge variant="secondary">
+                      {project.elementCount} {t("layerCountUnit")}
+                    </Badge>
+                    <Button variant="ghost" size="sm">
+                      {t("editor")}
+                    </Button>
+                  </div>
+                </CardHeader>
+              </Card>
             </Link>
           ))}
         </div>

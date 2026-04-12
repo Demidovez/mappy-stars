@@ -6,7 +6,7 @@ Single [Next.js](https://nextjs.org/) application: marketing home, authenticatio
 
 - **Next.js** 16 (Turbopack in dev), **React** 19
 - **Tailwind CSS** v4 (`@tailwindcss/postcss`), theme tokens in `src/shared/ui/theme.css`
-- **Radix UI** primitives under `src/shared/ui/kit` (shadcn-style)
+- **[shadcn/ui](https://ui.shadcn.com/)** (New York style): components in `src/shared/ui/shadcn`, CLI config in `components.json` (FSD: `shared` layer)
 - **Feature-Sliced Design** under `src/`
 
 ## Requirements
@@ -53,6 +53,12 @@ Browser calls to `/api/*` are rewritten to `${NEXT_PUBLIC_API_URL}/api/*` during
 | `src/shared`  | UI kit, API client, i18n, utilities |
 
 Import alias: `@/*` → `src/*` (see `tsconfig.json`).
+
+### shadcn/ui CLI
+
+Configuration lives in `components.json` (style: New York, UI path: `src/shared/ui/shadcn`). To add a component: `npx shadcn@latest add <name>` from the `frontend` directory.
+
+Inside `shared/ui/shadcn`, ESLint (FSD) expects **relative** imports to `cn` — use `import { cn } from "../../lib/utils"`. If the CLI generates `@/shared/lib/utils`, switch it to that relative form.
 
 ## Production output
 

@@ -6,7 +6,23 @@ import { useState } from "react";
 import { useAuth } from "@/entities/user";
 import { cn, EMAIL_PATTERN } from "@/shared/lib";
 import { useLocale } from "@/shared/lib/i18n";
-import { LocaleSwitcher, ThemeToggle, Button, Input } from "@/shared/ui";
+import {
+  Alert,
+  AlertDescription,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Input,
+  LocaleSwitcher,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  ThemeToggle,
+} from "@/shared/ui";
 
 export default function AuthPage() {
   const router = useRouter();
@@ -70,12 +86,12 @@ export default function AuthPage() {
   return (
     <div
       className={cn(
-        "min-h-screen transition-colors duration-200 bg-neutral-50 text-foreground dark:bg-background",
+        "min-h-screen bg-background text-foreground transition-colors duration-200",
       )}
     >
-      <div className="max-w-lg mx-auto px-4 py-10">
+      <div className="mx-auto max-w-lg px-4 py-10">
         <div className="flex flex-col gap-6">
-          <header className="flex justify-between items-center">
+          <header className="flex items-center justify-between">
             <h1 className="text-3xl font-bold tracking-tight">{t("auth")}</h1>
             <div className="flex items-center gap-2">
               <LocaleSwitcher
@@ -89,40 +105,28 @@ export default function AuthPage() {
             </div>
           </header>
 
-          <div
-            className={cn(
-              "border border-border rounded-2xl p-6 transition-colors bg-card text-card-foreground shadow-sm",
-            )}
-          >
-            <div className="flex flex-col gap-4">
-              {isAuthenticated && (
-                <p className="text-sm text-muted-foreground">
-                  {t("openProjects")}
-                </p>
-              )}
-
-              <div className="flex gap-3">
-                <Button
-                  className="flex-1"
-                  variant={mode === "login" ? "default" : "outline"}
-                  onClick={() => {
-                    setMode("login");
-                    setError(null);
-                  }}
-                >
-                  {t("login")}
-                </Button>
-                <Button
-                  className="flex-1"
-                  variant={mode === "register" ? "default" : "outline"}
-                  onClick={() => {
-                    setMode("register");
-                    setError(null);
-                  }}
-                >
-                  {t("register")}
-                </Button>
-              </div>
+          <Card>
+            <CardHeader>
+              <CardTitle>{t("auth")}</CardTitle>
+              <CardDescription>
+                {isAuthenticated ? t("openProjects") : t("authHint")}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Tabs
+                value={mode}
+                onValueChange={(value) => {
+                  setMode(value as "login" | "register");
+                  setError(null);
+                }}
+              >
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="login">{t("login")}</TabsTrigger>
+                  <TabsTrigger value="register">{t("register")}</TabsTrigger>
+                </TabsList>
+                <TabsContent value="login" className="mt-0 outline-none" />
+                <TabsContent value="register" className="mt-0 outline-none" />
+              </Tabs>
 
               {mode === "register" && (
                 <Input
@@ -160,25 +164,23 @@ export default function AuthPage() {
                 }}
               />
 
-              {error && (
-                <p className="text-sm text-red-600 dark:text-red-400 font-medium whitespace-pre-wrap">
-                  {error}
-                </p>
-              )}
+              {error ? (
+                <Alert variant="destructive">
+                  <AlertDescription className="whitespace-pre-wrap">
+                    {error}
+                  </AlertDescription>
+                </Alert>
+              ) : null}
 
-              <Button
-                className="w-full mt-2"
-                onClick={submit}
-                disabled={isLoading}
-              >
+              <Button className="w-full" onClick={submit} disabled={isLoading}>
                 {isLoading
                   ? "..."
                   : mode === "login"
                     ? t("login")
                     : t("register")}
               </Button>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>

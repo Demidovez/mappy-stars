@@ -2,8 +2,8 @@
 
 import { useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 
+import { dictionaries, type Locale } from "./dictionaries";
 import { LocaleContext, type LocaleContextValue } from "./locale-context-value";
-import { dictionaries, type Locale } from "./locale-types";
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>("ru");
