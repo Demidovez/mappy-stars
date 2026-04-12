@@ -1,3 +1,4 @@
+import { Loader2Icon } from "lucide-react";
 import {
   useMemo,
   useRef,
@@ -66,7 +67,7 @@ export function CanvasStage({
   };
 
   return (
-    <div className="flex h-full min-h-0 min-w-0 items-start justify-center overflow-auto">
+    <div className="flex h-full min-h-0 min-w-0 items-start justify-center overflow-auto bg-[#232323]">
       <div
         ref={stageRef}
         role="button"
@@ -189,6 +190,7 @@ function StarMapPreview({
   const previewKey = useMemo(() => JSON.stringify(normalized), [normalized]);
 
   const [liveSrc, setLiveSrc] = useState<string | null>(null);
+  const [isPreviewRefreshing, setIsPreviewRefreshing] = useState(false);
 
   const fallbackSrc =
     element.projectId && !accessToken
@@ -203,9 +205,11 @@ function StarMapPreview({
       if (liveSrc) {
         queueMicrotask(() => setLiveSrc(null));
       }
+      queueMicrotask(() => setIsPreviewRefreshing(false));
       return;
     }
 
+    setIsPreviewRefreshing(true);
     const ac = new AbortController();
 
     void (async () => {
@@ -228,6 +232,10 @@ function StarMapPreview({
         if (!ac.signal.aborted) {
           setLiveSrc(null);
         }
+      } finally {
+        if (!ac.signal.aborted) {
+          setIsPreviewRefreshing(false);
+        }
       }
     })();
 
@@ -249,10 +257,26 @@ function StarMapPreview({
     >
       {imageSrc && (
         <div
-          className="absolute inset-0 w-full h-full [&_svg]:w-full [&_svg]:h-full [&_svg]:block"
+          className={cn(
+            "absolute inset-0 w-full h-full transition-[filter] duration-[400ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[filter] [&_svg]:h-full [&_svg]:w-full [&_svg]:block",
+            isPreviewRefreshing ? "blur-[2px]" : "blur-none",
+          )}
           dangerouslySetInnerHTML={{ __html: imageSrc }}
         />
       )}
+      {isPreviewRefreshing ? (
+        <div
+          className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
+          aria-hidden
+        >
+          <div className="rounded-full bg-background/55 p-2.5 shadow-sm ring-1 ring-border/50 backdrop-blur-[1px]">
+            <Loader2Icon
+              className="size-6 animate-spin text-foreground"
+              aria-hidden
+            />
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

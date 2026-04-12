@@ -11,20 +11,19 @@ export function Toaster({ ...props }: ToasterProps) {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      closeButton={false}
       toastOptions={{
         unstyled: true,
         classNames: {
           toast:
-            "group toast flex w-[var(--width)] max-w-[calc(100vw-2rem)] items-center gap-3 rounded-lg border border-border bg-popover p-4 text-popover-foreground shadow-lg",
-          content: "flex flex-1 flex-col gap-0.5",
+            "group toast flex w-[var(--width)] max-w-[calc(100vw-2rem)] items-center gap-3 rounded-lg border border-border bg-popover px-4 py-4 text-popover-foreground shadow-lg",
+          content: "flex min-w-0 flex-1 flex-col gap-0.5",
           title: "text-sm font-semibold",
           description: "text-sm text-muted-foreground",
           actionButton:
-            "inline-flex h-8 shrink-0 items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground",
+            "inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground",
           cancelButton:
-            "inline-flex h-8 shrink-0 items-center justify-center rounded-md border border-border bg-transparent px-3 text-xs font-medium text-muted-foreground hover:bg-muted",
-          closeButton:
-            "absolute right-2 top-2 left-auto z-10 flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-popover text-muted-foreground hover:bg-muted hover:text-foreground",
+            "inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border bg-transparent px-3 text-xs font-medium text-muted-foreground hover:bg-muted",
           success: "border-emerald-500/20",
           error: "[&_[data-icon]]:text-destructive",
           warning: "border-amber-500/30",

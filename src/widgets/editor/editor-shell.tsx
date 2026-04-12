@@ -99,8 +99,6 @@ export function EditorShell({ initialProject }: EditorShellProps) {
         id: toastId,
         description: message,
         duration: Number.POSITIVE_INFINITY,
-        closeButton: true,
-        className: "relative pr-10",
         action: {
           label: t("retry"),
           onClick: (event) => {
