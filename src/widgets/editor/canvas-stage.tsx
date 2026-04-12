@@ -1,10 +1,11 @@
-import { Loader2Icon } from "lucide-react";
+import { Loader2Icon, RotateCcwIcon } from "lucide-react";
 import {
   useMemo,
   useRef,
   useState,
   useEffect,
   useLayoutEffect,
+  useCallback,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
@@ -21,15 +22,33 @@ import {
   getStarMapImage,
   normalizeStarMapConfig,
 } from "@/shared/api";
+import { useLocale } from "@/shared/lib/i18n/use-locale";
 import { cn } from "@/shared/lib/utils";
+import { Button } from "@/shared/ui/shadcn/button";
 
 const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 8;
 const ZOOM_WHEEL_SENSITIVITY = 0.002;
 const VIEWPORT_PADDING = 48;
+const ZOOM_BASELINE_EPSILON = 0.001;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+function computeFitFromViewportRect(
+  rect: DOMRectReadOnly,
+  posterWidth: number,
+  posterHeight: number,
+): { zoom: number; panX: number; panY: number } {
+  const zw = (rect.width - VIEWPORT_PADDING) / posterWidth;
+  const zh = (rect.height - VIEWPORT_PADDING) / posterHeight;
+  const nextZoom = clamp(Math.min(zw, zh), MIN_ZOOM, MAX_ZOOM);
+  return {
+    zoom: nextZoom,
+    panX: (rect.width - posterWidth * nextZoom) / 2,
+    panY: (rect.height - posterHeight * nextZoom) / 2,
+  };
 }
 
 function spaceKeyActivatesCanvasPan(
@@ -77,6 +96,7 @@ export function CanvasStage({
   onSelect,
   onMove,
 }: CanvasStageProps) {
+  const { t } = useLocale();
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const viewRef = useRef({ zoom: 1, panX: 0, panY: 0 });
@@ -84,6 +104,7 @@ export function CanvasStage({
   const fittedForRef = useRef<string | null>(null);
 
   const [zoom, setZoom] = useState(1);
+  const [baselineZoom, setBaselineZoom] = useState(1);
   const [panX, setPanX] = useState(0);
   const [panY, setPanY] = useState(0);
   const [spaceHeld, setSpaceHeld] = useState(false);
@@ -137,13 +158,16 @@ export function CanvasStage({
       if (r.width < 8 || r.height < 8) {
         return;
       }
-      const zw = (r.width - VIEWPORT_PADDING) / project.posterWidth;
-      const zh = (r.height - VIEWPORT_PADDING) / project.posterHeight;
-      const nextZoom = clamp(Math.min(zw, zh), MIN_ZOOM, MAX_ZOOM);
+      const next = computeFitFromViewportRect(
+        r,
+        project.posterWidth,
+        project.posterHeight,
+      );
       fittedForRef.current = fitKey;
-      setZoom(nextZoom);
-      setPanX((r.width - project.posterWidth * nextZoom) / 2);
-      setPanY((r.height - project.posterHeight * nextZoom) / 2);
+      setZoom(next.zoom);
+      setPanX(next.panX);
+      setPanY(next.panY);
+      setBaselineZoom(next.zoom);
     };
 
     const ro = new ResizeObserver(() => {
@@ -281,6 +305,33 @@ export function CanvasStage({
       p.y - dragState.offsetY,
     );
   };
+
+  const applyFitToViewport = useCallback(() => {
+    const el = viewportRef.current;
+    if (!el) {
+      return;
+    }
+    const r = el.getBoundingClientRect();
+    if (r.width < 8 || r.height < 8) {
+      return;
+    }
+    const next = computeFitFromViewportRect(
+      r,
+      project.posterWidth,
+      project.posterHeight,
+    );
+    viewRef.current = {
+      zoom: next.zoom,
+      panX: next.panX,
+      panY: next.panY,
+    };
+    setZoom(next.zoom);
+    setPanX(next.panX);
+    setPanY(next.panY);
+    setBaselineZoom(next.zoom);
+  }, [project.posterHeight, project.posterWidth]);
+
+  const showZoomHud = Math.abs(zoom - baselineZoom) > ZOOM_BASELINE_EPSILON;
 
   return (
     <div
@@ -422,6 +473,35 @@ export function CanvasStage({
           })}
         </div>
       </div>
+
+      {showZoomHud ? (
+        <div
+          className="pointer-events-none absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 justify-center"
+          role="status"
+        >
+          <div
+            className={cn(
+              "pointer-events-auto flex items-center gap-2 rounded-lg border border-border/80 bg-background/95 px-2.5 py-1.5 text-sm shadow-lg backdrop-blur-sm",
+              "text-foreground",
+            )}
+          >
+            <span className="min-w-[2.75rem] tabular-nums text-muted-foreground">
+              {Math.round(zoom * 100)}%
+            </span>
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon-sm"
+              className="size-7"
+              aria-label={t("editorCanvasZoomFitAria")}
+              title={t("editorCanvasZoomFitAria")}
+              onClick={applyFitToViewport}
+            >
+              <RotateCcwIcon className="size-3.5 opacity-80" aria-hidden />
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
