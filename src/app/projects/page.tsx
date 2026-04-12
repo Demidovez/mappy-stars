@@ -32,8 +32,8 @@ export default function ProjectsListPage() {
       </div>
 
       {projects.length === 0 ? (
-        <div className="text-center py-12 bg-slate-50 rounded-xl border-2 border-dashed">
-          <p className="text-slate-500 mb-4">{t("emptyProjects")}</p>
+        <div className="text-center py-12 bg-muted/50 dark:bg-muted/20 rounded-xl border-2 border-dashed border-border">
+          <p className="text-muted-foreground mb-4">{t("emptyProjects")}</p>
           <Button variant="outline">{t("createFirstProject")}</Button>
         </div>
       ) : (
@@ -42,11 +42,11 @@ export default function ProjectsListPage() {
             <Link
               key={project.id}
               href={`/projects/${project.id}`}
-              className="p-4 bg-white border rounded-xl shadow-sm flex justify-between items-center hover:border-slate-300 transition-colors"
+              className="p-4 bg-card text-card-foreground border border-border rounded-xl shadow-sm flex justify-between items-center hover:border-foreground/25 transition-colors"
             >
               <div>
                 <h3 className="font-semibold text-lg">{project.name}</h3>
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-muted-foreground">
                   {t("lastSaved")}:{" "}
                   {new Date(project.updatedAt).toLocaleDateString()}
                 </p>

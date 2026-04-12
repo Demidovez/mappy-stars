@@ -70,7 +70,7 @@ function ProjectEditorLoaded({
   if (!project) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <p className="text-slate-500">{t("noSelection")}</p>
+        <p className="text-muted-foreground">{t("noSelection")}</p>
       </div>
     );
   }
@@ -88,7 +88,7 @@ export default function ProjectEditorPage() {
   if (!projectId) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <p className="text-slate-500">{t("noSelection")}</p>
+        <p className="text-muted-foreground">{t("noSelection")}</p>
       </div>
     );
   }

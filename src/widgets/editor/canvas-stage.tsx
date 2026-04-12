@@ -78,20 +78,20 @@ export function CanvasStage({
   return (
     <div
       className={cn(
-        "flex flex-col gap-4 border rounded-2xl p-4 min-h-full transition-colors bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800",
+        "flex flex-col gap-4 border border-border rounded-2xl p-4 min-h-full transition-colors bg-card text-card-foreground",
       )}
     >
       <h2 className="font-semibold">{t("editor")}</h2>
       <div
         className={cn(
-          "rounded-xl p-3 lg:p-6 flex justify-center overflow-auto transition-colors bg-slate-100 dark:bg-slate-950",
+          "rounded-xl p-3 lg:p-6 flex justify-center overflow-auto transition-colors bg-muted dark:bg-neutral-950",
         )}
       >
         <div
           ref={stageRef}
           role="button"
           tabIndex={0}
-          className="relative rounded-xl shadow-lg transition-shadow outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          className="relative rounded-xl shadow-lg transition-shadow outline-none focus-visible:ring-2 focus-visible:ring-ring"
           style={{
             width: `${project.posterWidth}px`,
             height: `${project.posterHeight}px`,
@@ -116,9 +116,9 @@ export function CanvasStage({
                 role="button"
                 tabIndex={0}
                 className={cn(
-                  "absolute overflow-hidden rounded-lg transition-[border-width,border-color] outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
+                  "absolute overflow-hidden rounded-lg transition-[border-width,border-color] outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isSelected
-                    ? "border-2 border-blue-400"
+                    ? "border-2 border-foreground/55"
                     : "border border-transparent",
                   element.locked ? "cursor-default" : "cursor-move",
                 )}

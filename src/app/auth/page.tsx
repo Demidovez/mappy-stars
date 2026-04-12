@@ -70,7 +70,7 @@ export default function AuthPage() {
   return (
     <div
       className={cn(
-        "min-h-screen transition-colors duration-200 bg-slate-50 text-slate-950 dark:bg-slate-950 dark:text-slate-50",
+        "min-h-screen transition-colors duration-200 bg-neutral-50 text-foreground dark:bg-background",
       )}
     >
       <div className="max-w-lg mx-auto px-4 py-10">
@@ -91,12 +91,12 @@ export default function AuthPage() {
 
           <div
             className={cn(
-              "border rounded-2xl p-6 transition-colors bg-white border-slate-200 shadow-sm dark:bg-slate-900 dark:border-slate-800",
+              "border border-border rounded-2xl p-6 transition-colors bg-card text-card-foreground shadow-sm",
             )}
           >
             <div className="flex flex-col gap-4">
               {isAuthenticated && (
-                <p className="text-sm text-slate-500 dark:text-slate-400">
+                <p className="text-sm text-muted-foreground">
                   {t("openProjects")}
                 </p>
               )}

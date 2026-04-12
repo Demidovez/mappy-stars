@@ -42,7 +42,7 @@ export function InspectorPanel({
   return (
     <div
       className={cn(
-        "flex flex-col gap-4 border rounded-2xl p-4 min-h-full transition-colors bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800",
+        "flex flex-col gap-4 border border-border rounded-2xl p-4 min-h-full transition-colors bg-card text-card-foreground",
       )}
     >
       <h2 className="font-semibold">{t("inspector")}</h2>
@@ -97,15 +97,13 @@ export function InspectorPanel({
         />
       </Field>
 
-      <div className="h-px bg-slate-200 dark:bg-slate-800 my-2" />
+      <div className="h-px bg-border my-2" />
 
       {!selectedElement ? (
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          {t("noSelection")}
-        </p>
+        <p className="text-sm text-muted-foreground">{t("noSelection")}</p>
       ) : (
         <div className="flex flex-col gap-4">
-          <h3 className="font-semibold text-blue-600 dark:text-blue-400">
+          <h3 className="font-semibold text-foreground">
             {selectedElement.name}
           </h3>
 
@@ -648,9 +646,7 @@ function TextFields({
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <Label className="text-xs text-slate-500 dark:text-slate-400">
-        {label}
-      </Label>
+      <Label className="text-xs text-muted-foreground">{label}</Label>
       {children}
     </div>
   );
@@ -669,7 +665,7 @@ function SelectField({
     <select
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-800 dark:bg-slate-950 dark:ring-offset-slate-950 dark:focus-visible:ring-slate-300"
+      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
     >
       {options.map((option) => (
         <option key={option.value} value={option.value}>

@@ -99,7 +99,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
   return (
     <div
       className={cn(
-        "min-h-screen px-4 lg:px-6 py-5 flex flex-col gap-5 transition-colors duration-200 bg-slate-50 text-slate-950 dark:bg-slate-950 dark:text-slate-50",
+        "min-h-screen px-4 lg:px-6 py-5 flex flex-col gap-5 transition-colors duration-200 bg-neutral-50 text-foreground dark:bg-background",
       )}
     >
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
@@ -114,7 +114,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
               </Badge>
             )}
           </div>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-muted-foreground">
             {state.isDirty ? t("statusUnsaved") : t("statusSynced")}
             {state.lastSavedAt && (
               <>
@@ -211,10 +211,10 @@ export function EditorShell({ initialProject }: EditorShellProps) {
 
       <div
         className={cn(
-          "border rounded-2xl p-4 transition-colors bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800",
+          "border border-border rounded-2xl p-4 transition-colors bg-card text-card-foreground",
         )}
       >
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+        <p className="text-sm text-muted-foreground">
           {session
             ? `${t("currentPlan")}: ${session.user.subscriptionTier}`
             : t("authHint")}

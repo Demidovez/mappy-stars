@@ -8,6 +8,9 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Mappy Stars",
   description: "Turn a meaningful date into a poster written in the stars",
+  icons: {
+    icon: "/favicon.ico",
+  },
 };
 
 export default function RootLayout({

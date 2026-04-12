@@ -125,7 +125,7 @@ export default function HomePage() {
                 <h2 className="text-4xl md:text-5xl xl:text-6xl font-extrabold leading-tight tracking-tighter max-w-4xl">
                   {t("heroTitle")}
                 </h2>
-                <p className="text-lg md:text-xl text-slate-500 dark:text-slate-400 max-w-3xl">
+                <p className="text-lg md:text-xl text-muted-foreground max-w-3xl">
                   {t("heroSubtitle")}
                 </p>
               </div>
@@ -172,15 +172,15 @@ export default function HomePage() {
                   <Badge className="px-3 py-1 rounded-full" variant={"outline"}>
                     {t("landingHeroCardBadge")}
                   </Badge>
-                  <span className="text-sm text-slate-500 dark:text-slate-400">
+                  <span className="text-sm text-muted-foreground">
                     {session
                       ? `${t("currentPlan")}: ${session.user.subscriptionTier}`
                       : t("landingHeroEyebrow")}
                   </span>
                 </div>
 
-                <div className="flex flex-1 flex-col items-center justify-center gap-5 rounded-3xl border border-slate-200 bg-linear-to-br from-blue-50 to-purple-100 p-5 dark:border-slate-800 dark:from-blue-900/20 dark:to-purple-900/20 md:p-8">
-                  <div className="relative h-56 w-56 overflow-hidden rounded-full border border-slate-200 bg-slate-100 transition-colors dark:border-slate-800 dark:bg-slate-950 md:h-72 md:w-72">
+                <div className="flex flex-1 flex-col items-center justify-center gap-5 rounded-3xl border border-border bg-linear-to-br from-neutral-100 to-neutral-200 p-5 dark:from-neutral-950 dark:to-neutral-900 md:p-8">
+                  <div className="relative h-56 w-56 overflow-hidden rounded-full border border-border bg-muted transition-colors dark:bg-neutral-950 md:h-72 md:w-72">
                     {previewStars.map((star, i) => (
                       <div
                         key={i}
@@ -194,21 +194,21 @@ export default function HomePage() {
                         }}
                       />
                     ))}
-                    <div className="absolute inset-[12%] rounded-full border border-slate-300 dark:border-white/10" />
+                    <div className="absolute inset-[12%] rounded-full border border-neutral-300 dark:border-white/10" />
                   </div>
 
                   <p className="text-xl md:text-2xl font-bold tracking-tight">
                     {t("landingHeroCardDate")}
                   </p>
 
-                  <div className="h-px w-44 bg-slate-300 dark:bg-white/10" />
+                  <div className="h-px w-44 bg-neutral-300 dark:bg-white/10" />
 
-                  <p className="text-center text-slate-500 dark:text-slate-400 max-w-sm text-sm md:text-base">
+                  <p className="text-center text-muted-foreground max-w-sm text-sm md:text-base">
                     {t("landingHeroCardText")}
                   </p>
                 </div>
 
-                <p className="text-slate-500 dark:text-slate-400 text-sm font-medium">
+                <p className="text-muted-foreground text-sm font-medium">
                   {t("landingHeroCardTitle")}
                 </p>
               </div>
@@ -220,7 +220,7 @@ export default function HomePage() {
               <h2 className="text-3xl font-bold tracking-tight">
                 {t("landingFeaturesTitle")}
               </h2>
-              <p className="text-lg text-slate-500 dark:text-slate-400">
+              <p className="text-lg text-muted-foreground">
                 {t("landingFeaturesSubtitle")}
               </p>
             </div>
@@ -241,7 +241,7 @@ export default function HomePage() {
               <h2 className="text-3xl font-bold tracking-tight">
                 {t("landingStepsTitle")}
               </h2>
-              <p className="text-lg text-slate-500 dark:text-slate-400">
+              <p className="text-lg text-muted-foreground">
                 {t("landingStepsSubtitle")}
               </p>
             </div>
@@ -262,7 +262,7 @@ export default function HomePage() {
               <h2 className="text-3xl font-bold tracking-tight">
                 {t("landingArchitectureTitle")}
               </h2>
-              <p className="text-lg text-slate-500 dark:text-slate-400">
+              <p className="text-lg text-muted-foreground">
                 {t("landingArchitectureSubtitle")}
               </p>
             </div>
@@ -283,7 +283,7 @@ export default function HomePage() {
               <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight">
                 {t("landingFooterTitle")}
               </h2>
-              <p className="text-lg text-slate-500 dark:text-slate-400">
+              <p className="text-lg text-muted-foreground">
                 {t("landingFooterSubtitle")}
               </p>
 
@@ -308,7 +308,7 @@ export default function HomePage() {
               </div>
 
               <div className="w-fit rounded-2xl border border-border bg-muted p-4 transition-colors">
-                <p className="text-sm text-slate-500 dark:text-slate-400">
+                <p className="text-sm text-muted-foreground">
                   {session
                     ? `${t("currentPlan")}: ${session.user.subscriptionTier}`
                     : t("authHint")}
@@ -333,7 +333,7 @@ function LandingInfoCard({
     <div className="h-full rounded-2xl border border-border bg-card p-6 transition-colors">
       <div className="flex flex-col gap-3">
         <h3 className="font-bold text-lg tracking-tight">{title}</h3>
-        <p className="text-slate-500 dark:text-slate-400 text-sm leading-relaxed">
+        <p className="text-muted-foreground text-sm leading-relaxed">
           {description}
         </p>
       </div>

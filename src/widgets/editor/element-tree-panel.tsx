@@ -25,13 +25,11 @@ export function ElementTreePanel({
   return (
     <div
       className={cn(
-        "flex flex-col gap-4 border rounded-2xl p-4 min-h-full transition-colors bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800",
+        "flex flex-col gap-4 border border-border rounded-2xl p-4 min-h-full transition-colors bg-card text-card-foreground",
       )}
     >
       <div>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mb-2">
-          {t("layersPanel")}
-        </p>
+        <p className="text-sm text-muted-foreground mb-2">{t("layersPanel")}</p>
         <div className="flex flex-wrap gap-2">
           <Button size={"sm"} onClick={() => onAdd("star-map")}>
             {t("addStarMap")}
@@ -59,10 +57,10 @@ export function ElementTreePanel({
             role="button"
             tabIndex={0}
             className={cn(
-              "border rounded-xl p-3 cursor-pointer transition-colors outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
+              "border rounded-xl p-3 cursor-pointer transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
               selectedElementId === element.id
-                ? "bg-blue-50 border-blue-200 dark:bg-blue-900/30 dark:border-blue-800"
-                : "bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800",
+                ? "bg-muted border-border"
+                : "bg-card border-border",
             )}
             onClick={() => onSelect(element.id)}
             onKeyDown={(event) => {
