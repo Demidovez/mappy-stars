@@ -30,7 +30,11 @@ type EditorAction =
   | { type: "moveElement"; elementId: string; x: number; y: number }
   | { type: "reorderElement"; elementId: string; direction: "up" | "down" }
   | { type: "removeElement"; elementId: string }
-  | { type: "markSaved" };
+  | { type: "markSaved" }
+  | {
+      type: "patchProjectMeta";
+      patch: Partial<Pick<EditorProject, "name" | "description" | "updatedAt">>;
+    };
 
 export function createInitialEditorState(project: EditorProject): EditorState {
   return {
@@ -204,6 +208,14 @@ export function editorReducer(
         ...state,
         isDirty: false,
         lastSavedAt: new Date().toISOString(),
+      };
+    case "patchProjectMeta":
+      return {
+        ...state,
+        project: {
+          ...state.project,
+          ...action.patch,
+        },
       };
     default:
       return state;

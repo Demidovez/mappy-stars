@@ -18,6 +18,7 @@ import {
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import {
+  Badge,
   Button,
   ColorInput,
   Input as ShadcnInput,
@@ -350,23 +351,34 @@ export function InspectorPanel({
           </span>
           <span
             className={cn(
-              "absolute inset-0 flex items-center justify-between gap-3 transition-opacity duration-1000 ease-in-out motion-reduce:transition-none",
+              "absolute inset-0 flex items-center transition-opacity duration-1000 ease-in-out motion-reduce:transition-none",
               saveFooterPending
                 ? "pointer-events-none opacity-0"
                 : "opacity-100",
             )}
           >
-            <span className="min-w-0 truncate">
-              {user ? `${t("plan")}: ${user.subscriptionTier}` : null}
-            </span>
-            <span className="min-w-0 truncate text-right">
+            <span className="flex min-w-0 max-w-full items-center gap-1.5">
               {serverVersion === undefined ? (
-                <span aria-hidden>…</span>
-              ) : serverVersion ? (
+                <span className="truncate text-muted-foreground" aria-hidden>
+                  …
+                </span>
+              ) : (
                 <>
-                  {t("appVersionPrefix")} {serverVersion}
+                  {serverVersion ? (
+                    <span className="min-w-0 truncate text-muted-foreground">
+                      {t("appVersionPrefix")} {serverVersion}
+                    </span>
+                  ) : null}
+                  {user ? (
+                    <Badge
+                      variant="outline"
+                      className="h-auto max-w-full truncate border-border/60 bg-transparent px-1.5 py-1 text-[10px] font-normal leading-none text-muted-foreground"
+                    >
+                      {t("plan")}: {user.subscriptionTier}
+                    </Badge>
+                  ) : null}
                 </>
-              ) : null}
+              )}
             </span>
           </span>
         </div>

@@ -1,7 +1,16 @@
-import { ArrowLeftIcon } from "lucide-react";
+"use client";
+
+import {
+  ArrowLeftIcon,
+  EllipsisVerticalIcon,
+  FileText,
+  PencilLine,
+} from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 
 import { type EditorElement, type ElementType } from "@/entities/project";
+import { updateProject } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import {
@@ -11,12 +20,32 @@ import {
   Button,
   Card,
   CardContent,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Input,
+  Label,
   ScrollArea,
+  Textarea,
 } from "@/shared/ui";
 
 interface ElementTreePanelProps {
+  projectId: string;
+  accessToken: string | null;
+  onProjectMetaPatched: (patch: {
+    name?: string;
+    description?: string | null;
+    updatedAt?: string;
+  }) => void;
   projectName: string;
-  subscriptionTier: string | null;
+  /** Shown under the title when non-empty after trim */
+  projectDescription: string | null;
   feedback: string | null;
   error: string | null;
   elements: EditorElement[];
@@ -28,8 +57,11 @@ interface ElementTreePanelProps {
 }
 
 export function ElementTreePanel({
+  projectId,
+  accessToken,
+  onProjectMetaPatched,
   projectName,
-  subscriptionTier,
+  projectDescription,
   feedback,
   error,
   elements,
@@ -40,6 +72,71 @@ export function ElementTreePanel({
   onRemove,
 }: ElementTreePanelProps) {
   const { t } = useLocale();
+  const descriptionText = projectDescription?.trim() ?? "";
+  const hasDescription = descriptionText.length > 0;
+
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [renameName, setRenameName] = useState("");
+  const [renameSaving, setRenameSaving] = useState(false);
+
+  const [descriptionOpen, setDescriptionOpen] = useState(false);
+  const [descriptionDraft, setDescriptionDraft] = useState("");
+  const [descriptionSaving, setDescriptionSaving] = useState(false);
+
+  const [projectDialogError, setProjectDialogError] = useState<string | null>(
+    null,
+  );
+
+  const handleRenameSave = async () => {
+    const trimmed = renameName.trim();
+    if (!trimmed || !accessToken) {
+      return;
+    }
+    setRenameSaving(true);
+    setProjectDialogError(null);
+    try {
+      const updated = await updateProject(accessToken, projectId, {
+        name: trimmed,
+      });
+      onProjectMetaPatched({
+        name: updated.name,
+        description: updated.description,
+        updatedAt: updated.updatedAt,
+      });
+      setRenameOpen(false);
+    } catch (err) {
+      setProjectDialogError(
+        err instanceof Error ? err.message : t("projectUpdateFailed"),
+      );
+    } finally {
+      setRenameSaving(false);
+    }
+  };
+
+  const handleDescriptionSave = async () => {
+    if (!accessToken) {
+      return;
+    }
+    setDescriptionSaving(true);
+    setProjectDialogError(null);
+    try {
+      const updated = await updateProject(accessToken, projectId, {
+        description: descriptionDraft.trim() || "",
+      });
+      onProjectMetaPatched({
+        name: updated.name,
+        description: updated.description,
+        updatedAt: updated.updatedAt,
+      });
+      setDescriptionOpen(false);
+    } catch (err) {
+      setProjectDialogError(
+        err instanceof Error ? err.message : t("projectUpdateFailed"),
+      );
+    } finally {
+      setDescriptionSaving(false);
+    }
+  };
 
   return (
     <div
@@ -47,26 +144,74 @@ export function ElementTreePanel({
         "flex h-full min-h-0 flex-col border-r border-border transition-colors bg-card text-card-foreground",
       )}
     >
-      <div className="flex shrink-0 flex-col gap-3 border-b border-border px-4 pt-4 pb-4">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="flex shrink-0 flex-col gap-2 border-b border-border px-4 py-2.5">
+        <div
+          className={cn(
+            "flex min-w-0 gap-2",
+            hasDescription ? "items-start" : "min-h-11 items-center",
+          )}
+        >
           <Button
             variant="ghost"
             size="icon"
-            className="size-9 shrink-0"
+            className={cn("size-8 shrink-0", hasDescription ? "mt-0.5" : null)}
             asChild
           >
             <Link href="/projects" aria-label={t("backToProjects")}>
-              <ArrowLeftIcon className="size-5" />
+              <ArrowLeftIcon className="size-4" />
             </Link>
           </Button>
-          <h1 className="min-w-0 flex-1 truncate text-xl font-bold tracking-tight">
-            {projectName}
-          </h1>
-          {subscriptionTier ? (
-            <Badge variant={"secondary"}>
-              {`${t("plan")}: ${subscriptionTier}`}
-            </Badge>
-          ) : null}
+          <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+            <h1 className="truncate text-base font-semibold leading-tight tracking-tight">
+              {projectName}
+            </h1>
+            {hasDescription ? (
+              <p className="line-clamp-3 text-xs leading-snug text-muted-foreground whitespace-pre-wrap wrap-break-word">
+                {descriptionText}
+              </p>
+            ) : null}
+          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className={cn(
+                  "size-8 shrink-0",
+                  hasDescription ? "mt-0.5" : null,
+                )}
+                disabled={!accessToken}
+                aria-label={t("projectMenuAriaLabel")}
+              >
+                <EllipsisVerticalIcon className="size-4" aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-48">
+              <DropdownMenuItem
+                disabled={!accessToken}
+                onSelect={() => {
+                  setRenameName(projectName);
+                  setProjectDialogError(null);
+                  setRenameOpen(true);
+                }}
+              >
+                <PencilLine aria-hidden />
+                {t("renameProject")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={!accessToken}
+                onSelect={() => {
+                  setDescriptionDraft(projectDescription ?? "");
+                  setProjectDialogError(null);
+                  setDescriptionOpen(true);
+                }}
+              >
+                <FileText aria-hidden />
+                {t("editProjectDescription")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
         {feedback ? (
           <Alert className="border-emerald-500/40 bg-emerald-500/5 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200">
@@ -183,6 +328,103 @@ export function ElementTreePanel({
           </div>
         </div>
       </ScrollArea>
+
+      <Dialog
+        open={renameOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setRenameOpen(false);
+            setProjectDialogError(null);
+          }
+        }}
+      >
+        <DialogContent showCloseButton={!renameSaving}>
+          <DialogHeader>
+            <DialogTitle>{t("renameProject")}</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-2">
+            <Label htmlFor="editor-project-rename-input">
+              {t("projectName")}
+            </Label>
+            <Input
+              id="editor-project-rename-input"
+              value={renameName}
+              onChange={(event) => setRenameName(event.target.value)}
+              maxLength={120}
+              disabled={renameSaving}
+            />
+          </div>
+          {projectDialogError ? (
+            <p className="text-sm text-destructive">{projectDialogError}</p>
+          ) : null}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={renameSaving}
+              onClick={() => setRenameOpen(false)}
+            >
+              {t("cancel")}
+            </Button>
+            <Button
+              type="button"
+              disabled={!renameName.trim() || renameSaving}
+              onClick={() => void handleRenameSave()}
+            >
+              {renameSaving ? "…" : t("save")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={descriptionOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDescriptionOpen(false);
+            setProjectDialogError(null);
+          }
+        }}
+      >
+        <DialogContent showCloseButton={!descriptionSaving}>
+          <DialogHeader>
+            <DialogTitle>{t("editProjectDescription")}</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-2">
+            <Label htmlFor="editor-project-description-input">
+              {t("projectDescription")}
+            </Label>
+            <Textarea
+              id="editor-project-description-input"
+              rows={4}
+              value={descriptionDraft}
+              onChange={(event) => setDescriptionDraft(event.target.value)}
+              maxLength={300}
+              disabled={descriptionSaving}
+            />
+          </div>
+          {projectDialogError ? (
+            <p className="text-sm text-destructive">{projectDialogError}</p>
+          ) : null}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={descriptionSaving}
+              onClick={() => setDescriptionOpen(false)}
+            >
+              {t("cancel")}
+            </Button>
+            <Button
+              type="button"
+              disabled={descriptionSaving}
+              onClick={() => void handleDescriptionSave()}
+            >
+              {descriptionSaving ? "…" : t("save")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

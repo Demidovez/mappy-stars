@@ -707,12 +707,10 @@ function StarMapPreview({
           className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
           aria-hidden
         >
-          <div className="rounded-full bg-background/55 p-2.5 shadow-sm ring-1 ring-border/50 backdrop-blur-[1px]">
-            <Loader2Icon
-              className="size-6 animate-spin text-foreground"
-              aria-hidden
-            />
-          </div>
+          <Loader2Icon
+            className="size-10 animate-spin text-foreground motion-reduce:animate-none"
+            aria-hidden
+          />
         </div>
       ) : null}
     </div>

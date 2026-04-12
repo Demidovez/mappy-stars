@@ -184,8 +184,13 @@ export function EditorShell({ initialProject }: EditorShellProps) {
       >
         <div className="min-h-0 xl:h-full">
           <ElementTreePanel
+            projectId={state.project.id}
+            accessToken={session?.accessToken ?? null}
+            onProjectMetaPatched={(patch) =>
+              dispatch({ type: "patchProjectMeta", patch })
+            }
             projectName={state.project.name}
-            subscriptionTier={session?.user.subscriptionTier ?? null}
+            projectDescription={state.project.description}
             feedback={feedback}
             error={error}
             elements={state.project.elements}
