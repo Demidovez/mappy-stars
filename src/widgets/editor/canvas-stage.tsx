@@ -369,7 +369,7 @@ export function CanvasStage({
       <div
         className="pointer-events-none absolute left-0 top-0 origin-top-left will-change-transform"
         style={{
-          transform: `translate(${panX}px, ${panY}px) scale(${zoom})`,
+          transform: `translate(${panX}px, ${panY}px)`,
         }}
       >
         <div
@@ -378,8 +378,8 @@ export function CanvasStage({
           tabIndex={0}
           className="pointer-events-auto relative shrink-0 overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-ring"
           style={{
-            width: `${project.posterWidth}px`,
-            height: `${project.posterHeight}px`,
+            width: `${project.posterWidth * zoom}px`,
+            height: `${project.posterHeight * zoom}px`,
             backgroundColor: project.backgroundColor,
           }}
           onPointerMove={handlePointerMove}
@@ -401,7 +401,7 @@ export function CanvasStage({
                 role="button"
                 tabIndex={0}
                 className={cn(
-                  "absolute outline-none focus-visible:ring-2 focus-visible:ring-[#2198ed]",
+                  "absolute outline-none focus-visible:shadow-[0_0_0_calc(2px*var(--canvas-layout-zoom))_#2198ed]",
                   element.locked
                     ? "cursor-default"
                     : spaceHeld
@@ -409,12 +409,14 @@ export function CanvasStage({
                       : "cursor-move",
                 )}
                 style={{
-                  left: `${element.x}px`,
-                  top: `${element.y}px`,
-                  width: `${element.width}px`,
-                  height: `${element.height}px`,
+                  left: `${element.x * zoom}px`,
+                  top: `${element.y * zoom}px`,
+                  width: `${element.width * zoom}px`,
+                  height: `${element.height * zoom}px`,
                   transform: `rotate(${element.rotation}deg)`,
                   transformOrigin: "center",
+                  // Unitless multiplier for focus ring width (2px * zoom in poster space).
+                  ["--canvas-layout-zoom" as string]: String(zoom),
                 }}
                 onPointerDown={(event) => {
                   if (spaceHeld || element.locked || !viewportRef.current) {
@@ -452,7 +454,18 @@ export function CanvasStage({
               >
                 {isSelected ? (
                   <span
-                    className="absolute bottom-full left-0 z-10 max-w-48 truncate rounded-t-sm bg-[#2198ed] px-1.5 py-0.5 text-left text-[11px] font-medium leading-tight text-white shadow-sm"
+                    className="absolute bottom-full left-0 z-10 truncate rounded-t-sm bg-[#2198ed] text-left font-medium leading-tight text-white shadow-sm"
+                    style={{
+                      // ~Tailwind max-w-48 (12rem) at zoom 1, scaled with layout zoom.
+                      maxWidth: `${192 * zoom}px`,
+                      paddingLeft: `${6 * zoom}px`,
+                      paddingRight: `${6 * zoom}px`,
+                      paddingTop: `${2 * zoom}px`,
+                      paddingBottom: `${2 * zoom}px`,
+                      fontSize: `${11 * zoom}px`,
+                      borderTopLeftRadius: `${2 * zoom}px`,
+                      borderTopRightRadius: `${2 * zoom}px`,
+                    }}
                     title={element.name}
                   >
                     {element.name}
@@ -461,12 +474,14 @@ export function CanvasStage({
                 <div
                   className={cn(
                     "h-full w-full overflow-hidden transition-none",
-                    isSelected
-                      ? "border-2 border-[#2198ed]"
-                      : "border-2 border-transparent",
+                    isSelected ? "border-[#2198ed]" : "border-transparent",
                   )}
+                  style={{
+                    borderWidth: `${2 * zoom}px`,
+                    borderStyle: "solid",
+                  }}
                 >
-                  {renderElementPreview(element, accessToken)}
+                  {renderElementPreview(element, accessToken, zoom)}
                 </div>
               </div>
             );
@@ -509,26 +524,35 @@ export function CanvasStage({
 function renderElementPreview(
   element: EditorElement,
   accessToken: string | null,
+  layoutZoom: number,
 ) {
   switch (element.type) {
     case "star-map":
-      return <StarMapPreview element={element} accessToken={accessToken} />;
+      return (
+        <StarMapPreview
+          element={element}
+          accessToken={accessToken}
+          layoutZoom={layoutZoom}
+        />
+      );
     case "date":
-      return <DatePreview element={element} />;
+      return <DatePreview element={element} layoutZoom={layoutZoom} />;
     case "divider":
-      return <DividerPreview element={element} />;
+      return <DividerPreview element={element} layoutZoom={layoutZoom} />;
     case "text":
     default:
-      return <TextPreview element={element} />;
+      return <TextPreview element={element} layoutZoom={layoutZoom} />;
   }
 }
 
 function StarMapPreview({
   element,
   accessToken,
+  layoutZoom,
 }: {
   element: StarMapElement;
   accessToken: string | null;
+  layoutZoom: number;
 }) {
   const normalized = useMemo(
     () => normalizeStarMapConfig(element.config),
@@ -597,17 +621,22 @@ function StarMapPreview({
   return (
     <div
       className={cn(
-        "w-full h-full border border-white/10 relative overflow-hidden",
+        "w-full h-full relative overflow-hidden",
         isCircle ? "rounded-full" : "rounded-none",
       )}
-      style={{ backgroundColor: normalized.backgroundColor }}
+      style={{
+        backgroundColor: normalized.backgroundColor,
+        borderWidth: layoutZoom,
+        borderStyle: "solid",
+        borderColor: "rgba(255, 255, 255, 0.1)",
+      }}
     >
       {imageSrc && (
         <div
-          className={cn(
-            "absolute inset-0 w-full h-full transition-[filter] duration-[400ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[filter] [&_svg]:h-full [&_svg]:w-full [&_svg]:block",
-            isPreviewRefreshing ? "blur-[2px]" : "blur-none",
-          )}
+          className="absolute inset-0 w-full h-full transition-[filter] duration-[400ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[filter] [&_svg]:h-full [&_svg]:w-full [&_svg]:block"
+          style={{
+            filter: isPreviewRefreshing ? `blur(${2 * layoutZoom}px)` : "none",
+          }}
           dangerouslySetInnerHTML={{ __html: imageSrc }}
         />
       )}
@@ -628,7 +657,13 @@ function StarMapPreview({
   );
 }
 
-function DatePreview({ element }: { element: DateElement }) {
+function DatePreview({
+  element,
+  layoutZoom,
+}: {
+  element: DateElement;
+  layoutZoom: number;
+}) {
   const formattedDate = new Intl.DateTimeFormat("en-US", {
     dateStyle:
       element.config.format === "numeric"
@@ -647,7 +682,7 @@ function DatePreview({ element }: { element: DateElement }) {
       style={{
         color: element.config.color,
         fontFamily: element.config.fontFamily,
-        fontSize: `${element.config.fontSize}px`,
+        fontSize: `${element.config.fontSize * layoutZoom}px`,
         fontWeight: element.config.fontWeight,
       }}
     >
@@ -656,13 +691,19 @@ function DatePreview({ element }: { element: DateElement }) {
   );
 }
 
-function DividerPreview({ element }: { element: DividerElement }) {
+function DividerPreview({
+  element,
+  layoutZoom,
+}: {
+  element: DividerElement;
+  layoutZoom: number;
+}) {
   return (
     <div className="w-full h-full flex items-center">
       <div
         className="w-full rounded-full"
         style={{
-          height: `${element.config.thickness}px`,
+          height: `${element.config.thickness * layoutZoom}px`,
           backgroundColor: element.config.color,
         }}
       />
@@ -670,11 +711,18 @@ function DividerPreview({ element }: { element: DividerElement }) {
   );
 }
 
-function TextPreview({ element }: { element: TextElement }) {
+function TextPreview({
+  element,
+  layoutZoom,
+}: {
+  element: TextElement;
+  layoutZoom: number;
+}) {
+  const pad = 8 * layoutZoom;
   return (
     <div
       className={cn(
-        "w-full h-full flex p-2 whitespace-pre-wrap",
+        "w-full h-full flex whitespace-pre-wrap",
         element.config.align === "left"
           ? "items-start justify-start"
           : element.config.align === "right"
@@ -684,8 +732,9 @@ function TextPreview({ element }: { element: TextElement }) {
       style={{
         color: element.config.color,
         fontFamily: element.config.fontFamily,
-        fontSize: `${element.config.fontSize}px`,
+        fontSize: `${element.config.fontSize * layoutZoom}px`,
         textAlign: element.config.align,
+        padding: `${pad}px`,
       }}
     >
       {element.config.text}
