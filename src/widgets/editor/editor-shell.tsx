@@ -134,7 +134,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) {
+      if (event.defaultPrevented) {
         return;
       }
       const target = event.target;
@@ -148,11 +148,26 @@ export function EditorShell({ initialProject }: EditorShellProps) {
       ) {
         return;
       }
-      if (stateRef.current.selectedElementIds.length === 0) {
+
+      const selectedIds = stateRef.current.selectedElementIds;
+
+      if (event.key === "Escape") {
+        if (selectedIds.length === 0) {
+          return;
+        }
+        event.preventDefault();
+        dispatch({ type: "setSelection", elementIds: [] });
         return;
       }
-      event.preventDefault();
-      dispatch({ type: "setSelection", elementIds: [] });
+
+      if (event.key === "Delete" || event.key === "Backspace") {
+        if (selectedIds.length === 0) {
+          return;
+        }
+        event.preventDefault();
+        dispatch({ type: "removeElements", elementIds: selectedIds });
+        return;
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -228,6 +243,22 @@ export function EditorShell({ initialProject }: EditorShellProps) {
         next.add(elementId);
       }
       applySelection([...next], null);
+    },
+    [applySelection],
+  );
+
+  const handleMarqueeSelect = useCallback(
+    (elementIds: readonly string[], additive: boolean) => {
+      const ids = [...elementIds];
+      if (additive) {
+        const next = new Set(stateRef.current.selectedElementIds);
+        for (const id of ids) {
+          next.add(id);
+        }
+        applySelection([...next], null);
+        return;
+      }
+      applySelection(ids, ids[0] ?? null);
     },
     [applySelection],
   );
@@ -330,6 +361,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
             selectedElementIds={state.selectedElementIds}
             isAuthenticated={Boolean(session)}
             onSelect={handleCanvasSelect}
+            onMarqueeSelect={handleMarqueeSelect}
             onMove={(elementId, x, y) =>
               dispatch({ type: "moveElement", elementId, x, y })
             }

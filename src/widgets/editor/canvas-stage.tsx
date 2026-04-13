@@ -1,4 +1,4 @@
-import { Loader2Icon, RotateCcwIcon, Trash2 } from "lucide-react";
+import { Fullscreen, Loader2Icon, Trash2 } from "lucide-react";
 import {
   useMemo,
   useRef,
@@ -37,6 +37,10 @@ const OUTSIDE_POSTER_MASK_ALPHA = 0.2;
 const ALIGN_SNAP_SCREEN_PX = 6;
 /** Figma-style alignment guide color. */
 const ALIGN_GUIDE_COLOR = "rgba(255, 59, 48, 0.95)";
+/** Screen-space drag distance before a click becomes a marquee selection. */
+const MARQUEE_THRESHOLD_PX = 4;
+/** Marquee rectangle stroke (Figma-style selection box). */
+const MARQUEE_STROKE = "rgba(33, 152, 237, 0.95)";
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -205,6 +209,68 @@ function snapScalarAxis(
   return { value: result, guide };
 }
 
+/** Axis-aligned bounds of an element in poster space (accounts for rotation). */
+function posterAabbForElement(element: EditorElement): {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+} {
+  const rad = (element.rotation * Math.PI) / 180;
+  const cx = element.x + element.width / 2;
+  const cy = element.y + element.height / 2;
+  const hw = element.width / 2;
+  const hh = element.height / 2;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const corners = [
+    { lx: -hw, ly: -hh },
+    { lx: hw, ly: -hh },
+    { lx: hw, ly: hh },
+    { lx: -hw, ly: hh },
+  ].map(({ lx, ly }) => ({
+    x: cx + lx * cos - ly * sin,
+    y: cy + lx * sin + ly * cos,
+  }));
+  const xs = corners.map((c) => c.x);
+  const ys = corners.map((c) => c.y);
+  return {
+    minX: Math.min(...xs),
+    minY: Math.min(...ys),
+    maxX: Math.max(...xs),
+    maxY: Math.max(...ys),
+  };
+}
+
+function aabbsIntersect(
+  a: { minX: number; minY: number; maxX: number; maxY: number },
+  b: { minX: number; minY: number; maxX: number; maxY: number },
+): boolean {
+  return !(
+    a.maxX < b.minX ||
+    a.minX > b.maxX ||
+    a.maxY < b.minY ||
+    a.minY > b.maxY
+  );
+}
+
+function collectElementsInMarquee(
+  elements: readonly EditorElement[],
+  marqueePoster: { minX: number; minY: number; maxX: number; maxY: number },
+): string[] {
+  const ids: string[] = [];
+  for (const el of elements) {
+    if (el.visible === false) {
+      continue;
+    }
+    const box = posterAabbForElement(el);
+    if (aabbsIntersect(box, marqueePoster)) {
+      ids.push(el.id);
+    }
+  }
+  return ids;
+}
+
 interface ViewportPanDrag {
   pointerId: number;
   startClientX: number;
@@ -213,11 +279,21 @@ interface ViewportPanDrag {
   startPanY: number;
 }
 
+interface MarqueePointerSession {
+  pointerId: number;
+  startClientX: number;
+  startClientY: number;
+  additive: boolean;
+  active: boolean;
+  root: "viewport" | "stage";
+}
+
 interface CanvasStageProps {
   project: EditorProject;
   selectedElementIds: readonly string[];
   isAuthenticated: boolean;
   onSelect: (elementId: string | null, additive?: boolean) => void;
+  onMarqueeSelect: (elementIds: readonly string[], additive: boolean) => void;
   onMove: (elementId: string, x: number, y: number) => void;
   onRemoveSelected: () => void;
 }
@@ -227,6 +303,7 @@ export function CanvasStage({
   selectedElementIds,
   isAuthenticated,
   onSelect,
+  onMarqueeSelect,
   onMove,
   onRemoveSelected,
 }: CanvasStageProps) {
@@ -249,10 +326,37 @@ export function CanvasStage({
     useState<AlignmentGuides | null>(null);
   const [zoomSliderOpen, setZoomSliderOpen] = useState(false);
   const zoomHudRef = useRef<HTMLDivElement | null>(null);
+  const suppressNextStageClickClearRef = useRef(false);
+
+  const [marqueeBox, setMarqueeBox] = useState<{
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  } | null>(null);
+
+  const marqueeSessionRef = useRef<MarqueePointerSession | null>(null);
 
   useLayoutEffect(() => {
     viewRef.current = { zoom, panX, panY };
   }, [zoom, panX, panY]);
+
+  useEffect(() => {
+    if (selectedElementIds.length > 0) {
+      return;
+    }
+    const stage = stageRef.current;
+    if (!stage) {
+      return;
+    }
+    const ae = document.activeElement;
+    if (!(ae instanceof HTMLElement)) {
+      return;
+    }
+    if (ae === stage || stage.contains(ae)) {
+      ae.blur();
+    }
+  }, [selectedElementIds]);
 
   useEffect(() => {
     if (!zoomSliderOpen) {
@@ -428,9 +532,47 @@ export function CanvasStage({
     }
   };
 
+  const abortMarqueeSession = () => {
+    marqueeSessionRef.current = null;
+    setMarqueeBox(null);
+  };
+
+  const updateMarqueeBoxFromClient = (
+    session: MarqueePointerSession,
+    clientX: number,
+    clientY: number,
+  ) => {
+    const vp = viewportRef.current;
+    if (!vp) {
+      return;
+    }
+    const vr = vp.getBoundingClientRect();
+    if (!session.active) {
+      const dx = clientX - session.startClientX;
+      const dy = clientY - session.startClientY;
+      if (Math.hypot(dx, dy) >= MARQUEE_THRESHOLD_PX) {
+        session.active = true;
+      }
+    }
+    if (session.active) {
+      setMarqueeBox({
+        x: Math.min(session.startClientX, clientX) - vr.left,
+        y: Math.min(session.startClientY, clientY) - vr.top,
+        w: Math.abs(clientX - session.startClientX),
+        h: Math.abs(clientY - session.startClientY),
+      });
+    }
+  };
+
   const handleViewportPointerMove = (
     event: ReactPointerEvent<HTMLDivElement>,
   ) => {
+    const ms = marqueeSessionRef.current;
+    if (ms && ms.root === "viewport" && ms.pointerId === event.pointerId) {
+      updateMarqueeBoxFromClient(ms, event.clientX, event.clientY);
+      return;
+    }
+
     const drag = panDragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) {
       return;
@@ -444,6 +586,45 @@ export function CanvasStage({
     };
     setPanX(nextPanX);
     setPanY(nextPanY);
+  };
+
+  const handleViewportPointerUp = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
+    if (finishMarqueeOnPointerUp(event)) {
+      return;
+    }
+    endViewportPan(event);
+  };
+
+  const handleViewportLostPointerCapture = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
+    const session = marqueeSessionRef.current;
+    if (
+      session &&
+      session.root === "viewport" &&
+      session.pointerId === event.pointerId
+    ) {
+      abortMarqueeSession();
+      return;
+    }
+    endViewportPan(event);
+  };
+
+  const handleViewportPointerCancel = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
+    const session = marqueeSessionRef.current;
+    if (
+      session &&
+      session.root === "viewport" &&
+      session.pointerId === event.pointerId
+    ) {
+      abortMarqueeSession();
+      return;
+    }
+    endViewportPan(event);
   };
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -486,6 +667,142 @@ export function CanvasStage({
   const endElementDrag = () => {
     setDragState(null);
     setAlignmentGuides(null);
+  };
+
+  const finishMarqueeOnPointerUp = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ): boolean => {
+    const session = marqueeSessionRef.current;
+    if (!session || session.pointerId !== event.pointerId) {
+      return false;
+    }
+    const { active, additive, startClientX, startClientY, root } = session;
+    marqueeSessionRef.current = null;
+    setMarqueeBox(null);
+    const releaseEl =
+      root === "viewport" ? viewportRef.current : stageRef.current;
+    if (releaseEl) {
+      try {
+        releaseEl.releasePointerCapture(event.pointerId);
+      } catch {
+        /* capture may already be released */
+      }
+    }
+
+    const vp = viewportRef.current;
+    if (!vp) {
+      return true;
+    }
+    const rect = vp.getBoundingClientRect();
+    const { zoom: z, panX: px, panY: py } = viewRef.current;
+    const p0 = clientToPoster(startClientX, startClientY, rect, z, px, py);
+    const p1 = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
+
+    if (active) {
+      const marqueePoster = {
+        minX: Math.min(p0.x, p1.x),
+        minY: Math.min(p0.y, p1.y),
+        maxX: Math.max(p0.x, p1.x),
+        maxY: Math.max(p0.y, p1.y),
+      };
+      const layerOrder = new Map(
+        sortedElements.map((el, i) => [el.id, i] as const),
+      );
+      const ids = collectElementsInMarquee(sortedElements, marqueePoster).sort(
+        (a, b) => (layerOrder.get(a) ?? 0) - (layerOrder.get(b) ?? 0),
+      );
+      onMarqueeSelect(ids, additive);
+      suppressNextStageClickClearRef.current = true;
+    } else if (!additive) {
+      onSelect(null);
+    }
+    return true;
+  };
+
+  const handleStagePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (
+      event.button !== 0 ||
+      spaceHeld ||
+      event.target !== event.currentTarget
+    ) {
+      return;
+    }
+    marqueeSessionRef.current = {
+      pointerId: event.pointerId,
+      startClientX: event.clientX,
+      startClientY: event.clientY,
+      additive: event.metaKey || event.ctrlKey,
+      active: false,
+      root: "stage",
+    };
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      /* */
+    }
+  };
+
+  const handleStagePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const session = marqueeSessionRef.current;
+    if (
+      session &&
+      session.pointerId === event.pointerId &&
+      session.root === "stage"
+    ) {
+      updateMarqueeBoxFromClient(session, event.clientX, event.clientY);
+      return;
+    }
+
+    handlePointerMove(event);
+  };
+
+  const handleStagePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (finishMarqueeOnPointerUp(event)) {
+      return;
+    }
+    endElementDrag();
+  };
+
+  const handleStagePointerCancel = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
+    const session = marqueeSessionRef.current;
+    if (
+      session &&
+      session.root === "stage" &&
+      session.pointerId === event.pointerId
+    ) {
+      abortMarqueeSession();
+      return;
+    }
+    endElementDrag();
+  };
+
+  const handleStagePointerLeave = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
+    if (
+      marqueeSessionRef.current &&
+      marqueeSessionRef.current.pointerId === event.pointerId &&
+      marqueeSessionRef.current.root === "stage"
+    ) {
+      return;
+    }
+    endElementDrag();
+  };
+
+  const handleStageLostPointerCapture = (
+    event: ReactPointerEvent<HTMLDivElement>,
+  ) => {
+    const session = marqueeSessionRef.current;
+    if (
+      !session ||
+      session.pointerId !== event.pointerId ||
+      session.root !== "stage"
+    ) {
+      return;
+    }
+    abortMarqueeSession();
   };
 
   const applyFitToViewport = useCallback(() => {
@@ -543,39 +860,52 @@ export function CanvasStage({
         "relative h-full min-h-0 min-w-0 touch-none overflow-hidden bg-[#ebebeb] select-none dark:bg-[#232323]",
         spaceHeld && viewportPanPointerId === null && "cursor-grab",
         viewportPanPointerId !== null && "cursor-grabbing",
+        marqueeBox != null && "cursor-crosshair",
       )}
       aria-label="Poster canvas"
       onPointerDownCapture={(event) => {
+        const spacePan = spaceHeld && event.button === 0;
+        const middlePan = event.button === 1;
+        if (spacePan || middlePan) {
+          event.preventDefault();
+          event.stopPropagation();
+          const v = viewRef.current;
+          panDragRef.current = {
+            pointerId: event.pointerId,
+            startClientX: event.clientX,
+            startClientY: event.clientY,
+            startPanX: v.panX,
+            startPanY: v.panY,
+          };
+          setViewportPanPointerId(event.pointerId);
+          event.currentTarget.setPointerCapture(event.pointerId);
+          return;
+        }
+
         if (
           event.target === event.currentTarget &&
           event.button === 0 &&
           !spaceHeld
         ) {
-          onSelect(null);
+          marqueeSessionRef.current = {
+            pointerId: event.pointerId,
+            startClientX: event.clientX,
+            startClientY: event.clientY,
+            additive: event.metaKey || event.ctrlKey,
+            active: false,
+            root: "viewport",
+          };
+          try {
+            event.currentTarget.setPointerCapture(event.pointerId);
+          } catch {
+            /* */
+          }
         }
-
-        const spacePan = spaceHeld && event.button === 0;
-        const middlePan = event.button === 1;
-        if (!spacePan && !middlePan) {
-          return;
-        }
-        event.preventDefault();
-        event.stopPropagation();
-        const v = viewRef.current;
-        panDragRef.current = {
-          pointerId: event.pointerId,
-          startClientX: event.clientX,
-          startClientY: event.clientY,
-          startPanX: v.panX,
-          startPanY: v.panY,
-        };
-        setViewportPanPointerId(event.pointerId);
-        event.currentTarget.setPointerCapture(event.pointerId);
       }}
       onPointerMove={handleViewportPointerMove}
-      onPointerUp={endViewportPan}
-      onPointerCancel={endViewportPan}
-      onLostPointerCapture={endViewportPan}
+      onPointerUp={handleViewportPointerUp}
+      onPointerCancel={handleViewportPointerCancel}
+      onLostPointerCapture={handleViewportLostPointerCapture}
     >
       <div
         className="pointer-events-none absolute left-0 top-0 origin-top-left will-change-transform"
@@ -593,13 +923,24 @@ export function CanvasStage({
             height: `${project.posterHeight * zoom}px`,
             backgroundColor: project.backgroundColor,
           }}
-          onPointerMove={handlePointerMove}
-          onPointerUp={endElementDrag}
-          onPointerLeave={endElementDrag}
+          onPointerDown={handleStagePointerDown}
+          onPointerMove={handleStagePointerMove}
+          onPointerUp={handleStagePointerUp}
+          onPointerCancel={handleStagePointerCancel}
+          onPointerLeave={handleStagePointerLeave}
+          onLostPointerCapture={handleStageLostPointerCapture}
           onClick={(event) => {
-            if (event.target === event.currentTarget) {
-              onSelect(null);
+            if (event.target !== event.currentTarget) {
+              return;
             }
+            if (suppressNextStageClickClearRef.current) {
+              suppressNextStageClickClearRef.current = false;
+              return;
+            }
+            if (event.metaKey || event.ctrlKey) {
+              return;
+            }
+            onSelect(null);
           }}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
@@ -616,7 +957,8 @@ export function CanvasStage({
                 role="button"
                 tabIndex={0}
                 className={cn(
-                  "absolute outline-none focus-visible:shadow-[0_0_0_2px_#2198ed]",
+                  "absolute outline-none",
+                  !isSelected && "focus-visible:ring-2 focus-visible:ring-ring",
                   element.locked
                     ? "cursor-default"
                     : spaceHeld
@@ -736,6 +1078,20 @@ export function CanvasStage({
         </div>
       </div>
 
+      {marqueeBox != null && marqueeBox.w > 0 && marqueeBox.h > 0 ? (
+        <div
+          className="pointer-events-none absolute z-[25] bg-[#2198ed]/15"
+          style={{
+            left: marqueeBox.x,
+            top: marqueeBox.y,
+            width: marqueeBox.w,
+            height: marqueeBox.h,
+            boxShadow: `inset 0 0 0 1px ${MARQUEE_STROKE}`,
+          }}
+          aria-hidden
+        />
+      ) : null}
+
       <div
         ref={zoomHudRef}
         className="pointer-events-none absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center"
@@ -789,7 +1145,7 @@ export function CanvasStage({
             title={t("editorCanvasZoomFitAria")}
             onClick={applyFitToViewport}
           >
-            <RotateCcwIcon className="size-3.5 opacity-80" aria-hidden />
+            <Fullscreen className="size-3.5 opacity-80" aria-hidden />
           </Button>
           {selectedElementIds.length > 0 ? (
             <>
