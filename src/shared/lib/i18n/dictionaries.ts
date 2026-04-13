@@ -97,6 +97,9 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     canvasHeight: "Canvas height",
     editorCanvasZoomFitAria:
       "Reset zoom to fit the poster in the viewport and center it",
+    editorCanvasZoomPercentAria:
+      "Show zoom scale slider (0–100 corresponds to minimum–maximum zoom)",
+    editorCanvasZoomSliderAria: "Poster zoom scale",
     backgroundColor: "Background color",
     colorOpacityPercent: "Opacity",
     colorHexInputAria: "Color hex (RRGGBB)",
@@ -290,6 +293,9 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     canvasHeight: "Высота холста",
     editorCanvasZoomFitAria:
       "Сбросить масштаб, вписать постер в область просмотра и отцентрировать",
+    editorCanvasZoomPercentAria:
+      "Показать шкалу масштаба (0–100: от минимума до максимума)",
+    editorCanvasZoomSliderAria: "Масштаб постера",
     backgroundColor: "Цвет фона",
     colorOpacityPercent: "Непрозрачность",
     colorHexInputAria: "Цвет в HEX (RRGGBB)",

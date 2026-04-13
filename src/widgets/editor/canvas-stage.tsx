@@ -1,4 +1,4 @@
-import { Loader2Icon, RotateCcwIcon } from "lucide-react";
+import { Loader2Icon, RotateCcwIcon, Trash2 } from "lucide-react";
 import {
   useMemo,
   useRef,
@@ -25,13 +25,12 @@ import {
 } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n/use-locale";
 import { cn } from "@/shared/lib/utils";
-import { Button } from "@/shared/ui/shadcn/button";
+import { Button, Slider } from "@/shared/ui";
 
 const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 8;
 const ZOOM_WHEEL_SENSITIVITY = 0.002;
 const VIEWPORT_PADDING = 48;
-const ZOOM_BASELINE_EPSILON = 0.001;
 /** Mask alpha outside the poster (inside = 1). */
 const OUTSIDE_POSTER_MASK_ALPHA = 0.2;
 /** Screen-space snap distance (CSS px); converted to poster units via zoom. */
@@ -41,6 +40,22 @@ const ALIGN_GUIDE_COLOR = "rgba(255, 59, 48, 0.95)";
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+/** Maps slider position 0–100 to zoom between {@link MIN_ZOOM} and {@link MAX_ZOOM}. */
+function sliderPercentToZoom(percent: number): number {
+  return MIN_ZOOM + (MAX_ZOOM - MIN_ZOOM) * (clamp(percent, 0, 100) / 100);
+}
+
+function zoomToSliderPercent(zoomValue: number): number {
+  if (MAX_ZOOM <= MIN_ZOOM) {
+    return 0;
+  }
+  return Math.round(
+    ((clamp(zoomValue, MIN_ZOOM, MAX_ZOOM) - MIN_ZOOM) /
+      (MAX_ZOOM - MIN_ZOOM)) *
+      100,
+  );
 }
 
 function computeFitFromViewportRect(
@@ -204,6 +219,7 @@ interface CanvasStageProps {
   isAuthenticated: boolean;
   onSelect: (elementId: string | null) => void;
   onMove: (elementId: string, x: number, y: number) => void;
+  onRemoveElement: (elementId: string) => void;
 }
 
 export function CanvasStage({
@@ -212,6 +228,7 @@ export function CanvasStage({
   isAuthenticated,
   onSelect,
   onMove,
+  onRemoveElement,
 }: CanvasStageProps) {
   const { t } = useLocale();
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -221,7 +238,6 @@ export function CanvasStage({
   const fittedForRef = useRef<string | null>(null);
 
   const [zoom, setZoom] = useState(1);
-  const [baselineZoom, setBaselineZoom] = useState(1);
   const [panX, setPanX] = useState(0);
   const [panY, setPanY] = useState(0);
   const [spaceHeld, setSpaceHeld] = useState(false);
@@ -231,10 +247,27 @@ export function CanvasStage({
   const [dragState, setDragState] = useState<DragState | null>(null);
   const [alignmentGuides, setAlignmentGuides] =
     useState<AlignmentGuides | null>(null);
+  const [zoomSliderOpen, setZoomSliderOpen] = useState(false);
+  const zoomHudRef = useRef<HTMLDivElement | null>(null);
 
   useLayoutEffect(() => {
     viewRef.current = { zoom, panX, panY };
   }, [zoom, panX, panY]);
+
+  useEffect(() => {
+    if (!zoomSliderOpen) {
+      return;
+    }
+    const onPointerDownCapture = (event: PointerEvent) => {
+      const node = zoomHudRef.current;
+      if (node && !node.contains(event.target as Node)) {
+        setZoomSliderOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDownCapture, true);
+    return () =>
+      document.removeEventListener("pointerdown", onPointerDownCapture, true);
+  }, [zoomSliderOpen]);
 
   const sortedElements = useMemo(
     () =>
@@ -286,7 +319,6 @@ export function CanvasStage({
       setZoom(next.zoom);
       setPanX(next.panX);
       setPanY(next.panY);
-      setBaselineZoom(next.zoom);
     };
 
     const ro = new ResizeObserver(() => {
@@ -473,10 +505,31 @@ export function CanvasStage({
     setZoom(next.zoom);
     setPanX(next.panX);
     setPanY(next.panY);
-    setBaselineZoom(next.zoom);
   }, [project.posterHeight, project.posterWidth]);
 
-  const showZoomHud = Math.abs(zoom - baselineZoom) > ZOOM_BASELINE_EPSILON;
+  const applyZoomFromSliderPercent = useCallback((percent: number) => {
+    const el = viewportRef.current;
+    if (!el) {
+      return;
+    }
+    const newZoom = sliderPercentToZoom(percent);
+    const r = el.getBoundingClientRect();
+    const { zoom: z, panX: px, panY: py } = viewRef.current;
+    const cx = r.width / 2;
+    const cy = r.height / 2;
+    const ox = (cx - px) / z;
+    const oy = (cy - py) / z;
+    const newPanX = cx - ox * newZoom;
+    const newPanY = cy - oy * newZoom;
+    viewRef.current = {
+      zoom: newZoom,
+      panX: newPanX,
+      panY: newPanY,
+    };
+    setZoom(newZoom);
+    setPanX(newPanX);
+    setPanY(newPanY);
+  }, []);
 
   return (
     <div
@@ -677,34 +730,79 @@ export function CanvasStage({
         </div>
       </div>
 
-      {showZoomHud ? (
-        <div
-          className="pointer-events-none absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 justify-center"
-          role="status"
-        >
+      <div
+        ref={zoomHudRef}
+        className="pointer-events-none absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center"
+        role="status"
+      >
+        {zoomSliderOpen ? (
           <div
-            className={cn(
-              "pointer-events-auto flex items-center gap-2 rounded-lg border border-border/80 bg-background/95 px-2.5 py-1.5 text-sm shadow-lg backdrop-blur-sm",
-              "text-foreground",
-            )}
+            className="pointer-events-auto mb-2 flex w-48 flex-col gap-1 rounded-lg border border-border/80 bg-background/95 px-3 py-2.5 shadow-lg backdrop-blur-sm"
+            onWheel={(event) => event.stopPropagation()}
           >
-            <span className="min-w-[2.75rem] tabular-nums text-muted-foreground">
-              {Math.round(zoom * 100)}%
-            </span>
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon-sm"
-              className="size-7"
-              aria-label={t("editorCanvasZoomFitAria")}
-              title={t("editorCanvasZoomFitAria")}
-              onClick={applyFitToViewport}
-            >
-              <RotateCcwIcon className="size-3.5 opacity-80" aria-hidden />
-            </Button>
+            <Slider
+              aria-label={t("editorCanvasZoomSliderAria")}
+              min={0}
+              max={100}
+              step={1}
+              value={[zoomToSliderPercent(zoom)]}
+              onValueChange={(values) => {
+                const next = values[0];
+                if (next !== undefined) {
+                  applyZoomFromSliderPercent(next);
+                }
+              }}
+            />
           </div>
+        ) : null}
+        <div
+          className={cn(
+            "pointer-events-auto flex items-center gap-2 rounded-lg border border-border/80 bg-background/95 px-2.5 py-1.5 text-sm shadow-lg backdrop-blur-sm",
+            "text-foreground",
+          )}
+        >
+          <button
+            type="button"
+            className={cn(
+              "min-w-[2.75rem] rounded-md px-1 py-0.5 text-left tabular-nums text-muted-foreground transition-colors",
+              "hover:bg-muted/80 hover:text-foreground",
+              zoomSliderOpen && "bg-muted/60 text-foreground",
+            )}
+            aria-expanded={zoomSliderOpen}
+            aria-label={t("editorCanvasZoomPercentAria")}
+            onClick={() => setZoomSliderOpen((open) => !open)}
+          >
+            {Math.round(zoom * 100)}%
+          </button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="icon-sm"
+            className="size-7"
+            aria-label={t("editorCanvasZoomFitAria")}
+            title={t("editorCanvasZoomFitAria")}
+            onClick={applyFitToViewport}
+          >
+            <RotateCcwIcon className="size-3.5 opacity-80" aria-hidden />
+          </Button>
+          {selectedElementId != null ? (
+            <>
+              <div className="mx-0.5 h-5 w-px shrink-0 bg-border" aria-hidden />
+              <Button
+                type="button"
+                variant="secondary"
+                size="icon-sm"
+                className="size-7 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                aria-label={t("delete")}
+                title={t("delete")}
+                onClick={() => onRemoveElement(selectedElementId)}
+              >
+                <Trash2 className="size-3.5" aria-hidden />
+              </Button>
+            </>
+          ) : null}
         </div>
-      ) : null}
+      </div>
     </div>
   );
 }

@@ -137,6 +137,32 @@ export function EditorShell({ initialProject }: EditorShellProps) {
   });
 
   useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) {
+        return;
+      }
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) {
+        return;
+      }
+      if (
+        target.closest(
+          "input, textarea, select, [contenteditable='true'], [role='dialog']",
+        )
+      ) {
+        return;
+      }
+      if (stateRef.current.selectedElementId === null) {
+        return;
+      }
+      event.preventDefault();
+      dispatch({ type: "select", elementId: null });
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [dispatch]);
+
+  useEffect(() => {
     if (!state.isDirty) {
       return;
     }
@@ -259,6 +285,9 @@ export function EditorShell({ initialProject }: EditorShellProps) {
             onSelect={handleCanvasSelect}
             onMove={(elementId, x, y) =>
               dispatch({ type: "moveElement", elementId, x, y })
+            }
+            onRemoveElement={(elementId) =>
+              dispatch({ type: "removeElement", elementId })
             }
           />
         </div>
