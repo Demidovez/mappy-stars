@@ -1,13 +1,18 @@
 "use client";
 
 import {
+  ArrowDown,
   ArrowLeftIcon,
+  ArrowUp,
   EllipsisVerticalIcon,
   FileText,
+  Layers,
   PencilLine,
+  Plus,
+  Trash2,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { type EditorElement, type ElementType } from "@/entities/project";
 import { updateProject } from "@/shared/api";
@@ -16,10 +21,13 @@ import { cn } from "@/shared/lib/utils";
 import {
   Alert,
   AlertDescription,
-  Badge,
   Button,
   Card,
-  CardContent,
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
   Dialog,
   DialogContent,
   DialogFooter,
@@ -28,12 +36,27 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
   Input,
   Label,
   ScrollArea,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   Textarea,
 } from "@/shared/ui";
+
+const ADD_CANVAS_ELEMENT_TYPES: Array<{
+  type: ElementType;
+  labelKey: "addStarMap" | "addDate" | "addDivider" | "addText";
+}> = [
+  { type: "star-map", labelKey: "addStarMap" },
+  { type: "date", labelKey: "addDate" },
+  { type: "divider", labelKey: "addDivider" },
+  { type: "text", labelKey: "addText" },
+];
 
 interface ElementTreePanelProps {
   projectId: string;
@@ -54,6 +77,10 @@ interface ElementTreePanelProps {
   onAdd: (elementType: ElementType) => void;
   onReorder: (elementId: string, direction: "up" | "down") => void;
   onRemove: (elementId: string) => void;
+  onRenameLayer: (elementId: string, name: string) => void;
+  /** When set after a canvas selection, switches to the Layers tab and scrolls the row into view. */
+  revealLayerListRequest?: { elementId: string; requestId: number } | null;
+  onRevealLayerListRequestHandled?: () => void;
 }
 
 export function ElementTreePanel({
@@ -70,6 +97,9 @@ export function ElementTreePanel({
   onAdd,
   onReorder,
   onRemove,
+  onRenameLayer,
+  revealLayerListRequest = null,
+  onRevealLayerListRequestHandled,
 }: ElementTreePanelProps) {
   const { t } = useLocale();
   const descriptionText = projectDescription?.trim() ?? "";
@@ -86,6 +116,71 @@ export function ElementTreePanel({
   const [projectDialogError, setProjectDialogError] = useState<string | null>(
     null,
   );
+
+  const [layerRename, setLayerRename] = useState<{
+    elementId: string;
+    draft: string;
+  } | null>(null);
+
+  const [panelTab, setPanelTab] = useState<"layers" | "add">("layers");
+  const layerRowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+
+  const registerLayerRowRef = useCallback(
+    (elementId: string, node: HTMLDivElement | null) => {
+      if (node) {
+        layerRowRefs.current.set(elementId, node);
+      } else {
+        layerRowRefs.current.delete(elementId);
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (revealLayerListRequest == null) {
+      return;
+    }
+    setPanelTab("layers");
+  }, [revealLayerListRequest]);
+
+  useEffect(() => {
+    if (
+      revealLayerListRequest == null ||
+      panelTab !== "layers" ||
+      onRevealLayerListRequestHandled == null
+    ) {
+      return;
+    }
+    const { elementId } = revealLayerListRequest;
+    let aborted = false;
+    let finished = false;
+    const finish = () => {
+      if (finished) {
+        return;
+      }
+      finished = true;
+      onRevealLayerListRequestHandled();
+    };
+    const id1 = window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        if (aborted) {
+          return;
+        }
+        const node = layerRowRefs.current.get(elementId);
+        if (node) {
+          node.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        }
+        finish();
+      });
+    });
+    return () => {
+      aborted = true;
+      window.cancelAnimationFrame(id1);
+      if (!finished) {
+        finish();
+      }
+    };
+  }, [revealLayerListRequest, panelTab, onRevealLayerListRequestHandled]);
 
   const handleRenameSave = async () => {
     const trimmed = renameName.trim();
@@ -225,109 +320,240 @@ export function ElementTreePanel({
         ) : null}
       </div>
 
-      <ScrollArea className="min-h-0 flex-1 overflow-hidden">
-        <div className="flex flex-col gap-4 px-4 pt-4 pb-0">
-          <div>
-            <p className="text-sm text-muted-foreground mb-2">
+      <Tabs
+        value={panelTab}
+        onValueChange={(value) => setPanelTab(value as "layers" | "add")}
+        className="flex min-h-0 flex-1 flex-col overflow-hidden"
+      >
+        <div className="shrink-0 px-4 pt-3 pb-1.5">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="layers" className="flex-1">
+              <Layers className="size-4 shrink-0" aria-hidden />
               {t("layersPanel")}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button size={"sm"} onClick={() => onAdd("star-map")}>
-                {t("addStarMap")}
-              </Button>
-              <Button
-                size={"sm"}
-                variant={"outline"}
-                onClick={() => onAdd("date")}
-              >
-                {t("addDate")}
-              </Button>
-              <Button
-                size={"sm"}
-                variant={"outline"}
-                onClick={() => onAdd("divider")}
-              >
-                {t("addDivider")}
-              </Button>
-              <Button
-                size={"sm"}
-                variant={"outline"}
-                onClick={() => onAdd("text")}
-              >
-                {t("addText")}
-              </Button>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-3">
-            {elements.map((element) => (
-              <Card
-                key={element.id}
-                role="button"
-                tabIndex={0}
-                className={cn(
-                  "cursor-pointer transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  selectedElementId === element.id
-                    ? "border-primary/50 bg-muted/60"
-                    : "hover:bg-accent/30",
-                )}
-                onClick={() => onSelect(element.id)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    onSelect(element.id);
-                  }
-                }}
-              >
-                <CardContent className="space-y-3 p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="font-semibold">{element.name}</p>
-                      <Badge variant="secondary" className="mt-1">
-                        {element.type}
-                      </Badge>
-                    </div>
-                    <div className="flex flex-col gap-1">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-7 px-2 text-xs"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          onReorder(element.id, "up");
-                        }}
-                      >
-                        {t("moveUp")}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-7 px-2 text-xs"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          onReorder(element.id, "down");
-                        }}
-                      >
-                        {t("moveDown")}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-7 px-2 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          onRemove(element.id);
-                        }}
-                      >
-                        {t("delete")}
-                      </Button>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+            </TabsTrigger>
+            <TabsTrigger value="add" className="flex-1">
+              <Plus className="size-4 shrink-0" aria-hidden />
+              {t("editorTabAdd")}
+            </TabsTrigger>
+          </TabsList>
         </div>
-      </ScrollArea>
+
+        <ScrollArea className="min-h-0 flex-1 overflow-hidden">
+          <TabsContent
+            value="layers"
+            className="mt-0 px-4 pt-2 pb-4 outline-none"
+          >
+            <div className="flex flex-col gap-2">
+              {elements.map((element) => (
+                <div
+                  key={element.id}
+                  ref={(node) => registerLayerRowRef(element.id, node)}
+                  className="min-w-0"
+                >
+                  <ContextMenu>
+                    <ContextMenuTrigger asChild>
+                      <Card
+                        className={cn(
+                          "flex flex-row items-stretch gap-0 py-0",
+                          "transition-colors",
+                          selectedElementId === element.id
+                            ? "border-primary/50 bg-muted/60"
+                            : "hover:bg-accent/30",
+                        )}
+                      >
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          aria-label={element.name}
+                          className={cn(
+                            "flex min-w-0 flex-1 cursor-pointer items-center p-2.5 pr-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                          )}
+                          onClick={() => onSelect(element.id)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              onSelect(element.id);
+                            }
+                          }}
+                        >
+                          <p className="min-w-0 flex-1 truncate text-sm font-medium leading-tight">
+                            {element.name}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center pr-1.5">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
+                                aria-label={t("layerActionsMenuAriaLabel")}
+                              >
+                                <EllipsisVerticalIcon
+                                  className="size-4"
+                                  aria-hidden
+                                />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                              align="end"
+                              className="min-w-40"
+                            >
+                              <DropdownMenuItem
+                                onSelect={() => onReorder(element.id, "up")}
+                              >
+                                <ArrowUp className="size-4" aria-hidden />
+                                {t("moveUp")}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onSelect={() => onReorder(element.id, "down")}
+                              >
+                                <ArrowDown className="size-4" aria-hidden />
+                                {t("moveDown")}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onSelect={() =>
+                                  setLayerRename({
+                                    elementId: element.id,
+                                    draft: element.name,
+                                  })
+                                }
+                              >
+                                <PencilLine className="size-4" aria-hidden />
+                                {t("renameLayer")}
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                variant="destructive"
+                                onSelect={() => onRemove(element.id)}
+                              >
+                                <Trash2 className="size-4" aria-hidden />
+                                {t("delete")}
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+                      </Card>
+                    </ContextMenuTrigger>
+                    <ContextMenuContent className="min-w-40">
+                      <ContextMenuItem
+                        onSelect={() => onReorder(element.id, "up")}
+                      >
+                        <ArrowUp className="size-4" aria-hidden />
+                        {t("moveUp")}
+                      </ContextMenuItem>
+                      <ContextMenuItem
+                        onSelect={() => onReorder(element.id, "down")}
+                      >
+                        <ArrowDown className="size-4" aria-hidden />
+                        {t("moveDown")}
+                      </ContextMenuItem>
+                      <ContextMenuItem
+                        onSelect={() =>
+                          setLayerRename({
+                            elementId: element.id,
+                            draft: element.name,
+                          })
+                        }
+                      >
+                        <PencilLine className="size-4" aria-hidden />
+                        {t("renameLayer")}
+                      </ContextMenuItem>
+                      <ContextMenuSeparator />
+                      <ContextMenuItem
+                        variant="destructive"
+                        onSelect={() => onRemove(element.id)}
+                      >
+                        <Trash2 className="size-4" aria-hidden />
+                        {t("delete")}
+                      </ContextMenuItem>
+                    </ContextMenuContent>
+                  </ContextMenu>
+                </div>
+              ))}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="add" className="mt-0 px-4 pt-2 pb-4 outline-none">
+            <ul className="flex flex-col gap-2">
+              {ADD_CANVAS_ELEMENT_TYPES.map(({ type, labelKey }) => (
+                <li key={type}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-auto w-full justify-start py-3 text-left font-medium"
+                    onClick={() => onAdd(type)}
+                  >
+                    {t(labelKey)}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </TabsContent>
+        </ScrollArea>
+      </Tabs>
+
+      <Dialog
+        open={layerRename != null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setLayerRename(null);
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("renameLayerTitle")}</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-2">
+            <Label htmlFor="editor-layer-rename-input">{t("layerName")}</Label>
+            <Input
+              id="editor-layer-rename-input"
+              value={layerRename?.draft ?? ""}
+              onChange={(event) =>
+                setLayerRename((prev) =>
+                  prev ? { ...prev, draft: event.target.value } : prev,
+                )
+              }
+              maxLength={120}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  const trimmed = layerRename?.draft.trim() ?? "";
+                  if (trimmed && layerRename) {
+                    onRenameLayer(layerRename.elementId, trimmed);
+                    setLayerRename(null);
+                  }
+                }
+              }}
+            />
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setLayerRename(null)}
+            >
+              {t("cancel")}
+            </Button>
+            <Button
+              type="button"
+              disabled={!(layerRename?.draft.trim() ?? "")}
+              onClick={() => {
+                const trimmed = layerRename?.draft.trim() ?? "";
+                if (!trimmed || !layerRename) {
+                  return;
+                }
+                onRenameLayer(layerRename.elementId, trimmed);
+                setLayerRename(null);
+              }}
+            >
+              {t("save")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={renameOpen}

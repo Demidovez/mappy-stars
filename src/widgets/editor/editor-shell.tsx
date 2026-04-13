@@ -43,6 +43,12 @@ export function EditorShell({ initialProject }: EditorShellProps) {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const revealLayerListSeqRef = useRef(0);
+  const [revealLayerListRequest, setRevealLayerListRequest] = useState<{
+    elementId: string;
+    requestId: number;
+  } | null>(null);
+
   const stateRef = useRef(state);
 
   const saveErrorToastIdRef = useRef<number | null>(null);
@@ -150,6 +156,21 @@ export function EditorShell({ initialProject }: EditorShellProps) {
     return () => window.clearTimeout(timer);
   }, [state.project, state.isDirty, autosaveDebounceMs]);
 
+  const handleCanvasSelect = useCallback((elementId: string | null) => {
+    dispatch({ type: "select", elementId });
+    if (elementId != null) {
+      revealLayerListSeqRef.current += 1;
+      setRevealLayerListRequest({
+        elementId,
+        requestId: revealLayerListSeqRef.current,
+      });
+    }
+  }, []);
+
+  const handleRevealLayerListRequestHandled = useCallback(() => {
+    setRevealLayerListRequest(null);
+  }, []);
+
   const handleExport = async (format: "png" | "pdf") => {
     setError(null);
     setFeedback(null);
@@ -205,6 +226,13 @@ export function EditorShell({ initialProject }: EditorShellProps) {
             onRemove={(elementId) =>
               dispatch({ type: "removeElement", elementId })
             }
+            onRenameLayer={(elementId, name) =>
+              dispatch({ type: "updateElement", elementId, patch: { name } })
+            }
+            revealLayerListRequest={revealLayerListRequest}
+            onRevealLayerListRequestHandled={
+              handleRevealLayerListRequestHandled
+            }
           />
         </div>
 
@@ -213,7 +241,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
             project={state.project}
             selectedElementId={state.selectedElementId}
             isAuthenticated={Boolean(session)}
-            onSelect={(elementId) => dispatch({ type: "select", elementId })}
+            onSelect={handleCanvasSelect}
             onMove={(elementId, x, y) =>
               dispatch({ type: "moveElement", elementId, x, y })
             }
