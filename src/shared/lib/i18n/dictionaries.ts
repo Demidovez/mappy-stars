@@ -91,6 +91,11 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     inspectorCanvasSection: "Canvas",
     inspectorCanvasHint:
       "Width, height, and poster background are edited when the canvas is selected (click empty space on the canvas or outside the poster).",
+    inspectorMultipleSelectionTitle: "Multiple selection",
+    inspectorMixedValues: "Various",
+    inspectorMultiMixedTypesHint:
+      "Select layers of the same type to edit their shared settings here. Layout fields above still apply to every selected layer.",
+    editorCanvasDeleteSelectedAria: "Delete selected elements",
     projectName: "Project name",
     projectDescription: "Description",
     canvasWidth: "Canvas width",
@@ -287,6 +292,11 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     inspectorCanvasSection: "Холст",
     inspectorCanvasHint:
       "Ширина, высота и фон постера настраиваются, когда выбран холст (клик по пустому месту на холсте или вне постера).",
+    inspectorMultipleSelectionTitle: "Несколько элементов",
+    inspectorMixedValues: "Разные значения",
+    inspectorMultiMixedTypesHint:
+      "Чтобы править общие настройки типа, выберите слои одного типа. Поля расположения выше применяются ко всем выбранным слоям.",
+    editorCanvasDeleteSelectedAria: "Удалить выбранные элементы",
     projectName: "Название проекта",
     projectDescription: "Описание",
     canvasWidth: "Ширина холста",

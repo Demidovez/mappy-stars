@@ -1,5 +1,5 @@
 import { ChevronDownIcon, DownloadIcon, Loader2Icon } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 
 import {
   type DateElement,
@@ -46,7 +46,7 @@ import type { Locale } from "@/shared/lib/i18n";
 
 interface InspectorPanelProps {
   project: EditorProject;
-  selectedElement: EditorElement | null;
+  selectedElements: EditorElement[];
   currentLocale: Locale;
   onLocaleChange: (locale: Locale) => void;
   user: ApiUser | null;
@@ -66,7 +66,7 @@ interface InspectorPanelProps {
 
 export function InspectorPanel({
   project,
-  selectedElement,
+  selectedElements,
   currentLocale,
   onLocaleChange,
   user,
@@ -80,6 +80,8 @@ export function InspectorPanel({
   onConfigChange,
 }: InspectorPanelProps) {
   const { t } = useLocale();
+  const primaryElement = selectedElements[0] ?? null;
+  const multiCount = selectedElements.length;
   const [serverVersion, setServerVersion] = useState<string | null | undefined>(
     undefined,
   );
@@ -179,7 +181,7 @@ export function InspectorPanel({
         <div className="flex flex-col gap-4 px-4 pt-4 pb-4">
           <h2 className="font-semibold">{t("inspector")}</h2>
 
-          {!selectedElement ? (
+          {multiCount === 0 ? (
             <div className="flex flex-col gap-4">
               <h3 className="font-semibold text-foreground">
                 {t("inspectorCanvasSection")}
@@ -222,10 +224,10 @@ export function InspectorPanel({
                 />
               </Field>
             </div>
-          ) : (
+          ) : multiCount === 1 && primaryElement != null ? (
             <div className="flex flex-col gap-4">
               <h3 className="font-semibold text-foreground">
-                {selectedElement.name}
+                {primaryElement.name}
               </h3>
 
               <div className="grid grid-cols-2 gap-4">
@@ -233,9 +235,9 @@ export function InspectorPanel({
                   <ShadcnInput
                     type="number"
                     step={0.01}
-                    value={roundPositionCoordinate(selectedElement.x)}
+                    value={roundPositionCoordinate(primaryElement.x)}
                     onChange={(event) =>
-                      onElementChange(selectedElement.id, {
+                      onElementChange(primaryElement.id, {
                         x: roundPositionCoordinate(Number(event.target.value)),
                       })
                     }
@@ -246,9 +248,9 @@ export function InspectorPanel({
                   <ShadcnInput
                     type="number"
                     step={0.01}
-                    value={roundPositionCoordinate(selectedElement.y)}
+                    value={roundPositionCoordinate(primaryElement.y)}
                     onChange={(event) =>
-                      onElementChange(selectedElement.id, {
+                      onElementChange(primaryElement.id, {
                         y: roundPositionCoordinate(Number(event.target.value)),
                       })
                     }
@@ -260,9 +262,9 @@ export function InspectorPanel({
                 <Field label={t("width")}>
                   <ShadcnInput
                     type="number"
-                    value={selectedElement.width}
+                    value={primaryElement.width}
                     onChange={(event) =>
-                      onElementChange(selectedElement.id, {
+                      onElementChange(primaryElement.id, {
                         width: Number(event.target.value),
                       })
                     }
@@ -272,9 +274,9 @@ export function InspectorPanel({
                 <Field label={t("height")}>
                   <ShadcnInput
                     type="number"
-                    value={selectedElement.height}
+                    value={primaryElement.height}
                     onChange={(event) =>
-                      onElementChange(selectedElement.id, {
+                      onElementChange(primaryElement.id, {
                         height: Number(event.target.value),
                       })
                     }
@@ -285,36 +287,36 @@ export function InspectorPanel({
               <Field label={t("rotation")}>
                 <ShadcnInput
                   type="number"
-                  value={selectedElement.rotation}
+                  value={primaryElement.rotation}
                   onChange={(event) =>
-                    onElementChange(selectedElement.id, {
+                    onElementChange(primaryElement.id, {
                       rotation: Number(event.target.value),
                     })
                   }
                 />
               </Field>
 
-              {selectedElement.type === "star-map" && (
+              {primaryElement.type === "star-map" && (
                 <StarMapFields
-                  element={selectedElement}
+                  element={primaryElement}
                   onConfigChange={onConfigChange}
                 />
               )}
-              {selectedElement.type === "date" && (
+              {primaryElement.type === "date" && (
                 <DateFields
-                  element={selectedElement}
+                  element={primaryElement}
                   onConfigChange={onConfigChange}
                 />
               )}
-              {selectedElement.type === "divider" && (
+              {primaryElement.type === "divider" && (
                 <DividerFields
-                  element={selectedElement}
+                  element={primaryElement}
                   onConfigChange={onConfigChange}
                 />
               )}
-              {selectedElement.type === "text" && (
+              {primaryElement.type === "text" && (
                 <TextFields
-                  element={selectedElement}
+                  element={primaryElement}
                   onConfigChange={onConfigChange}
                 />
               )}
@@ -325,6 +327,13 @@ export function InspectorPanel({
                 {t("inspectorCanvasHint")}
               </p>
             </div>
+          ) : (
+            <InspectorMultiSelectionBlock
+              elements={selectedElements}
+              t={t}
+              onElementChange={onElementChange}
+              onConfigChange={onConfigChange}
+            />
           )}
         </div>
       </ScrollArea>
@@ -393,23 +402,70 @@ function StarMapBoolCheckbox({
   onCheckedChange,
 }: {
   label: string;
-  checked: boolean;
+  checked: boolean | "indeterminate";
   onCheckedChange: (next: boolean) => void;
 }) {
+  const inputId = useId();
   return (
     <div className="flex items-center space-x-2">
       <Checkbox
-        id={label}
+        id={inputId}
         checked={checked}
-        onCheckedChange={(checked) => onCheckedChange(checked === true)}
+        onCheckedChange={(state) => {
+          if (state === "indeterminate") {
+            return;
+          }
+          onCheckedChange(state === true);
+        }}
       />
       <Label
-        htmlFor={label}
+        htmlFor={inputId}
         className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
       >
         {label}
       </Label>
     </div>
+  );
+}
+
+const INSPECTOR_SELECT_MIXED = "__inspector_select_mixed__";
+
+function SelectFieldMixed({
+  value,
+  mixedLabel,
+  onChange,
+  options,
+}: {
+  value: string | null;
+  mixedLabel: string;
+  onChange: (value: string) => void;
+  options: Array<{ value: string; label: string }>;
+}) {
+  const selectValue = value === null ? INSPECTOR_SELECT_MIXED : value;
+  return (
+    <Select
+      value={selectValue}
+      onValueChange={(next) => {
+        if (next === INSPECTOR_SELECT_MIXED) {
+          return;
+        }
+        onChange(next);
+      }}
+    >
+      <SelectTrigger className="w-full">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {value === null ? (
+          <SelectItem value={INSPECTOR_SELECT_MIXED}>{mixedLabel}</SelectItem>
+        ) : null}
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -633,6 +689,232 @@ function StarMapFields({
   );
 }
 
+function StarMapFieldsMulti({
+  elements,
+  onConfigChange,
+}: {
+  elements: StarMapElement[];
+  onConfigChange: InspectorPanelProps["onConfigChange"];
+}) {
+  const { t } = useLocale();
+  const ids = elements.map((e) => e.id);
+  const configs = elements.map((e) => normalizeStarMapConfig(e.config));
+
+  const patchAll = (patch: Record<string, unknown>) => {
+    for (const id of ids) {
+      onConfigChange(id, patch);
+    }
+  };
+
+  const pickStr = (
+    read: (c: ReturnType<typeof normalizeStarMapConfig>) => string,
+  ) => {
+    const v0 = read(configs[0]!);
+    return configs.every((c) => read(c) === v0) ? v0 : null;
+  };
+
+  const pickNum = (
+    read: (c: ReturnType<typeof normalizeStarMapConfig>) => number,
+  ) => {
+    const v0 = read(configs[0]!);
+    return configs.every((c) => read(c) === v0) ? v0 : null;
+  };
+
+  const pickBool = (
+    read: (c: ReturnType<typeof normalizeStarMapConfig>) => boolean,
+  ) => {
+    const v0 = read(configs[0]!);
+    return configs.every((c) => read(c) === v0) ? v0 : null;
+  };
+
+  const dateU = pickStr((c) => c.date);
+  const timeU = pickStr((c) => c.time.slice(0, 8));
+  const latU = pickNum((c) => c.lat);
+  const lonU = pickNum((c) => c.lon);
+  const langU = pickStr((c) => c.lang);
+  const tzU = pickNum((c) => c.timezone);
+  const shapeU = pickStr((c) => c.shape);
+  const starColorU = pickStr((c) => c.starColor);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Field label={t("dateField")}>
+        <ShadcnInput
+          type="date"
+          value={dateU ?? ""}
+          placeholder={dateU == null ? t("inspectorMixedValues") : undefined}
+          onChange={(event) => patchAll({ date: event.target.value })}
+        />
+      </Field>
+
+      <Field label={t("timeField")}>
+        <ShadcnInput
+          type="time"
+          step="1"
+          value={timeU ?? ""}
+          placeholder={timeU == null ? t("inspectorMixedValues") : undefined}
+          onChange={(event) => patchAll({ time: event.target.value })}
+        />
+      </Field>
+
+      <div className="grid grid-cols-2 gap-2">
+        <Field label={t("latField")}>
+          <ShadcnInput
+            type="number"
+            step="0.0001"
+            value={latU ?? ""}
+            placeholder={latU == null ? t("inspectorMixedValues") : undefined}
+            onChange={(event) => patchAll({ lat: Number(event.target.value) })}
+          />
+        </Field>
+        <Field label={t("lonField")}>
+          <ShadcnInput
+            type="number"
+            step="0.0001"
+            value={lonU ?? ""}
+            placeholder={lonU == null ? t("inspectorMixedValues") : undefined}
+            onChange={(event) => patchAll({ lon: Number(event.target.value) })}
+          />
+        </Field>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <Field label={t("langField")}>
+          <SelectFieldMixed
+            value={langU}
+            mixedLabel={t("inspectorMixedValues")}
+            onChange={(value) => patchAll({ lang: value })}
+            options={[
+              { value: "en", label: t("langEnglish") },
+              { value: "ru", label: t("langRussian") },
+            ]}
+          />
+        </Field>
+        <Field label={t("timezoneField")}>
+          <ShadcnInput
+            type="number"
+            value={tzU ?? ""}
+            placeholder={tzU == null ? t("inspectorMixedValues") : undefined}
+            onChange={(event) =>
+              patchAll({ timezone: Number(event.target.value) })
+            }
+          />
+        </Field>
+      </div>
+
+      <Field label={t("shape")}>
+        <SelectFieldMixed
+          value={shapeU}
+          mixedLabel={t("inspectorMixedValues")}
+          onChange={(value) =>
+            patchAll({
+              shape: value as StarMapConfig["shape"],
+            })
+          }
+          options={[
+            { value: "circle", label: t("circle") },
+            { value: "rect", label: t("rect") },
+          ]}
+        />
+      </Field>
+
+      <Field label={t("starColor")}>
+        <ColorInput
+          value={starColorU ?? configs[0]!.starColor}
+          onChange={(next) => patchAll({ starColor: next })}
+        />
+      </Field>
+
+      <div className="flex flex-col gap-2 pt-2">
+        <StarMapBoolCheckbox
+          label={t("showStars")}
+          checked={pickBool((c) => c.showStars) ?? "indeterminate"}
+          onCheckedChange={(next) => patchAll({ showStars: next })}
+        />
+        <StarMapBoolCheckbox
+          label={t("showStarNames")}
+          checked={pickBool((c) => c.showStarNames) ?? "indeterminate"}
+          onCheckedChange={(next) => patchAll({ showStarNames: next })}
+        />
+        <StarMapBoolCheckbox
+          label={t("showPlanets")}
+          checked={pickBool((c) => c.showPlanets) ?? "indeterminate"}
+          onCheckedChange={(next) => patchAll({ showPlanets: next })}
+        />
+        <StarMapBoolCheckbox
+          label={t("showPlanetNames")}
+          checked={pickBool((c) => c.showPlanetNames) ?? "indeterminate"}
+          onCheckedChange={(next) => patchAll({ showPlanetNames: next })}
+        />
+        <StarMapBoolCheckbox
+          label={t("showMilkyWay")}
+          checked={pickBool((c) => c.showMilkyWay) ?? "indeterminate"}
+          onCheckedChange={(next) => patchAll({ showMilkyWay: next })}
+        />
+        <StarMapBoolCheckbox
+          label={t("showGrid")}
+          checked={pickBool((c) => c.showGrid) ?? "indeterminate"}
+          onCheckedChange={(next) => patchAll({ showGrid: next })}
+        />
+        <StarMapBoolCheckbox
+          label={t("showConstellationLines")}
+          checked={pickBool((c) => c.showConstellationLines) ?? "indeterminate"}
+          onCheckedChange={(next) => patchAll({ showConstellationLines: next })}
+        />
+        <StarMapBoolCheckbox
+          label={t("showConstellationNames")}
+          checked={pickBool((c) => c.showConstellationNames) ?? "indeterminate"}
+          onCheckedChange={(next) => patchAll({ showConstellationNames: next })}
+        />
+        <StarMapBoolCheckbox
+          label={t("showConstellationBoundaries")}
+          checked={
+            pickBool((c) => c.showConstellationBoundaries) ?? "indeterminate"
+          }
+          onCheckedChange={(next) =>
+            patchAll({ showConstellationBoundaries: next })
+          }
+        />
+        <StarMapBoolCheckbox
+          label={t("showDSOs")}
+          checked={pickBool((c) => c.showDSOs) ?? "indeterminate"}
+          onCheckedChange={(next) => patchAll({ showDSOs: next })}
+        />
+        <StarMapBoolCheckbox
+          label={t("showDSONames")}
+          checked={pickBool((c) => c.showDSONames) ?? "indeterminate"}
+          onCheckedChange={(next) => patchAll({ showDSONames: next })}
+        />
+        <StarMapBoolCheckbox
+          label={t("showEquatorialLine")}
+          checked={pickBool((c) => c.showEquatorialLine) ?? "indeterminate"}
+          onCheckedChange={(next) => patchAll({ showEquatorialLine: next })}
+        />
+        <StarMapBoolCheckbox
+          label={t("showGalacticPlane")}
+          checked={pickBool((c) => c.showGalacticPlane) ?? "indeterminate"}
+          onCheckedChange={(next) => patchAll({ showGalacticPlane: next })}
+        />
+        <StarMapBoolCheckbox
+          label={t("showEclipticLine")}
+          checked={pickBool((c) => c.showEclipticLine) ?? "indeterminate"}
+          onCheckedChange={(next) => patchAll({ showEclipticLine: next })}
+        />
+        <StarMapBoolCheckbox
+          label={t("showSupergalacticPlane")}
+          checked={pickBool((c) => c.showSupergalacticPlane) ?? "indeterminate"}
+          onCheckedChange={(next) => patchAll({ showSupergalacticPlane: next })}
+        />
+        <StarMapBoolCheckbox
+          label={t("useSpectralColors")}
+          checked={pickBool((c) => c.useSpectralColors) ?? "indeterminate"}
+          onCheckedChange={(next) => patchAll({ useSpectralColors: next })}
+        />
+      </div>
+    </div>
+  );
+}
+
 function DateFields({
   element,
   onConfigChange,
@@ -798,6 +1080,383 @@ function TextFields({
           ]}
         />
       </Field>
+    </div>
+  );
+}
+
+function DateFieldsMulti({
+  elements,
+  onConfigChange,
+}: {
+  elements: DateElement[];
+  onConfigChange: InspectorPanelProps["onConfigChange"];
+}) {
+  const { t } = useLocale();
+  const ids = elements.map((e) => e.id);
+  const patchAll = (patch: Record<string, unknown>) => {
+    for (const id of ids) {
+      onConfigChange(id, patch);
+    }
+  };
+
+  const pickStr = (read: (e: DateElement) => string) => {
+    const v0 = read(elements[0]!);
+    return elements.every((e) => read(e) === v0) ? v0 : null;
+  };
+
+  const pickNum = (read: (e: DateElement) => number) => {
+    const v0 = read(elements[0]!);
+    return elements.every((e) => read(e) === v0) ? v0 : null;
+  };
+
+  const dateU = pickStr((e) => e.config.date);
+  const formatU = pickStr((e) => e.config.format);
+  const colorU = pickStr((e) => e.config.color);
+  const fontU = pickStr((e) => e.config.fontFamily);
+  const sizeU = pickNum((e) => e.config.fontSize);
+  const weightU = pickNum((e) => e.config.fontWeight);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Field label={t("dateField")}>
+        <ShadcnInput
+          type="date"
+          value={dateU ?? ""}
+          placeholder={dateU == null ? t("inspectorMixedValues") : undefined}
+          onChange={(event) => patchAll({ date: event.target.value })}
+        />
+      </Field>
+
+      <Field label={t("dateFormat")}>
+        <SelectFieldMixed
+          value={formatU}
+          mixedLabel={t("inspectorMixedValues")}
+          onChange={(value) => patchAll({ format: value })}
+          options={[
+            { value: "long", label: t("dateFormatLong") },
+            { value: "short", label: t("dateFormatShort") },
+            { value: "numeric", label: t("dateFormatNumeric") },
+          ]}
+        />
+      </Field>
+
+      <Field label={t("textColor")}>
+        <ColorInput
+          value={colorU ?? elements[0]!.config.color}
+          onChange={(next) => patchAll({ color: next })}
+        />
+      </Field>
+
+      <Field label={t("fontFamily")}>
+        <ShadcnInput
+          value={fontU ?? ""}
+          placeholder={fontU == null ? t("inspectorMixedValues") : undefined}
+          onChange={(event) => patchAll({ fontFamily: event.target.value })}
+        />
+      </Field>
+
+      <Field label={t("fontSize")}>
+        <ShadcnInput
+          type="number"
+          value={sizeU ?? ""}
+          placeholder={sizeU == null ? t("inspectorMixedValues") : undefined}
+          onChange={(event) =>
+            patchAll({ fontSize: Number(event.target.value) })
+          }
+        />
+      </Field>
+
+      <Field label={t("fontWeight")}>
+        <ShadcnInput
+          type="number"
+          value={weightU ?? ""}
+          placeholder={weightU == null ? t("inspectorMixedValues") : undefined}
+          onChange={(event) =>
+            patchAll({ fontWeight: Number(event.target.value) })
+          }
+        />
+      </Field>
+    </div>
+  );
+}
+
+function DividerFieldsMulti({
+  elements,
+  onConfigChange,
+}: {
+  elements: DividerElement[];
+  onConfigChange: InspectorPanelProps["onConfigChange"];
+}) {
+  const { t } = useLocale();
+  const ids = elements.map((e) => e.id);
+  const patchAll = (patch: Record<string, unknown>) => {
+    for (const id of ids) {
+      onConfigChange(id, patch);
+    }
+  };
+
+  const pickStr = (read: (e: DividerElement) => string) => {
+    const v0 = read(elements[0]!);
+    return elements.every((e) => read(e) === v0) ? v0 : null;
+  };
+
+  const pickNum = (read: (e: DividerElement) => number) => {
+    const v0 = read(elements[0]!);
+    return elements.every((e) => read(e) === v0) ? v0 : null;
+  };
+
+  const colorU = pickStr((e) => e.config.color);
+  const thickU = pickNum((e) => e.config.thickness);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Field label={t("textColor")}>
+        <ColorInput
+          value={colorU ?? elements[0]!.config.color}
+          onChange={(next) => patchAll({ color: next })}
+        />
+      </Field>
+
+      <Field label={t("thickness")}>
+        <ShadcnInput
+          type="number"
+          value={thickU ?? ""}
+          placeholder={thickU == null ? t("inspectorMixedValues") : undefined}
+          onChange={(event) =>
+            patchAll({ thickness: Number(event.target.value) })
+          }
+        />
+      </Field>
+    </div>
+  );
+}
+
+function TextFieldsMulti({
+  elements,
+  onConfigChange,
+}: {
+  elements: TextElement[];
+  onConfigChange: InspectorPanelProps["onConfigChange"];
+}) {
+  const { t } = useLocale();
+  const ids = elements.map((e) => e.id);
+  const patchAll = (patch: Record<string, unknown>) => {
+    for (const id of ids) {
+      onConfigChange(id, patch);
+    }
+  };
+
+  const pickStr = (read: (e: TextElement) => string) => {
+    const v0 = read(elements[0]!);
+    return elements.every((e) => read(e) === v0) ? v0 : null;
+  };
+
+  const pickNum = (read: (e: TextElement) => number) => {
+    const v0 = read(elements[0]!);
+    return elements.every((e) => read(e) === v0) ? v0 : null;
+  };
+
+  const textU = pickStr((e) => e.config.text);
+  const colorU = pickStr((e) => e.config.color);
+  const fontU = pickStr((e) => e.config.fontFamily);
+  const sizeU = pickNum((e) => e.config.fontSize);
+  const alignU = pickStr((e) => e.config.align);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Field label={t("textField")}>
+        <Textarea
+          rows={4}
+          value={textU ?? ""}
+          placeholder={textU == null ? t("inspectorMixedValues") : undefined}
+          onChange={(event) => patchAll({ text: event.target.value })}
+        />
+      </Field>
+
+      <Field label={t("textColor")}>
+        <ColorInput
+          value={colorU ?? elements[0]!.config.color}
+          onChange={(next) => patchAll({ color: next })}
+        />
+      </Field>
+
+      <Field label={t("fontFamily")}>
+        <ShadcnInput
+          value={fontU ?? ""}
+          placeholder={fontU == null ? t("inspectorMixedValues") : undefined}
+          onChange={(event) => patchAll({ fontFamily: event.target.value })}
+        />
+      </Field>
+
+      <Field label={t("fontSize")}>
+        <ShadcnInput
+          type="number"
+          value={sizeU ?? ""}
+          placeholder={sizeU == null ? t("inspectorMixedValues") : undefined}
+          onChange={(event) =>
+            patchAll({ fontSize: Number(event.target.value) })
+          }
+        />
+      </Field>
+
+      <Field label={t("align")}>
+        <SelectFieldMixed
+          value={alignU}
+          mixedLabel={t("inspectorMixedValues")}
+          onChange={(value) => patchAll({ align: value })}
+          options={[
+            { value: "left", label: t("left") },
+            { value: "center", label: t("center") },
+            { value: "right", label: t("right") },
+          ]}
+        />
+      </Field>
+    </div>
+  );
+}
+
+function InspectorMultiSelectionBlock({
+  elements,
+  t,
+  onElementChange,
+  onConfigChange,
+}: {
+  elements: EditorElement[];
+  t: (key: string) => string;
+  onElementChange: InspectorPanelProps["onElementChange"];
+  onConfigChange: InspectorPanelProps["onConfigChange"];
+}) {
+  const ids = elements.map((e) => e.id);
+  const sameType = elements.every((e) => e.type === elements[0]!.type);
+  const layerType = elements[0]!.type;
+
+  const patchAllLayout = (patch: Partial<EditorElement>) => {
+    for (const id of ids) {
+      onElementChange(id, patch);
+    }
+  };
+
+  const uniformNumber = (read: (e: EditorElement) => number) => {
+    const v0 = read(elements[0]!);
+    return elements.every((e) => read(e) === v0) ? v0 : null;
+  };
+
+  const xU = uniformNumber((e) => e.x);
+  const yU = uniformNumber((e) => e.y);
+  const wU = uniformNumber((e) => e.width);
+  const hU = uniformNumber((e) => e.height);
+  const rU = uniformNumber((e) => e.rotation);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-baseline gap-2">
+        <h3 className="font-semibold text-foreground">
+          {t("inspectorMultipleSelectionTitle")}
+        </h3>
+        <Badge variant="secondary" className="tabular-nums">
+          {elements.length}
+        </Badge>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <Field label={t("positionX")}>
+          <ShadcnInput
+            type="number"
+            step={0.01}
+            value={xU != null ? roundPositionCoordinate(xU) : ""}
+            placeholder={xU == null ? t("inspectorMixedValues") : undefined}
+            onChange={(event) =>
+              patchAllLayout({
+                x: roundPositionCoordinate(Number(event.target.value)),
+              })
+            }
+          />
+        </Field>
+        <Field label={t("positionY")}>
+          <ShadcnInput
+            type="number"
+            step={0.01}
+            value={yU != null ? roundPositionCoordinate(yU) : ""}
+            placeholder={yU == null ? t("inspectorMixedValues") : undefined}
+            onChange={(event) =>
+              patchAllLayout({
+                y: roundPositionCoordinate(Number(event.target.value)),
+              })
+            }
+          />
+        </Field>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <Field label={t("width")}>
+          <ShadcnInput
+            type="number"
+            value={wU ?? ""}
+            placeholder={wU == null ? t("inspectorMixedValues") : undefined}
+            onChange={(event) =>
+              patchAllLayout({ width: Number(event.target.value) })
+            }
+          />
+        </Field>
+        <Field label={t("height")}>
+          <ShadcnInput
+            type="number"
+            value={hU ?? ""}
+            placeholder={hU == null ? t("inspectorMixedValues") : undefined}
+            onChange={(event) =>
+              patchAllLayout({ height: Number(event.target.value) })
+            }
+          />
+        </Field>
+      </div>
+
+      <Field label={t("rotation")}>
+        <ShadcnInput
+          type="number"
+          value={rU ?? ""}
+          placeholder={rU == null ? t("inspectorMixedValues") : undefined}
+          onChange={(event) =>
+            patchAllLayout({ rotation: Number(event.target.value) })
+          }
+        />
+      </Field>
+
+      {sameType && layerType === "star-map" ? (
+        <StarMapFieldsMulti
+          elements={elements as StarMapElement[]}
+          onConfigChange={onConfigChange}
+        />
+      ) : null}
+      {sameType && layerType === "date" ? (
+        <DateFieldsMulti
+          elements={elements as DateElement[]}
+          onConfigChange={onConfigChange}
+        />
+      ) : null}
+      {sameType && layerType === "divider" ? (
+        <DividerFieldsMulti
+          elements={elements as DividerElement[]}
+          onConfigChange={onConfigChange}
+        />
+      ) : null}
+      {sameType && layerType === "text" ? (
+        <TextFieldsMulti
+          elements={elements as TextElement[]}
+          onConfigChange={onConfigChange}
+        />
+      ) : null}
+
+      {!sameType ? (
+        <p className="text-sm text-muted-foreground">
+          {t("inspectorMultiMixedTypesHint")}
+        </p>
+      ) : null}
+
+      <Separator className="my-2" />
+
+      <p className="text-xs text-muted-foreground">
+        {t("inspectorCanvasHint")}
+      </p>
     </div>
   );
 }

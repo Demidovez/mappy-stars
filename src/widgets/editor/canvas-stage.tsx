@@ -215,20 +215,20 @@ interface ViewportPanDrag {
 
 interface CanvasStageProps {
   project: EditorProject;
-  selectedElementId: string | null;
+  selectedElementIds: readonly string[];
   isAuthenticated: boolean;
-  onSelect: (elementId: string | null) => void;
+  onSelect: (elementId: string | null, additive?: boolean) => void;
   onMove: (elementId: string, x: number, y: number) => void;
-  onRemoveElement: (elementId: string) => void;
+  onRemoveSelected: () => void;
 }
 
 export function CanvasStage({
   project,
-  selectedElementId,
+  selectedElementIds,
   isAuthenticated,
   onSelect,
   onMove,
-  onRemoveElement,
+  onRemoveSelected,
 }: CanvasStageProps) {
   const { t } = useLocale();
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -275,6 +275,11 @@ export function CanvasStage({
         .filter((element) => element.visible !== false)
         .sort((left, right) => left.layerOrder - right.layerOrder),
     [project.elements],
+  );
+
+  const selectedIdSet = useMemo(
+    () => new Set(selectedElementIds),
+    [selectedElementIds],
   );
 
   const clientToPoster = (
@@ -603,7 +608,7 @@ export function CanvasStage({
           }}
         >
           {sortedElements.map((element) => {
-            const isSelected = element.id === selectedElementId;
+            const isSelected = selectedIdSet.has(element.id);
 
             return (
               <div
@@ -647,16 +652,17 @@ export function CanvasStage({
                     offsetX: p.x - element.x,
                     offsetY: p.y - element.y,
                   });
-                  onSelect(element.id);
+                  const additive = event.metaKey || event.ctrlKey;
+                  onSelect(element.id, additive);
                 }}
                 onClick={(event) => {
                   event.stopPropagation();
-                  onSelect(element.id);
                 }}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
                     event.stopPropagation();
-                    onSelect(element.id);
+                    const additive = event.metaKey || event.ctrlKey;
+                    onSelect(element.id, additive);
                   }
                 }}
               >
@@ -785,7 +791,7 @@ export function CanvasStage({
           >
             <RotateCcwIcon className="size-3.5 opacity-80" aria-hidden />
           </Button>
-          {selectedElementId != null ? (
+          {selectedElementIds.length > 0 ? (
             <>
               <div className="mx-0.5 h-5 w-px shrink-0 bg-border" aria-hidden />
               <Button
@@ -793,9 +799,17 @@ export function CanvasStage({
                 variant="secondary"
                 size="icon-sm"
                 className="size-7 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                aria-label={t("delete")}
-                title={t("delete")}
-                onClick={() => onRemoveElement(selectedElementId)}
+                aria-label={
+                  selectedElementIds.length > 1
+                    ? t("editorCanvasDeleteSelectedAria")
+                    : t("delete")
+                }
+                title={
+                  selectedElementIds.length > 1
+                    ? t("editorCanvasDeleteSelectedAria")
+                    : t("delete")
+                }
+                onClick={() => onRemoveSelected()}
               >
                 <Trash2 className="size-3.5" aria-hidden />
               </Button>

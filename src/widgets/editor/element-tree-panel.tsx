@@ -76,8 +76,8 @@ interface ElementTreePanelProps {
   feedback: string | null;
   error: string | null;
   elements: EditorElement[];
-  selectedElementId: string | null;
-  onSelect: (elementId: string | null) => void;
+  selectedElementIds: readonly string[];
+  onSelect: (elementId: string, additive: boolean) => void;
   onAdd: (elementType: ElementType) => void;
   onReorder: (elementId: string, direction: "up" | "down") => void;
   onRemove: (elementId: string) => void;
@@ -97,7 +97,7 @@ export function ElementTreePanel({
   feedback,
   error,
   elements,
-  selectedElementId,
+  selectedElementIds,
   onSelect,
   onAdd,
   onReorder,
@@ -365,7 +365,7 @@ export function ElementTreePanel({
                           className={cn(
                             "flex flex-row items-stretch gap-0 py-0",
                             "transition-colors",
-                            selectedElementId === element.id
+                            selectedElementIds.includes(element.id)
                               ? "border-primary/50 bg-muted/60"
                               : "hover:bg-accent/30",
                             !layerVisible && "opacity-60",
@@ -378,11 +378,19 @@ export function ElementTreePanel({
                             className={cn(
                               "flex min-w-0 flex-1 cursor-pointer items-center gap-2 p-2.5 pr-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                             )}
-                            onClick={() => onSelect(element.id)}
+                            onClick={(event) =>
+                              onSelect(
+                                element.id,
+                                event.metaKey || event.ctrlKey,
+                              )
+                            }
                             onKeyDown={(event) => {
                               if (event.key === "Enter" || event.key === " ") {
                                 event.preventDefault();
-                                onSelect(element.id);
+                                onSelect(
+                                  element.id,
+                                  event.metaKey || event.ctrlKey,
+                                );
                               }
                             }}
                           >

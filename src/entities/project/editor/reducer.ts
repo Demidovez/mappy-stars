@@ -8,14 +8,14 @@ import { createElement, normalizeElementsOrder } from "./defaults";
 
 export interface EditorState {
   project: EditorProject;
-  selectedElementId: string | null;
+  selectedElementIds: string[];
   isDirty: boolean;
   lastSavedAt: string | null;
 }
 
 type EditorAction =
   | { type: "load"; project: EditorProject }
-  | { type: "select"; elementId: string | null }
+  | { type: "setSelection"; elementIds: string[] }
   | {
       type: "setProjectField";
       field: keyof Pick<
@@ -30,6 +30,7 @@ type EditorAction =
   | { type: "moveElement"; elementId: string; x: number; y: number }
   | { type: "reorderElement"; elementId: string; direction: "up" | "down" }
   | { type: "removeElement"; elementId: string }
+  | { type: "removeElements"; elementIds: readonly string[] }
   | { type: "markSaved" }
   | {
       type: "patchProjectMeta";
@@ -39,7 +40,7 @@ type EditorAction =
 export function createInitialEditorState(project: EditorProject): EditorState {
   return {
     project,
-    selectedElementId: null,
+    selectedElementIds: [],
     isDirty: false,
     lastSavedAt: null,
   };
@@ -58,10 +59,10 @@ export function editorReducer(
           visible: element.visible !== false,
         })),
       });
-    case "select":
+    case "setSelection":
       return {
         ...state,
-        selectedElementId: action.elementId,
+        selectedElementIds: [...action.elementIds],
       };
     case "setProjectField": {
       const nextElements =
@@ -98,12 +99,13 @@ export function editorReducer(
           state.project.backgroundColor,
         ),
       ]);
-      const selectedElementId =
-        nextElements.at(-1)?.id ?? state.selectedElementId;
+      const newId = nextElements.at(-1)?.id;
+      const selectedElementIds =
+        newId != null ? [newId] : state.selectedElementIds;
 
       return {
         ...state,
-        selectedElementId,
+        selectedElementIds,
         isDirty: true,
         project: {
           ...state.project,
@@ -199,10 +201,26 @@ export function editorReducer(
       return {
         ...state,
         isDirty: true,
-        selectedElementId:
-          state.selectedElementId === action.elementId
-            ? null
-            : state.selectedElementId,
+        selectedElementIds: state.selectedElementIds.filter(
+          (id) => id !== action.elementId,
+        ),
+        project: {
+          ...state.project,
+          elements: nextElements,
+        },
+      };
+    }
+    case "removeElements": {
+      const removeSet = new Set(action.elementIds);
+      const nextElements = normalizeElementsOrder(
+        state.project.elements.filter((element) => !removeSet.has(element.id)),
+      );
+      return {
+        ...state,
+        isDirty: true,
+        selectedElementIds: state.selectedElementIds.filter(
+          (id) => !removeSet.has(id),
+        ),
         project: {
           ...state.project,
           elements: nextElements,
@@ -229,9 +247,18 @@ export function editorReducer(
 }
 
 export function getSelectedElement(state: EditorState): EditorElement | null {
+  const firstId = state.selectedElementIds[0];
+  if (firstId == null) {
+    return null;
+  }
   return (
-    state.project.elements.find(
-      (element) => element.id === state.selectedElementId,
-    ) ?? null
+    state.project.elements.find((element) => element.id === firstId) ?? null
   );
+}
+
+export function getSelectedElements(state: EditorState): EditorElement[] {
+  const byId = new Map(state.project.elements.map((e) => [e.id, e] as const));
+  return state.selectedElementIds
+    .map((id) => byId.get(id))
+    .filter((e): e is EditorElement => e != null);
 }

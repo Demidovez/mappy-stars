@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import {
   createInitialEditorState,
   editorReducer,
-  getSelectedElement,
+  getSelectedElements,
   type EditorProject,
   type ElementType,
 } from "@/entities/project";
@@ -64,7 +64,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
 
   const autosaveDebounceMs = useMemo(() => getEditorAutosaveDebounceMs(), []);
 
-  const selectedElement = useMemo(() => getSelectedElement(state), [state]);
+  const selectedElements = useMemo(() => getSelectedElements(state), [state]);
 
   useEffect(() => {
     document.title = `${state.project.name} | Mappy-Stars`;
@@ -80,15 +80,11 @@ export function EditorShell({ initialProject }: EditorShellProps) {
     }
     try {
       const saved = await saveRef.current(project);
-      const selId = stateRef.current.selectedElementId;
+      const selIds = stateRef.current.selectedElementIds;
+      const idSet = new Set(saved.elements.map((e) => e.id));
+      const restored = selIds.filter((id) => idSet.has(id));
       dispatch({ type: "load", project: saved });
-      dispatch({
-        type: "select",
-        elementId:
-          selId != null && saved.elements.some((e) => e.id === selId)
-            ? selId
-            : null,
-      });
+      dispatch({ type: "setSelection", elementIds: restored });
       dispatch({ type: "markSaved" });
       if (!silent) {
         setFeedback(t("saveSuccess"));
@@ -152,11 +148,11 @@ export function EditorShell({ initialProject }: EditorShellProps) {
       ) {
         return;
       }
-      if (stateRef.current.selectedElementId === null) {
+      if (stateRef.current.selectedElementIds.length === 0) {
         return;
       }
       event.preventDefault();
-      dispatch({ type: "select", elementId: null });
+      dispatch({ type: "setSelection", elementIds: [] });
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -182,16 +178,59 @@ export function EditorShell({ initialProject }: EditorShellProps) {
     return () => window.clearTimeout(timer);
   }, [state.project, state.isDirty, autosaveDebounceMs]);
 
-  const handleCanvasSelect = useCallback((elementId: string | null) => {
-    dispatch({ type: "select", elementId });
-    if (elementId != null) {
-      revealLayerListSeqRef.current += 1;
-      setRevealLayerListRequest({
-        elementId,
-        requestId: revealLayerListSeqRef.current,
-      });
-    }
-  }, []);
+  const applySelection = useCallback(
+    (elementIds: string[], revealLayerId: string | null) => {
+      dispatch({ type: "setSelection", elementIds });
+      if (revealLayerId != null) {
+        revealLayerListSeqRef.current += 1;
+        setRevealLayerListRequest({
+          elementId: revealLayerId,
+          requestId: revealLayerListSeqRef.current,
+        });
+      }
+    },
+    [],
+  );
+
+  const handleLayerSelect = useCallback(
+    (elementId: string, additive: boolean) => {
+      if (!additive) {
+        applySelection([elementId], elementId);
+        return;
+      }
+      const cur = stateRef.current.selectedElementIds;
+      const next = new Set(cur);
+      if (next.has(elementId)) {
+        next.delete(elementId);
+      } else {
+        next.add(elementId);
+      }
+      applySelection([...next], null);
+    },
+    [applySelection],
+  );
+
+  const handleCanvasSelect = useCallback(
+    (elementId: string | null, additive = false) => {
+      if (elementId === null) {
+        dispatch({ type: "setSelection", elementIds: [] });
+        return;
+      }
+      if (!additive) {
+        applySelection([elementId], elementId);
+        return;
+      }
+      const cur = stateRef.current.selectedElementIds;
+      const next = new Set(cur);
+      if (next.has(elementId)) {
+        next.delete(elementId);
+      } else {
+        next.add(elementId);
+      }
+      applySelection([...next], null);
+    },
+    [applySelection],
+  );
 
   const handleRevealLayerListRequestHandled = useCallback(() => {
     setRevealLayerListRequest(null);
@@ -241,8 +280,8 @@ export function EditorShell({ initialProject }: EditorShellProps) {
             feedback={feedback}
             error={error}
             elements={state.project.elements}
-            selectedElementId={state.selectedElementId}
-            onSelect={(elementId) => dispatch({ type: "select", elementId })}
+            selectedElementIds={state.selectedElementIds}
+            onSelect={handleLayerSelect}
             onAdd={(elementType: ElementType) =>
               dispatch({ type: "addElement", elementType })
             }
@@ -266,8 +305,16 @@ export function EditorShell({ initialProject }: EditorShellProps) {
                 elementId,
                 patch: { visible: !currentlyVisible },
               });
-              if (currentlyVisible && state.selectedElementId === elementId) {
-                dispatch({ type: "select", elementId: null });
+              if (
+                currentlyVisible &&
+                state.selectedElementIds.includes(elementId)
+              ) {
+                dispatch({
+                  type: "setSelection",
+                  elementIds: state.selectedElementIds.filter(
+                    (id) => id !== elementId,
+                  ),
+                });
               }
             }}
             revealLayerListRequest={revealLayerListRequest}
@@ -280,14 +327,17 @@ export function EditorShell({ initialProject }: EditorShellProps) {
         <div className="flex min-h-0 min-w-0 flex-col xl:h-full">
           <CanvasStage
             project={state.project}
-            selectedElementId={state.selectedElementId}
+            selectedElementIds={state.selectedElementIds}
             isAuthenticated={Boolean(session)}
             onSelect={handleCanvasSelect}
             onMove={(elementId, x, y) =>
               dispatch({ type: "moveElement", elementId, x, y })
             }
-            onRemoveElement={(elementId) =>
-              dispatch({ type: "removeElement", elementId })
+            onRemoveSelected={() =>
+              dispatch({
+                type: "removeElements",
+                elementIds: state.selectedElementIds,
+              })
             }
           />
         </div>
@@ -295,7 +345,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
         <div className="min-h-0 xl:h-full">
           <InspectorPanel
             project={state.project}
-            selectedElement={selectedElement}
+            selectedElements={selectedElements}
             currentLocale={locale}
             onLocaleChange={setLocale}
             user={session?.user ?? null}
