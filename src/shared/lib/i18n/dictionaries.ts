@@ -96,6 +96,8 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     inspectorMultiMixedTypesHint:
       "Select layers of the same type to edit their shared settings here. Layout fields above still apply to every selected layer.",
     editorCanvasDeleteSelectedAria: "Delete selected elements",
+    editorUndoAria: "Undo",
+    editorRedoAria: "Redo",
     projectName: "Project name",
     projectDescription: "Description",
     canvasWidth: "Canvas width",
@@ -170,6 +172,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     addText: "Text",
     moveUp: "Move up",
     moveDown: "Move down",
+    duplicateLayer: "Duplicate",
     layerActionsMenuAriaLabel: "Layer actions",
     layerHideFromCanvas: "Hide",
     layerShowOnCanvas: "Show",
@@ -297,6 +300,8 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     inspectorMultiMixedTypesHint:
       "Чтобы править общие настройки типа, выберите слои одного типа. Поля расположения выше применяются ко всем выбранным слоям.",
     editorCanvasDeleteSelectedAria: "Удалить выбранные элементы",
+    editorUndoAria: "Отменить",
+    editorRedoAria: "Вернуть",
     projectName: "Название проекта",
     projectDescription: "Описание",
     canvasWidth: "Ширина холста",
@@ -371,6 +376,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     addText: "Текст",
     moveUp: "Выше",
     moveDown: "Ниже",
+    duplicateLayer: "Дублировать",
     layerActionsMenuAriaLabel: "Действия со слоем",
     layerHideFromCanvas: "Скрыть",
     layerShowOnCanvas: "Показать",

@@ -1,4 +1,4 @@
-import { Fullscreen, Loader2Icon, Trash2 } from "lucide-react";
+import { Fullscreen, Loader2Icon, Redo2, Trash2, Undo2 } from "lucide-react";
 import {
   useMemo,
   useRef,
@@ -144,9 +144,14 @@ function posterOverflowMaskStyle(
 }
 
 interface DragState {
-  elementId: string;
+  /** Element under the pointer (snap + drag leader). */
+  primaryId: string;
   offsetX: number;
   offsetY: number;
+  /** Unlocked elements that move together (includes primary). */
+  memberIds: readonly string[];
+  /** Poster-space positions when the gesture started. */
+  initialPositions: Record<string, { x: number; y: number }>;
 }
 
 interface AlignmentGuides {
@@ -156,7 +161,7 @@ interface AlignmentGuides {
 
 function buildAlignmentTargets(
   elements: readonly EditorElement[],
-  excludeId: string,
+  excludeIds: ReadonlySet<string>,
   posterWidth: number,
   posterHeight: number,
 ): { xs: number[]; ys: number[] } {
@@ -164,7 +169,7 @@ function buildAlignmentTargets(
   const ys = new Set<number>([0, posterHeight / 2, posterHeight]);
 
   for (const el of elements) {
-    if (el.id === excludeId || el.visible === false) {
+    if (excludeIds.has(el.id) || el.visible === false) {
       continue;
     }
     xs.add(el.x);
@@ -293,9 +298,31 @@ interface CanvasStageProps {
   selectedElementIds: readonly string[];
   isAuthenticated: boolean;
   onSelect: (elementId: string | null, additive?: boolean) => void;
-  onMarqueeSelect: (elementIds: readonly string[], additive: boolean) => void;
-  onMove: (elementId: string, x: number, y: number) => void;
+  onMarqueeSelect: (
+    elementIds: readonly string[],
+    additive: boolean,
+    /** Selection at marquee start; required for correct additive live preview. */
+    additiveMergeBase?: readonly string[] | null,
+  ) => void;
+  onMoveElements: (
+    moves: ReadonlyArray<{ elementId: string; x: number; y: number }>,
+  ) => void;
   onRemoveSelected: () => void;
+  /** Called once when the user starts dragging an element (for undo grouping). */
+  onMoveGestureStart?: () => void;
+  /** Pointer went down on a draggable layer (before the first move). */
+  onCanvasElementDragStart?: () => void;
+  /**
+   * Pointer released or drag ended. `scheduleAutosave === false` when the pointer
+   * leaves the stage (debounce must not restart).
+   */
+  onCanvasElementDragEnd?: (scheduleAutosave: boolean) => void;
+  /** Undo/redo in the bottom floating HUD; hidden when false. */
+  historyHudVisible?: boolean;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  onUndo?: () => void;
+  onRedo?: () => void;
 }
 
 export function CanvasStage({
@@ -304,8 +331,16 @@ export function CanvasStage({
   isAuthenticated,
   onSelect,
   onMarqueeSelect,
-  onMove,
+  onMoveElements,
   onRemoveSelected,
+  onMoveGestureStart,
+  onCanvasElementDragStart,
+  onCanvasElementDragEnd,
+  historyHudVisible = false,
+  canUndo = false,
+  canRedo = false,
+  onUndo,
+  onRedo,
 }: CanvasStageProps) {
   const { t } = useLocale();
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -336,6 +371,19 @@ export function CanvasStage({
   } | null>(null);
 
   const marqueeSessionRef = useRef<MarqueePointerSession | null>(null);
+  /** Snapshot of `selectedElementIds` when marquee starts (additive merge). */
+  const marqueeAdditiveBaseRef = useRef<readonly string[]>([]);
+  const moveHistoryPrimedRef = useRef(false);
+  const dragStateRef = useRef<DragState | null>(null);
+  /** Viewport capture so move/up work over the grey area outside the poster. */
+  const elementDragPointerIdRef = useRef<number | null>(null);
+  /**
+   * `releasePointerCapture` fires a synchronous `lostpointercapture`; we must not
+   * run that handler during intentional release or it will nest `endElementDrag(false)`
+   * and skip `onCanvasElementDragEnd(true)`.
+   */
+  const suppressViewportLostCaptureRef = useRef(false);
+  dragStateRef.current = dragState;
 
   useLayoutEffect(() => {
     viewRef.current = { zoom, panX, panY };
@@ -398,6 +446,51 @@ export function CanvasStage({
     const y = (clientY - viewportRect.top - py) / z;
     return { x, y };
   };
+
+  const applyMarqueeSelectionFromClient = useCallback(
+    (
+      session: MarqueePointerSession,
+      endClientX: number,
+      endClientY: number,
+    ) => {
+      if (!session.active) {
+        return;
+      }
+      const vp = viewportRef.current;
+      if (!vp) {
+        return;
+      }
+      const rect = vp.getBoundingClientRect();
+      const { zoom: z, panX: px, panY: py } = viewRef.current;
+      const p0 = clientToPoster(
+        session.startClientX,
+        session.startClientY,
+        rect,
+        z,
+        px,
+        py,
+      );
+      const p1 = clientToPoster(endClientX, endClientY, rect, z, px, py);
+      const marqueePoster = {
+        minX: Math.min(p0.x, p1.x),
+        minY: Math.min(p0.y, p1.y),
+        maxX: Math.max(p0.x, p1.x),
+        maxY: Math.max(p0.y, p1.y),
+      };
+      const layerOrder = new Map(
+        sortedElements.map((el, i) => [el.id, i] as const),
+      );
+      const ids = collectElementsInMarquee(sortedElements, marqueePoster).sort(
+        (a, b) => (layerOrder.get(a) ?? 0) - (layerOrder.get(b) ?? 0),
+      );
+      onMarqueeSelect(
+        ids,
+        session.additive,
+        session.additive ? marqueeAdditiveBaseRef.current : undefined,
+      );
+    },
+    [sortedElements, onMarqueeSelect],
+  );
 
   useLayoutEffect(() => {
     fittedForRef.current = null;
@@ -561,12 +654,21 @@ export function CanvasStage({
         w: Math.abs(clientX - session.startClientX),
         h: Math.abs(clientY - session.startClientY),
       });
+      applyMarqueeSelectionFromClient(session, clientX, clientY);
     }
   };
 
   const handleViewportPointerMove = (
     event: ReactPointerEvent<HTMLDivElement>,
   ) => {
+    if (
+      dragStateRef.current != null &&
+      elementDragPointerIdRef.current === event.pointerId
+    ) {
+      handlePointerMove(event);
+      return;
+    }
+
     const ms = marqueeSessionRef.current;
     if (ms && ms.root === "viewport" && ms.pointerId === event.pointerId) {
       updateMarqueeBoxFromClient(ms, event.clientX, event.clientY);
@@ -591,15 +693,37 @@ export function CanvasStage({
   const handleViewportPointerUp = (
     event: ReactPointerEvent<HTMLDivElement>,
   ) => {
+    if (
+      dragStateRef.current != null &&
+      elementDragPointerIdRef.current === event.pointerId
+    ) {
+      // Grey padding around the poster is part of the editor; same autosave as releasing on the poster.
+      endElementDrag(true);
+      return;
+    }
+
     if (finishMarqueeOnPointerUp(event)) {
       return;
     }
+
     endViewportPan(event);
   };
 
   const handleViewportLostPointerCapture = (
     event: ReactPointerEvent<HTMLDivElement>,
   ) => {
+    if (suppressViewportLostCaptureRef.current) {
+      return;
+    }
+
+    if (
+      elementDragPointerIdRef.current === event.pointerId &&
+      dragStateRef.current != null
+    ) {
+      endElementDrag(false);
+      return;
+    }
+
     const session = marqueeSessionRef.current;
     if (
       session &&
@@ -615,6 +739,14 @@ export function CanvasStage({
   const handleViewportPointerCancel = (
     event: ReactPointerEvent<HTMLDivElement>,
   ) => {
+    if (
+      dragStateRef.current != null &&
+      elementDragPointerIdRef.current === event.pointerId
+    ) {
+      endElementDrag(false);
+      return;
+    }
+
     const session = marqueeSessionRef.current;
     if (
       session &&
@@ -628,43 +760,96 @@ export function CanvasStage({
   };
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!dragState || !viewportRef.current) {
+    const ds = dragStateRef.current;
+    if (!ds || !viewportRef.current) {
       return;
+    }
+
+    if (!moveHistoryPrimedRef.current) {
+      moveHistoryPrimedRef.current = true;
+      onMoveGestureStart?.();
     }
 
     const rect = viewportRef.current.getBoundingClientRect();
     const { zoom: z, panX: px, panY: py } = viewRef.current;
     const p = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
 
-    const rawX = p.x - dragState.offsetX;
-    const rawY = p.y - dragState.offsetY;
-    const dragged = project.elements.find((e) => e.id === dragState.elementId);
-
-    if (!dragged) {
-      onMove(dragState.elementId, rawX, rawY);
+    const rawX = p.x - ds.offsetX;
+    const rawY = p.y - ds.offsetY;
+    const dragged = project.elements.find((e) => e.id === ds.primaryId);
+    const startPrimary = ds.initialPositions[ds.primaryId];
+    if (!startPrimary) {
       setAlignmentGuides(null);
       return;
     }
 
-    const threshold = ALIGN_SNAP_SCREEN_PX / z;
-    const { xs, ys } = buildAlignmentTargets(
-      project.elements,
-      dragState.elementId,
-      project.posterWidth,
-      project.posterHeight,
-    );
-    const sx = snapScalarAxis(rawX, dragged.width, xs, threshold);
-    const sy = snapScalarAxis(rawY, dragged.height, ys, threshold);
+    const excludeDragGroup = new Set(ds.memberIds);
+    let primaryX = rawX;
+    let primaryY = rawY;
 
-    setAlignmentGuides({
-      verticalX: sx.guide,
-      horizontalY: sy.guide,
-    });
+    if (dragged) {
+      const threshold = ALIGN_SNAP_SCREEN_PX / z;
+      const { xs, ys } = buildAlignmentTargets(
+        project.elements,
+        excludeDragGroup,
+        project.posterWidth,
+        project.posterHeight,
+      );
+      const sx = snapScalarAxis(rawX, dragged.width, xs, threshold);
+      const sy = snapScalarAxis(rawY, dragged.height, ys, threshold);
+      primaryX = sx.value;
+      primaryY = sy.value;
+      setAlignmentGuides({
+        verticalX: sx.guide,
+        horizontalY: sy.guide,
+      });
+    } else {
+      setAlignmentGuides(null);
+    }
 
-    onMove(dragState.elementId, sx.value, sy.value);
+    const dx = primaryX - startPrimary.x;
+    const dy = primaryY - startPrimary.y;
+    const moves = ds.memberIds
+      .map((id) => {
+        const start = ds.initialPositions[id];
+        if (!start) {
+          return null;
+        }
+        return {
+          elementId: id,
+          x: start.x + dx,
+          y: start.y + dy,
+        };
+      })
+      .filter(
+        (m): m is { elementId: string; x: number; y: number } => m != null,
+      );
+
+    if (moves.length > 0) {
+      onMoveElements(moves);
+    }
   };
 
-  const endElementDrag = () => {
+  const endElementDrag = (scheduleAutosave = true) => {
+    const capturePid = elementDragPointerIdRef.current;
+    if (capturePid != null && viewportRef.current) {
+      suppressViewportLostCaptureRef.current = true;
+      try {
+        viewportRef.current.releasePointerCapture(capturePid);
+      } catch {
+        /* capture may already be released */
+      } finally {
+        suppressViewportLostCaptureRef.current = false;
+      }
+    }
+    elementDragPointerIdRef.current = null;
+
+    const hadDrag = dragStateRef.current != null;
+    dragStateRef.current = null;
+    if (hadDrag) {
+      onCanvasElementDragEnd?.(scheduleAutosave);
+    }
+    moveHistoryPrimedRef.current = false;
     setDragState(null);
     setAlignmentGuides(null);
   };
@@ -672,11 +857,17 @@ export function CanvasStage({
   const finishMarqueeOnPointerUp = (
     event: ReactPointerEvent<HTMLDivElement>,
   ): boolean => {
+    if (
+      dragStateRef.current != null &&
+      elementDragPointerIdRef.current === event.pointerId
+    ) {
+      return false;
+    }
     const session = marqueeSessionRef.current;
     if (!session || session.pointerId !== event.pointerId) {
       return false;
     }
-    const { active, additive, startClientX, startClientY, root } = session;
+    const { active, additive, root } = session;
     marqueeSessionRef.current = null;
     setMarqueeBox(null);
     const releaseEl =
@@ -689,29 +880,8 @@ export function CanvasStage({
       }
     }
 
-    const vp = viewportRef.current;
-    if (!vp) {
-      return true;
-    }
-    const rect = vp.getBoundingClientRect();
-    const { zoom: z, panX: px, panY: py } = viewRef.current;
-    const p0 = clientToPoster(startClientX, startClientY, rect, z, px, py);
-    const p1 = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
-
     if (active) {
-      const marqueePoster = {
-        minX: Math.min(p0.x, p1.x),
-        minY: Math.min(p0.y, p1.y),
-        maxX: Math.max(p0.x, p1.x),
-        maxY: Math.max(p0.y, p1.y),
-      };
-      const layerOrder = new Map(
-        sortedElements.map((el, i) => [el.id, i] as const),
-      );
-      const ids = collectElementsInMarquee(sortedElements, marqueePoster).sort(
-        (a, b) => (layerOrder.get(a) ?? 0) - (layerOrder.get(b) ?? 0),
-      );
-      onMarqueeSelect(ids, additive);
+      applyMarqueeSelectionFromClient(session, event.clientX, event.clientY);
       suppressNextStageClickClearRef.current = true;
     } else if (!additive) {
       onSelect(null);
@@ -727,6 +897,7 @@ export function CanvasStage({
     ) {
       return;
     }
+    marqueeAdditiveBaseRef.current = selectedElementIds;
     marqueeSessionRef.current = {
       pointerId: event.pointerId,
       startClientX: event.clientX,
@@ -757,15 +928,29 @@ export function CanvasStage({
   };
 
   const handleStagePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (
+      dragStateRef.current != null &&
+      elementDragPointerIdRef.current === event.pointerId
+    ) {
+      endElementDrag(true);
+      return;
+    }
     if (finishMarqueeOnPointerUp(event)) {
       return;
     }
-    endElementDrag();
+    endElementDrag(true);
   };
 
   const handleStagePointerCancel = (
     event: ReactPointerEvent<HTMLDivElement>,
   ) => {
+    if (
+      dragStateRef.current != null &&
+      elementDragPointerIdRef.current === event.pointerId
+    ) {
+      endElementDrag(false);
+      return;
+    }
     const session = marqueeSessionRef.current;
     if (
       session &&
@@ -775,7 +960,7 @@ export function CanvasStage({
       abortMarqueeSession();
       return;
     }
-    endElementDrag();
+    endElementDrag(true);
   };
 
   const handleStagePointerLeave = (
@@ -788,7 +973,13 @@ export function CanvasStage({
     ) {
       return;
     }
-    endElementDrag();
+    if (
+      elementDragPointerIdRef.current != null &&
+      elementDragPointerIdRef.current === event.pointerId
+    ) {
+      return;
+    }
+    endElementDrag(false);
   };
 
   const handleStageLostPointerCapture = (
@@ -887,6 +1078,7 @@ export function CanvasStage({
           event.button === 0 &&
           !spaceHeld
         ) {
+          marqueeAdditiveBaseRef.current = selectedElementIds;
           marqueeSessionRef.current = {
             pointerId: event.pointerId,
             startClientX: event.clientX,
@@ -979,6 +1171,40 @@ export function CanvasStage({
                   }
 
                   event.stopPropagation();
+                  const additive = event.metaKey || event.ctrlKey;
+
+                  const isUnlocked = (id: string) => {
+                    const el = project.elements.find((e) => e.id === id);
+                    return Boolean(el && !el.locked);
+                  };
+
+                  let memberIds: string[];
+                  if (additive) {
+                    const nextSel = new Set(selectedElementIds);
+                    if (nextSel.has(element.id)) {
+                      nextSel.delete(element.id);
+                    } else {
+                      nextSel.add(element.id);
+                    }
+                    memberIds = [...nextSel].filter(isUnlocked);
+                    onSelect(element.id, true);
+                  } else if (
+                    selectedElementIds.includes(element.id) &&
+                    selectedElementIds.length > 1
+                  ) {
+                    memberIds = selectedElementIds.filter(isUnlocked);
+                  } else {
+                    onSelect(element.id, false);
+                    memberIds = [element.id].filter(isUnlocked);
+                  }
+
+                  if (memberIds.length === 0) {
+                    return;
+                  }
+                  if (!memberIds.includes(element.id)) {
+                    return;
+                  }
+
                   const rect = viewportRef.current.getBoundingClientRect();
                   const { zoom: z, panX: px, panY: py } = viewRef.current;
                   const p = clientToPoster(
@@ -989,13 +1215,34 @@ export function CanvasStage({
                     px,
                     py,
                   );
-                  setDragState({
-                    elementId: element.id,
+
+                  const initialPositions: Record<
+                    string,
+                    { x: number; y: number }
+                  > = {};
+                  for (const id of memberIds) {
+                    const el = project.elements.find((e) => e.id === id);
+                    if (el) {
+                      initialPositions[id] = { x: el.x, y: el.y };
+                    }
+                  }
+
+                  const nextDrag: DragState = {
+                    primaryId: element.id,
                     offsetX: p.x - element.x,
                     offsetY: p.y - element.y,
-                  });
-                  const additive = event.metaKey || event.ctrlKey;
-                  onSelect(element.id, additive);
+                    memberIds,
+                    initialPositions,
+                  };
+                  dragStateRef.current = nextDrag;
+                  onCanvasElementDragStart?.();
+                  setDragState(nextDrag);
+                  elementDragPointerIdRef.current = event.pointerId;
+                  try {
+                    viewportRef.current?.setPointerCapture(event.pointerId);
+                  } catch {
+                    /* capture may fail in edge environments */
+                  }
                 }}
                 onClick={(event) => {
                   event.stopPropagation();
@@ -1123,6 +1370,35 @@ export function CanvasStage({
             "text-foreground",
           )}
         >
+          {historyHudVisible && onUndo && onRedo ? (
+            <>
+              <Button
+                type="button"
+                variant="secondary"
+                size="icon-sm"
+                className="size-7"
+                disabled={!canUndo}
+                aria-label={t("editorUndoAria")}
+                title={t("editorUndoAria")}
+                onClick={onUndo}
+              >
+                <Undo2 className="size-3.5 opacity-80" aria-hidden />
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="icon-sm"
+                className="size-7"
+                disabled={!canRedo}
+                aria-label={t("editorRedoAria")}
+                title={t("editorRedoAria")}
+                onClick={onRedo}
+              >
+                <Redo2 className="size-3.5 opacity-80" aria-hidden />
+              </Button>
+              <div className="mx-0.5 h-5 w-px shrink-0 bg-border" aria-hidden />
+            </>
+          ) : null}
           <button
             type="button"
             className={cn(

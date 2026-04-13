@@ -12,6 +12,8 @@ import {
   createInitialEditorState,
   editorReducer,
   getSelectedElements,
+  nextDuplicateElementName,
+  type EditorAction,
   type EditorProject,
   type ElementType,
 } from "@/entities/project";
@@ -29,6 +31,13 @@ interface EditorShellProps {
   initialProject: EditorProject;
 }
 
+const MERGE_HISTORY_MS = 450;
+
+interface HistorySnapshot {
+  project: EditorProject;
+  selectedElementIds: string[];
+}
+
 export function EditorShell({ initialProject }: EditorShellProps) {
   const { session, logout } = useAuth();
   const { t, locale, setLocale } = useLocale();
@@ -36,10 +45,15 @@ export function EditorShell({ initialProject }: EditorShellProps) {
   const saveRef = useRef(save);
   const { exportPoster, isExporting } = useExportPoster();
 
-  const [state, dispatch] = useReducer(
+  const [state, dispatchRaw] = useReducer(
     editorReducer,
     createInitialEditorState(initialProject),
   );
+
+  const pastRef = useRef<HistorySnapshot[]>([]);
+  const futureRef = useRef<HistorySnapshot[]>([]);
+  const mergeCoalesceUntilRef = useRef(0);
+  const [historyTick, setHistoryTick] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,6 +68,12 @@ export function EditorShell({ initialProject }: EditorShellProps) {
   const saveErrorToastIdRef = useRef<number | null>(null);
   const saveErrorToastSeqRef = useRef(0);
 
+  /** While true, autosave debounce is not reset by `moveElements` / project churn. */
+  const canvasElementDragActiveRef = useRef(false);
+  const [canvasElementDragActive, setCanvasElementDragActive] = useState(false);
+  const [canvasDragCommitSeq, setCanvasDragCommitSeq] = useState(0);
+  const autosaveTimerRef = useRef<number | null>(null);
+
   const dismissSaveErrorToast = useCallback(() => {
     const id = saveErrorToastIdRef.current;
     if (id != null) {
@@ -64,14 +84,194 @@ export function EditorShell({ initialProject }: EditorShellProps) {
 
   const autosaveDebounceMs = useMemo(() => getEditorAutosaveDebounceMs(), []);
 
+  const clearAutosaveTimer = useCallback(() => {
+    if (autosaveTimerRef.current != null) {
+      window.clearTimeout(autosaveTimerRef.current);
+      autosaveTimerRef.current = null;
+    }
+  }, []);
+
+  /** Starts / resets the debounced autosave timer (ref-based; safe from canvas callbacks). */
+  const scheduleAutosaveDebounced = useCallback(() => {
+    if (!stateRef.current.isDirty) {
+      return;
+    }
+    if (canvasElementDragActiveRef.current) {
+      return;
+    }
+    clearAutosaveTimer();
+    autosaveTimerRef.current = window.setTimeout(() => {
+      autosaveTimerRef.current = null;
+      void (async () => {
+        if (!stateRef.current.isDirty) {
+          return;
+        }
+        while (canvasElementDragActiveRef.current) {
+          await new Promise<void>((resolve) => {
+            window.setTimeout(resolve, 50);
+          });
+          if (!stateRef.current.isDirty) {
+            return;
+          }
+        }
+        try {
+          await flushSaveRef.current(stateRef.current.project, true);
+        } catch {
+          // Error state is set inside flushSave
+        }
+      })();
+    }, autosaveDebounceMs);
+  }, [autosaveDebounceMs, clearAutosaveTimer]);
+
   const selectedElements = useMemo(() => getSelectedElements(state), [state]);
+
+  void historyTick;
+  const canUndo = pastRef.current.length > 0;
+  const canRedo = futureRef.current.length > 0;
+  const hasUndoRedo = canUndo || canRedo;
 
   useEffect(() => {
     document.title = `${state.project.name} | Mappy-Stars`;
   }, [state.project.name]);
 
+  const dispatchWithHistory = useCallback((action: EditorAction) => {
+    if (
+      action.type === "restoreSnapshot" ||
+      action.type === "syncProjectFromServer"
+    ) {
+      dispatchRaw(action);
+      return;
+    }
+    if (action.type === "load") {
+      pastRef.current = [];
+      futureRef.current = [];
+      setHistoryTick((n) => n + 1);
+      dispatchRaw(action);
+      return;
+    }
+    if (action.type === "setSelection" || action.type === "markSaved") {
+      dispatchRaw(action);
+      return;
+    }
+
+    const recordsHistory =
+      action.type === "setProjectField" ||
+      action.type === "addElement" ||
+      action.type === "duplicateElement" ||
+      action.type === "removeElement" ||
+      action.type === "removeElements" ||
+      action.type === "updateElement" ||
+      action.type === "updateConfig" ||
+      action.type === "moveElement" ||
+      action.type === "moveElements" ||
+      action.type === "reorderElement" ||
+      action.type === "patchProjectMeta";
+
+    if (recordsHistory) {
+      let shouldPush = true;
+      if (action.type === "moveElement" || action.type === "moveElements") {
+        shouldPush = false;
+      } else if (
+        action.type === "updateElement" ||
+        action.type === "updateConfig" ||
+        action.type === "setProjectField"
+      ) {
+        const now = Date.now();
+        if (now < mergeCoalesceUntilRef.current) {
+          shouldPush = false;
+        } else {
+          mergeCoalesceUntilRef.current = now + MERGE_HISTORY_MS;
+        }
+      }
+
+      if (shouldPush) {
+        const s = stateRef.current;
+        pastRef.current.push({
+          project: structuredClone(s.project),
+          selectedElementIds: [...s.selectedElementIds],
+        });
+        futureRef.current = [];
+        setHistoryTick((n) => n + 1);
+      }
+    }
+
+    dispatchRaw(action);
+  }, []);
+
+  const undo = useCallback(() => {
+    if (pastRef.current.length === 0) {
+      return;
+    }
+    const prev = pastRef.current.pop()!;
+    const s = stateRef.current;
+    futureRef.current.push({
+      project: structuredClone(s.project),
+      selectedElementIds: [...s.selectedElementIds],
+    });
+    dispatchRaw({
+      type: "restoreSnapshot",
+      project: prev.project,
+      selectedElementIds: prev.selectedElementIds,
+    });
+    setHistoryTick((n) => n + 1);
+  }, []);
+
+  const redo = useCallback(() => {
+    if (futureRef.current.length === 0) {
+      return;
+    }
+    const next = futureRef.current.pop()!;
+    const s = stateRef.current;
+    pastRef.current.push({
+      project: structuredClone(s.project),
+      selectedElementIds: [...s.selectedElementIds],
+    });
+    dispatchRaw({
+      type: "restoreSnapshot",
+      project: next.project,
+      selectedElementIds: next.selectedElementIds,
+    });
+    setHistoryTick((n) => n + 1);
+  }, []);
+
+  const onMoveGestureStart = useCallback(() => {
+    const s = stateRef.current;
+    pastRef.current.push({
+      project: structuredClone(s.project),
+      selectedElementIds: [...s.selectedElementIds],
+    });
+    futureRef.current = [];
+    mergeCoalesceUntilRef.current = 0;
+    setHistoryTick((n) => n + 1);
+  }, []);
+
+  const onCanvasElementDragStart = useCallback(() => {
+    canvasElementDragActiveRef.current = true;
+    setCanvasElementDragActive(true);
+  }, []);
+
+  /**
+   * @param scheduleAutosave — `false` for cancel / lost capture / leave edge cases only (no debounce kick).
+   */
+  const onCanvasElementDragEnd = useCallback(
+    (scheduleAutosave: boolean) => {
+      canvasElementDragActiveRef.current = false;
+      setCanvasElementDragActive(false);
+      if (scheduleAutosave) {
+        setCanvasDragCommitSeq((n) => n + 1);
+        queueMicrotask(() => {
+          scheduleAutosaveDebounced();
+        });
+      }
+    },
+    [scheduleAutosaveDebounced],
+  );
+
   useEffect(() => {
-    dispatch({ type: "load", project: initialProject });
+    pastRef.current = [];
+    futureRef.current = [];
+    setHistoryTick((n) => n + 1);
+    dispatchRaw({ type: "load", project: initialProject });
   }, [initialProject]);
 
   const flushSave = async (project: EditorProject, silent: boolean) => {
@@ -83,9 +283,11 @@ export function EditorShell({ initialProject }: EditorShellProps) {
       const selIds = stateRef.current.selectedElementIds;
       const idSet = new Set(saved.elements.map((e) => e.id));
       const restored = selIds.filter((id) => idSet.has(id));
-      dispatch({ type: "load", project: saved });
-      dispatch({ type: "setSelection", elementIds: restored });
-      dispatch({ type: "markSaved" });
+      dispatchRaw({
+        type: "syncProjectFromServer",
+        project: saved,
+        selectedElementIds: restored,
+      });
       if (!silent) {
         setFeedback(t("saveSuccess"));
       }
@@ -149,6 +351,27 @@ export function EditorShell({ initialProject }: EditorShellProps) {
         return;
       }
 
+      const mod = event.metaKey || event.ctrlKey;
+      if (mod && (event.key === "z" || event.key === "Z")) {
+        if (event.shiftKey) {
+          if (futureRef.current.length > 0) {
+            event.preventDefault();
+            redo();
+          }
+        } else if (pastRef.current.length > 0) {
+          event.preventDefault();
+          undo();
+        }
+        return;
+      }
+      if (event.key === "y" && event.ctrlKey && !event.metaKey) {
+        if (futureRef.current.length > 0) {
+          event.preventDefault();
+          redo();
+        }
+        return;
+      }
+
       const selectedIds = stateRef.current.selectedElementIds;
 
       if (event.key === "Escape") {
@@ -156,7 +379,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
           return;
         }
         event.preventDefault();
-        dispatch({ type: "setSelection", elementIds: [] });
+        dispatchWithHistory({ type: "setSelection", elementIds: [] });
         return;
       }
 
@@ -165,37 +388,47 @@ export function EditorShell({ initialProject }: EditorShellProps) {
           return;
         }
         event.preventDefault();
-        dispatch({ type: "removeElements", elementIds: selectedIds });
+        dispatchWithHistory({
+          type: "removeElements",
+          elementIds: selectedIds,
+        });
         return;
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [dispatch]);
+  }, [dispatchWithHistory, redo, undo]);
 
   useEffect(() => {
     if (!state.isDirty) {
+      clearAutosaveTimer();
       return;
     }
-    const timer = window.setTimeout(() => {
-      void (async () => {
-        const latest = stateRef.current;
-        if (!latest.isDirty) {
-          return;
-        }
-        try {
-          await flushSaveRef.current(latest.project, true);
-        } catch {
-          // Error state is set inside flushSave
-        }
-      })();
-    }, autosaveDebounceMs);
-    return () => window.clearTimeout(timer);
-  }, [state.project, state.isDirty, autosaveDebounceMs]);
+
+    if (canvasElementDragActiveRef.current) {
+      return;
+    }
+
+    scheduleAutosaveDebounced();
+
+    return () => {
+      if (canvasElementDragActiveRef.current) {
+        return;
+      }
+      clearAutosaveTimer();
+    };
+  }, [
+    state.project,
+    state.isDirty,
+    autosaveDebounceMs,
+    canvasDragCommitSeq,
+    clearAutosaveTimer,
+    scheduleAutosaveDebounced,
+  ]);
 
   const applySelection = useCallback(
     (elementIds: string[], revealLayerId: string | null) => {
-      dispatch({ type: "setSelection", elementIds });
+      dispatchWithHistory({ type: "setSelection", elementIds });
       if (revealLayerId != null) {
         revealLayerListSeqRef.current += 1;
         setRevealLayerListRequest({
@@ -204,7 +437,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
         });
       }
     },
-    [],
+    [dispatchWithHistory],
   );
 
   const handleLayerSelect = useCallback(
@@ -228,7 +461,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
   const handleCanvasSelect = useCallback(
     (elementId: string | null, additive = false) => {
       if (elementId === null) {
-        dispatch({ type: "setSelection", elementIds: [] });
+        dispatchWithHistory({ type: "setSelection", elementIds: [] });
         return;
       }
       if (!additive) {
@@ -244,14 +477,22 @@ export function EditorShell({ initialProject }: EditorShellProps) {
       }
       applySelection([...next], null);
     },
-    [applySelection],
+    [applySelection, dispatchWithHistory],
   );
 
   const handleMarqueeSelect = useCallback(
-    (elementIds: readonly string[], additive: boolean) => {
+    (
+      elementIds: readonly string[],
+      additive: boolean,
+      additiveMergeBase?: readonly string[] | null,
+    ) => {
       const ids = [...elementIds];
       if (additive) {
-        const next = new Set(stateRef.current.selectedElementIds);
+        const base =
+          additiveMergeBase != null
+            ? additiveMergeBase
+            : stateRef.current.selectedElementIds;
+        const next = new Set(base);
         for (const id of ids) {
           next.add(id);
         }
@@ -266,6 +507,23 @@ export function EditorShell({ initialProject }: EditorShellProps) {
   const handleRevealLayerListRequestHandled = useCallback(() => {
     setRevealLayerListRequest(null);
   }, []);
+
+  const handleDuplicateLayer = useCallback(
+    (elementId: string) => {
+      const el = stateRef.current.project.elements.find(
+        (e) => e.id === elementId,
+      );
+      if (!el) {
+        return;
+      }
+      dispatchWithHistory({
+        type: "duplicateElement",
+        elementId,
+        name: nextDuplicateElementName(el.name),
+      });
+    },
+    [dispatchWithHistory],
+  );
 
   const handleExport = async (format: "png" | "pdf") => {
     setError(null);
@@ -304,7 +562,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
             projectId={state.project.id}
             isAuthenticated={Boolean(session)}
             onProjectMetaPatched={(patch) =>
-              dispatch({ type: "patchProjectMeta", patch })
+              dispatchWithHistory({ type: "patchProjectMeta", patch })
             }
             projectName={state.project.name}
             projectDescription={state.project.description}
@@ -314,16 +572,25 @@ export function EditorShell({ initialProject }: EditorShellProps) {
             selectedElementIds={state.selectedElementIds}
             onSelect={handleLayerSelect}
             onAdd={(elementType: ElementType) =>
-              dispatch({ type: "addElement", elementType })
+              dispatchWithHistory({ type: "addElement", elementType })
             }
             onReorder={(elementId, direction) =>
-              dispatch({ type: "reorderElement", elementId, direction })
+              dispatchWithHistory({
+                type: "reorderElement",
+                elementId,
+                direction,
+              })
             }
             onRemove={(elementId) =>
-              dispatch({ type: "removeElement", elementId })
+              dispatchWithHistory({ type: "removeElement", elementId })
             }
+            onDuplicateLayer={handleDuplicateLayer}
             onRenameLayer={(elementId, name) =>
-              dispatch({ type: "updateElement", elementId, patch: { name } })
+              dispatchWithHistory({
+                type: "updateElement",
+                elementId,
+                patch: { name },
+              })
             }
             onToggleLayerVisibility={(elementId) => {
               const el = state.project.elements.find((e) => e.id === elementId);
@@ -331,7 +598,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
                 return;
               }
               const currentlyVisible = el.visible !== false;
-              dispatch({
+              dispatchWithHistory({
                 type: "updateElement",
                 elementId,
                 patch: { visible: !currentlyVisible },
@@ -340,7 +607,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
                 currentlyVisible &&
                 state.selectedElementIds.includes(elementId)
               ) {
-                dispatch({
+                dispatchWithHistory({
                   type: "setSelection",
                   elementIds: state.selectedElementIds.filter(
                     (id) => id !== elementId,
@@ -356,22 +623,32 @@ export function EditorShell({ initialProject }: EditorShellProps) {
         </div>
 
         <div className="flex min-h-0 min-w-0 flex-col xl:h-full">
-          <CanvasStage
-            project={state.project}
-            selectedElementIds={state.selectedElementIds}
-            isAuthenticated={Boolean(session)}
-            onSelect={handleCanvasSelect}
-            onMarqueeSelect={handleMarqueeSelect}
-            onMove={(elementId, x, y) =>
-              dispatch({ type: "moveElement", elementId, x, y })
-            }
-            onRemoveSelected={() =>
-              dispatch({
-                type: "removeElements",
-                elementIds: state.selectedElementIds,
-              })
-            }
-          />
+          <div className="min-h-0 flex-1">
+            <CanvasStage
+              project={state.project}
+              selectedElementIds={state.selectedElementIds}
+              isAuthenticated={Boolean(session)}
+              onSelect={handleCanvasSelect}
+              onMarqueeSelect={handleMarqueeSelect}
+              onMoveGestureStart={onMoveGestureStart}
+              onCanvasElementDragStart={onCanvasElementDragStart}
+              onCanvasElementDragEnd={onCanvasElementDragEnd}
+              onMoveElements={(moves) =>
+                dispatchWithHistory({ type: "moveElements", moves })
+              }
+              onRemoveSelected={() =>
+                dispatchWithHistory({
+                  type: "removeElements",
+                  elementIds: state.selectedElementIds,
+                })
+              }
+              historyHudVisible={hasUndoRedo}
+              canUndo={canUndo}
+              canRedo={canRedo}
+              onUndo={undo}
+              onRedo={redo}
+            />
+          </div>
         </div>
 
         <div className="min-h-0 xl:h-full">
@@ -382,18 +659,20 @@ export function EditorShell({ initialProject }: EditorShellProps) {
             onLocaleChange={setLocale}
             user={session?.user ?? null}
             onLogout={logout}
-            saveFooterPending={state.isDirty || isSaving}
+            saveFooterPending={
+              (state.isDirty && !canvasElementDragActive) || isSaving
+            }
             onExportPng={() => handleExport("png")}
             onExportPdf={() => handleExport("pdf")}
             isExporting={isExporting}
             onProjectFieldChange={(field, value) =>
-              dispatch({ type: "setProjectField", field, value })
+              dispatchWithHistory({ type: "setProjectField", field, value })
             }
             onElementChange={(elementId, patch) =>
-              dispatch({ type: "updateElement", elementId, patch })
+              dispatchWithHistory({ type: "updateElement", elementId, patch })
             }
             onConfigChange={(elementId, patch) =>
-              dispatch({ type: "updateConfig", elementId, patch })
+              dispatchWithHistory({ type: "updateConfig", elementId, patch })
             }
           />
         </div>

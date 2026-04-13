@@ -4,6 +4,7 @@ import {
   ArrowDown,
   ArrowLeftIcon,
   ArrowUp,
+  Copy,
   EllipsisVerticalIcon,
   Eye,
   EyeOff,
@@ -81,6 +82,7 @@ interface ElementTreePanelProps {
   onAdd: (elementType: ElementType) => void;
   onReorder: (elementId: string, direction: "up" | "down") => void;
   onRemove: (elementId: string) => void;
+  onDuplicateLayer: (elementId: string) => void;
   onRenameLayer: (elementId: string, name: string) => void;
   onToggleLayerVisibility: (elementId: string) => void;
   /** When set after a canvas selection, switches to the Layers tab and scrolls the row into view. */
@@ -102,6 +104,7 @@ export function ElementTreePanel({
   onAdd,
   onReorder,
   onRemove,
+  onDuplicateLayer,
   onRenameLayer,
   onToggleLayerVisibility,
   revealLayerListRequest = null,
@@ -457,6 +460,12 @@ export function ElementTreePanel({
                                   {t("moveDown")}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
+                                  onSelect={() => onDuplicateLayer(element.id)}
+                                >
+                                  <Copy className="size-4" aria-hidden />
+                                  {t("duplicateLayer")}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
                                   onSelect={() =>
                                     setLayerRename({
                                       elementId: element.id,
@@ -506,6 +515,12 @@ export function ElementTreePanel({
                         >
                           <ArrowDown className="size-4" aria-hidden />
                           {t("moveDown")}
+                        </ContextMenuItem>
+                        <ContextMenuItem
+                          onSelect={() => onDuplicateLayer(element.id)}
+                        >
+                          <Copy className="size-4" aria-hidden />
+                          {t("duplicateLayer")}
                         </ContextMenuItem>
                         <ContextMenuItem
                           onSelect={() =>

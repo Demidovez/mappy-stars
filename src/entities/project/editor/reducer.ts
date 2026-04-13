@@ -13,8 +13,18 @@ export interface EditorState {
   lastSavedAt: string | null;
 }
 
-type EditorAction =
+export type EditorAction =
   | { type: "load"; project: EditorProject }
+  | {
+      type: "syncProjectFromServer";
+      project: EditorProject;
+      selectedElementIds: string[];
+    }
+  | {
+      type: "restoreSnapshot";
+      project: EditorProject;
+      selectedElementIds: string[];
+    }
   | { type: "setSelection"; elementIds: string[] }
   | {
       type: "setProjectField";
@@ -25,9 +35,14 @@ type EditorAction =
       value: string | number | null;
     }
   | { type: "addElement"; elementType: ElementType }
+  | { type: "duplicateElement"; elementId: string; name: string }
   | { type: "updateElement"; elementId: string; patch: Partial<EditorElement> }
   | { type: "updateConfig"; elementId: string; patch: Record<string, unknown> }
   | { type: "moveElement"; elementId: string; x: number; y: number }
+  | {
+      type: "moveElements";
+      moves: ReadonlyArray<{ elementId: string; x: number; y: number }>;
+    }
   | { type: "reorderElement"; elementId: string; direction: "up" | "down" }
   | { type: "removeElement"; elementId: string }
   | { type: "removeElements"; elementIds: readonly string[] }
@@ -37,9 +52,19 @@ type EditorAction =
       patch: Partial<Pick<EditorProject, "name" | "description" | "updatedAt">>;
     };
 
+function normalizeProjectForState(project: EditorProject): EditorProject {
+  return {
+    ...project,
+    elements: project.elements.map((element) => ({
+      ...element,
+      visible: element.visible !== false,
+    })),
+  };
+}
+
 export function createInitialEditorState(project: EditorProject): EditorState {
   return {
-    project,
+    project: normalizeProjectForState(project),
     selectedElementIds: [],
     isDirty: false,
     lastSavedAt: null,
@@ -52,13 +77,34 @@ export function editorReducer(
 ): EditorState {
   switch (action.type) {
     case "load":
-      return createInitialEditorState({
-        ...action.project,
-        elements: action.project.elements.map((element) => ({
-          ...element,
-          visible: element.visible !== false,
-        })),
-      });
+      return createInitialEditorState(action.project);
+    case "syncProjectFromServer": {
+      const project = normalizeProjectForState(action.project);
+      const idSet = new Set(project.elements.map((e) => e.id));
+      const selectedElementIds = action.selectedElementIds.filter((id) =>
+        idSet.has(id),
+      );
+      return {
+        ...state,
+        isDirty: false,
+        lastSavedAt: new Date().toISOString(),
+        project,
+        selectedElementIds,
+      };
+    }
+    case "restoreSnapshot": {
+      const project = normalizeProjectForState(action.project);
+      const idSet = new Set(project.elements.map((e) => e.id));
+      const selectedElementIds = action.selectedElementIds.filter((id) =>
+        idSet.has(id),
+      );
+      return {
+        ...state,
+        isDirty: true,
+        project,
+        selectedElementIds,
+      };
+    }
     case "setSelection":
       return {
         ...state,
@@ -107,6 +153,40 @@ export function editorReducer(
         ...state,
         selectedElementIds,
         isDirty: true,
+        project: {
+          ...state.project,
+          elements: nextElements,
+        },
+      };
+    }
+    case "duplicateElement": {
+      const index = state.project.elements.findIndex(
+        (element) => element.id === action.elementId,
+      );
+      if (index < 0) {
+        return state;
+      }
+      const source = state.project.elements[index];
+      const newId = crypto.randomUUID();
+      const nudge = 16;
+      const clone = {
+        ...source,
+        id: newId,
+        name: action.name,
+        x: source.x + nudge,
+        y: source.y + nudge,
+        config: structuredClone(source.config),
+      } as EditorElement;
+      const merged = [
+        ...state.project.elements.slice(0, index + 1),
+        clone,
+        ...state.project.elements.slice(index + 1),
+      ];
+      const nextElements = normalizeElementsOrder(merged);
+      return {
+        ...state,
+        isDirty: true,
+        selectedElementIds: [newId],
         project: {
           ...state.project,
           elements: nextElements,
@@ -162,6 +242,29 @@ export function editorReducer(
           ),
         },
       };
+    case "moveElements": {
+      const moveMap = new Map(
+        action.moves.map((m) => [m.elementId, m] as const),
+      );
+      return {
+        ...state,
+        isDirty: true,
+        project: {
+          ...state.project,
+          elements: state.project.elements.map((element) => {
+            const m = moveMap.get(element.id);
+            if (!m) {
+              return element;
+            }
+            return {
+              ...element,
+              x: m.x,
+              y: m.y,
+            } as EditorElement;
+          }),
+        },
+      };
+    }
     case "reorderElement": {
       const currentIndex = state.project.elements.findIndex(
         (element) => element.id === action.elementId,
@@ -236,6 +339,7 @@ export function editorReducer(
     case "patchProjectMeta":
       return {
         ...state,
+        isDirty: true,
         project: {
           ...state.project,
           ...action.patch,
