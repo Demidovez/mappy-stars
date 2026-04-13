@@ -17,8 +17,10 @@ import {
   getJwtExpirySeconds,
   getProfile,
   login as loginRequest,
+  logout as logoutRequest,
   redeemPromoCode as redeemPromoCodeRequest,
   refreshSession,
+  refreshSessionWithLegacyToken,
   register as registerRequest,
   registerAuthSessionBridge,
   unregisterAuthSessionBridge,
@@ -29,7 +31,6 @@ import {
 
 interface AuthSession {
   accessToken: string;
-  refreshToken: string;
   user: ApiUser;
 }
 
@@ -58,13 +59,18 @@ function persistSession(session: AuthSession | null) {
     return;
   }
 
-  window.localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  window.localStorage.setItem(
+    SESSION_KEY,
+    JSON.stringify({
+      accessToken: session.accessToken,
+      user: session.user,
+    }),
+  );
 }
 
 function toSession(response: AuthResponse): AuthSession {
   return {
     accessToken: response.accessToken,
-    refreshToken: response.refreshToken,
     user: response.user,
   };
 }
@@ -87,7 +93,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       applySession: (s) => {
         updateSession({
           accessToken: s.accessToken,
-          refreshToken: s.refreshToken,
           user: s.user,
         });
       },
@@ -98,34 +103,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const bootstrap = async () => {
-      const rawSession = window.localStorage.getItem(SESSION_KEY);
+      const raw = window.localStorage.getItem(SESSION_KEY);
+      let fallback: AuthSession | null = null;
+      let legacyRefresh: string | undefined;
 
-      if (!rawSession) {
-        setIsLoading(false);
-        return;
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw) as AuthSession & {
+            refreshToken?: string;
+          };
+          fallback = {
+            accessToken: parsed.accessToken,
+            user: parsed.user,
+          };
+          const rt = (parsed as { refreshToken?: string }).refreshToken;
+          legacyRefresh =
+            typeof rt === "string" && rt.trim() ? rt.trim() : undefined;
+        } catch {
+          persistSession(null);
+          setIsLoading(false);
+          return;
+        }
       }
 
-      let parsed: AuthSession;
       try {
-        parsed = JSON.parse(rawSession) as AuthSession;
-      } catch {
-        persistSession(null);
-        setIsLoading(false);
-        return;
-      }
-
-      try {
-        const refreshed = await refreshSession(parsed.refreshToken);
+        let refreshed: AuthResponse;
+        try {
+          refreshed = await refreshSession();
+        } catch (e) {
+          if (
+            legacyRefresh &&
+            e instanceof ApiRequestError &&
+            e.status === 401
+          ) {
+            refreshed = await refreshSessionWithLegacyToken(legacyRefresh);
+          } else {
+            throw e;
+          }
+        }
         const nextSession = toSession(refreshed);
-
         setSession(nextSession);
         persistSession(nextSession);
       } catch (e) {
         if (e instanceof ApiRequestError && e.status === 401) {
           persistSession(null);
           setSession(null);
-        } else {
-          setSession(parsed);
+        } else if (fallback) {
+          setSession(fallback);
         }
       } finally {
         setIsLoading(false);
@@ -156,7 +180,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }, msUntilRefresh);
 
     return () => window.clearTimeout(id);
-  }, [session?.accessToken, session?.refreshToken]);
+  }, [session?.accessToken]);
 
   useEffect(() => {
     const onVisibility = () => {
@@ -204,7 +228,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(() => {
-    updateSession(null);
+    void (async () => {
+      try {
+        await logoutRequest();
+      } catch {
+        /* ignore network errors; always clear local session */
+      }
+      updateSession(null);
+    })();
   }, [updateSession]);
 
   const redeemPromoCode = useCallback(

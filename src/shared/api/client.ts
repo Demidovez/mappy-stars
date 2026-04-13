@@ -1,5 +1,9 @@
 import { getApiBaseUrl } from "./api-base-url";
-import { authorizedFetch, postRefreshTokens } from "./auth-bridge";
+import {
+  authorizedFetch,
+  postRefreshViaCookie,
+  postRefreshWithLegacyBody,
+} from "./auth-bridge";
 import { ApiRequestError, toErrorMessage } from "./http-error";
 import {
   type AuthResponse,
@@ -25,6 +29,7 @@ async function publicJsonRequest<T>(
 ): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
       ...(init.headers ?? {}),
@@ -91,9 +96,21 @@ export function login(payload: { email: string; password: string }) {
   });
 }
 
-/** Public refresh (no Authorization header). Used on bootstrap and inside the auth bridge. */
-export function refreshSession(refreshToken: string) {
-  return postRefreshTokens(refreshToken);
+/** Public refresh via HttpOnly cookie. Used on bootstrap and inside the auth bridge. */
+export function refreshSession() {
+  return postRefreshViaCookie();
+}
+
+/** Migrate sessions that still have a refresh JWT in localStorage. */
+export function refreshSessionWithLegacyToken(refreshToken: string) {
+  return postRefreshWithLegacyBody(refreshToken);
+}
+
+export function logout() {
+  return publicJsonRequest<{ success: boolean }>("/auth/logout", {
+    method: "POST",
+    body: JSON.stringify({}),
+  });
 }
 
 export function getProfile() {

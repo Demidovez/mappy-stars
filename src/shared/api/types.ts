@@ -133,8 +133,8 @@ export interface ApiUser {
   createdAt: string;
 }
 
+/** Refresh token is set only in an HttpOnly cookie; not present in JSON. */
 export interface AuthResponse {
   accessToken: string;
-  refreshToken: string;
   user: ApiUser;
 }

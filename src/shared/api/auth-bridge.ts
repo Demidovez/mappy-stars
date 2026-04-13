@@ -5,7 +5,6 @@ import type { ApiUser, AuthResponse } from "./types";
 
 export type AuthBridgeSession = {
   accessToken: string;
-  refreshToken: string;
   user: ApiUser;
 };
 
@@ -43,13 +42,39 @@ async function parseJsonOrThrow(response: Response): Promise<unknown> {
 }
 
 /**
- * POST /auth/refresh without Authorization header. Used by bootstrap and single-flight refresh.
+ * POST /auth/refresh using HttpOnly cookie (credentials). No refresh token in JSON.
  */
-export async function postRefreshTokens(
+export async function postRefreshViaCookie(): Promise<AuthResponse> {
+  const response = await fetch(`${getApiBaseUrl()}/auth/refresh`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({}),
+    cache: "no-store",
+  });
+
+  const body = await parseJsonOrThrow(response);
+
+  if (!response.ok) {
+    throw new ApiRequestError(
+      toErrorMessage(body, response.statusText || "Request failed"),
+      response.status,
+      body,
+    );
+  }
+
+  return body as AuthResponse;
+}
+
+/**
+ * One-time migration: older clients stored refreshToken in localStorage.
+ */
+export async function postRefreshWithLegacyBody(
   refreshToken: string,
 ): Promise<AuthResponse> {
   const response = await fetch(`${getApiBaseUrl()}/auth/refresh`, {
     method: "POST",
+    credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ refreshToken }),
     cache: "no-store",
@@ -76,15 +101,14 @@ export async function refreshSessionSingleFlight(): Promise<AuthBridgeSession> {
   refreshInFlight = (async () => {
     const h = getHandlers();
     const current = h.getSession();
-    if (!current?.refreshToken) {
+    if (!current) {
       throw new Error("Not authenticated");
     }
 
     try {
-      const auth = await postRefreshTokens(current.refreshToken);
+      const auth = await postRefreshViaCookie();
       const next: AuthBridgeSession = {
         accessToken: auth.accessToken,
-        refreshToken: auth.refreshToken,
         user: auth.user,
       };
       h.applySession(next);
@@ -111,7 +135,7 @@ export async function authorizedFetch(
   const mergeAuth = (accessToken: string): RequestInit => {
     const headers = new Headers(init.headers ?? undefined);
     headers.set("Authorization", `Bearer ${accessToken}`);
-    return { ...init, headers };
+    return { ...init, headers, credentials: "include" };
   };
 
   let session = h.getSession();
