@@ -62,6 +62,8 @@ export interface BaseEditorElement<TConfig> {
   height: number;
   rotation: number;
   locked: boolean;
+  /** When false, the layer is omitted from the canvas and export; default true. */
+  visible: boolean;
   projectId?: string;
   config: TConfig;
 }

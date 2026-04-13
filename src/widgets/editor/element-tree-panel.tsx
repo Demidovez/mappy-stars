@@ -5,6 +5,8 @@ import {
   ArrowLeftIcon,
   ArrowUp,
   EllipsisVerticalIcon,
+  Eye,
+  EyeOff,
   FileText,
   Layers,
   PencilLine,
@@ -48,6 +50,8 @@ import {
   Textarea,
 } from "@/shared/ui";
 
+import { LAYER_TYPE_ICONS } from "./layer-type-icons";
+
 const ADD_CANVAS_ELEMENT_TYPES: Array<{
   type: ElementType;
   labelKey: "addStarMap" | "addDate" | "addDivider" | "addText";
@@ -78,6 +82,7 @@ interface ElementTreePanelProps {
   onReorder: (elementId: string, direction: "up" | "down") => void;
   onRemove: (elementId: string) => void;
   onRenameLayer: (elementId: string, name: string) => void;
+  onToggleLayerVisibility: (elementId: string) => void;
   /** When set after a canvas selection, switches to the Layers tab and scrolls the row into view. */
   revealLayerListRequest?: { elementId: string; requestId: number } | null;
   onRevealLayerListRequestHandled?: () => void;
@@ -98,6 +103,7 @@ export function ElementTreePanel({
   onReorder,
   onRemove,
   onRenameLayer,
+  onToggleLayerVisibility,
   revealLayerListRequest = null,
   onRevealLayerListRequestHandled,
 }: ElementTreePanelProps) {
@@ -344,151 +350,223 @@ export function ElementTreePanel({
             className="mt-0 px-4 pt-2 pb-4 outline-none"
           >
             <div className="flex flex-col gap-2">
-              {elements.map((element) => (
-                <div
-                  key={element.id}
-                  ref={(node) => registerLayerRowRef(element.id, node)}
-                  className="min-w-0"
-                >
-                  <ContextMenu>
-                    <ContextMenuTrigger asChild>
-                      <Card
-                        className={cn(
-                          "flex flex-row items-stretch gap-0 py-0",
-                          "transition-colors",
-                          selectedElementId === element.id
-                            ? "border-primary/50 bg-muted/60"
-                            : "hover:bg-accent/30",
-                        )}
-                      >
-                        <div
-                          role="button"
-                          tabIndex={0}
-                          aria-label={element.name}
+              {elements.map((element) => {
+                const LayerTypeIcon = LAYER_TYPE_ICONS[element.type];
+                const layerVisible = element.visible !== false;
+                return (
+                  <div
+                    key={element.id}
+                    ref={(node) => registerLayerRowRef(element.id, node)}
+                    className="min-w-0"
+                  >
+                    <ContextMenu>
+                      <ContextMenuTrigger asChild>
+                        <Card
                           className={cn(
-                            "flex min-w-0 flex-1 cursor-pointer items-center p-2.5 pr-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                            "flex flex-row items-stretch gap-0 py-0",
+                            "transition-colors",
+                            selectedElementId === element.id
+                              ? "border-primary/50 bg-muted/60"
+                              : "hover:bg-accent/30",
+                            !layerVisible && "opacity-60",
                           )}
-                          onClick={() => onSelect(element.id)}
-                          onKeyDown={(event) => {
-                            if (event.key === "Enter" || event.key === " ") {
-                              event.preventDefault();
-                              onSelect(element.id);
-                            }
-                          }}
                         >
-                          <p className="min-w-0 flex-1 truncate text-sm font-medium leading-tight">
-                            {element.name}
-                          </p>
-                        </div>
-                        <div className="flex shrink-0 items-center pr-1.5">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
-                                aria-label={t("layerActionsMenuAriaLabel")}
-                              >
-                                <EllipsisVerticalIcon
-                                  className="size-4"
-                                  aria-hidden
-                                />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent
-                              align="end"
-                              className="min-w-40"
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            aria-label={element.name}
+                            className={cn(
+                              "flex min-w-0 flex-1 cursor-pointer items-center gap-2 p-2.5 pr-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                            )}
+                            onClick={() => onSelect(element.id)}
+                            onKeyDown={(event) => {
+                              if (event.key === "Enter" || event.key === " ") {
+                                event.preventDefault();
+                                onSelect(element.id);
+                              }
+                            }}
+                          >
+                            <LayerTypeIcon
+                              className="size-4 shrink-0 text-muted-foreground"
+                              aria-hidden
+                            />
+                            <p className="min-w-0 flex-1 truncate text-sm font-medium leading-tight">
+                              {element.name}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center pr-1.5">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
+                              aria-label={
+                                layerVisible
+                                  ? t("layerVisibilityHideAriaLabel")
+                                  : t("layerVisibilityShowAriaLabel")
+                              }
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                onToggleLayerVisibility(element.id);
+                              }}
+                              onPointerDown={(event) => event.stopPropagation()}
                             >
-                              <DropdownMenuItem
-                                onSelect={() => onReorder(element.id, "up")}
+                              {layerVisible ? (
+                                <Eye className="size-4" aria-hidden />
+                              ) : (
+                                <EyeOff className="size-4" aria-hidden />
+                              )}
+                            </Button>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
+                                  aria-label={t("layerActionsMenuAriaLabel")}
+                                >
+                                  <EllipsisVerticalIcon
+                                    className="size-4"
+                                    aria-hidden
+                                  />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent
+                                align="end"
+                                className="min-w-40"
                               >
-                                <ArrowUp className="size-4" aria-hidden />
-                                {t("moveUp")}
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onSelect={() => onReorder(element.id, "down")}
-                              >
-                                <ArrowDown className="size-4" aria-hidden />
-                                {t("moveDown")}
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onSelect={() =>
-                                  setLayerRename({
-                                    elementId: element.id,
-                                    draft: element.name,
-                                  })
-                                }
-                              >
-                                <PencilLine className="size-4" aria-hidden />
-                                {t("renameLayer")}
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem
-                                variant="destructive"
-                                onSelect={() => onRemove(element.id)}
-                              >
-                                <Trash2 className="size-4" aria-hidden />
-                                {t("delete")}
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
-                      </Card>
-                    </ContextMenuTrigger>
-                    <ContextMenuContent className="min-w-40">
-                      <ContextMenuItem
-                        onSelect={() => onReorder(element.id, "up")}
-                      >
-                        <ArrowUp className="size-4" aria-hidden />
-                        {t("moveUp")}
-                      </ContextMenuItem>
-                      <ContextMenuItem
-                        onSelect={() => onReorder(element.id, "down")}
-                      >
-                        <ArrowDown className="size-4" aria-hidden />
-                        {t("moveDown")}
-                      </ContextMenuItem>
-                      <ContextMenuItem
-                        onSelect={() =>
-                          setLayerRename({
-                            elementId: element.id,
-                            draft: element.name,
-                          })
-                        }
-                      >
-                        <PencilLine className="size-4" aria-hidden />
-                        {t("renameLayer")}
-                      </ContextMenuItem>
-                      <ContextMenuSeparator />
-                      <ContextMenuItem
-                        variant="destructive"
-                        onSelect={() => onRemove(element.id)}
-                      >
-                        <Trash2 className="size-4" aria-hidden />
-                        {t("delete")}
-                      </ContextMenuItem>
-                    </ContextMenuContent>
-                  </ContextMenu>
-                </div>
-              ))}
+                                <DropdownMenuItem
+                                  onSelect={() => onReorder(element.id, "up")}
+                                >
+                                  <ArrowUp className="size-4" aria-hidden />
+                                  {t("moveUp")}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onSelect={() => onReorder(element.id, "down")}
+                                >
+                                  <ArrowDown className="size-4" aria-hidden />
+                                  {t("moveDown")}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onSelect={() =>
+                                    setLayerRename({
+                                      elementId: element.id,
+                                      draft: element.name,
+                                    })
+                                  }
+                                >
+                                  <PencilLine className="size-4" aria-hidden />
+                                  {t("renameLayer")}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onSelect={() =>
+                                    onToggleLayerVisibility(element.id)
+                                  }
+                                >
+                                  {layerVisible ? (
+                                    <EyeOff className="size-4" aria-hidden />
+                                  ) : (
+                                    <Eye className="size-4" aria-hidden />
+                                  )}
+                                  {layerVisible
+                                    ? t("layerHideFromCanvas")
+                                    : t("layerShowOnCanvas")}
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  variant="destructive"
+                                  onSelect={() => onRemove(element.id)}
+                                >
+                                  <Trash2 className="size-4" aria-hidden />
+                                  {t("delete")}
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
+                        </Card>
+                      </ContextMenuTrigger>
+                      <ContextMenuContent className="min-w-40">
+                        <ContextMenuItem
+                          onSelect={() => onReorder(element.id, "up")}
+                        >
+                          <ArrowUp className="size-4" aria-hidden />
+                          {t("moveUp")}
+                        </ContextMenuItem>
+                        <ContextMenuItem
+                          onSelect={() => onReorder(element.id, "down")}
+                        >
+                          <ArrowDown className="size-4" aria-hidden />
+                          {t("moveDown")}
+                        </ContextMenuItem>
+                        <ContextMenuItem
+                          onSelect={() =>
+                            setLayerRename({
+                              elementId: element.id,
+                              draft: element.name,
+                            })
+                          }
+                        >
+                          <PencilLine className="size-4" aria-hidden />
+                          {t("renameLayer")}
+                        </ContextMenuItem>
+                        <ContextMenuItem
+                          onSelect={() => onToggleLayerVisibility(element.id)}
+                        >
+                          {layerVisible ? (
+                            <EyeOff className="size-4" aria-hidden />
+                          ) : (
+                            <Eye className="size-4" aria-hidden />
+                          )}
+                          {layerVisible
+                            ? t("layerHideFromCanvas")
+                            : t("layerShowOnCanvas")}
+                        </ContextMenuItem>
+                        <ContextMenuSeparator />
+                        <ContextMenuItem
+                          variant="destructive"
+                          onSelect={() => onRemove(element.id)}
+                        >
+                          <Trash2 className="size-4" aria-hidden />
+                          {t("delete")}
+                        </ContextMenuItem>
+                      </ContextMenuContent>
+                    </ContextMenu>
+                  </div>
+                );
+              })}
             </div>
           </TabsContent>
 
           <TabsContent value="add" className="mt-0 px-4 pt-2 pb-4 outline-none">
             <ul className="flex flex-col gap-2">
-              {ADD_CANVAS_ELEMENT_TYPES.map(({ type, labelKey }) => (
-                <li key={type}>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-auto w-full justify-start py-3 text-left font-medium"
-                    onClick={() => onAdd(type)}
-                  >
-                    {t(labelKey)}
-                  </Button>
-                </li>
-              ))}
+              {ADD_CANVAS_ELEMENT_TYPES.map(({ type, labelKey }) => {
+                const AddTypeIcon = LAYER_TYPE_ICONS[type];
+                return (
+                  <li key={type}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="flex h-auto w-full items-center gap-3 px-4 py-3 font-medium"
+                      onClick={() => onAdd(type)}
+                    >
+                      <AddTypeIcon
+                        className="size-5 shrink-0 text-primary"
+                        aria-hidden
+                        strokeWidth={2}
+                      />
+                      <span className="min-w-0 flex-1 text-left">
+                        {t(labelKey)}
+                      </span>
+                      <Plus
+                        className="size-5 shrink-0 text-primary"
+                        aria-hidden
+                        strokeWidth={2}
+                      />
+                    </Button>
+                  </li>
+                );
+              })}
             </ul>
           </TabsContent>
         </ScrollArea>

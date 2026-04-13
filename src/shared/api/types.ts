@@ -62,6 +62,7 @@ export interface BaseEditorElement<TConfig> {
   height: number;
   rotation: number;
   locked: boolean;
+  visible: boolean;
   projectId?: string;
   config: TConfig;
 }

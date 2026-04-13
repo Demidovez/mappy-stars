@@ -24,6 +24,7 @@ export function createElement(
         height: 480,
         rotation: 0,
         locked: false,
+        visible: true,
         config: {
           backgroundColor: posterBackgroundColor ?? "#111827",
           starColor: "#f8fafc",
@@ -65,6 +66,7 @@ export function createElement(
         height: 60,
         rotation: 0,
         locked: false,
+        visible: true,
         config: {
           date: today,
           format: "long",
@@ -86,6 +88,7 @@ export function createElement(
         height: 6,
         rotation: 0,
         locked: false,
+        visible: true,
         config: {
           color: "#94a3b8",
           thickness: 6,
@@ -104,6 +107,7 @@ export function createElement(
         height: 120,
         rotation: 0,
         locked: false,
+        visible: true,
         config: {
           text: "A day written in the stars",
           color: "#e2e8f0",

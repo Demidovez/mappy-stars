@@ -224,6 +224,7 @@ export function saveEditorState(project: EditorProject) {
           height: element.height,
           rotation: element.rotation,
           locked: element.locked,
+          visible: element.visible !== false,
           config: element.config,
         })),
       }),

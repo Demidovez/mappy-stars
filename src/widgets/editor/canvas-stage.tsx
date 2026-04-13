@@ -145,7 +145,7 @@ function buildAlignmentTargets(
   const ys = new Set<number>([0, posterHeight / 2, posterHeight]);
 
   for (const el of elements) {
-    if (el.id === excludeId) {
+    if (el.id === excludeId || el.visible === false) {
       continue;
     }
     xs.add(el.x);
@@ -238,9 +238,9 @@ export function CanvasStage({
 
   const sortedElements = useMemo(
     () =>
-      [...project.elements].sort(
-        (left, right) => left.layerOrder - right.layerOrder,
-      ),
+      [...project.elements]
+        .filter((element) => element.visible !== false)
+        .sort((left, right) => left.layerOrder - right.layerOrder),
     [project.elements],
   );
 

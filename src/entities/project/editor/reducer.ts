@@ -51,7 +51,13 @@ export function editorReducer(
 ): EditorState {
   switch (action.type) {
     case "load":
-      return createInitialEditorState(action.project);
+      return createInitialEditorState({
+        ...action.project,
+        elements: action.project.elements.map((element) => ({
+          ...element,
+          visible: element.visible !== false,
+        })),
+      });
     case "select":
       return {
         ...state,

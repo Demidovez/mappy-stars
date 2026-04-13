@@ -229,6 +229,21 @@ export function EditorShell({ initialProject }: EditorShellProps) {
             onRenameLayer={(elementId, name) =>
               dispatch({ type: "updateElement", elementId, patch: { name } })
             }
+            onToggleLayerVisibility={(elementId) => {
+              const el = state.project.elements.find((e) => e.id === elementId);
+              if (!el) {
+                return;
+              }
+              const currentlyVisible = el.visible !== false;
+              dispatch({
+                type: "updateElement",
+                elementId,
+                patch: { visible: !currentlyVisible },
+              });
+              if (currentlyVisible && state.selectedElementId === elementId) {
+                dispatch({ type: "select", elementId: null });
+              }
+            }}
             revealLayerListRequest={revealLayerListRequest}
             onRevealLayerListRequestHandled={
               handleRevealLayerListRequestHandled
