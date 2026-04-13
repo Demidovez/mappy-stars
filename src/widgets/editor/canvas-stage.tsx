@@ -783,11 +783,17 @@ export function CanvasStage({
       return;
     }
 
-    const excludeDragGroup = new Set(ds.memberIds);
     let primaryX = rawX;
     let primaryY = rawY;
 
-    if (dragged) {
+    const pointerOnPoster =
+      p.x >= 0 &&
+      p.x <= project.posterWidth &&
+      p.y >= 0 &&
+      p.y <= project.posterHeight;
+
+    if (dragged && pointerOnPoster) {
+      const excludeDragGroup = new Set(ds.memberIds);
       const threshold = ALIGN_SNAP_SCREEN_PX / z;
       const { xs, ys } = buildAlignmentTargets(
         project.elements,
