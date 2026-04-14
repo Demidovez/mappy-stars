@@ -233,10 +233,7 @@ function posterAabbForElement(element: EditorElement): {
   maxX: number;
   maxY: number;
 } {
-  const el =
-    element.type === "star-map"
-      ? expandStarMapElementBoundsForRings(element)
-      : element;
+  const el = element;
 
   const rad = (el.rotation * Math.PI) / 180;
   const cx = el.x + el.width / 2;
@@ -261,29 +258,6 @@ function posterAabbForElement(element: EditorElement): {
     minY: Math.min(...ys),
     maxX: Math.max(...xs),
     maxY: Math.max(...ys),
-  };
-}
-
-function expandStarMapElementBoundsForRings(
-  element: StarMapElement,
-): StarMapElement {
-  const c = normalizeStarMapConfig(element.config);
-  const { padX, padY } = starMapRingSelectionPadPoster(
-    element.width,
-    element.height,
-    c.mapRingFrames,
-  );
-
-  if (padX === 0 && padY === 0) {
-    return element;
-  }
-
-  return {
-    ...element,
-    x: element.x - padX,
-    y: element.y - padY,
-    width: element.width + 2 * padX,
-    height: element.height + 2 * padY,
   };
 }
 
@@ -1315,8 +1289,12 @@ export function CanvasStage({
               >
                 {isSelected ? (
                   <span
-                    className="absolute bottom-full left-0 z-10 max-w-48 translate-y-px truncate rounded-t-[3px] bg-[#2198ed] px-1.5 py-0.5 text-left text-[11px] font-medium leading-tight text-white shadow-sm"
+                    className="absolute z-10 max-w-48 translate-y-px truncate rounded-t-[3px] bg-[#2198ed] px-1.5 py-0.5 text-left text-[11px] font-medium leading-tight text-white shadow-sm"
                     title={element.name}
+                    style={{
+                      left: `${-starMapRingPad.padX * zoom}px`,
+                      bottom: `calc(100% + ${starMapRingPad.padY * zoom}px)`,
+                    }}
                   >
                     {element.name}
                   </span>
@@ -1330,15 +1308,19 @@ export function CanvasStage({
                         : "overflow-hidden",
                       element.type === "canvas-frame" && "pointer-events-none",
                     )}
-                    style={posterOverflowMaskStyle(
-                      zoom,
-                      project.posterWidth,
-                      project.posterHeight,
-                      element.x,
-                      element.y,
-                      element.width,
-                      element.height,
-                    )}
+                    style={
+                      element.type === "star-map"
+                        ? undefined
+                        : posterOverflowMaskStyle(
+                            zoom,
+                            project.posterWidth,
+                            project.posterHeight,
+                            element.x,
+                            element.y,
+                            element.width,
+                            element.height,
+                          )
+                    }
                   >
                     {renderElementPreview(
                       element,
@@ -1551,6 +1533,8 @@ function renderElementPreview(
           element={element}
           isAuthenticated={isAuthenticated}
           layoutZoom={layoutZoom}
+          posterWidth={project.posterWidth}
+          posterHeight={project.posterHeight}
         />
       );
     case "date":
@@ -1575,10 +1559,14 @@ function StarMapPreview({
   element,
   isAuthenticated,
   layoutZoom,
+  posterWidth,
+  posterHeight,
 }: {
   element: StarMapElement;
   isAuthenticated: boolean;
   layoutZoom: number;
+  posterWidth: number;
+  posterHeight: number;
 }) {
   const normalized = useMemo(
     () => normalizeStarMapConfig(element.config),
@@ -1676,6 +1664,17 @@ function StarMapPreview({
   const ringCx = isCircle ? minSide / 2 : w / 2;
   const ringCy = isCircle ? minSide / 2 : h / 2;
 
+  /** Poster fade mask applies only to the clipped map (not ring SVG), so rings can extend past the layer without being masked away. */
+  const mapPosterMaskStyle = posterOverflowMaskStyle(
+    layoutZoom,
+    posterWidth,
+    posterHeight,
+    isCircle ? element.x + (w - minSide) / 2 : element.x,
+    isCircle ? element.y + (h - minSide) / 2 : element.y,
+    isCircle ? minSide : w,
+    isCircle ? minSide : h,
+  );
+
   return (
     <div className="relative h-full w-full overflow-visible">
       <div
@@ -1689,6 +1688,7 @@ function StarMapPreview({
           borderStyle: "solid",
           borderColor: "rgba(255, 255, 255, 0.1)",
           ...(isCircle && circleBoxPct != null ? circleBoxPct : { inset: 0 }),
+          ...mapPosterMaskStyle,
         }}
       >
         {imageSrc && (

@@ -1,24 +1,35 @@
 import type { StarMapRingFrame, StarMapRingLineStyle } from "../api/types";
 
-/** Distance from center to the outer edge of the stroke (stroke is centered on the path). */
-export function starMapRingOuterEdgeRadius(
+/**
+ * viewBox for ring overlay SVG: fixed user space matching the star-map clip (no expansion).
+ * Expanding viewBox to fit stroke bleed would shrink the whole overlay via `meet` scaling and
+ * misalign rings with the map; use `overflow: visible` on the SVG instead.
+ *
+ * `layout === "circle"`: ring coordinates live in the inscribed square 0…minSide.
+ * `layout === "rect"`: coordinates in 0…w × 0…h.
+ */
+export function starMapRingSvgViewBoxString(
+  layout: "circle" | "rect",
   elementWidth: number,
   elementHeight: number,
-  inset: number,
-): number {
-  const R0 = Math.min(elementWidth, elementHeight) / 2;
-  return R0 - inset;
+  minSide: number,
+  _frames: readonly StarMapRingFrame[],
+): string {
+  const w = elementWidth;
+  const h = elementHeight;
+
+  return layout === "circle" ? `0 0 ${minSide} ${minSide}` : `0 0 ${w} ${h}`;
 }
 
-/** Extra slack so SVG / round caps / AA do not clip (scales with stroke width). */
+/** Extra slack so selection outline clears stroke caps / AA (scales with stroke width). */
 function starMapRingRenderBleedPx(strokeWidth: number): number {
   const sw = Number.isFinite(strokeWidth) ? strokeWidth : 0;
   return Math.min(12, Math.max(0.75, sw * 0.45));
 }
 
 /**
- * Padding so the axis-aligned selection box contains all ring geometry.
- * Per-axis expansion from element bounds (poster px).
+ * Padding so the axis-aligned selection box contains all ring geometry (poster px).
+ * Does not affect ring SVG viewBox; only used for the blue selection border.
  */
 export function starMapRingSelectionPadPoster(
   elementWidth: number,
@@ -30,60 +41,15 @@ export function starMapRingSelectionPadPoster(
 
   const w = elementWidth;
   const h = elementHeight;
+  const R0 = Math.min(w, h) / 2;
 
   for (const f of frames) {
-    const rOut =
-      starMapRingOuterEdgeRadius(w, h, f.inset) +
-      starMapRingRenderBleedPx(f.strokeWidth);
+    const rOut = R0 - f.inset + starMapRingRenderBleedPx(f.strokeWidth);
     padX = Math.max(padX, Math.max(0, rOut - w / 2));
     padY = Math.max(padY, Math.max(0, rOut - h / 2));
   }
 
   return { padX, padY };
-}
-
-/**
- * viewBox that includes all stroke geometry (may use negative origin).
- * `layout === "circle"`: ring coordinates live in the inscribed square 0…minSide.
- * `layout === "rect"`: coordinates in 0…w × 0…h.
- */
-export function starMapRingSvgViewBoxString(
-  layout: "circle" | "rect",
-  elementWidth: number,
-  elementHeight: number,
-  minSide: number,
-  frames: readonly StarMapRingFrame[],
-): string {
-  const w = elementWidth;
-  const h = elementHeight;
-
-  if (frames.length === 0) {
-    return layout === "circle" ? `0 0 ${minSide} ${minSide}` : `0 0 ${w} ${h}`;
-  }
-
-  const cx = layout === "circle" ? minSide / 2 : w / 2;
-  const cy = layout === "circle" ? minSide / 2 : h / 2;
-
-  let maxExtent = 0;
-  for (const f of frames) {
-    const outer = starMapRingOuterEdgeRadius(w, h, f.inset);
-    const bleed = starMapRingRenderBleedPx(f.strokeWidth);
-    maxExtent = Math.max(maxExtent, outer + bleed);
-  }
-
-  if (layout === "circle") {
-    const left = Math.min(0, cx - maxExtent);
-    const top = Math.min(0, cy - maxExtent);
-    const right = Math.max(minSide, cx + maxExtent);
-    const bottom = Math.max(minSide, cy + maxExtent);
-    return `${left} ${top} ${right - left} ${bottom - top}`;
-  }
-
-  const left = Math.min(0, cx - maxExtent);
-  const top = Math.min(0, cy - maxExtent);
-  const right = Math.max(w, cx + maxExtent);
-  const bottom = Math.max(h, cy + maxExtent);
-  return `${left} ${top} ${right - left} ${bottom - top}`;
 }
 
 /** Stroke radius (center of stroke) for SVG `circle`. */

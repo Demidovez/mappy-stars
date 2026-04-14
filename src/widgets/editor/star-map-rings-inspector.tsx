@@ -229,10 +229,15 @@ export function StarMapRingDetailPanel({
         <Field label={t("starMapRingInset")}>
           <ShadcnInput
             type="number"
-            value={frame.inset}
-            onChange={(event) =>
-              patchFrame({ inset: Number(event.target.value) })
-            }
+            step={1}
+            value={Math.round(frame.inset)}
+            onChange={(event) => {
+              const raw = event.target.value;
+              const n = Number.parseInt(raw, 10);
+              patchFrame({
+                inset: Number.isFinite(n) ? n : 0,
+              });
+            }}
           />
         </Field>
 
@@ -259,12 +264,19 @@ export function StarMapRingDetailPanel({
         <Field label={t("starMapRingStrokeWidth")}>
           <ShadcnInput
             type="number"
-            min={0.5}
-            step={0.5}
-            value={frame.strokeWidth}
-            onChange={(event) =>
-              patchFrame({ strokeWidth: Number(event.target.value) })
-            }
+            min={1}
+            step={1}
+            value={Math.round(frame.strokeWidth)}
+            onChange={(event) => {
+              const raw = event.target.value;
+              const n = Number.parseInt(raw, 10);
+              if (!Number.isFinite(n)) {
+                return;
+              }
+              patchFrame({
+                strokeWidth: Math.min(256, Math.max(1, n)),
+              });
+            }}
           />
         </Field>
       </div>

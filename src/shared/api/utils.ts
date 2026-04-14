@@ -107,11 +107,12 @@ function normalizeMapRingFrames(value: unknown): StarMapRingFrame[] {
     const color = hex6or8.test(colorRaw) ? colorRaw : "#cbd5e1";
 
     const insetNum = Number(row.inset);
-    const inset = Number.isFinite(insetNum) ? insetNum : 0;
+    const inset = Number.isFinite(insetNum) ? Math.round(insetNum) : 0;
 
     const swNum = Number(row.strokeWidth);
-    const strokeWidth =
-      Number.isFinite(swNum) && swNum >= 0 ? Math.min(swNum, 256) : 2;
+    const strokeWidth = Number.isFinite(swNum)
+      ? Math.min(256, Math.max(1, Math.round(swNum)))
+      : 2;
 
     const ls = row.lineStyle;
     const lineStyle: StarMapRingLineStyle =
