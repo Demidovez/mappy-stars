@@ -15,10 +15,11 @@ import {
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { type EditorElement, type ElementType } from "@/entities/project";
-import { updateProject } from "@/shared/api";
+import { deleteProject, updateProject } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import {
@@ -33,6 +34,7 @@ import {
   ContextMenuTrigger,
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -88,6 +90,7 @@ interface ElementTreePanelProps {
   /** When set after a canvas selection, switches to the Layers tab and scrolls the row into view. */
   revealLayerListRequest?: { elementId: string; requestId: number } | null;
   onRevealLayerListRequestHandled?: () => void;
+  onDuplicateProject?: () => Promise<void>;
 }
 
 export function ElementTreePanel({
@@ -109,7 +112,9 @@ export function ElementTreePanel({
   onToggleLayerVisibility,
   revealLayerListRequest = null,
   onRevealLayerListRequestHandled,
+  onDuplicateProject,
 }: ElementTreePanelProps) {
+  const router = useRouter();
   const { t } = useLocale();
   const descriptionText = projectDescription?.trim() ?? "";
   const hasDescription = descriptionText.length > 0;
@@ -130,6 +135,14 @@ export function ElementTreePanel({
     elementId: string;
     draft: string;
   } | null>(null);
+
+  const [duplicateProjectPending, setDuplicateProjectPending] = useState(false);
+
+  const [deleteProjectDialogOpen, setDeleteProjectDialogOpen] = useState(false);
+  const [deleteProjectSaving, setDeleteProjectSaving] = useState(false);
+  const [deleteProjectError, setDeleteProjectError] = useState<string | null>(
+    null,
+  );
 
   const [panelTab, setPanelTab] = useState<"layers" | "add">("layers");
   const layerRowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
@@ -242,6 +255,25 @@ export function ElementTreePanel({
     }
   };
 
+  const handleDeleteProjectConfirm = async () => {
+    if (!isAuthenticated) {
+      return;
+    }
+    setDeleteProjectSaving(true);
+    setDeleteProjectError(null);
+    try {
+      await deleteProject(projectId);
+      setDeleteProjectDialogOpen(false);
+      router.push("/projects");
+    } catch (err) {
+      setDeleteProjectError(
+        err instanceof Error ? err.message : t("deleteProjectFailed"),
+      );
+    } finally {
+      setDeleteProjectSaving(false);
+    }
+  };
+
   return (
     <div
       className={cn(
@@ -293,26 +325,63 @@ export function ElementTreePanel({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-48">
               <DropdownMenuItem
-                disabled={!isAuthenticated}
+                disabled={
+                  !isAuthenticated ||
+                  !onDuplicateProject ||
+                  duplicateProjectPending ||
+                  deleteProjectSaving
+                }
+                onSelect={() => {
+                  if (!onDuplicateProject) {
+                    return;
+                  }
+                  void (async () => {
+                    setDuplicateProjectPending(true);
+                    try {
+                      await onDuplicateProject();
+                    } finally {
+                      setDuplicateProjectPending(false);
+                    }
+                  })();
+                }}
+              >
+                <Copy className="size-4" aria-hidden />
+                {t("duplicateProject")}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                disabled={!isAuthenticated || deleteProjectSaving}
                 onSelect={() => {
                   setRenameName(projectName);
                   setProjectDialogError(null);
                   setRenameOpen(true);
                 }}
               >
-                <PencilLine aria-hidden />
+                <PencilLine className="size-4" aria-hidden />
                 {t("renameProject")}
               </DropdownMenuItem>
               <DropdownMenuItem
-                disabled={!isAuthenticated}
+                disabled={!isAuthenticated || deleteProjectSaving}
                 onSelect={() => {
                   setDescriptionDraft(projectDescription ?? "");
                   setProjectDialogError(null);
                   setDescriptionOpen(true);
                 }}
               >
-                <FileText aria-hidden />
+                <FileText className="size-4" aria-hidden />
                 {t("editProjectDescription")}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                variant="destructive"
+                disabled={!isAuthenticated || deleteProjectSaving}
+                onSelect={() => {
+                  setDeleteProjectError(null);
+                  setDeleteProjectDialogOpen(true);
+                }}
+              >
+                <Trash2 className="size-4" aria-hidden />
+                {t("deleteProject")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -748,6 +817,46 @@ export function ElementTreePanel({
               onClick={() => void handleDescriptionSave()}
             >
               {descriptionSaving ? "…" : t("save")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={deleteProjectDialogOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeleteProjectDialogOpen(false);
+            setDeleteProjectError(null);
+          }
+        }}
+      >
+        <DialogContent showCloseButton={!deleteProjectSaving}>
+          <DialogHeader>
+            <DialogTitle>{t("deleteProjectConfirmTitle")}</DialogTitle>
+            <DialogDescription>
+              {t("deleteProjectConfirmDescription")}
+            </DialogDescription>
+          </DialogHeader>
+          {deleteProjectError ? (
+            <p className="text-sm text-destructive">{deleteProjectError}</p>
+          ) : null}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={deleteProjectSaving}
+              onClick={() => setDeleteProjectDialogOpen(false)}
+            >
+              {t("cancel")}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={deleteProjectSaving}
+              onClick={() => void handleDeleteProjectConfirm()}
+            >
+              {deleteProjectSaving ? "…" : t("delete")}
             </Button>
           </DialogFooter>
         </DialogContent>

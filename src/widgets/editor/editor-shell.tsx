@@ -1,3 +1,4 @@
+import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -19,6 +20,7 @@ import {
 } from "@/entities/project";
 import { useAuth } from "@/entities/user";
 import { useSaveProject, useExportPoster } from "@/features/save-project";
+import { duplicateEditorProject } from "@/shared/api";
 import { getEditorAutosaveDebounceMs } from "@/shared/lib/editor-autosave";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
@@ -39,6 +41,7 @@ interface HistorySnapshot {
 }
 
 export function EditorShell({ initialProject }: EditorShellProps) {
+  const router = useRouter();
   const { session, logout } = useAuth();
   const { t, locale, setLocale } = useLocale();
   const { save, isSaving } = useSaveProject();
@@ -525,6 +528,30 @@ export function EditorShell({ initialProject }: EditorShellProps) {
     [dispatchWithHistory],
   );
 
+  const handleDuplicateProject = useCallback(async () => {
+    if (!session) {
+      return;
+    }
+    setError(null);
+    setFeedback(null);
+    try {
+      let source = stateRef.current.project;
+      if (stateRef.current.isDirty) {
+        source = await flushSaveRef.current(source, true);
+      }
+      const copyLabel =
+        locale === "ru" ? `Копия: ${source.name}` : `Copy of ${source.name}`;
+      const duplicated = await duplicateEditorProject(source, copyLabel);
+      router.push(`/projects/${duplicated.id}`);
+    } catch (duplicateError) {
+      const msg =
+        duplicateError instanceof Error
+          ? duplicateError.message
+          : t("duplicateProjectFailed");
+      setError(msg);
+    }
+  }, [locale, router, session, t]);
+
   const handleExport = async (format: "png" | "pdf") => {
     setError(null);
     setFeedback(null);
@@ -619,6 +646,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
             onRevealLayerListRequestHandled={
               handleRevealLayerListRequestHandled
             }
+            onDuplicateProject={handleDuplicateProject}
           />
         </div>
 

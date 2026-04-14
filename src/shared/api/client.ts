@@ -133,6 +133,43 @@ export function createProject(payload?: {
   });
 }
 
+const PROJECT_NAME_MAX_LENGTH = 120;
+
+function cloneElementsWithNewIds(
+  project: EditorProject,
+): EditorProject["elements"] {
+  return project.elements.map((element) => ({
+    ...element,
+    id: crypto.randomUUID(),
+  })) as EditorProject["elements"];
+}
+
+export async function duplicateEditorProject(
+  source: EditorProject,
+  duplicateName: string,
+): Promise<EditorProject> {
+  const trimmedName =
+    duplicateName.trim().slice(0, PROJECT_NAME_MAX_LENGTH) ||
+    source.name.slice(0, PROJECT_NAME_MAX_LENGTH);
+
+  const created = await createProject({
+    name: trimmedName,
+    description: source.description?.trim() ? source.description : undefined,
+  });
+
+  const duplicated: EditorProject = {
+    ...created,
+    name: trimmedName,
+    description: source.description,
+    posterWidth: source.posterWidth,
+    posterHeight: source.posterHeight,
+    backgroundColor: source.backgroundColor,
+    elements: cloneElementsWithNewIds(source),
+  };
+
+  return saveEditorState(duplicated);
+}
+
 export function deleteProject(projectId: string) {
   return authorizedJsonRequest<{ success: boolean }>(`/projects/${projectId}`, {
     method: "DELETE",

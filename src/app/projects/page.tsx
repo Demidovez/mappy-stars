@@ -1,12 +1,26 @@
 "use client";
 
-import { EllipsisVerticalIcon } from "lucide-react";
+import {
+  Copy,
+  EllipsisVerticalIcon,
+  FileText,
+  PencilLine,
+  Trash2,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 import { useAuth } from "@/entities/user";
-import { listProjects, updateProject, type ProjectSummary } from "@/shared/api";
+import {
+  deleteProject,
+  duplicateEditorProject,
+  getEditorState,
+  listProjects,
+  updateProject,
+  type ProjectSummary,
+} from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
 import {
   Badge,
@@ -18,12 +32,14 @@ import {
   CardTitle,
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
   Input,
   Label,
@@ -34,7 +50,7 @@ import {
 export default function ProjectsListPage() {
   const router = useRouter();
   const { session, isLoading: authLoading } = useAuth();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -50,6 +66,13 @@ export default function ProjectsListPage() {
   const [projectDialogError, setProjectDialogError] = useState<string | null>(
     null,
   );
+
+  const [duplicatingProjectId, setDuplicatingProjectId] = useState<
+    string | null
+  >(null);
+
+  const [deleteTarget, setDeleteTarget] = useState<ProjectSummary | null>(null);
+  const [deleteSaving, setDeleteSaving] = useState(false);
 
   useEffect(() => {
     if (!session) {
@@ -138,6 +161,41 @@ export default function ProjectsListPage() {
     }
   };
 
+  const handleDuplicateProject = async (project: ProjectSummary) => {
+    setDuplicatingProjectId(project.id);
+    try {
+      const source = await getEditorState(project.id);
+      const copyLabel =
+        locale === "ru" ? `Копия: ${source.name}` : `Copy of ${source.name}`;
+      const duplicated = await duplicateEditorProject(source, copyLabel);
+      router.push(`/projects/${duplicated.id}`);
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : t("duplicateProjectFailed");
+      toast.error(t("duplicateProjectFailed"), { description: msg });
+    } finally {
+      setDuplicatingProjectId(null);
+    }
+  };
+
+  const handleDeleteProjectConfirm = async () => {
+    if (!session || !deleteTarget) {
+      return;
+    }
+    setDeleteSaving(true);
+    try {
+      await deleteProject(deleteTarget.id);
+      const removedId = deleteTarget.id;
+      setDeleteTarget(null);
+      setProjects((prev) => prev.filter((p) => p.id !== removedId));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : t("deleteProjectFailed");
+      toast.error(t("deleteProjectFailed"), { description: msg });
+    } finally {
+      setDeleteSaving(false);
+    }
+  };
+
   if (authLoading || isLoading) {
     return (
       <div className="mx-auto max-w-4xl space-y-8 p-6">
@@ -215,14 +273,37 @@ export default function ProjectsListPage() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="min-w-48">
                       <DropdownMenuItem
+                        disabled={duplicatingProjectId !== null || deleteSaving}
+                        onSelect={() => {
+                          void handleDuplicateProject(project);
+                        }}
+                      >
+                        <Copy className="size-4" aria-hidden />
+                        {t("duplicateProject")}
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        disabled={deleteSaving}
                         onSelect={() => setRenameTarget(project)}
                       >
+                        <PencilLine className="size-4" aria-hidden />
                         {t("renameProject")}
                       </DropdownMenuItem>
                       <DropdownMenuItem
+                        disabled={deleteSaving}
                         onSelect={() => setDescriptionTarget(project)}
                       >
+                        <FileText className="size-4" aria-hidden />
                         {t("editProjectDescription")}
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        variant="destructive"
+                        disabled={duplicatingProjectId !== null || deleteSaving}
+                        onSelect={() => setDeleteTarget(project)}
+                      >
+                        <Trash2 className="size-4" aria-hidden />
+                        {t("deleteProject")}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -331,6 +412,42 @@ export default function ProjectsListPage() {
               onClick={() => void handleDescriptionSave()}
             >
               {descriptionSaving ? "…" : t("save")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeleteTarget(null);
+          }
+        }}
+      >
+        <DialogContent showCloseButton={!deleteSaving}>
+          <DialogHeader>
+            <DialogTitle>{t("deleteProjectConfirmTitle")}</DialogTitle>
+            <DialogDescription>
+              {t("deleteProjectConfirmDescription")}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={deleteSaving}
+              onClick={() => setDeleteTarget(null)}
+            >
+              {t("cancel")}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={deleteSaving}
+              onClick={() => void handleDeleteProjectConfirm()}
+            >
+              {deleteSaving ? "…" : t("delete")}
             </Button>
           </DialogFooter>
         </DialogContent>
