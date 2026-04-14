@@ -49,6 +49,20 @@ import { UserAccountMenu } from "./user-account-menu";
 
 import type { Locale } from "@/shared/lib/i18n";
 
+function patchCircleStarMapDimensions(
+  element: StarMapElement,
+  width: number,
+): Partial<StarMapElement> {
+  return {
+    width,
+    height: width,
+    config: {
+      ...element.config,
+      width,
+    },
+  };
+}
+
 interface InspectorPanelProps {
   project: EditorProject;
   selectedElements: EditorElement[];
@@ -245,6 +259,11 @@ export function InspectorPanel({
                     )
                   : undefined;
 
+              const primaryIsCircleStarMap =
+                primaryElement.type === "star-map" &&
+                normalizeStarMapConfig(primaryElement.config).shape ===
+                  "circle";
+
               if (ringDetailFrame && primaryElement.type === "star-map") {
                 return (
                   <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col">
@@ -304,11 +323,22 @@ export function InspectorPanel({
                             <ShadcnInput
                               type="number"
                               value={primaryElement.width}
-                              onChange={(event) =>
-                                onElementChange(primaryElement.id, {
-                                  width: Number(event.target.value),
-                                })
-                              }
+                              onChange={(event) => {
+                                const next = Number(event.target.value);
+                                if (primaryIsCircleStarMap) {
+                                  onElementChange(
+                                    primaryElement.id,
+                                    patchCircleStarMapDimensions(
+                                      primaryElement,
+                                      next,
+                                    ),
+                                  );
+                                } else {
+                                  onElementChange(primaryElement.id, {
+                                    width: next,
+                                  });
+                                }
+                              }}
                             />
                           </Field>
 
@@ -316,6 +346,8 @@ export function InspectorPanel({
                             <ShadcnInput
                               type="number"
                               value={primaryElement.height}
+                              disabled={primaryIsCircleStarMap}
+                              aria-disabled={primaryIsCircleStarMap}
                               onChange={(event) =>
                                 onElementChange(primaryElement.id, {
                                   height: Number(event.target.value),
@@ -1591,6 +1623,13 @@ function InspectorMultiSelectionBlock({
   const hU = uniformNumber((e) => e.height);
   const rU = uniformNumber((e) => e.rotation);
 
+  const allSelectedAreCircleStarMaps =
+    sameType &&
+    layerType === "star-map" &&
+    (elements as StarMapElement[]).every(
+      (e) => normalizeStarMapConfig(e.config).shape === "circle",
+    );
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-4 px-4">
@@ -1646,9 +1685,25 @@ function InspectorMultiSelectionBlock({
                   placeholder={
                     wU == null ? t("inspectorMixedValues") : undefined
                   }
-                  onChange={(event) =>
-                    patchAllLayout({ width: Number(event.target.value) })
-                  }
+                  onChange={(event) => {
+                    const next = Number(event.target.value);
+                    if (layerType === "star-map") {
+                      for (const el of elements as StarMapElement[]) {
+                        if (
+                          normalizeStarMapConfig(el.config).shape === "circle"
+                        ) {
+                          onElementChange(
+                            el.id,
+                            patchCircleStarMapDimensions(el, next),
+                          );
+                        } else {
+                          onElementChange(el.id, { width: next });
+                        }
+                      }
+                    } else {
+                      patchAllLayout({ width: next });
+                    }
+                  }}
                 />
               </Field>
               <Field label={t("height")}>
@@ -1658,6 +1713,8 @@ function InspectorMultiSelectionBlock({
                   placeholder={
                     hU == null ? t("inspectorMixedValues") : undefined
                   }
+                  disabled={allSelectedAreCircleStarMaps}
+                  aria-disabled={allSelectedAreCircleStarMaps}
                   onChange={(event) =>
                     patchAllLayout({ height: Number(event.target.value) })
                   }

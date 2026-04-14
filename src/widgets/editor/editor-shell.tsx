@@ -18,10 +18,15 @@ import {
   type EditorAction,
   type EditorProject,
   type ElementType,
+  type StarMapElement,
 } from "@/entities/project";
 import { useAuth } from "@/entities/user";
 import { useSaveProject, useExportPoster } from "@/features/save-project";
-import { duplicateEditorProject, normalizeStarMapConfig } from "@/shared/api";
+import {
+  duplicateEditorProject,
+  normalizeStarMapConfig,
+  refreshProjectStarMapImage,
+} from "@/shared/api";
 import {
   EDITOR_AUTOSAVE_QUIET_MS,
   getEditorAutosavePersistDelayMs,
@@ -38,6 +43,7 @@ interface EditorShellProps {
 }
 
 const MERGE_HISTORY_MS = 450;
+const STAR_MAP_CIRCLE_SIZE_DEBOUNCE_MS = 300;
 
 interface HistorySnapshot {
   project: EditorProject;
@@ -52,6 +58,10 @@ type FlushSaveFn = (
 export function EditorShell({ initialProject }: EditorShellProps) {
   const router = useRouter();
   const { session, logout } = useAuth();
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+  /** After debounced circle star-map size edits, refresh SVG on server once editor state is persisted. */
+  const pendingStarMapRasterRefreshRef = useRef(false);
   const { t, locale, setLocale } = useLocale();
   const { save, isSaving } = useSaveProject();
   const saveRef = useRef(save);
@@ -232,6 +242,59 @@ export function EditorShell({ initialProject }: EditorShellProps) {
 
   const selectedElements = useMemo(() => getSelectedElements(state), [state]);
 
+  const circleStarMapLayoutSig = useMemo(() => {
+    return state.project.elements
+      .filter(
+        (e): e is StarMapElement =>
+          e.type === "star-map" &&
+          normalizeStarMapConfig(e.config).shape === "circle",
+      )
+      .map((e) => `${e.id}:${Math.round(e.width)}x${Math.round(e.height)}`)
+      .sort()
+      .join("|");
+  }, [state.project.elements]);
+
+  const starMapCircleSizeDebounceSkipRef = useRef(true);
+
+  useEffect(() => {
+    starMapCircleSizeDebounceSkipRef.current = true;
+  }, [state.project.id]);
+
+  useEffect(() => {
+    if (starMapCircleSizeDebounceSkipRef.current) {
+      starMapCircleSizeDebounceSkipRef.current = false;
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      if (!sessionRef.current) {
+        return;
+      }
+
+      const proj = stateRef.current.project;
+      if (!stateRef.current.isDirty) {
+        return;
+      }
+
+      const hasCircleStarMap = proj.elements.some(
+        (e) =>
+          e.type === "star-map" &&
+          normalizeStarMapConfig(e.config).shape === "circle",
+      );
+      if (!hasCircleStarMap) {
+        return;
+      }
+
+      // Do not call flushSave here — it skips the quiet period and "Saving…" footer.
+      // Autosave is already scheduled by the project dirty effect; we only flag raster refresh.
+      pendingStarMapRasterRefreshRef.current = true;
+    }, STAR_MAP_CIRCLE_SIZE_DEBOUNCE_MS);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [circleStarMapLayoutSig]);
+
   const { canUndo, canRedo } = historyHud;
   const hasUndoRedo = canUndo || canRedo;
 
@@ -401,6 +464,18 @@ export function EditorShell({ initialProject }: EditorShellProps) {
         project: saved,
         selectedElementIds: restored,
       });
+
+      if (pendingStarMapRasterRefreshRef.current) {
+        pendingStarMapRasterRefreshRef.current = false;
+        if (sessionRef.current) {
+          try {
+            await refreshProjectStarMapImage(saved.id);
+          } catch {
+            /* best-effort: dimensions are already persisted */
+          }
+        }
+      }
+
       if (!silent) {
         setFeedback(t("saveSuccess"));
       }

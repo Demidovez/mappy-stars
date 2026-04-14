@@ -240,6 +240,31 @@ export async function fetchStarMapPreview(
   return response.text();
 }
 
+/**
+ * Triggers server-side star-map SVG generation for the project (uses dimensions from saved editor state).
+ * Call after persisting layout so GET `/projects/:id/star-map` matches the canvas.
+ */
+export async function refreshProjectStarMapImage(
+  projectId: string,
+): Promise<void> {
+  const response = await authorizedFetch(
+    `${API_BASE_URL}/projects/${projectId}/star-map`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+      cache: "no-store",
+    },
+  );
+
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(text || response.statusText || "Star map refresh failed");
+  }
+
+  await response.text();
+}
+
 export function saveEditorState(project: EditorProject) {
   return authorizedJsonRequest<EditorProject>(
     `/projects/${project.id}/editor-state`,

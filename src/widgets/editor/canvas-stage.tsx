@@ -50,6 +50,8 @@ const ALIGN_GUIDE_COLOR = "rgba(255, 59, 48, 0.95)";
 const MARQUEE_THRESHOLD_PX = 4;
 /** Marquee rectangle stroke (Figma-style selection box). */
 const MARQUEE_STROKE = "rgba(33, 152, 237, 0.95)";
+/** Debounce before GET `/star-map/preview` so rapid config edits coalesce. */
+const STAR_MAP_PREVIEW_DEBOUNCE_MS = 500;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -1596,32 +1598,37 @@ function StarMapPreview({
       return;
     }
 
-    setIsPreviewRefreshing(true);
+    setIsPreviewRefreshing(false);
     const ac = new AbortController();
 
-    void (async () => {
-      try {
-        const svgText = await fetchStarMapPreview(projectId, previewKey, {
-          signal: ac.signal,
-        });
+    const debounceTimer = window.setTimeout(() => {
+      setIsPreviewRefreshing(true);
 
-        if (ac.signal.aborted) {
-          return;
-        }
+      void (async () => {
+        try {
+          const svgText = await fetchStarMapPreview(projectId, previewKey, {
+            signal: ac.signal,
+          });
 
-        setLiveSrc(svgText);
-      } catch {
-        if (!ac.signal.aborted) {
-          setLiveSrc(null);
+          if (ac.signal.aborted) {
+            return;
+          }
+
+          setLiveSrc(svgText);
+        } catch {
+          if (!ac.signal.aborted) {
+            setLiveSrc(null);
+          }
+        } finally {
+          if (!ac.signal.aborted) {
+            setIsPreviewRefreshing(false);
+          }
         }
-      } finally {
-        if (!ac.signal.aborted) {
-          setIsPreviewRefreshing(false);
-        }
-      }
-    })();
+      })();
+    }, STAR_MAP_PREVIEW_DEBOUNCE_MS);
 
     return () => {
+      window.clearTimeout(debounceTimer);
       ac.abort();
     };
   }, [isAuthenticated, element.projectId, previewKey]); // eslint-disable-line react-hooks/exhaustive-deps -- previewKey tracks config; omit element.config (new refs after load) and liveSrc (refetch loop)
