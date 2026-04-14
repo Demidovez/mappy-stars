@@ -75,7 +75,7 @@ export function StarMapRingsListSection({
   };
 
   return (
-    <div className="flex flex-col gap-2 border-t border-border pt-3">
+    <div className="-mx-4 flex flex-col gap-2 border-t border-border px-4 pt-3">
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-medium">{t("starMapRingsSection")}</span>
         <Button
@@ -172,8 +172,8 @@ export function StarMapRingDetailPanel({
   ];
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="flex shrink-0 items-center gap-2">
+    <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-4">
+      <div className="flex shrink-0 items-center gap-2 px-4">
         <Button
           type="button"
           variant="ghost"
@@ -218,7 +218,7 @@ export function StarMapRingDetailPanel({
         </DropdownMenu>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pr-1">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-y-contain px-4 py-2 pr-3 [scrollbar-gutter:stable]">
         <Field label={t("frameColor")}>
           <ColorInput
             value={frame.color}

@@ -2,6 +2,7 @@ import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
@@ -21,7 +22,10 @@ import {
 import { useAuth } from "@/entities/user";
 import { useSaveProject, useExportPoster } from "@/features/save-project";
 import { duplicateEditorProject, normalizeStarMapConfig } from "@/shared/api";
-import { getEditorAutosaveDebounceMs } from "@/shared/lib/editor-autosave";
+import {
+  EDITOR_AUTOSAVE_QUIET_MS,
+  getEditorAutosavePersistDelayMs,
+} from "@/shared/lib/editor-autosave";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
@@ -61,7 +65,10 @@ export function EditorShell({ initialProject }: EditorShellProps) {
   const pastRef = useRef<HistorySnapshot[]>([]);
   const futureRef = useRef<HistorySnapshot[]>([]);
   const mergeCoalesceUntilRef = useRef(0);
-  const [historyTick, setHistoryTick] = useState(0);
+  const [historyHud, setHistoryHud] = useState({
+    canUndo: false,
+    canRedo: false,
+  });
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -78,9 +85,12 @@ export function EditorShell({ initialProject }: EditorShellProps) {
 
   /** While true, autosave debounce is not reset by `moveElements` / project churn. */
   const canvasElementDragActiveRef = useRef(false);
-  const [canvasElementDragActive, setCanvasElementDragActive] = useState(false);
   const [canvasDragCommitSeq, setCanvasDragCommitSeq] = useState(0);
-  const autosaveTimerRef = useRef<number | null>(null);
+  const autosaveQuietTimerRef = useRef<number | null>(null);
+  const autosavePersistTimerRef = useRef<number | null>(null);
+  /** Latest {@link scheduleAutosaveDebounced} for async retry (avoids TDZ / self-reference in the callback). */
+  const scheduleAutosaveDebouncedRef = useRef<() => void>(() => {});
+  const [autosaveFooterVisible, setAutosaveFooterVisible] = useState(false);
 
   const [mapRingFrameEditor, setMapRingFrameEditor] = useState<{
     elementId: string;
@@ -89,12 +99,16 @@ export function EditorShell({ initialProject }: EditorShellProps) {
 
   useEffect(() => {
     if (state.selectedElementIds.length !== 1) {
-      setMapRingFrameEditor(null);
+      queueMicrotask(() => {
+        setMapRingFrameEditor(null);
+      });
       return;
     }
     const selId = state.selectedElementIds[0];
     if (mapRingFrameEditor && mapRingFrameEditor.elementId !== selId) {
-      setMapRingFrameEditor(null);
+      queueMicrotask(() => {
+        setMapRingFrameEditor(null);
+      });
     }
   }, [state.selectedElementIds, mapRingFrameEditor]);
 
@@ -106,12 +120,16 @@ export function EditorShell({ initialProject }: EditorShellProps) {
       (e) => e.id === mapRingFrameEditor.elementId,
     );
     if (!el || el.type !== "star-map") {
-      setMapRingFrameEditor(null);
+      queueMicrotask(() => {
+        setMapRingFrameEditor(null);
+      });
       return;
     }
     const frames = normalizeStarMapConfig(el.config).mapRingFrames;
     if (!frames.some((f) => f.id === mapRingFrameEditor.frameId)) {
-      setMapRingFrameEditor(null);
+      queueMicrotask(() => {
+        setMapRingFrameEditor(null);
+      });
     }
   }, [state.project.elements, mapRingFrameEditor]);
 
@@ -129,16 +147,34 @@ export function EditorShell({ initialProject }: EditorShellProps) {
     }
   }, []);
 
-  const autosaveDebounceMs = useMemo(() => getEditorAutosaveDebounceMs(), []);
+  const autosavePersistDelayMs = useMemo(
+    () => getEditorAutosavePersistDelayMs(),
+    [],
+  );
 
-  const clearAutosaveTimer = useCallback(() => {
-    if (autosaveTimerRef.current != null) {
-      window.clearTimeout(autosaveTimerRef.current);
-      autosaveTimerRef.current = null;
+  const clearAutosaveTimers = useCallback(() => {
+    if (autosaveQuietTimerRef.current != null) {
+      window.clearTimeout(autosaveQuietTimerRef.current);
+      autosaveQuietTimerRef.current = null;
     }
+    if (autosavePersistTimerRef.current != null) {
+      window.clearTimeout(autosavePersistTimerRef.current);
+      autosavePersistTimerRef.current = null;
+    }
+    setAutosaveFooterVisible(false);
   }, []);
 
-  /** Starts / resets the debounced autosave timer (ref-based; safe from canvas callbacks). */
+  const syncHistoryHud = useCallback(() => {
+    setHistoryHud({
+      canUndo: pastRef.current.length > 0,
+      canRedo: futureRef.current.length > 0,
+    });
+  }, []);
+
+  /**
+   * Resets the two-phase autosave: {@link EDITOR_AUTOSAVE_QUIET_MS} without UI, then
+   * persist countdown ({@link autosavePersistDelayMs}) with "Saving…" before the request.
+   */
   const scheduleAutosaveDebounced = useCallback(() => {
     if (!stateRef.current.isDirty) {
       return;
@@ -146,106 +182,129 @@ export function EditorShell({ initialProject }: EditorShellProps) {
     if (canvasElementDragActiveRef.current) {
       return;
     }
-    clearAutosaveTimer();
-    autosaveTimerRef.current = window.setTimeout(() => {
-      autosaveTimerRef.current = null;
-      void (async () => {
-        if (!stateRef.current.isDirty) {
-          return;
-        }
-        while (canvasElementDragActiveRef.current) {
-          await new Promise<void>((resolve) => {
-            window.setTimeout(resolve, 50);
-          });
+    clearAutosaveTimers();
+
+    autosaveQuietTimerRef.current = window.setTimeout(() => {
+      autosaveQuietTimerRef.current = null;
+      if (!stateRef.current.isDirty) {
+        return;
+      }
+      if (canvasElementDragActiveRef.current) {
+        return;
+      }
+
+      setAutosaveFooterVisible(true);
+
+      autosavePersistTimerRef.current = window.setTimeout(() => {
+        autosavePersistTimerRef.current = null;
+        void (async () => {
           if (!stateRef.current.isDirty) {
+            setAutosaveFooterVisible(false);
             return;
           }
-        }
-        try {
-          await flushSaveHolderRef.current.fn(stateRef.current.project, true);
-        } catch {
-          // Error state is set inside flushSave
-        }
-      })();
-    }, autosaveDebounceMs);
-  }, [autosaveDebounceMs, clearAutosaveTimer]);
+          while (canvasElementDragActiveRef.current) {
+            await new Promise<void>((resolve) => {
+              window.setTimeout(resolve, 50);
+            });
+            if (!stateRef.current.isDirty) {
+              setAutosaveFooterVisible(false);
+              return;
+            }
+          }
+          try {
+            await flushSaveHolderRef.current.fn(stateRef.current.project, true);
+          } catch {
+            setAutosaveFooterVisible(false);
+            queueMicrotask(() => {
+              if (stateRef.current.isDirty) {
+                scheduleAutosaveDebouncedRef.current();
+              }
+            });
+          }
+        })();
+      }, autosavePersistDelayMs);
+    }, EDITOR_AUTOSAVE_QUIET_MS);
+  }, [autosavePersistDelayMs, clearAutosaveTimers]);
+
+  useLayoutEffect(() => {
+    scheduleAutosaveDebouncedRef.current = scheduleAutosaveDebounced;
+  }, [scheduleAutosaveDebounced]);
 
   const selectedElements = useMemo(() => getSelectedElements(state), [state]);
 
-  void historyTick;
-  /* eslint-disable react-hooks/refs -- stacks are ref-backed; historyTick forces re-render when stack lengths change */
-  const canUndo = pastRef.current.length > 0;
-  const canRedo = futureRef.current.length > 0;
-  /* eslint-enable react-hooks/refs */
+  const { canUndo, canRedo } = historyHud;
   const hasUndoRedo = canUndo || canRedo;
 
   useEffect(() => {
     document.title = `${state.project.name} | Mappy-Stars`;
   }, [state.project.name]);
 
-  const dispatchWithHistory = useCallback((action: EditorAction) => {
-    if (
-      action.type === "restoreSnapshot" ||
-      action.type === "syncProjectFromServer"
-    ) {
-      dispatchRaw(action);
-      return;
-    }
-    if (action.type === "load") {
-      pastRef.current = [];
-      futureRef.current = [];
-      setHistoryTick((n) => n + 1);
-      dispatchRaw(action);
-      return;
-    }
-    if (action.type === "setSelection" || action.type === "markSaved") {
-      dispatchRaw(action);
-      return;
-    }
+  const dispatchWithHistory = useCallback(
+    (action: EditorAction) => {
+      if (
+        action.type === "restoreSnapshot" ||
+        action.type === "syncProjectFromServer"
+      ) {
+        dispatchRaw(action);
+        return;
+      }
+      if (action.type === "load") {
+        pastRef.current = [];
+        futureRef.current = [];
+        syncHistoryHud();
+        dispatchRaw(action);
+        return;
+      }
+      if (action.type === "setSelection" || action.type === "markSaved") {
+        dispatchRaw(action);
+        return;
+      }
 
-    const recordsHistory =
-      action.type === "setProjectField" ||
-      action.type === "addElement" ||
-      action.type === "duplicateElement" ||
-      action.type === "removeElement" ||
-      action.type === "removeElements" ||
-      action.type === "updateElement" ||
-      action.type === "updateConfig" ||
-      action.type === "moveElement" ||
-      action.type === "moveElements" ||
-      action.type === "reorderElement" ||
-      action.type === "patchProjectMeta";
-
-    if (recordsHistory) {
-      let shouldPush = true;
-      if (action.type === "moveElement" || action.type === "moveElements") {
-        shouldPush = false;
-      } else if (
+      const recordsHistory =
+        action.type === "setProjectField" ||
+        action.type === "addElement" ||
+        action.type === "duplicateElement" ||
+        action.type === "removeElement" ||
+        action.type === "removeElements" ||
         action.type === "updateElement" ||
         action.type === "updateConfig" ||
-        action.type === "setProjectField"
-      ) {
-        const now = Date.now();
-        if (now < mergeCoalesceUntilRef.current) {
+        action.type === "moveElement" ||
+        action.type === "moveElements" ||
+        action.type === "reorderElement" ||
+        action.type === "patchProjectMeta";
+
+      if (recordsHistory) {
+        let shouldPush = true;
+        if (action.type === "moveElement" || action.type === "moveElements") {
           shouldPush = false;
-        } else {
-          mergeCoalesceUntilRef.current = now + MERGE_HISTORY_MS;
+        } else if (
+          action.type === "updateElement" ||
+          action.type === "updateConfig" ||
+          action.type === "setProjectField"
+        ) {
+          const now = Date.now();
+          if (now < mergeCoalesceUntilRef.current) {
+            shouldPush = false;
+          } else {
+            mergeCoalesceUntilRef.current = now + MERGE_HISTORY_MS;
+          }
+        }
+
+        if (shouldPush) {
+          const s = stateRef.current;
+          pastRef.current.push({
+            project: structuredClone(s.project),
+            selectedElementIds: [...s.selectedElementIds],
+          });
+          futureRef.current = [];
+          syncHistoryHud();
         }
       }
 
-      if (shouldPush) {
-        const s = stateRef.current;
-        pastRef.current.push({
-          project: structuredClone(s.project),
-          selectedElementIds: [...s.selectedElementIds],
-        });
-        futureRef.current = [];
-        setHistoryTick((n) => n + 1);
-      }
-    }
-
-    dispatchRaw(action);
-  }, []);
+      dispatchRaw(action);
+    },
+    [syncHistoryHud],
+  );
 
   const undo = useCallback(() => {
     if (pastRef.current.length === 0) {
@@ -265,8 +324,8 @@ export function EditorShell({ initialProject }: EditorShellProps) {
       project: prev.project,
       selectedElementIds: prev.selectedElementIds,
     });
-    setHistoryTick((n) => n + 1);
-  }, []);
+    syncHistoryHud();
+  }, [syncHistoryHud]);
 
   const redo = useCallback(() => {
     if (futureRef.current.length === 0) {
@@ -286,8 +345,8 @@ export function EditorShell({ initialProject }: EditorShellProps) {
       project: next.project,
       selectedElementIds: next.selectedElementIds,
     });
-    setHistoryTick((n) => n + 1);
-  }, []);
+    syncHistoryHud();
+  }, [syncHistoryHud]);
 
   const onMoveGestureStart = useCallback(() => {
     const s = stateRef.current;
@@ -297,13 +356,13 @@ export function EditorShell({ initialProject }: EditorShellProps) {
     });
     futureRef.current = [];
     mergeCoalesceUntilRef.current = 0;
-    setHistoryTick((n) => n + 1);
-  }, []);
+    syncHistoryHud();
+  }, [syncHistoryHud]);
 
   const onCanvasElementDragStart = useCallback(() => {
     canvasElementDragActiveRef.current = true;
-    setCanvasElementDragActive(true);
-  }, []);
+    clearAutosaveTimers();
+  }, [clearAutosaveTimers]);
 
   /**
    * @param scheduleAutosave — `false` for cancel / lost capture / leave edge cases only (no debounce kick).
@@ -311,7 +370,6 @@ export function EditorShell({ initialProject }: EditorShellProps) {
   const onCanvasElementDragEnd = useCallback(
     (scheduleAutosave: boolean) => {
       canvasElementDragActiveRef.current = false;
-      setCanvasElementDragActive(false);
       if (scheduleAutosave) {
         setCanvasDragCommitSeq((n) => n + 1);
         queueMicrotask(() => {
@@ -325,9 +383,9 @@ export function EditorShell({ initialProject }: EditorShellProps) {
   useEffect(() => {
     pastRef.current = [];
     futureRef.current = [];
-    setHistoryTick((n) => n + 1);
+    syncHistoryHud();
     dispatchRaw({ type: "load", project: initialProject });
-  }, [initialProject]);
+  }, [initialProject, syncHistoryHud]);
 
   const flushSave = async (project: EditorProject, silent: boolean) => {
     if (!silent) {
@@ -454,7 +512,9 @@ export function EditorShell({ initialProject }: EditorShellProps) {
 
   useEffect(() => {
     if (!state.isDirty) {
-      clearAutosaveTimer();
+      queueMicrotask(() => {
+        clearAutosaveTimers();
+      });
       return;
     }
 
@@ -462,20 +522,24 @@ export function EditorShell({ initialProject }: EditorShellProps) {
       return;
     }
 
-    scheduleAutosaveDebounced();
+    queueMicrotask(() => {
+      scheduleAutosaveDebounced();
+    });
 
     return () => {
       if (canvasElementDragActiveRef.current) {
         return;
       }
-      clearAutosaveTimer();
+      queueMicrotask(() => {
+        clearAutosaveTimers();
+      });
     };
   }, [
     state.project,
     state.isDirty,
-    autosaveDebounceMs,
+    autosavePersistDelayMs,
     canvasDragCommitSeq,
-    clearAutosaveTimer,
+    clearAutosaveTimers,
     scheduleAutosaveDebounced,
   ]);
 
@@ -741,9 +805,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
             onLocaleChange={setLocale}
             user={session?.user ?? null}
             onLogout={logout}
-            saveFooterPending={
-              (state.isDirty && !canvasElementDragActive) || isSaving
-            }
+            saveFooterPending={autosaveFooterVisible || isSaving}
             onExportPng={() => handleExport("png")}
             onExportPdf={() => handleExport("pdf")}
             isExporting={isExporting}
