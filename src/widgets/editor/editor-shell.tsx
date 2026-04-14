@@ -16,6 +16,7 @@ import {
   getSelectedElements,
   nextDuplicateElementName,
   type EditorAction,
+  type EditorElement,
   type EditorProject,
   type ElementType,
   type StarMapElement,
@@ -443,6 +444,17 @@ export function EditorShell({ initialProject }: EditorShellProps) {
     [scheduleAutosaveDebounced],
   );
 
+  const onStarMapResize = useCallback(
+    (elementId: string, patch: Partial<EditorElement>) => {
+      dispatchRaw({ type: "resizeElement", elementId, patch });
+    },
+    [],
+  );
+
+  const onStarMapResizeGestureEnd = useCallback(() => {
+    pendingStarMapRasterRefreshRef.current = true;
+  }, []);
+
   useEffect(() => {
     pastRef.current = [];
     futureRef.current = [];
@@ -857,6 +869,8 @@ export function EditorShell({ initialProject }: EditorShellProps) {
               onMoveElements={(moves) =>
                 dispatchWithHistory({ type: "moveElements", moves })
               }
+              onStarMapResize={onStarMapResize}
+              onStarMapResizeGestureEnd={onStarMapResizeGestureEnd}
               onRemoveSelected={() =>
                 dispatchWithHistory({
                   type: "removeElements",

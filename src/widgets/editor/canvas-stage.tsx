@@ -23,6 +23,7 @@ import {
   fetchStarMapPreview,
   getStarMapImage,
   normalizeStarMapConfig,
+  patchStarMapDimensionsForResize,
   starMapPreviewConfigJson,
 } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n/use-locale";
@@ -163,6 +164,15 @@ interface DragState {
   memberIds: readonly string[];
   /** Poster-space positions when the gesture started. */
   initialPositions: Record<string, { x: number; y: number }>;
+}
+
+interface StarMapResizeGesture {
+  elementId: string;
+  startPointerPoster: { x: number; y: number };
+  startWidth: number;
+  startHeight: number;
+  rotationDeg: number;
+  isCircle: boolean;
 }
 
 interface AlignmentGuides {
@@ -323,6 +333,10 @@ interface CanvasStageProps {
   onMoveElements: (
     moves: ReadonlyArray<{ elementId: string; x: number; y: number }>,
   ) => void;
+  /** Live resize on canvas (not recorded per-frame in undo; use move-gesture snapshot). */
+  onStarMapResize: (elementId: string, patch: Partial<EditorElement>) => void;
+  /** After pointer-up commit; e.g. flag server star-map raster refresh after save. */
+  onStarMapResizeGestureEnd?: () => void;
   onRemoveSelected: () => void;
   /** Called once when the user starts dragging an element (for undo grouping). */
   onMoveGestureStart?: () => void;
@@ -348,6 +362,8 @@ export function CanvasStage({
   onSelect,
   onMarqueeSelect,
   onMoveElements,
+  onStarMapResize,
+  onStarMapResizeGestureEnd,
   onRemoveSelected,
   onMoveGestureStart,
   onCanvasElementDragStart,
@@ -393,6 +409,7 @@ export function CanvasStage({
   const dragStateRef = useRef<DragState | null>(null);
   /** Viewport capture so move/up work over the grey area outside the poster. */
   const elementDragPointerIdRef = useRef<number | null>(null);
+  const starMapResizeRef = useRef<StarMapResizeGesture | null>(null);
   /**
    * `releasePointerCapture` fires a synchronous `lostpointercapture`; we must not
    * run that handler during intentional release or it will nest `endElementDrag(false)`
@@ -674,9 +691,90 @@ export function CanvasStage({
     }
   };
 
+  const endStarMapResize = useCallback(
+    (scheduleAutosave: boolean) => {
+      const had = starMapResizeRef.current != null;
+      starMapResizeRef.current = null;
+      const capturePid = elementDragPointerIdRef.current;
+      if (capturePid != null && viewportRef.current) {
+        suppressViewportLostCaptureRef.current = true;
+        try {
+          viewportRef.current.releasePointerCapture(capturePid);
+        } catch {
+          /* */
+        } finally {
+          suppressViewportLostCaptureRef.current = false;
+        }
+      }
+      elementDragPointerIdRef.current = null;
+      if (had) {
+        onStarMapResizeGestureEnd?.();
+        onCanvasElementDragEnd?.(scheduleAutosave);
+      }
+    },
+    [onCanvasElementDragEnd, onStarMapResizeGestureEnd],
+  );
+
+  const handleStarMapResizePointerMove = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      const g = starMapResizeRef.current;
+      if (!g || !viewportRef.current) {
+        return;
+      }
+      const el = project.elements.find((e) => e.id === g.elementId);
+      if (!el || el.type !== "star-map") {
+        return;
+      }
+
+      const rect = viewportRef.current.getBoundingClientRect();
+      const { zoom: z, panX: px, panY: py } = viewRef.current;
+      const p = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
+      const dpx = p.x - g.startPointerPoster.x;
+      const dpy = p.y - g.startPointerPoster.y;
+      const rad = (g.rotationDeg * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      const dw = dpx * cos + dpy * sin;
+      const dh = -dpx * sin + dpy * cos;
+
+      const minSide = 32;
+      const maxDim = Math.max(project.posterWidth, project.posterHeight) * 8;
+
+      let nextW: number;
+      let nextH: number;
+      if (g.isCircle) {
+        const side = Math.min(
+          maxDim,
+          Math.max(minSide, g.startWidth + (dw + dh) / 2),
+        );
+        nextW = nextH = side;
+      } else {
+        nextW = Math.min(maxDim, Math.max(minSide, g.startWidth + dw));
+        nextH = Math.min(maxDim, Math.max(minSide, g.startHeight + dh));
+      }
+
+      const patch = patchStarMapDimensionsForResize(el, nextW, nextH);
+      onStarMapResize(el.id, patch);
+    },
+    [
+      onStarMapResize,
+      project.elements,
+      project.posterHeight,
+      project.posterWidth,
+    ],
+  );
+
   const handleViewportPointerMove = (
     event: ReactPointerEvent<HTMLDivElement>,
   ) => {
+    if (
+      starMapResizeRef.current &&
+      elementDragPointerIdRef.current === event.pointerId
+    ) {
+      handleStarMapResizePointerMove(event);
+      return;
+    }
+
     if (
       dragStateRef.current != null &&
       elementDragPointerIdRef.current === event.pointerId
@@ -710,6 +808,14 @@ export function CanvasStage({
     event: ReactPointerEvent<HTMLDivElement>,
   ) => {
     if (
+      starMapResizeRef.current &&
+      elementDragPointerIdRef.current === event.pointerId
+    ) {
+      endStarMapResize(true);
+      return;
+    }
+
+    if (
       dragStateRef.current != null &&
       elementDragPointerIdRef.current === event.pointerId
     ) {
@@ -729,6 +835,14 @@ export function CanvasStage({
     event: ReactPointerEvent<HTMLDivElement>,
   ) => {
     if (suppressViewportLostCaptureRef.current) {
+      return;
+    }
+
+    if (
+      starMapResizeRef.current &&
+      elementDragPointerIdRef.current === event.pointerId
+    ) {
+      endStarMapResize(false);
       return;
     }
 
@@ -755,6 +869,14 @@ export function CanvasStage({
   const handleViewportPointerCancel = (
     event: ReactPointerEvent<HTMLDivElement>,
   ) => {
+    if (
+      starMapResizeRef.current &&
+      elementDragPointerIdRef.current === event.pointerId
+    ) {
+      endStarMapResize(false);
+      return;
+    }
+
     if (
       dragStateRef.current != null &&
       elementDragPointerIdRef.current === event.pointerId
@@ -936,6 +1058,14 @@ export function CanvasStage({
   };
 
   const handleStagePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (
+      starMapResizeRef.current &&
+      elementDragPointerIdRef.current === event.pointerId
+    ) {
+      handleStarMapResizePointerMove(event);
+      return;
+    }
+
     const session = marqueeSessionRef.current;
     if (
       session &&
@@ -950,6 +1080,14 @@ export function CanvasStage({
   };
 
   const handleStagePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (
+      starMapResizeRef.current &&
+      elementDragPointerIdRef.current === event.pointerId
+    ) {
+      endStarMapResize(true);
+      return;
+    }
+
     if (
       dragStateRef.current != null &&
       elementDragPointerIdRef.current === event.pointerId
@@ -966,6 +1104,14 @@ export function CanvasStage({
   const handleStagePointerCancel = (
     event: ReactPointerEvent<HTMLDivElement>,
   ) => {
+    if (
+      starMapResizeRef.current &&
+      elementDragPointerIdRef.current === event.pointerId
+    ) {
+      endStarMapResize(false);
+      return;
+    }
+
     if (
       dragStateRef.current != null &&
       elementDragPointerIdRef.current === event.pointerId
@@ -1136,6 +1282,41 @@ export function CanvasStage({
       viewportRef.current?.setPointerCapture(event.pointerId);
     } catch {
       /* capture may fail in edge environments */
+    }
+  };
+
+  const handleStarMapResizeHandlePointerDown = (
+    element: StarMapElement,
+    event: ReactPointerEvent<HTMLButtonElement>,
+  ) => {
+    if (spaceHeld || element.locked || !viewportRef.current) {
+      return;
+    }
+
+    event.stopPropagation();
+    event.preventDefault();
+
+    const normalized = normalizeStarMapConfig(element.config);
+    const rect = viewportRef.current.getBoundingClientRect();
+    const { zoom: z, panX: px, panY: py } = viewRef.current;
+    const p = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
+
+    starMapResizeRef.current = {
+      elementId: element.id,
+      startPointerPoster: { x: p.x, y: p.y },
+      startWidth: element.width,
+      startHeight: element.height,
+      rotationDeg: element.rotation,
+      isCircle: normalized.shape === "circle",
+    };
+
+    onMoveGestureStart?.();
+    onCanvasElementDragStart?.();
+    elementDragPointerIdRef.current = event.pointerId;
+    try {
+      viewportRef.current.setPointerCapture(event.pointerId);
+    } catch {
+      /* */
     }
   };
 
@@ -1337,7 +1518,6 @@ export function CanvasStage({
                   {isSelected ? (
                     <div
                       className="pointer-events-none absolute z-[1] border-2 border-[#2198ed]"
-                      aria-hidden
                       style={
                         starMapRingPad.padX > 0 || starMapRingPad.padY > 0
                           ? {
@@ -1348,7 +1528,24 @@ export function CanvasStage({
                             }
                           : { inset: 0 }
                       }
-                    />
+                    >
+                      {element.type === "star-map" &&
+                      selectedElementIds.length === 1 &&
+                      !element.locked ? (
+                        <button
+                          type="button"
+                          className="pointer-events-auto absolute bottom-0 right-0 z-[2] size-2.5 translate-x-1/2 translate-y-1/2 rounded-full border-2 border-[#2198ed] bg-white shadow-sm touch-none cursor-nwse-resize"
+                          aria-label={t("editorStarMapResizeHandleAria")}
+                          title={t("editorStarMapResizeHandleAria")}
+                          onPointerDown={(event) =>
+                            handleStarMapResizeHandlePointerDown(
+                              element as StarMapElement,
+                              event,
+                            )
+                          }
+                        />
+                      ) : null}
+                    </div>
                   ) : null}
                 </div>
               </div>

@@ -43,6 +43,11 @@ export type EditorAction =
   | { type: "addElement"; elementType: ElementType; locale: Locale }
   | { type: "duplicateElement"; elementId: string; name: string }
   | { type: "updateElement"; elementId: string; patch: Partial<EditorElement> }
+  /**
+   * Live layout resize (e.g. star-map handle) — same merge semantics as {@link updateElement},
+   * but dispatched on every pointermove without history snapshots (gesture uses move start snapshot).
+   */
+  | { type: "resizeElement"; elementId: string; patch: Partial<EditorElement> }
   | { type: "updateConfig"; elementId: string; patch: Record<string, unknown> }
   | { type: "moveElement"; elementId: string; x: number; y: number }
   | {
@@ -232,6 +237,29 @@ export function editorReducer(
       };
     }
     case "updateElement":
+      return {
+        ...state,
+        isDirty: true,
+        project: {
+          ...state.project,
+          elements: state.project.elements.map((element) => {
+            if (element.id !== action.elementId) {
+              return element;
+            }
+            if (element.type === "canvas-frame") {
+              const rest = { ...action.patch };
+              delete (rest as { x?: unknown }).x;
+              delete (rest as { y?: unknown }).y;
+              delete (rest as { width?: unknown }).width;
+              delete (rest as { height?: unknown }).height;
+              delete (rest as { rotation?: unknown }).rotation;
+              return { ...element, ...rest } as EditorElement;
+            }
+            return { ...element, ...action.patch } as EditorElement;
+          }),
+        },
+      };
+    case "resizeElement":
       return {
         ...state,
         isDirty: true,

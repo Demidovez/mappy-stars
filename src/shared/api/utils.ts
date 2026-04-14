@@ -131,3 +131,37 @@ function normalizeMapRingFrames(value: unknown): StarMapRingFrame[] {
 export function starMapPreviewConfigJson(normalized: StarMapConfig): string {
   return JSON.stringify({ ...normalized, mapRingFrames: undefined });
 }
+
+const MIN_STAR_MAP_LAYOUT_SIDE = 32;
+
+/**
+ * Builds a layout patch when resizing a star map on the canvas (circle keeps square + config.width).
+ */
+export function patchStarMapDimensionsForResize(
+  element: StarMapElement,
+  width: number,
+  height: number,
+): Partial<StarMapElement> {
+  const normalized = normalizeStarMapConfig(element.config);
+
+  if (normalized.shape === "circle") {
+    const side = Math.max(
+      MIN_STAR_MAP_LAYOUT_SIDE,
+      Math.round(Math.min(width, height)),
+    );
+
+    return {
+      width: side,
+      height: side,
+      config: {
+        ...element.config,
+        width: side,
+      },
+    };
+  }
+
+  return {
+    width: Math.max(MIN_STAR_MAP_LAYOUT_SIDE, Math.round(width)),
+    height: Math.max(MIN_STAR_MAP_LAYOUT_SIDE, Math.round(height)),
+  };
+}

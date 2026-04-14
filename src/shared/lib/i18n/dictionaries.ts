@@ -96,6 +96,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     inspectorMultiMixedTypesHint:
       "Select layers of the same type to edit their shared settings here. Layout fields above still apply to every selected layer.",
     editorCanvasDeleteSelectedAria: "Delete selected elements",
+    editorStarMapResizeHandleAria: "Resize star map",
     editorUndoAria: "Undo",
     editorRedoAria: "Redo",
     projectName: "Project name",
@@ -330,6 +331,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     inspectorMultiMixedTypesHint:
       "Чтобы править общие настройки типа, выберите слои одного типа. Поля расположения выше применяются ко всем выбранным слоям.",
     editorCanvasDeleteSelectedAria: "Удалить выбранные элементы",
+    editorStarMapResizeHandleAria: "Изменить размер звёздной карты",
     editorUndoAria: "Отменить",
     editorRedoAria: "Вернуть",
     projectName: "Название проекта",
