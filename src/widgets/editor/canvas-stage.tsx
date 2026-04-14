@@ -31,6 +31,7 @@ import {
   starMapRingLineDash,
   starMapRingSelectionPadPoster,
   starMapRingStrokeCenterRadius,
+  starMapRingSvgViewBoxString,
 } from "@/shared/lib/star-map-ring-geometry";
 import { cn } from "@/shared/lib/utils";
 import { Button, Slider } from "@/shared/ui";
@@ -1323,7 +1324,10 @@ export function CanvasStage({
                 <div className="relative h-full w-full">
                   <div
                     className={cn(
-                      "h-full w-full overflow-hidden transition-none",
+                      "h-full w-full transition-none",
+                      element.type === "star-map"
+                        ? "overflow-visible"
+                        : "overflow-hidden",
                       element.type === "canvas-frame" && "pointer-events-none",
                     )}
                     style={posterOverflowMaskStyle(
@@ -1639,38 +1643,89 @@ function StarMapPreview({
 
   const w = element.width;
   const h = element.height;
+  const minSide = Math.min(w, h);
+
   const ringsSorted = useMemo(
     () => sortStarMapRingsForDraw(w, h, normalized.mapRingFrames),
     [w, h, normalized.mapRingFrames],
   );
 
+  /** Inscribed square (circle mode): `rounded-full` on a non-square box is a stadium, not a circle. */
+  const circleBoxPct =
+    isCircle && w > 0 && h > 0
+      ? {
+          left: `${((w - minSide) / (2 * w)) * 100}%`,
+          top: `${((h - minSide) / (2 * h)) * 100}%`,
+          width: `${(minSide / w) * 100}%`,
+          height: `${(minSide / h) * 100}%`,
+        }
+      : null;
+
+  const ringViewBox = useMemo(
+    () =>
+      starMapRingSvgViewBoxString(
+        isCircle ? "circle" : "rect",
+        w,
+        h,
+        minSide,
+        normalized.mapRingFrames,
+      ),
+    [isCircle, w, h, minSide, normalized.mapRingFrames],
+  );
+
+  const ringCx = isCircle ? minSide / 2 : w / 2;
+  const ringCy = isCircle ? minSide / 2 : h / 2;
+
   return (
-    <div
-      className={cn(
-        "w-full h-full relative overflow-hidden",
-        isCircle ? "rounded-full" : "rounded-none",
-      )}
-      style={{
-        backgroundColor: normalized.backgroundColor,
-        borderWidth: layoutZoom,
-        borderStyle: "solid",
-        borderColor: "rgba(255, 255, 255, 0.1)",
-      }}
-    >
-      {imageSrc && (
-        <div
-          className="absolute inset-0 w-full h-full transition-[filter] duration-[400ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[filter] [&_svg]:h-full [&_svg]:w-full [&_svg]:block"
-          style={{
-            filter: isPreviewRefreshing ? `blur(${2 * layoutZoom}px)` : "none",
-          }}
-          dangerouslySetInnerHTML={{ __html: imageSrc }}
-        />
-      )}
+    <div className="relative h-full w-full overflow-visible">
+      <div
+        className={cn(
+          "absolute overflow-hidden",
+          isCircle ? "rounded-full" : "inset-0 rounded-none",
+        )}
+        style={{
+          backgroundColor: normalized.backgroundColor,
+          borderWidth: layoutZoom,
+          borderStyle: "solid",
+          borderColor: "rgba(255, 255, 255, 0.1)",
+          ...(isCircle && circleBoxPct != null ? circleBoxPct : { inset: 0 }),
+        }}
+      >
+        {imageSrc && (
+          <div
+            className="absolute inset-0 w-full h-full transition-[filter] duration-[400ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[filter] [&_svg]:h-full [&_svg]:w-full [&_svg]:block"
+            style={{
+              filter: isPreviewRefreshing
+                ? `blur(${2 * layoutZoom}px)`
+                : "none",
+            }}
+            dangerouslySetInnerHTML={{ __html: imageSrc }}
+          />
+        )}
+        {isPreviewRefreshing ? (
+          <div
+            className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
+            aria-hidden
+          >
+            <Loader2Icon
+              className="size-10 animate-spin text-foreground motion-reduce:animate-none"
+              aria-hidden
+            />
+          </div>
+        ) : null}
+      </div>
       {ringsSorted.length > 0 ? (
         <svg
-          className="pointer-events-none absolute inset-0 z-[2] h-full w-full"
-          viewBox={`0 0 ${w} ${h}`}
-          preserveAspectRatio="none"
+          className="pointer-events-none absolute z-[2]"
+          viewBox={ringViewBox}
+          preserveAspectRatio="xMidYMid meet"
+          overflow="visible"
+          style={{
+            overflow: "visible",
+            ...(isCircle && circleBoxPct != null
+              ? circleBoxPct
+              : { inset: 0, width: "100%", height: "100%" }),
+          }}
           aria-hidden
         >
           {ringsSorted.map((ring) => {
@@ -1685,8 +1740,8 @@ function StarMapPreview({
             return (
               <circle
                 key={ring.id}
-                cx={w / 2}
-                cy={h / 2}
+                cx={ringCx}
+                cy={ringCy}
                 r={Math.max(0, r)}
                 fill="none"
                 stroke={ring.color}
@@ -1696,17 +1751,6 @@ function StarMapPreview({
             );
           })}
         </svg>
-      ) : null}
-      {isPreviewRefreshing ? (
-        <div
-          className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
-          aria-hidden
-        >
-          <Loader2Icon
-            className="size-10 animate-spin text-foreground motion-reduce:animate-none"
-            aria-hidden
-          />
-        </div>
       ) : null}
     </div>
   );
