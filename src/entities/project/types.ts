@@ -5,6 +5,18 @@ export type ElementType =
   | "text"
   | "canvas-frame";
 
+export type StarMapRingLineStyle = "solid" | "dashed" | "dotted";
+
+/** Decorative rings around the star map; part of element config (not canvas-frame). */
+export interface StarMapRingFrame {
+  id: string;
+  name: string;
+  color: string;
+  inset: number;
+  strokeWidth: number;
+  lineStyle: StarMapRingLineStyle;
+}
+
 export interface StarMapConfig {
   date: string;
   time: string;
@@ -32,6 +44,7 @@ export interface StarMapConfig {
   backgroundColor: string;
   useSpectralColors: boolean;
   timezone: number;
+  mapRingFrames: StarMapRingFrame[];
 }
 
 export interface DateConfig {

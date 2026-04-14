@@ -1,4 +1,9 @@
-import { type StarMapConfig, type StarMapElement } from "./types";
+import {
+  type StarMapConfig,
+  type StarMapElement,
+  type StarMapRingFrame,
+  type StarMapRingLineStyle,
+} from "./types";
 
 /** Aligns partial / legacy API config with star-map-service expectations (also used for controlled form fields). */
 export function normalizeStarMapConfig(
@@ -42,6 +47,8 @@ export function normalizeStarMapConfig(
     ? backgroundColorRaw
     : "#000000";
 
+  const mapRingFrames = normalizeMapRingFrames(raw.mapRingFrames);
+
   return {
     date,
     time,
@@ -72,5 +79,54 @@ export function normalizeStarMapConfig(
     backgroundColor,
     useSpectralColors: bool("useSpectralColors", false),
     timezone,
+    mapRingFrames,
   };
+}
+
+function normalizeMapRingFrames(value: unknown): StarMapRingFrame[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  const out: StarMapRingFrame[] = [];
+
+  for (const item of value) {
+    if (!item || typeof item !== "object") {
+      continue;
+    }
+    const row = item as Record<string, unknown>;
+    const id = typeof row.id === "string" && row.id.trim() ? row.id.trim() : "";
+    if (!id) {
+      continue;
+    }
+
+    const name =
+      typeof row.name === "string" && row.name.trim() ? row.name.trim() : id;
+    const colorRaw = typeof row.color === "string" ? row.color : "#cbd5e1";
+    const hex6or8 = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
+    const color = hex6or8.test(colorRaw) ? colorRaw : "#cbd5e1";
+
+    const insetNum = Number(row.inset);
+    const inset = Number.isFinite(insetNum) ? insetNum : 0;
+
+    const swNum = Number(row.strokeWidth);
+    const strokeWidth =
+      Number.isFinite(swNum) && swNum >= 0 ? Math.min(swNum, 256) : 2;
+
+    const ls = row.lineStyle;
+    const lineStyle: StarMapRingLineStyle =
+      ls === "dashed" || ls === "dotted" || ls === "solid" ? ls : "solid";
+
+    out.push({ id, name, color, inset, strokeWidth, lineStyle });
+  }
+
+  return out;
+}
+
+/**
+ * Stable JSON for `/star-map/preview` cache keys — omits decorative `mapRingFrames`
+ * so ring edits do not refetch the astronomical SVG.
+ */
+export function starMapPreviewConfigJson(normalized: StarMapConfig): string {
+  return JSON.stringify({ ...normalized, mapRingFrames: undefined });
 }

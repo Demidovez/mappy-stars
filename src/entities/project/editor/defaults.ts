@@ -98,6 +98,7 @@ export function createElement(
           shape: "circle",
           useSpectralColors: false,
           timezone: 3,
+          mapRingFrames: [],
         },
       };
     case "date":

@@ -41,6 +41,10 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/ui";
 
+import {
+  StarMapRingDetailPanel,
+  StarMapRingsListSection,
+} from "./star-map-rings-inspector";
 import { UserAccountMenu } from "./user-account-menu";
 
 import type { Locale } from "@/shared/lib/i18n";
@@ -63,6 +67,10 @@ interface InspectorPanelProps {
   ) => void;
   onElementChange: (elementId: string, patch: Partial<EditorElement>) => void;
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
+  mapRingFrameEditor: { elementId: string; frameId: string } | null;
+  onMapRingFrameEditorChange: (
+    next: { elementId: string; frameId: string } | null,
+  ) => void;
 }
 
 export function InspectorPanel({
@@ -79,6 +87,8 @@ export function InspectorPanel({
   onProjectFieldChange,
   onElementChange,
   onConfigChange,
+  mapRingFrameEditor,
+  onMapRingFrameEditorChange,
 }: InspectorPanelProps) {
   const { t } = useLocale();
   const primaryElement = selectedElements[0] ?? null;
@@ -226,122 +236,159 @@ export function InspectorPanel({
               </Field>
             </div>
           ) : multiCount === 1 && primaryElement != null ? (
-            <div className="flex flex-col gap-4">
-              <h3 className="font-semibold text-foreground">
-                {primaryElement.name}
-              </h3>
+            (() => {
+              const ringDetailFrame =
+                primaryElement.type === "star-map" &&
+                mapRingFrameEditor?.elementId === primaryElement.id
+                  ? normalizeStarMapConfig(
+                      primaryElement.config,
+                    ).mapRingFrames.find(
+                      (f) => f.id === mapRingFrameEditor.frameId,
+                    )
+                  : undefined;
 
-              {primaryElement.type !== "canvas-frame" ? (
-                <>
-                  <div className="grid grid-cols-2 gap-4">
-                    <Field label={t("positionX")}>
-                      <ShadcnInput
-                        type="number"
-                        step={0.01}
-                        value={roundPositionCoordinate(primaryElement.x)}
-                        onChange={(event) =>
-                          onElementChange(primaryElement.id, {
-                            x: roundPositionCoordinate(
-                              Number(event.target.value),
-                            ),
+              if (ringDetailFrame && primaryElement.type === "star-map") {
+                return (
+                  <StarMapRingDetailPanel
+                    element={primaryElement}
+                    frame={ringDetailFrame}
+                    onConfigChange={onConfigChange}
+                    onBack={() => onMapRingFrameEditorChange(null)}
+                  />
+                );
+              }
+
+              return (
+                <div className="flex flex-col gap-4">
+                  <h3 className="font-semibold text-foreground">
+                    {primaryElement.name}
+                  </h3>
+
+                  {primaryElement.type !== "canvas-frame" ? (
+                    <>
+                      <div className="grid grid-cols-2 gap-4">
+                        <Field label={t("positionX")}>
+                          <ShadcnInput
+                            type="number"
+                            step={0.01}
+                            value={roundPositionCoordinate(primaryElement.x)}
+                            onChange={(event) =>
+                              onElementChange(primaryElement.id, {
+                                x: roundPositionCoordinate(
+                                  Number(event.target.value),
+                                ),
+                              })
+                            }
+                          />
+                        </Field>
+
+                        <Field label={t("positionY")}>
+                          <ShadcnInput
+                            type="number"
+                            step={0.01}
+                            value={roundPositionCoordinate(primaryElement.y)}
+                            onChange={(event) =>
+                              onElementChange(primaryElement.id, {
+                                y: roundPositionCoordinate(
+                                  Number(event.target.value),
+                                ),
+                              })
+                            }
+                          />
+                        </Field>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <Field label={t("width")}>
+                          <ShadcnInput
+                            type="number"
+                            value={primaryElement.width}
+                            onChange={(event) =>
+                              onElementChange(primaryElement.id, {
+                                width: Number(event.target.value),
+                              })
+                            }
+                          />
+                        </Field>
+
+                        <Field label={t("height")}>
+                          <ShadcnInput
+                            type="number"
+                            value={primaryElement.height}
+                            onChange={(event) =>
+                              onElementChange(primaryElement.id, {
+                                height: Number(event.target.value),
+                              })
+                            }
+                          />
+                        </Field>
+                      </div>
+
+                      <Field label={t("rotation")}>
+                        <ShadcnInput
+                          type="number"
+                          value={primaryElement.rotation}
+                          onChange={(event) =>
+                            onElementChange(primaryElement.id, {
+                              rotation: Number(event.target.value),
+                            })
+                          }
+                        />
+                      </Field>
+                    </>
+                  ) : null}
+
+                  {primaryElement.type === "star-map" && (
+                    <>
+                      <StarMapFields
+                        element={primaryElement}
+                        onConfigChange={onConfigChange}
+                      />
+                      <StarMapRingsListSection
+                        element={primaryElement}
+                        onConfigChange={onConfigChange}
+                        onOpenRing={(frameId) =>
+                          onMapRingFrameEditorChange({
+                            elementId: primaryElement.id,
+                            frameId,
                           })
                         }
                       />
-                    </Field>
-
-                    <Field label={t("positionY")}>
-                      <ShadcnInput
-                        type="number"
-                        step={0.01}
-                        value={roundPositionCoordinate(primaryElement.y)}
-                        onChange={(event) =>
-                          onElementChange(primaryElement.id, {
-                            y: roundPositionCoordinate(
-                              Number(event.target.value),
-                            ),
-                          })
-                        }
-                      />
-                    </Field>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <Field label={t("width")}>
-                      <ShadcnInput
-                        type="number"
-                        value={primaryElement.width}
-                        onChange={(event) =>
-                          onElementChange(primaryElement.id, {
-                            width: Number(event.target.value),
-                          })
-                        }
-                      />
-                    </Field>
-
-                    <Field label={t("height")}>
-                      <ShadcnInput
-                        type="number"
-                        value={primaryElement.height}
-                        onChange={(event) =>
-                          onElementChange(primaryElement.id, {
-                            height: Number(event.target.value),
-                          })
-                        }
-                      />
-                    </Field>
-                  </div>
-
-                  <Field label={t("rotation")}>
-                    <ShadcnInput
-                      type="number"
-                      value={primaryElement.rotation}
-                      onChange={(event) =>
-                        onElementChange(primaryElement.id, {
-                          rotation: Number(event.target.value),
-                        })
-                      }
+                    </>
+                  )}
+                  {primaryElement.type === "date" && (
+                    <DateFields
+                      element={primaryElement}
+                      onConfigChange={onConfigChange}
                     />
-                  </Field>
-                </>
-              ) : null}
+                  )}
+                  {primaryElement.type === "divider" && (
+                    <DividerFields
+                      element={primaryElement}
+                      onConfigChange={onConfigChange}
+                    />
+                  )}
+                  {primaryElement.type === "text" && (
+                    <TextFields
+                      element={primaryElement}
+                      onConfigChange={onConfigChange}
+                    />
+                  )}
+                  {primaryElement.type === "canvas-frame" && (
+                    <CanvasFrameFields
+                      element={primaryElement}
+                      onConfigChange={onConfigChange}
+                    />
+                  )}
 
-              {primaryElement.type === "star-map" && (
-                <StarMapFields
-                  element={primaryElement}
-                  onConfigChange={onConfigChange}
-                />
-              )}
-              {primaryElement.type === "date" && (
-                <DateFields
-                  element={primaryElement}
-                  onConfigChange={onConfigChange}
-                />
-              )}
-              {primaryElement.type === "divider" && (
-                <DividerFields
-                  element={primaryElement}
-                  onConfigChange={onConfigChange}
-                />
-              )}
-              {primaryElement.type === "text" && (
-                <TextFields
-                  element={primaryElement}
-                  onConfigChange={onConfigChange}
-                />
-              )}
-              {primaryElement.type === "canvas-frame" && (
-                <CanvasFrameFields
-                  element={primaryElement}
-                  onConfigChange={onConfigChange}
-                />
-              )}
+                  <Separator className="my-2" />
 
-              <Separator className="my-2" />
-
-              <p className="text-xs text-muted-foreground">
-                {t("inspectorCanvasHint")}
-              </p>
-            </div>
+                  <p className="text-xs text-muted-foreground">
+                    {t("inspectorCanvasHint")}
+                  </p>
+                </div>
+              );
+            })()
           ) : (
             <InspectorMultiSelectionBlock
               elements={selectedElements}

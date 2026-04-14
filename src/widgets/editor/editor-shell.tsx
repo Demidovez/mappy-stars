@@ -20,7 +20,7 @@ import {
 } from "@/entities/project";
 import { useAuth } from "@/entities/user";
 import { useSaveProject, useExportPoster } from "@/features/save-project";
-import { duplicateEditorProject } from "@/shared/api";
+import { duplicateEditorProject, normalizeStarMapConfig } from "@/shared/api";
 import { getEditorAutosaveDebounceMs } from "@/shared/lib/editor-autosave";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
@@ -81,6 +81,39 @@ export function EditorShell({ initialProject }: EditorShellProps) {
   const [canvasElementDragActive, setCanvasElementDragActive] = useState(false);
   const [canvasDragCommitSeq, setCanvasDragCommitSeq] = useState(0);
   const autosaveTimerRef = useRef<number | null>(null);
+
+  const [mapRingFrameEditor, setMapRingFrameEditor] = useState<{
+    elementId: string;
+    frameId: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (state.selectedElementIds.length !== 1) {
+      setMapRingFrameEditor(null);
+      return;
+    }
+    const selId = state.selectedElementIds[0];
+    if (mapRingFrameEditor && mapRingFrameEditor.elementId !== selId) {
+      setMapRingFrameEditor(null);
+    }
+  }, [state.selectedElementIds, mapRingFrameEditor]);
+
+  useEffect(() => {
+    if (!mapRingFrameEditor) {
+      return;
+    }
+    const el = state.project.elements.find(
+      (e) => e.id === mapRingFrameEditor.elementId,
+    );
+    if (!el || el.type !== "star-map") {
+      setMapRingFrameEditor(null);
+      return;
+    }
+    const frames = normalizeStarMapConfig(el.config).mapRingFrames;
+    if (!frames.some((f) => f.id === mapRingFrameEditor.frameId)) {
+      setMapRingFrameEditor(null);
+    }
+  }, [state.project.elements, mapRingFrameEditor]);
 
   const flushSaveHolderRef = useRef<{ fn: FlushSaveFn }>({
     fn: async () => {
@@ -723,6 +756,8 @@ export function EditorShell({ initialProject }: EditorShellProps) {
             onConfigChange={(elementId, patch) =>
               dispatchWithHistory({ type: "updateConfig", elementId, patch })
             }
+            mapRingFrameEditor={mapRingFrameEditor}
+            onMapRingFrameEditorChange={setMapRingFrameEditor}
           />
         </div>
       </div>

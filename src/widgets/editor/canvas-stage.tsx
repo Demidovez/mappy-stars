@@ -23,8 +23,15 @@ import {
   fetchStarMapPreview,
   getStarMapImage,
   normalizeStarMapConfig,
+  starMapPreviewConfigJson,
 } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n/use-locale";
+import {
+  sortStarMapRingsForDraw,
+  starMapRingLineDash,
+  starMapRingSelectionPadPoster,
+  starMapRingStrokeCenterRadius,
+} from "@/shared/lib/star-map-ring-geometry";
 import { cn } from "@/shared/lib/utils";
 import { Button, Slider } from "@/shared/ui";
 
@@ -225,11 +232,16 @@ function posterAabbForElement(element: EditorElement): {
   maxX: number;
   maxY: number;
 } {
-  const rad = (element.rotation * Math.PI) / 180;
-  const cx = element.x + element.width / 2;
-  const cy = element.y + element.height / 2;
-  const hw = element.width / 2;
-  const hh = element.height / 2;
+  const el =
+    element.type === "star-map"
+      ? expandStarMapElementBoundsForRings(element)
+      : element;
+
+  const rad = (el.rotation * Math.PI) / 180;
+  const cx = el.x + el.width / 2;
+  const cy = el.y + el.height / 2;
+  const hw = el.width / 2;
+  const hh = el.height / 2;
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);
   const corners = [
@@ -248,6 +260,29 @@ function posterAabbForElement(element: EditorElement): {
     minY: Math.min(...ys),
     maxX: Math.max(...xs),
     maxY: Math.max(...ys),
+  };
+}
+
+function expandStarMapElementBoundsForRings(
+  element: StarMapElement,
+): StarMapElement {
+  const c = normalizeStarMapConfig(element.config);
+  const { padX, padY } = starMapRingSelectionPadPoster(
+    element.width,
+    element.height,
+    c.mapRingFrames,
+  );
+
+  if (padX === 0 && padY === 0) {
+    return element;
+  }
+
+  return {
+    ...element,
+    x: element.x - padX,
+    y: element.y - padY,
+    width: element.width + 2 * padX,
+    height: element.height + 2 * padY,
   };
 }
 
@@ -1225,6 +1260,14 @@ export function CanvasStage({
         >
           {sortedElements.map((element) => {
             const isSelected = selectedIdSet.has(element.id);
+            const starMapRingPad =
+              element.type === "star-map"
+                ? starMapRingSelectionPadPoster(
+                    element.width,
+                    element.height,
+                    normalizeStarMapConfig(element.config).mapRingFrames,
+                  )
+                : { padX: 0, padY: 0 };
 
             return (
               <div
@@ -1305,8 +1348,18 @@ export function CanvasStage({
                   </div>
                   {isSelected ? (
                     <div
-                      className="pointer-events-none absolute inset-0 z-[1] border-2 border-[#2198ed]"
+                      className="pointer-events-none absolute z-[1] border-2 border-[#2198ed]"
                       aria-hidden
+                      style={
+                        starMapRingPad.padX > 0 || starMapRingPad.padY > 0
+                          ? {
+                              left: `${-starMapRingPad.padX * zoom}px`,
+                              top: `${-starMapRingPad.padY * zoom}px`,
+                              width: `calc(100% + ${2 * starMapRingPad.padX * zoom}px)`,
+                              height: `calc(100% + ${2 * starMapRingPad.padY * zoom}px)`,
+                            }
+                          : { inset: 0 }
+                      }
                     />
                   ) : null}
                 </div>
@@ -1527,7 +1580,10 @@ function StarMapPreview({
     () => normalizeStarMapConfig(element.config),
     [element.config],
   );
-  const previewKey = useMemo(() => JSON.stringify(normalized), [normalized]);
+  const previewKey = useMemo(
+    () => starMapPreviewConfigJson(normalized),
+    [normalized],
+  );
 
   const [liveSrc, setLiveSrc] = useState<string | null>(null);
   const [isPreviewRefreshing, setIsPreviewRefreshing] = useState(false);
@@ -1581,6 +1637,13 @@ function StarMapPreview({
   const imageSrc = liveSrc ?? fallbackSrc;
   const isCircle = normalized.shape === "circle";
 
+  const w = element.width;
+  const h = element.height;
+  const ringsSorted = useMemo(
+    () => sortStarMapRingsForDraw(w, h, normalized.mapRingFrames),
+    [w, h, normalized.mapRingFrames],
+  );
+
   return (
     <div
       className={cn(
@@ -1603,6 +1666,37 @@ function StarMapPreview({
           dangerouslySetInnerHTML={{ __html: imageSrc }}
         />
       )}
+      {ringsSorted.length > 0 ? (
+        <svg
+          className="pointer-events-none absolute inset-0 z-[2] h-full w-full"
+          viewBox={`0 0 ${w} ${h}`}
+          preserveAspectRatio="none"
+          aria-hidden
+        >
+          {ringsSorted.map((ring) => {
+            const r = starMapRingStrokeCenterRadius(
+              w,
+              h,
+              ring.inset,
+              ring.strokeWidth,
+            );
+            const dash = starMapRingLineDash(ring.lineStyle, ring.strokeWidth);
+
+            return (
+              <circle
+                key={ring.id}
+                cx={w / 2}
+                cy={h / 2}
+                r={Math.max(0, r)}
+                fill="none"
+                stroke={ring.color}
+                strokeWidth={ring.strokeWidth}
+                {...dash}
+              />
+            );
+          })}
+        </svg>
+      ) : null}
       {isPreviewRefreshing ? (
         <div
           className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center"
