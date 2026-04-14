@@ -40,6 +40,11 @@ interface HistorySnapshot {
   selectedElementIds: string[];
 }
 
+type FlushSaveFn = (
+  project: EditorProject,
+  silent: boolean,
+) => Promise<EditorProject>;
+
 export function EditorShell({ initialProject }: EditorShellProps) {
   const router = useRouter();
   const { session, logout } = useAuth();
@@ -76,6 +81,12 @@ export function EditorShell({ initialProject }: EditorShellProps) {
   const [canvasElementDragActive, setCanvasElementDragActive] = useState(false);
   const [canvasDragCommitSeq, setCanvasDragCommitSeq] = useState(0);
   const autosaveTimerRef = useRef<number | null>(null);
+
+  const flushSaveHolderRef = useRef<{ fn: FlushSaveFn }>({
+    fn: async () => {
+      throw new Error("flushSave not initialized");
+    },
+  });
 
   const dismissSaveErrorToast = useCallback(() => {
     const id = saveErrorToastIdRef.current;
@@ -118,7 +129,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
           }
         }
         try {
-          await flushSaveRef.current(stateRef.current.project, true);
+          await flushSaveHolderRef.current.fn(stateRef.current.project, true);
         } catch {
           // Error state is set inside flushSave
         }
@@ -129,8 +140,10 @@ export function EditorShell({ initialProject }: EditorShellProps) {
   const selectedElements = useMemo(() => getSelectedElements(state), [state]);
 
   void historyTick;
+  /* eslint-disable react-hooks/refs -- stacks are ref-backed; historyTick forces re-render when stack lengths change */
   const canUndo = pastRef.current.length > 0;
   const canRedo = futureRef.current.length > 0;
+  /* eslint-enable react-hooks/refs */
   const hasUndoRedo = canUndo || canRedo;
 
   useEffect(() => {
@@ -205,7 +218,10 @@ export function EditorShell({ initialProject }: EditorShellProps) {
     if (pastRef.current.length === 0) {
       return;
     }
-    const prev = pastRef.current.pop()!;
+    const prev = pastRef.current.pop();
+    if (prev == null) {
+      return;
+    }
     const s = stateRef.current;
     futureRef.current.push({
       project: structuredClone(s.project),
@@ -223,7 +239,10 @@ export function EditorShell({ initialProject }: EditorShellProps) {
     if (futureRef.current.length === 0) {
       return;
     }
-    const next = futureRef.current.pop()!;
+    const next = futureRef.current.pop();
+    if (next == null) {
+      return;
+    }
     const s = stateRef.current;
     pastRef.current.push({
       project: structuredClone(s.project),
@@ -317,7 +336,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
                 return;
               }
               try {
-                await flushSaveRef.current(latest.project, true);
+                await flushSaveHolderRef.current.fn(latest.project, true);
               } catch {
                 /* new error toast from flushSave */
               }
@@ -329,12 +348,10 @@ export function EditorShell({ initialProject }: EditorShellProps) {
     }
   };
 
-  const flushSaveRef = useRef(flushSave);
-
   useEffect(() => {
     saveRef.current = save;
     stateRef.current = state;
-    flushSaveRef.current = flushSave;
+    flushSaveHolderRef.current.fn = flushSave;
   });
 
   useEffect(() => {
@@ -537,7 +554,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
     try {
       let source = stateRef.current.project;
       if (stateRef.current.isDirty) {
-        source = await flushSaveRef.current(source, true);
+        source = await flushSaveHolderRef.current.fn(source, true);
       }
       const copyLabel =
         locale === "ru" ? `Копия: ${source.name}` : `Copy of ${source.name}`;

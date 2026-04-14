@@ -709,21 +709,33 @@ function StarMapFieldsMulti({
   const pickStr = (
     read: (c: ReturnType<typeof normalizeStarMapConfig>) => string,
   ) => {
-    const v0 = read(configs[0]!);
+    const first = configs[0];
+    if (first == null) {
+      return null;
+    }
+    const v0 = read(first);
     return configs.every((c) => read(c) === v0) ? v0 : null;
   };
 
   const pickNum = (
     read: (c: ReturnType<typeof normalizeStarMapConfig>) => number,
   ) => {
-    const v0 = read(configs[0]!);
+    const first = configs[0];
+    if (first == null) {
+      return null;
+    }
+    const v0 = read(first);
     return configs.every((c) => read(c) === v0) ? v0 : null;
   };
 
   const pickBool = (
     read: (c: ReturnType<typeof normalizeStarMapConfig>) => boolean,
   ) => {
-    const v0 = read(configs[0]!);
+    const first = configs[0];
+    if (first == null) {
+      return null;
+    }
+    const v0 = read(first);
     return configs.every((c) => read(c) === v0) ? v0 : null;
   };
 
@@ -820,7 +832,7 @@ function StarMapFieldsMulti({
 
       <Field label={t("starColor")}>
         <ColorInput
-          value={starColorU ?? configs[0]!.starColor}
+          value={starColorU ?? configs[0]?.starColor ?? ""}
           onChange={(next) => patchAll({ starColor: next })}
         />
       </Field>
@@ -1100,12 +1112,20 @@ function DateFieldsMulti({
   };
 
   const pickStr = (read: (e: DateElement) => string) => {
-    const v0 = read(elements[0]!);
+    const first = elements[0];
+    if (first == null) {
+      return null;
+    }
+    const v0 = read(first);
     return elements.every((e) => read(e) === v0) ? v0 : null;
   };
 
   const pickNum = (read: (e: DateElement) => number) => {
-    const v0 = read(elements[0]!);
+    const first = elements[0];
+    if (first == null) {
+      return null;
+    }
+    const v0 = read(first);
     return elements.every((e) => read(e) === v0) ? v0 : null;
   };
 
@@ -1142,7 +1162,7 @@ function DateFieldsMulti({
 
       <Field label={t("textColor")}>
         <ColorInput
-          value={colorU ?? elements[0]!.config.color}
+          value={colorU ?? elements[0]?.config.color ?? ""}
           onChange={(next) => patchAll({ color: next })}
         />
       </Field>
@@ -1196,12 +1216,20 @@ function DividerFieldsMulti({
   };
 
   const pickStr = (read: (e: DividerElement) => string) => {
-    const v0 = read(elements[0]!);
+    const first = elements[0];
+    if (first == null) {
+      return null;
+    }
+    const v0 = read(first);
     return elements.every((e) => read(e) === v0) ? v0 : null;
   };
 
   const pickNum = (read: (e: DividerElement) => number) => {
-    const v0 = read(elements[0]!);
+    const first = elements[0];
+    if (first == null) {
+      return null;
+    }
+    const v0 = read(first);
     return elements.every((e) => read(e) === v0) ? v0 : null;
   };
 
@@ -1212,7 +1240,7 @@ function DividerFieldsMulti({
     <div className="flex flex-col gap-3">
       <Field label={t("textColor")}>
         <ColorInput
-          value={colorU ?? elements[0]!.config.color}
+          value={colorU ?? elements[0]?.config.color ?? ""}
           onChange={(next) => patchAll({ color: next })}
         />
       </Field>
@@ -1247,12 +1275,20 @@ function TextFieldsMulti({
   };
 
   const pickStr = (read: (e: TextElement) => string) => {
-    const v0 = read(elements[0]!);
+    const first = elements[0];
+    if (first == null) {
+      return null;
+    }
+    const v0 = read(first);
     return elements.every((e) => read(e) === v0) ? v0 : null;
   };
 
   const pickNum = (read: (e: TextElement) => number) => {
-    const v0 = read(elements[0]!);
+    const first = elements[0];
+    if (first == null) {
+      return null;
+    }
+    const v0 = read(first);
     return elements.every((e) => read(e) === v0) ? v0 : null;
   };
 
@@ -1275,7 +1311,7 @@ function TextFieldsMulti({
 
       <Field label={t("textColor")}>
         <ColorInput
-          value={colorU ?? elements[0]!.config.color}
+          value={colorU ?? elements[0]?.config.color ?? ""}
           onChange={(next) => patchAll({ color: next })}
         />
       </Field>
@@ -1327,8 +1363,10 @@ function InspectorMultiSelectionBlock({
   onConfigChange: InspectorPanelProps["onConfigChange"];
 }) {
   const ids = elements.map((e) => e.id);
-  const sameType = elements.every((e) => e.type === elements[0]!.type);
-  const layerType = elements[0]!.type;
+  const firstElement = elements[0];
+  const sameType =
+    firstElement != null && elements.every((e) => e.type === firstElement.type);
+  const layerType = firstElement?.type;
 
   const patchAllLayout = (patch: Partial<EditorElement>) => {
     for (const id of ids) {
@@ -1337,7 +1375,11 @@ function InspectorMultiSelectionBlock({
   };
 
   const uniformNumber = (read: (e: EditorElement) => number) => {
-    const v0 = read(elements[0]!);
+    const first = elements[0];
+    if (first == null) {
+      return null;
+    }
+    const v0 = read(first);
     return elements.every((e) => read(e) === v0) ? v0 : null;
   };
 
