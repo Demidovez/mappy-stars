@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import {
+  type CanvasFrameElement,
   type DateElement,
   type DividerElement,
   type EditorElement,
@@ -170,6 +171,9 @@ function buildAlignmentTargets(
 
   for (const el of elements) {
     if (excludeIds.has(el.id) || el.visible === false) {
+      continue;
+    }
+    if (el.type === "canvas-frame") {
       continue;
     }
     xs.add(el.x);
@@ -1050,6 +1054,79 @@ export function CanvasStage({
     setPanY(newPanY);
   }, []);
 
+  const handleLayerPointerDown = (
+    element: EditorElement,
+    event: ReactPointerEvent<HTMLDivElement | SVGRectElement>,
+  ) => {
+    if (spaceHeld || element.locked || !viewportRef.current) {
+      return;
+    }
+
+    event.stopPropagation();
+    const additive = event.metaKey || event.ctrlKey;
+
+    const isDraggable = (id: string) => {
+      const el = project.elements.find((e) => e.id === id);
+      return Boolean(el && !el.locked && el.type !== "canvas-frame");
+    };
+
+    let memberIds: string[];
+    if (additive) {
+      const nextSel = new Set(selectedElementIds);
+      if (nextSel.has(element.id)) {
+        nextSel.delete(element.id);
+      } else {
+        nextSel.add(element.id);
+      }
+      memberIds = [...nextSel].filter(isDraggable);
+      onSelect(element.id, true);
+    } else if (
+      selectedElementIds.includes(element.id) &&
+      selectedElementIds.length > 1
+    ) {
+      memberIds = selectedElementIds.filter(isDraggable);
+    } else {
+      onSelect(element.id, false);
+      memberIds = [element.id].filter(isDraggable);
+    }
+
+    if (memberIds.length === 0) {
+      return;
+    }
+    if (!memberIds.includes(element.id)) {
+      return;
+    }
+
+    const rect = viewportRef.current.getBoundingClientRect();
+    const { zoom: z, panX: px, panY: py } = viewRef.current;
+    const p = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
+
+    const initialPositions: Record<string, { x: number; y: number }> = {};
+    for (const id of memberIds) {
+      const el = project.elements.find((e) => e.id === id);
+      if (el) {
+        initialPositions[id] = { x: el.x, y: el.y };
+      }
+    }
+
+    const nextDrag: DragState = {
+      primaryId: element.id,
+      offsetX: p.x - element.x,
+      offsetY: p.y - element.y,
+      memberIds,
+      initialPositions,
+    };
+    dragStateRef.current = nextDrag;
+    onCanvasElementDragStart?.();
+    setDragState(nextDrag);
+    elementDragPointerIdRef.current = event.pointerId;
+    try {
+      viewportRef.current?.setPointerCapture(event.pointerId);
+    } catch {
+      /* capture may fail in edge environments */
+    }
+  };
+
   return (
     <div
       ref={viewportRef}
@@ -1153,11 +1230,12 @@ export function CanvasStage({
               <div
                 key={element.id}
                 role="button"
-                tabIndex={0}
+                tabIndex={element.type === "canvas-frame" ? -1 : 0}
                 className={cn(
                   "absolute outline-none",
                   !isSelected && "focus-visible:ring-2 focus-visible:ring-ring",
-                  element.locked
+                  element.type === "canvas-frame" && "pointer-events-none",
+                  element.locked || element.type === "canvas-frame"
                     ? "cursor-default"
                     : spaceHeld
                       ? "cursor-grab"
@@ -1171,88 +1249,18 @@ export function CanvasStage({
                   transform: `rotate(${element.rotation}deg)`,
                   transformOrigin: "center",
                 }}
-                onPointerDown={(event) => {
-                  if (spaceHeld || element.locked || !viewportRef.current) {
-                    return;
-                  }
-
-                  event.stopPropagation();
-                  const additive = event.metaKey || event.ctrlKey;
-
-                  const isUnlocked = (id: string) => {
-                    const el = project.elements.find((e) => e.id === id);
-                    return Boolean(el && !el.locked);
-                  };
-
-                  let memberIds: string[];
-                  if (additive) {
-                    const nextSel = new Set(selectedElementIds);
-                    if (nextSel.has(element.id)) {
-                      nextSel.delete(element.id);
-                    } else {
-                      nextSel.add(element.id);
-                    }
-                    memberIds = [...nextSel].filter(isUnlocked);
-                    onSelect(element.id, true);
-                  } else if (
-                    selectedElementIds.includes(element.id) &&
-                    selectedElementIds.length > 1
-                  ) {
-                    memberIds = selectedElementIds.filter(isUnlocked);
-                  } else {
-                    onSelect(element.id, false);
-                    memberIds = [element.id].filter(isUnlocked);
-                  }
-
-                  if (memberIds.length === 0) {
-                    return;
-                  }
-                  if (!memberIds.includes(element.id)) {
-                    return;
-                  }
-
-                  const rect = viewportRef.current.getBoundingClientRect();
-                  const { zoom: z, panX: px, panY: py } = viewRef.current;
-                  const p = clientToPoster(
-                    event.clientX,
-                    event.clientY,
-                    rect,
-                    z,
-                    px,
-                    py,
-                  );
-
-                  const initialPositions: Record<
-                    string,
-                    { x: number; y: number }
-                  > = {};
-                  for (const id of memberIds) {
-                    const el = project.elements.find((e) => e.id === id);
-                    if (el) {
-                      initialPositions[id] = { x: el.x, y: el.y };
-                    }
-                  }
-
-                  const nextDrag: DragState = {
-                    primaryId: element.id,
-                    offsetX: p.x - element.x,
-                    offsetY: p.y - element.y,
-                    memberIds,
-                    initialPositions,
-                  };
-                  dragStateRef.current = nextDrag;
-                  onCanvasElementDragStart?.();
-                  setDragState(nextDrag);
-                  elementDragPointerIdRef.current = event.pointerId;
-                  try {
-                    viewportRef.current?.setPointerCapture(event.pointerId);
-                  } catch {
-                    /* capture may fail in edge environments */
-                  }
-                }}
-                onClick={(event) => {
-                  event.stopPropagation();
-                }}
+                onPointerDown={
+                  element.type === "canvas-frame"
+                    ? undefined
+                    : (event) => handleLayerPointerDown(element, event)
+                }
+                onClick={
+                  element.type === "canvas-frame"
+                    ? undefined
+                    : (event) => {
+                        event.stopPropagation();
+                      }
+                }
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
                     event.stopPropagation();
@@ -1271,7 +1279,10 @@ export function CanvasStage({
                 ) : null}
                 <div className="relative h-full w-full">
                   <div
-                    className="h-full w-full overflow-hidden transition-none"
+                    className={cn(
+                      "h-full w-full overflow-hidden transition-none",
+                      element.type === "canvas-frame" && "pointer-events-none",
+                    )}
                     style={posterOverflowMaskStyle(
                       zoom,
                       project.posterWidth,
@@ -1282,7 +1293,15 @@ export function CanvasStage({
                       element.height,
                     )}
                   >
-                    {renderElementPreview(element, isAuthenticated, zoom)}
+                    {renderElementPreview(
+                      element,
+                      project,
+                      isAuthenticated,
+                      zoom,
+                      element.type === "canvas-frame"
+                        ? (e) => handleLayerPointerDown(element, e)
+                        : undefined,
+                    )}
                   </div>
                   {isSelected ? (
                     <div
@@ -1461,8 +1480,12 @@ export function CanvasStage({
 
 function renderElementPreview(
   element: EditorElement,
+  project: EditorProject,
   isAuthenticated: boolean,
   layoutZoom: number,
+  onCanvasFrameStrokePointerDown?: (
+    event: ReactPointerEvent<SVGRectElement>,
+  ) => void,
 ) {
   switch (element.type) {
     case "star-map":
@@ -1477,8 +1500,16 @@ function renderElementPreview(
       return <DatePreview element={element} layoutZoom={layoutZoom} />;
     case "divider":
       return <DividerPreview element={element} layoutZoom={layoutZoom} />;
+    case "canvas-frame":
+      return (
+        <CanvasFramePreview
+          element={element}
+          posterWidth={project.posterWidth}
+          posterHeight={project.posterHeight}
+          onStrokePointerDown={onCanvasFrameStrokePointerDown}
+        />
+      );
     case "text":
-    default:
       return <TextPreview element={element} layoutZoom={layoutZoom} />;
   }
 }
@@ -1618,6 +1649,56 @@ function DatePreview({
     >
       {formattedDate}
     </div>
+  );
+}
+
+function CanvasFramePreview({
+  element,
+  posterWidth,
+  posterHeight,
+  onStrokePointerDown,
+}: {
+  element: CanvasFrameElement;
+  posterWidth: number;
+  posterHeight: number;
+  onStrokePointerDown?: (event: ReactPointerEvent<SVGRectElement>) => void;
+}) {
+  const pw = posterWidth;
+  const ph = posterHeight;
+  const { color, strokeWidth, inset, borderRadius } = element.config;
+  const sw = strokeWidth;
+  const maxInset = Math.max(0, Math.min(pw, ph) / 2 - sw / 2);
+  const ins = Math.min(Math.max(0, inset), maxInset);
+  const innerW = Math.max(0, pw - 2 * ins - sw);
+  const innerH = Math.max(0, ph - 2 * ins - sw);
+  const maxR = Math.max(0, Math.min(innerW, innerH) / 2);
+  const rx = Math.min(Math.max(0, borderRadius), maxR);
+  const x = ins + sw / 2;
+  const y = ins + sw / 2;
+
+  return (
+    <svg
+      className="block h-full w-full"
+      viewBox={`0 0 ${pw} ${ph}`}
+      preserveAspectRatio="none"
+      style={{ pointerEvents: "none" }}
+    >
+      <rect
+        x={x}
+        y={y}
+        width={innerW}
+        height={innerH}
+        rx={rx}
+        ry={rx}
+        fill="none"
+        stroke={color}
+        strokeWidth={sw}
+        style={{ pointerEvents: "stroke", cursor: "default" }}
+        onPointerDown={(event) => {
+          onStrokePointerDown?.(event);
+        }}
+      />
+    </svg>
   );
 }
 

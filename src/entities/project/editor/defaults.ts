@@ -4,10 +4,32 @@ function createId() {
   return crypto.randomUUID();
 }
 
+/** Keeps canvas-frame layers pinned to the full poster; call when poster size changes or loading. */
+export function syncCanvasFrameLayout(
+  posterWidth: number,
+  posterHeight: number,
+  elements: EditorElement[],
+): EditorElement[] {
+  return elements.map((el) =>
+    el.type === "canvas-frame"
+      ? ({
+          ...el,
+          x: 0,
+          y: 0,
+          width: posterWidth,
+          height: posterHeight,
+          rotation: 0,
+        } as EditorElement)
+      : el,
+  );
+}
+
 export function createElement(
   type: ElementType,
   layerOrder: number,
   posterBackgroundColor?: string,
+  posterWidth?: number,
+  posterHeight?: number,
 ): EditorElement {
   const today = new Date().toISOString().slice(0, 10);
 
@@ -94,6 +116,30 @@ export function createElement(
           thickness: 6,
         },
       };
+    case "canvas-frame": {
+      const pw = posterWidth ?? 900;
+      const ph = posterHeight ?? 1200;
+
+      return {
+        id: createId(),
+        type: "canvas-frame",
+        name: "Canvas frame",
+        layerOrder,
+        x: 0,
+        y: 0,
+        width: pw,
+        height: ph,
+        rotation: 0,
+        locked: false,
+        visible: true,
+        config: {
+          color: "#cbd5e1",
+          strokeWidth: 4,
+          inset: 48,
+          borderRadius: 0,
+        },
+      };
+    }
     case "text":
     default:
       return {

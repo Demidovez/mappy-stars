@@ -4,7 +4,11 @@ import {
   type ElementType,
 } from "../types";
 
-import { createElement, normalizeElementsOrder } from "./defaults";
+import {
+  createElement,
+  normalizeElementsOrder,
+  syncCanvasFrameLayout,
+} from "./defaults";
 
 export interface EditorState {
   project: EditorProject;
@@ -53,9 +57,15 @@ export type EditorAction =
     };
 
 function normalizeProjectForState(project: EditorProject): EditorProject {
+  const synced = syncCanvasFrameLayout(
+    project.posterWidth,
+    project.posterHeight,
+    project.elements,
+  );
+
   return {
     ...project,
-    elements: project.elements.map((element) => ({
+    elements: synced.map((element) => ({
       ...element,
       visible: element.visible !== false,
     })),
@@ -111,9 +121,14 @@ export function editorReducer(
         selectedElementIds: [...action.elementIds],
       };
     case "setProjectField": {
-      const nextElements =
+      const nextProject = {
+        ...state.project,
+        [action.field]: action.value,
+      };
+
+      const nextElementsStar =
         action.field === "backgroundColor" && typeof action.value === "string"
-          ? state.project.elements.map((element) =>
+          ? nextProject.elements.map((element) =>
               element.type === "star-map"
                 ? {
                     ...element,
@@ -124,15 +139,20 @@ export function editorReducer(
                   }
                 : element,
             )
-          : state.project.elements;
+          : nextProject.elements;
+
+      const elementsSynced = syncCanvasFrameLayout(
+        nextProject.posterWidth,
+        nextProject.posterHeight,
+        nextElementsStar,
+      );
 
       return {
         ...state,
         isDirty: true,
         project: {
-          ...state.project,
-          [action.field]: action.value,
-          elements: nextElements,
+          ...nextProject,
+          elements: elementsSynced,
         },
       };
     }
@@ -143,6 +163,8 @@ export function editorReducer(
           action.elementType,
           state.project.elements.length,
           state.project.backgroundColor,
+          state.project.posterWidth,
+          state.project.posterHeight,
         ),
       ]);
       const newId = nextElements.at(-1)?.id;
@@ -169,14 +191,27 @@ export function editorReducer(
       const source = state.project.elements[index];
       const newId = crypto.randomUUID();
       const nudge = 16;
-      const clone = {
-        ...source,
-        id: newId,
-        name: action.name,
-        x: source.x + nudge,
-        y: source.y + nudge,
-        config: structuredClone(source.config),
-      } as EditorElement;
+      const clone =
+        source.type === "canvas-frame"
+          ? ({
+              ...source,
+              id: newId,
+              name: action.name,
+              x: 0,
+              y: 0,
+              width: state.project.posterWidth,
+              height: state.project.posterHeight,
+              rotation: 0,
+              config: structuredClone(source.config),
+            } as EditorElement)
+          : ({
+              ...source,
+              id: newId,
+              name: action.name,
+              x: source.x + nudge,
+              y: source.y + nudge,
+              config: structuredClone(source.config),
+            } as EditorElement);
       const merged = [
         ...state.project.elements.slice(0, index + 1),
         clone,
@@ -199,11 +234,21 @@ export function editorReducer(
         isDirty: true,
         project: {
           ...state.project,
-          elements: state.project.elements.map((element) =>
-            element.id === action.elementId
-              ? ({ ...element, ...action.patch } as EditorElement)
-              : element,
-          ),
+          elements: state.project.elements.map((element) => {
+            if (element.id !== action.elementId) {
+              return element;
+            }
+            if (element.type === "canvas-frame") {
+              const rest = { ...action.patch };
+              delete (rest as { x?: unknown }).x;
+              delete (rest as { y?: unknown }).y;
+              delete (rest as { width?: unknown }).width;
+              delete (rest as { height?: unknown }).height;
+              delete (rest as { rotation?: unknown }).rotation;
+              return { ...element, ...rest } as EditorElement;
+            }
+            return { ...element, ...action.patch } as EditorElement;
+          }),
         },
       };
     case "updateConfig":
@@ -231,15 +276,19 @@ export function editorReducer(
         isDirty: true,
         project: {
           ...state.project,
-          elements: state.project.elements.map((element) =>
-            element.id === action.elementId
-              ? ({
-                  ...element,
-                  x: action.x,
-                  y: action.y,
-                } as EditorElement)
-              : element,
-          ),
+          elements: state.project.elements.map((element) => {
+            if (element.id !== action.elementId) {
+              return element;
+            }
+            if (element.type === "canvas-frame") {
+              return element;
+            }
+            return {
+              ...element,
+              x: action.x,
+              y: action.y,
+            } as EditorElement;
+          }),
         },
       };
     case "moveElements": {
@@ -254,6 +303,9 @@ export function editorReducer(
           elements: state.project.elements.map((element) => {
             const m = moveMap.get(element.id);
             if (!m) {
+              return element;
+            }
+            if (element.type === "canvas-frame") {
               return element;
             }
             return {

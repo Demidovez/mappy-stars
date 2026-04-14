@@ -1,4 +1,4 @@
-import { Calendar, Minus, Stars, Type } from "lucide-react";
+import { Calendar, Frame, Minus, Stars, Type } from "lucide-react";
 
 import type { ElementType } from "@/entities/project";
 import type { LucideIcon } from "lucide-react";
@@ -12,6 +12,7 @@ export const LAYER_TYPE_ICON_LIST = [
   { type: "date" as const, Icon: Calendar },
   { type: "divider" as const, Icon: Minus },
   { type: "text" as const, Icon: Type },
+  { type: "canvas-frame" as const, Icon: Frame },
 ] as const satisfies ReadonlyArray<{ type: ElementType; Icon: LucideIcon }>;
 
 export const LAYER_TYPE_ICONS: Record<ElementType, LucideIcon> =

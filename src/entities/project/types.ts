@@ -1,4 +1,9 @@
-export type ElementType = "star-map" | "date" | "divider" | "text";
+export type ElementType =
+  | "star-map"
+  | "date"
+  | "divider"
+  | "text"
+  | "canvas-frame";
 
 export interface StarMapConfig {
   date: string;
@@ -51,6 +56,15 @@ export interface TextConfig {
   align: "left" | "center" | "right";
 }
 
+/** Decorative frame along the poster inner edge; position is always full-canvas. */
+export interface CanvasFrameConfig {
+  color: string;
+  strokeWidth: number;
+  /** Distance from poster edge to the outer side of the stroke. */
+  inset: number;
+  borderRadius: number;
+}
+
 export interface BaseEditorElement<TConfig> {
   id: string;
   type: ElementType;
@@ -84,11 +98,16 @@ export type TextElement = BaseEditorElement<TextConfig> & {
   type: "text";
 };
 
+export type CanvasFrameElement = BaseEditorElement<CanvasFrameConfig> & {
+  type: "canvas-frame";
+};
+
 export type EditorElement =
   | StarMapElement
   | DateElement
   | DividerElement
-  | TextElement;
+  | TextElement
+  | CanvasFrameElement;
 
 export interface EditorProject {
   id: string;

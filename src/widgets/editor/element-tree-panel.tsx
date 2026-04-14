@@ -57,12 +57,18 @@ import { LAYER_TYPE_ICONS } from "./layer-type-icons";
 
 const ADD_CANVAS_ELEMENT_TYPES: Array<{
   type: ElementType;
-  labelKey: "addStarMap" | "addDate" | "addDivider" | "addText";
+  labelKey:
+    | "addStarMap"
+    | "addDate"
+    | "addDivider"
+    | "addText"
+    | "addCanvasFrame";
 }> = [
   { type: "star-map", labelKey: "addStarMap" },
   { type: "date", labelKey: "addDate" },
   { type: "divider", labelKey: "addDivider" },
   { type: "text", labelKey: "addText" },
+  { type: "canvas-frame", labelKey: "addCanvasFrame" },
 ];
 
 interface ElementTreePanelProps {

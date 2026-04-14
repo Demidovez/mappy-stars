@@ -2,6 +2,7 @@ import { ChevronDownIcon, DownloadIcon, Loader2Icon } from "lucide-react";
 import { useEffect, useId, useState, type ReactNode } from "react";
 
 import {
+  type CanvasFrameElement,
   type DateElement,
   type DividerElement,
   type EditorElement,
@@ -230,71 +231,79 @@ export function InspectorPanel({
                 {primaryElement.name}
               </h3>
 
-              <div className="grid grid-cols-2 gap-4">
-                <Field label={t("positionX")}>
-                  <ShadcnInput
-                    type="number"
-                    step={0.01}
-                    value={roundPositionCoordinate(primaryElement.x)}
-                    onChange={(event) =>
-                      onElementChange(primaryElement.id, {
-                        x: roundPositionCoordinate(Number(event.target.value)),
-                      })
-                    }
-                  />
-                </Field>
+              {primaryElement.type !== "canvas-frame" ? (
+                <>
+                  <div className="grid grid-cols-2 gap-4">
+                    <Field label={t("positionX")}>
+                      <ShadcnInput
+                        type="number"
+                        step={0.01}
+                        value={roundPositionCoordinate(primaryElement.x)}
+                        onChange={(event) =>
+                          onElementChange(primaryElement.id, {
+                            x: roundPositionCoordinate(
+                              Number(event.target.value),
+                            ),
+                          })
+                        }
+                      />
+                    </Field>
 
-                <Field label={t("positionY")}>
-                  <ShadcnInput
-                    type="number"
-                    step={0.01}
-                    value={roundPositionCoordinate(primaryElement.y)}
-                    onChange={(event) =>
-                      onElementChange(primaryElement.id, {
-                        y: roundPositionCoordinate(Number(event.target.value)),
-                      })
-                    }
-                  />
-                </Field>
-              </div>
+                    <Field label={t("positionY")}>
+                      <ShadcnInput
+                        type="number"
+                        step={0.01}
+                        value={roundPositionCoordinate(primaryElement.y)}
+                        onChange={(event) =>
+                          onElementChange(primaryElement.id, {
+                            y: roundPositionCoordinate(
+                              Number(event.target.value),
+                            ),
+                          })
+                        }
+                      />
+                    </Field>
+                  </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <Field label={t("width")}>
-                  <ShadcnInput
-                    type="number"
-                    value={primaryElement.width}
-                    onChange={(event) =>
-                      onElementChange(primaryElement.id, {
-                        width: Number(event.target.value),
-                      })
-                    }
-                  />
-                </Field>
+                  <div className="grid grid-cols-2 gap-4">
+                    <Field label={t("width")}>
+                      <ShadcnInput
+                        type="number"
+                        value={primaryElement.width}
+                        onChange={(event) =>
+                          onElementChange(primaryElement.id, {
+                            width: Number(event.target.value),
+                          })
+                        }
+                      />
+                    </Field>
 
-                <Field label={t("height")}>
-                  <ShadcnInput
-                    type="number"
-                    value={primaryElement.height}
-                    onChange={(event) =>
-                      onElementChange(primaryElement.id, {
-                        height: Number(event.target.value),
-                      })
-                    }
-                  />
-                </Field>
-              </div>
+                    <Field label={t("height")}>
+                      <ShadcnInput
+                        type="number"
+                        value={primaryElement.height}
+                        onChange={(event) =>
+                          onElementChange(primaryElement.id, {
+                            height: Number(event.target.value),
+                          })
+                        }
+                      />
+                    </Field>
+                  </div>
 
-              <Field label={t("rotation")}>
-                <ShadcnInput
-                  type="number"
-                  value={primaryElement.rotation}
-                  onChange={(event) =>
-                    onElementChange(primaryElement.id, {
-                      rotation: Number(event.target.value),
-                    })
-                  }
-                />
-              </Field>
+                  <Field label={t("rotation")}>
+                    <ShadcnInput
+                      type="number"
+                      value={primaryElement.rotation}
+                      onChange={(event) =>
+                        onElementChange(primaryElement.id, {
+                          rotation: Number(event.target.value),
+                        })
+                      }
+                    />
+                  </Field>
+                </>
+              ) : null}
 
               {primaryElement.type === "star-map" && (
                 <StarMapFields
@@ -316,6 +325,12 @@ export function InspectorPanel({
               )}
               {primaryElement.type === "text" && (
                 <TextFields
+                  element={primaryElement}
+                  onConfigChange={onConfigChange}
+                />
+              )}
+              {primaryElement.type === "canvas-frame" && (
+                <CanvasFrameFields
                   element={primaryElement}
                   onConfigChange={onConfigChange}
                 />
@@ -1034,6 +1049,63 @@ function DividerFields({
   );
 }
 
+function CanvasFrameFields({
+  element,
+  onConfigChange,
+}: {
+  element: CanvasFrameElement;
+  onConfigChange: InspectorPanelProps["onConfigChange"];
+}) {
+  const { t } = useLocale();
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Field label={t("frameColor")}>
+        <ColorInput
+          value={element.config.color}
+          onChange={(next) => onConfigChange(element.id, { color: next })}
+        />
+      </Field>
+
+      <Field label={t("frameStrokeWidth")}>
+        <ShadcnInput
+          type="number"
+          value={element.config.strokeWidth}
+          onChange={(event) =>
+            onConfigChange(element.id, {
+              strokeWidth: Number(event.target.value),
+            })
+          }
+        />
+      </Field>
+
+      <Field label={t("frameInset")}>
+        <ShadcnInput
+          type="number"
+          value={element.config.inset}
+          onChange={(event) =>
+            onConfigChange(element.id, {
+              inset: Number(event.target.value),
+            })
+          }
+        />
+      </Field>
+
+      <Field label={t("frameCornerRadius")}>
+        <ShadcnInput
+          type="number"
+          value={element.config.borderRadius}
+          onChange={(event) =>
+            onConfigChange(element.id, {
+              borderRadius: Number(event.target.value),
+            })
+          }
+        />
+      </Field>
+    </div>
+  );
+}
+
 function TextFields({
   element,
   onConfigChange,
@@ -1259,6 +1331,87 @@ function DividerFieldsMulti({
   );
 }
 
+function CanvasFrameFieldsMulti({
+  elements,
+  onConfigChange,
+}: {
+  elements: CanvasFrameElement[];
+  onConfigChange: InspectorPanelProps["onConfigChange"];
+}) {
+  const { t } = useLocale();
+  const ids = elements.map((e) => e.id);
+  const patchAll = (patch: Record<string, unknown>) => {
+    for (const id of ids) {
+      onConfigChange(id, patch);
+    }
+  };
+
+  const pickStr = (read: (e: CanvasFrameElement) => string) => {
+    const first = elements[0];
+    if (first == null) {
+      return null;
+    }
+    const v0 = read(first);
+    return elements.every((e) => read(e) === v0) ? v0 : null;
+  };
+
+  const pickNum = (read: (e: CanvasFrameElement) => number) => {
+    const first = elements[0];
+    if (first == null) {
+      return null;
+    }
+    const v0 = read(first);
+    return elements.every((e) => read(e) === v0) ? v0 : null;
+  };
+
+  const colorU = pickStr((e) => e.config.color);
+  const strokeU = pickNum((e) => e.config.strokeWidth);
+  const insetU = pickNum((e) => e.config.inset);
+  const radiusU = pickNum((e) => e.config.borderRadius);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Field label={t("frameColor")}>
+        <ColorInput
+          value={colorU ?? elements[0]?.config.color ?? ""}
+          onChange={(next) => patchAll({ color: next })}
+        />
+      </Field>
+
+      <Field label={t("frameStrokeWidth")}>
+        <ShadcnInput
+          type="number"
+          value={strokeU ?? ""}
+          placeholder={strokeU == null ? t("inspectorMixedValues") : undefined}
+          onChange={(event) =>
+            patchAll({ strokeWidth: Number(event.target.value) })
+          }
+        />
+      </Field>
+
+      <Field label={t("frameInset")}>
+        <ShadcnInput
+          type="number"
+          value={insetU ?? ""}
+          placeholder={insetU == null ? t("inspectorMixedValues") : undefined}
+          onChange={(event) => patchAll({ inset: Number(event.target.value) })}
+        />
+      </Field>
+
+      <Field label={t("frameCornerRadius")}>
+        <ShadcnInput
+          type="number"
+          value={radiusU ?? ""}
+          placeholder={radiusU == null ? t("inspectorMixedValues") : undefined}
+          onChange={(event) =>
+            patchAll({ borderRadius: Number(event.target.value) })
+          }
+        />
+      </Field>
+    </div>
+  );
+}
+
 function TextFieldsMulti({
   elements,
   onConfigChange,
@@ -1400,68 +1553,72 @@ function InspectorMultiSelectionBlock({
         </Badge>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <Field label={t("positionX")}>
-          <ShadcnInput
-            type="number"
-            step={0.01}
-            value={xU != null ? roundPositionCoordinate(xU) : ""}
-            placeholder={xU == null ? t("inspectorMixedValues") : undefined}
-            onChange={(event) =>
-              patchAllLayout({
-                x: roundPositionCoordinate(Number(event.target.value)),
-              })
-            }
-          />
-        </Field>
-        <Field label={t("positionY")}>
-          <ShadcnInput
-            type="number"
-            step={0.01}
-            value={yU != null ? roundPositionCoordinate(yU) : ""}
-            placeholder={yU == null ? t("inspectorMixedValues") : undefined}
-            onChange={(event) =>
-              patchAllLayout({
-                y: roundPositionCoordinate(Number(event.target.value)),
-              })
-            }
-          />
-        </Field>
-      </div>
+      {layerType !== "canvas-frame" ? (
+        <>
+          <div className="grid grid-cols-2 gap-4">
+            <Field label={t("positionX")}>
+              <ShadcnInput
+                type="number"
+                step={0.01}
+                value={xU != null ? roundPositionCoordinate(xU) : ""}
+                placeholder={xU == null ? t("inspectorMixedValues") : undefined}
+                onChange={(event) =>
+                  patchAllLayout({
+                    x: roundPositionCoordinate(Number(event.target.value)),
+                  })
+                }
+              />
+            </Field>
+            <Field label={t("positionY")}>
+              <ShadcnInput
+                type="number"
+                step={0.01}
+                value={yU != null ? roundPositionCoordinate(yU) : ""}
+                placeholder={yU == null ? t("inspectorMixedValues") : undefined}
+                onChange={(event) =>
+                  patchAllLayout({
+                    y: roundPositionCoordinate(Number(event.target.value)),
+                  })
+                }
+              />
+            </Field>
+          </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <Field label={t("width")}>
-          <ShadcnInput
-            type="number"
-            value={wU ?? ""}
-            placeholder={wU == null ? t("inspectorMixedValues") : undefined}
-            onChange={(event) =>
-              patchAllLayout({ width: Number(event.target.value) })
-            }
-          />
-        </Field>
-        <Field label={t("height")}>
-          <ShadcnInput
-            type="number"
-            value={hU ?? ""}
-            placeholder={hU == null ? t("inspectorMixedValues") : undefined}
-            onChange={(event) =>
-              patchAllLayout({ height: Number(event.target.value) })
-            }
-          />
-        </Field>
-      </div>
+          <div className="grid grid-cols-2 gap-4">
+            <Field label={t("width")}>
+              <ShadcnInput
+                type="number"
+                value={wU ?? ""}
+                placeholder={wU == null ? t("inspectorMixedValues") : undefined}
+                onChange={(event) =>
+                  patchAllLayout({ width: Number(event.target.value) })
+                }
+              />
+            </Field>
+            <Field label={t("height")}>
+              <ShadcnInput
+                type="number"
+                value={hU ?? ""}
+                placeholder={hU == null ? t("inspectorMixedValues") : undefined}
+                onChange={(event) =>
+                  patchAllLayout({ height: Number(event.target.value) })
+                }
+              />
+            </Field>
+          </div>
 
-      <Field label={t("rotation")}>
-        <ShadcnInput
-          type="number"
-          value={rU ?? ""}
-          placeholder={rU == null ? t("inspectorMixedValues") : undefined}
-          onChange={(event) =>
-            patchAllLayout({ rotation: Number(event.target.value) })
-          }
-        />
-      </Field>
+          <Field label={t("rotation")}>
+            <ShadcnInput
+              type="number"
+              value={rU ?? ""}
+              placeholder={rU == null ? t("inspectorMixedValues") : undefined}
+              onChange={(event) =>
+                patchAllLayout({ rotation: Number(event.target.value) })
+              }
+            />
+          </Field>
+        </>
+      ) : null}
 
       {sameType && layerType === "star-map" ? (
         <StarMapFieldsMulti
@@ -1484,6 +1641,12 @@ function InspectorMultiSelectionBlock({
       {sameType && layerType === "text" ? (
         <TextFieldsMulti
           elements={elements as TextElement[]}
+          onConfigChange={onConfigChange}
+        />
+      ) : null}
+      {sameType && layerType === "canvas-frame" ? (
+        <CanvasFrameFieldsMulti
+          elements={elements as CanvasFrameElement[]}
           onConfigChange={onConfigChange}
         />
       ) : null}
