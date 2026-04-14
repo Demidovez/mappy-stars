@@ -3,6 +3,7 @@ export type ElementType =
   | "date"
   | "divider"
   | "text"
+  | "coordinates"
   | "canvas-frame";
 
 export type StarMapRingLineStyle = "solid" | "dashed" | "dotted";
@@ -70,6 +71,15 @@ export interface TextConfig {
   align: "left" | "center" | "right";
 }
 
+export interface CoordinatesConfig {
+  lat: number;
+  lon: number;
+  color: string;
+  fontFamily: string;
+  fontSize: number;
+  align: "left" | "center" | "right";
+}
+
 export interface CanvasFrameConfig {
   color: string;
   strokeWidth: number;
@@ -109,6 +119,10 @@ export type TextElement = BaseEditorElement<TextConfig> & {
   type: "text";
 };
 
+export type CoordinatesElement = BaseEditorElement<CoordinatesConfig> & {
+  type: "coordinates";
+};
+
 export type CanvasFrameElement = BaseEditorElement<CanvasFrameConfig> & {
   type: "canvas-frame";
 };
@@ -118,6 +132,7 @@ export type EditorElement =
   | DateElement
   | DividerElement
   | TextElement
+  | CoordinatesElement
   | CanvasFrameElement;
 
 export interface EditorProject {

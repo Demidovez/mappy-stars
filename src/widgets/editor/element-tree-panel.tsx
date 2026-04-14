@@ -62,12 +62,14 @@ const ADD_CANVAS_ELEMENT_TYPES: Array<{
     | "addDate"
     | "addDivider"
     | "addText"
+    | "addCoordinates"
     | "addCanvasFrame";
 }> = [
   { type: "star-map", labelKey: "addStarMap" },
   { type: "date", labelKey: "addDate" },
   { type: "divider", labelKey: "addDivider" },
   { type: "text", labelKey: "addText" },
+  { type: "coordinates", labelKey: "addCoordinates" },
   { type: "canvas-frame", labelKey: "addCanvasFrame" },
 ];
 

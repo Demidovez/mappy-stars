@@ -17,6 +17,8 @@ function defaultNewLayerName(type: ElementType, locale: Locale): string {
       return row.addDivider;
     case "text":
       return row.addText;
+    case "coordinates":
+      return row.addCoordinates;
     case "canvas-frame":
       return row.addCanvasFrame;
     default: {
@@ -165,8 +167,29 @@ export function createElement(
         },
       };
     }
+    case "coordinates":
+      return {
+        id: createId(),
+        type,
+        name,
+        layerOrder,
+        x: 200,
+        y: 720,
+        width: 480,
+        height: 72,
+        rotation: 0,
+        locked: false,
+        visible: true,
+        config: {
+          lat: 55.7558,
+          lon: 37.6173,
+          color: "#e2e8f0",
+          fontFamily: "Inter",
+          fontSize: 28,
+          align: "center",
+        },
+      };
     case "text":
-    default:
       return {
         id: createId(),
         type: "text",
@@ -187,6 +210,10 @@ export function createElement(
           align: "center",
         },
       };
+    default: {
+      const _exhaustive: never = type;
+      return _exhaustive;
+    }
   }
 }
 

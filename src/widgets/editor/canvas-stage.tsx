@@ -14,6 +14,7 @@ import {
   type CanvasFrameElement,
   type DateElement,
   type DividerElement,
+  type CoordinatesElement,
   type EditorElement,
   type EditorProject,
   type StarMapElement,
@@ -26,6 +27,7 @@ import {
   patchStarMapDimensionsForResize,
   starMapPreviewConfigJson,
 } from "@/shared/api";
+import { formatCoordinatesLabel } from "@/shared/lib/format-coordinates";
 import { useLocale } from "@/shared/lib/i18n/use-locale";
 import {
   sortStarMapRingsForDraw,
@@ -1751,6 +1753,8 @@ function renderElementPreview(
       );
     case "text":
       return <TextPreview element={element} layoutZoom={layoutZoom} />;
+    case "coordinates":
+      return <CoordinatesPreview element={element} layoutZoom={layoutZoom} />;
   }
 }
 
@@ -2091,6 +2095,39 @@ function TextPreview({
       }}
     >
       {element.config.text}
+    </div>
+  );
+}
+
+function CoordinatesPreview({
+  element,
+  layoutZoom,
+}: {
+  element: CoordinatesElement;
+  layoutZoom: number;
+}) {
+  const pad = 8 * layoutZoom;
+  const label = formatCoordinatesLabel(element.config.lat, element.config.lon);
+
+  return (
+    <div
+      className={cn(
+        "w-full h-full flex whitespace-pre-wrap",
+        element.config.align === "left"
+          ? "items-start justify-start"
+          : element.config.align === "right"
+            ? "items-start justify-end"
+            : "items-start justify-center",
+      )}
+      style={{
+        color: element.config.color,
+        fontFamily: element.config.fontFamily,
+        fontSize: `${element.config.fontSize * layoutZoom}px`,
+        textAlign: element.config.align,
+        padding: `${pad}px`,
+      }}
+    >
+      {label}
     </div>
   );
 }

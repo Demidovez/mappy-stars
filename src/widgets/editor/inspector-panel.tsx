@@ -3,6 +3,7 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 
 import {
   type CanvasFrameElement,
+  type CoordinatesElement,
   type DateElement,
   type DividerElement,
   type EditorElement,
@@ -403,6 +404,12 @@ export function InspectorPanel({
                     )}
                     {primaryElement.type === "text" && (
                       <TextFields
+                        element={primaryElement}
+                        onConfigChange={onConfigChange}
+                      />
+                    )}
+                    {primaryElement.type === "coordinates" && (
+                      <CoordinatesFields
                         element={primaryElement}
                         onConfigChange={onConfigChange}
                       />
@@ -1187,6 +1194,80 @@ function CanvasFrameFields({
   );
 }
 
+function CoordinatesFields({
+  element,
+  onConfigChange,
+}: {
+  element: CoordinatesElement;
+  onConfigChange: InspectorPanelProps["onConfigChange"];
+}) {
+  const { t } = useLocale();
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Field label={t("latField")}>
+        <ShadcnInput
+          type="number"
+          step="any"
+          value={element.config.lat}
+          onChange={(event) =>
+            onConfigChange(element.id, { lat: Number(event.target.value) })
+          }
+        />
+      </Field>
+
+      <Field label={t("lonField")}>
+        <ShadcnInput
+          type="number"
+          step="any"
+          value={element.config.lon}
+          onChange={(event) =>
+            onConfigChange(element.id, { lon: Number(event.target.value) })
+          }
+        />
+      </Field>
+
+      <Field label={t("textColor")}>
+        <ColorInput
+          value={element.config.color}
+          onChange={(next) => onConfigChange(element.id, { color: next })}
+        />
+      </Field>
+
+      <Field label={t("fontFamily")}>
+        <ShadcnInput
+          value={element.config.fontFamily}
+          onChange={(event) =>
+            onConfigChange(element.id, { fontFamily: event.target.value })
+          }
+        />
+      </Field>
+
+      <Field label={t("fontSize")}>
+        <ShadcnInput
+          type="number"
+          value={element.config.fontSize}
+          onChange={(event) =>
+            onConfigChange(element.id, { fontSize: Number(event.target.value) })
+          }
+        />
+      </Field>
+
+      <Field label={t("align")}>
+        <SelectField
+          value={element.config.align}
+          onChange={(value) => onConfigChange(element.id, { align: value })}
+          options={[
+            { value: "left", label: t("left") },
+            { value: "center", label: t("center") },
+            { value: "right", label: t("right") },
+          ]}
+        />
+      </Field>
+    </div>
+  );
+}
+
 function TextFields({
   element,
   onConfigChange,
@@ -1493,6 +1574,110 @@ function CanvasFrameFieldsMulti({
   );
 }
 
+function CoordinatesFieldsMulti({
+  elements,
+  onConfigChange,
+}: {
+  elements: CoordinatesElement[];
+  onConfigChange: InspectorPanelProps["onConfigChange"];
+}) {
+  const { t } = useLocale();
+  const ids = elements.map((e) => e.id);
+  const patchAll = (patch: Record<string, unknown>) => {
+    for (const id of ids) {
+      onConfigChange(id, patch);
+    }
+  };
+
+  const pickStr = (read: (e: CoordinatesElement) => string) => {
+    const first = elements[0];
+    if (first == null) {
+      return null;
+    }
+    const v0 = read(first);
+    return elements.every((e) => read(e) === v0) ? v0 : null;
+  };
+
+  const pickNum = (read: (e: CoordinatesElement) => number) => {
+    const first = elements[0];
+    if (first == null) {
+      return null;
+    }
+    const v0 = read(first);
+    return elements.every((e) => read(e) === v0) ? v0 : null;
+  };
+
+  const latU = pickNum((e) => e.config.lat);
+  const lonU = pickNum((e) => e.config.lon);
+  const colorU = pickStr((e) => e.config.color);
+  const fontU = pickStr((e) => e.config.fontFamily);
+  const sizeU = pickNum((e) => e.config.fontSize);
+  const alignU = pickStr((e) => e.config.align);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Field label={t("latField")}>
+        <ShadcnInput
+          type="number"
+          step="any"
+          value={latU ?? ""}
+          placeholder={latU == null ? t("inspectorMixedValues") : undefined}
+          onChange={(event) => patchAll({ lat: Number(event.target.value) })}
+        />
+      </Field>
+
+      <Field label={t("lonField")}>
+        <ShadcnInput
+          type="number"
+          step="any"
+          value={lonU ?? ""}
+          placeholder={lonU == null ? t("inspectorMixedValues") : undefined}
+          onChange={(event) => patchAll({ lon: Number(event.target.value) })}
+        />
+      </Field>
+
+      <Field label={t("textColor")}>
+        <ColorInput
+          value={colorU ?? elements[0]?.config.color ?? ""}
+          onChange={(next) => patchAll({ color: next })}
+        />
+      </Field>
+
+      <Field label={t("fontFamily")}>
+        <ShadcnInput
+          value={fontU ?? ""}
+          placeholder={fontU == null ? t("inspectorMixedValues") : undefined}
+          onChange={(event) => patchAll({ fontFamily: event.target.value })}
+        />
+      </Field>
+
+      <Field label={t("fontSize")}>
+        <ShadcnInput
+          type="number"
+          value={sizeU ?? ""}
+          placeholder={sizeU == null ? t("inspectorMixedValues") : undefined}
+          onChange={(event) =>
+            patchAll({ fontSize: Number(event.target.value) })
+          }
+        />
+      </Field>
+
+      <Field label={t("align")}>
+        <SelectFieldMixed
+          value={alignU}
+          mixedLabel={t("inspectorMixedValues")}
+          onChange={(value) => patchAll({ align: value })}
+          options={[
+            { value: "left", label: t("left") },
+            { value: "center", label: t("center") },
+            { value: "right", label: t("right") },
+          ]}
+        />
+      </Field>
+    </div>
+  );
+}
+
 function TextFieldsMulti({
   elements,
   onConfigChange,
@@ -1756,6 +1941,12 @@ function InspectorMultiSelectionBlock({
         {sameType && layerType === "text" ? (
           <TextFieldsMulti
             elements={elements as TextElement[]}
+            onConfigChange={onConfigChange}
+          />
+        ) : null}
+        {sameType && layerType === "coordinates" ? (
+          <CoordinatesFieldsMulti
+            elements={elements as CoordinatesElement[]}
             onConfigChange={onConfigChange}
           />
         ) : null}

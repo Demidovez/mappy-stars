@@ -3,6 +3,7 @@ export type ElementType =
   | "date"
   | "divider"
   | "text"
+  | "coordinates"
   | "canvas-frame";
 
 export type StarMapRingLineStyle = "solid" | "dashed" | "dotted";
@@ -69,6 +70,16 @@ export interface TextConfig {
   align: "left" | "center" | "right";
 }
 
+/** Latitude/longitude label; typography matches {@link TextConfig} (more fields later). */
+export interface CoordinatesConfig {
+  lat: number;
+  lon: number;
+  color: string;
+  fontFamily: string;
+  fontSize: number;
+  align: "left" | "center" | "right";
+}
+
 /** Decorative frame along the poster inner edge; position is always full-canvas. */
 export interface CanvasFrameConfig {
   color: string;
@@ -111,6 +122,10 @@ export type TextElement = BaseEditorElement<TextConfig> & {
   type: "text";
 };
 
+export type CoordinatesElement = BaseEditorElement<CoordinatesConfig> & {
+  type: "coordinates";
+};
+
 export type CanvasFrameElement = BaseEditorElement<CanvasFrameConfig> & {
   type: "canvas-frame";
 };
@@ -120,6 +135,7 @@ export type EditorElement =
   | DateElement
   | DividerElement
   | TextElement
+  | CoordinatesElement
   | CanvasFrameElement;
 
 export interface EditorProject {
