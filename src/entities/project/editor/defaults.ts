@@ -1,7 +1,29 @@
+import { dictionaries, type Locale } from "@/shared/lib/i18n/dictionaries";
+
 import { type EditorElement, type ElementType } from "../types";
 
 function createId() {
   return crypto.randomUUID();
+}
+
+function defaultNewLayerName(type: ElementType, locale: Locale): string {
+  const row = dictionaries[locale];
+  switch (type) {
+    case "star-map":
+      return row.addStarMap;
+    case "date":
+      return row.addDate;
+    case "divider":
+      return row.addDivider;
+    case "text":
+      return row.addText;
+    case "canvas-frame":
+      return row.addCanvasFrame;
+    default: {
+      const _exhaustive: never = type;
+      return _exhaustive;
+    }
+  }
 }
 
 /** Keeps canvas-frame layers pinned to the full poster; call when poster size changes or loading. */
@@ -27,18 +49,20 @@ export function syncCanvasFrameLayout(
 export function createElement(
   type: ElementType,
   layerOrder: number,
+  locale: Locale,
   posterBackgroundColor?: string,
   posterWidth?: number,
   posterHeight?: number,
 ): EditorElement {
   const today = new Date().toISOString().slice(0, 10);
+  const name = defaultNewLayerName(type, locale);
 
   switch (type) {
     case "star-map":
       return {
         id: createId(),
         type,
-        name: "Star map",
+        name,
         layerOrder,
         x: 120,
         y: 120,
@@ -80,7 +104,7 @@ export function createElement(
       return {
         id: createId(),
         type,
-        name: "Date",
+        name,
         layerOrder,
         x: 220,
         y: 650,
@@ -102,7 +126,7 @@ export function createElement(
       return {
         id: createId(),
         type,
-        name: "Divider",
+        name,
         layerOrder,
         x: 280,
         y: 745,
@@ -123,7 +147,7 @@ export function createElement(
       return {
         id: createId(),
         type: "canvas-frame",
-        name: "Canvas frame",
+        name,
         layerOrder,
         x: 0,
         y: 0,
@@ -145,7 +169,7 @@ export function createElement(
       return {
         id: createId(),
         type: "text",
-        name: "Text",
+        name,
         layerOrder,
         x: 160,
         y: 795,

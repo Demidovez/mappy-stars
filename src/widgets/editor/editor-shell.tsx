@@ -616,7 +616,11 @@ export function EditorShell({ initialProject }: EditorShellProps) {
             selectedElementIds={state.selectedElementIds}
             onSelect={handleLayerSelect}
             onAdd={(elementType: ElementType) =>
-              dispatchWithHistory({ type: "addElement", elementType })
+              dispatchWithHistory({
+                type: "addElement",
+                elementType,
+                locale,
+              })
             }
             onReorder={(elementId, direction) =>
               dispatchWithHistory({

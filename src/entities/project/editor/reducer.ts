@@ -10,6 +10,8 @@ import {
   syncCanvasFrameLayout,
 } from "./defaults";
 
+import type { Locale } from "@/shared/lib/i18n/dictionaries";
+
 export interface EditorState {
   project: EditorProject;
   selectedElementIds: string[];
@@ -38,7 +40,7 @@ export type EditorAction =
       >;
       value: string | number | null;
     }
-  | { type: "addElement"; elementType: ElementType }
+  | { type: "addElement"; elementType: ElementType; locale: Locale }
   | { type: "duplicateElement"; elementId: string; name: string }
   | { type: "updateElement"; elementId: string; patch: Partial<EditorElement> }
   | { type: "updateConfig"; elementId: string; patch: Record<string, unknown> }
@@ -162,6 +164,7 @@ export function editorReducer(
         createElement(
           action.elementType,
           state.project.elements.length,
+          action.locale,
           state.project.backgroundColor,
           state.project.posterWidth,
           state.project.posterHeight,
