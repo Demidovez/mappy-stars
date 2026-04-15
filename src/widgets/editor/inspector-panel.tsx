@@ -828,34 +828,6 @@ function StarMapFields({
             onConfigChange(element.id, { showEquatorialLine: next })
           }
         />
-        <StarMapBoolCheckbox
-          label={t("showGalacticPlane")}
-          checked={c.showGalacticPlane}
-          onCheckedChange={(next) =>
-            onConfigChange(element.id, { showGalacticPlane: next })
-          }
-        />
-        <StarMapBoolCheckbox
-          label={t("showEclipticLine")}
-          checked={c.showEclipticLine}
-          onCheckedChange={(next) =>
-            onConfigChange(element.id, { showEclipticLine: next })
-          }
-        />
-        <StarMapBoolCheckbox
-          label={t("showSupergalacticPlane")}
-          checked={c.showSupergalacticPlane}
-          onCheckedChange={(next) =>
-            onConfigChange(element.id, { showSupergalacticPlane: next })
-          }
-        />
-        <StarMapBoolCheckbox
-          label={t("useSpectralColors")}
-          checked={c.useSpectralColors}
-          onCheckedChange={(next) =>
-            onConfigChange(element.id, { useSpectralColors: next })
-          }
-        />
       </div>
     </div>
   );
@@ -1105,26 +1077,6 @@ function StarMapFieldsMulti({
           label={t("showEquatorialLine")}
           checked={pickBool((c) => c.showEquatorialLine) ?? "indeterminate"}
           onCheckedChange={(next) => patchAll({ showEquatorialLine: next })}
-        />
-        <StarMapBoolCheckbox
-          label={t("showGalacticPlane")}
-          checked={pickBool((c) => c.showGalacticPlane) ?? "indeterminate"}
-          onCheckedChange={(next) => patchAll({ showGalacticPlane: next })}
-        />
-        <StarMapBoolCheckbox
-          label={t("showEclipticLine")}
-          checked={pickBool((c) => c.showEclipticLine) ?? "indeterminate"}
-          onCheckedChange={(next) => patchAll({ showEclipticLine: next })}
-        />
-        <StarMapBoolCheckbox
-          label={t("showSupergalacticPlane")}
-          checked={pickBool((c) => c.showSupergalacticPlane) ?? "indeterminate"}
-          onCheckedChange={(next) => patchAll({ showSupergalacticPlane: next })}
-        />
-        <StarMapBoolCheckbox
-          label={t("useSpectralColors")}
-          checked={pickBool((c) => c.useSpectralColors) ?? "indeterminate"}
-          onCheckedChange={(next) => patchAll({ useSpectralColors: next })}
         />
       </div>
     </div>

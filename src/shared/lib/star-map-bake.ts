@@ -2,7 +2,6 @@ import {
   type MapLayerStyle,
   mergeStarMapThemeDefaults,
 } from "./map-theme-merge";
-import { spectralFillFromBvTenths } from "./spectral-bv-palette";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -194,7 +193,6 @@ export function bakeStarMapSkeleton(
 ): string {
   const theme = mergeStarMapThemeDefaults(config);
   const { layers } = theme;
-  const useSpectral = Boolean(config.useSpectralColors);
 
   const parser = new DOMParser();
   const doc = parser.parseFromString(svgMarkup, "image/svg+xml");
@@ -221,11 +219,7 @@ export function bakeStarMapSkeleton(
     }
 
     if (role === "star-point") {
-      let fill = layers.stars?.fill ?? "#ffffff";
-      const tenths = el.getAttribute("data-spectral-tenths");
-      if (useSpectral && tenths) {
-        fill = spectralFillFromBvTenths(tenths);
-      }
+      const fill = layers.stars?.fill ?? "#ffffff";
 
       el.setAttribute("fill", fill);
       el.removeAttribute("stroke");
