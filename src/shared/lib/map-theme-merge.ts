@@ -200,10 +200,9 @@ export function mergeStarMapThemeDefaults(
   const dsos = ensure("dsos");
   dsos.fill = starColor;
 
+  // Match sky fill: ignore stale persisted `layers["map-border"].stroke` (e.g. legacy #fff from starColor default).
   const mapBorder = ensure("map-border");
-  if (!mapBorder.stroke) {
-    mapBorder.stroke = starColor;
-  }
+  mapBorder.stroke = bg.fill ?? backgroundColor;
 
   return { layers };
 }
