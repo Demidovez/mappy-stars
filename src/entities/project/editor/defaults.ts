@@ -1,4 +1,5 @@
 import { dictionaries, type Locale } from "@/shared/lib/i18n/dictionaries";
+import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
 
 import { type EditorElement, type ElementType } from "../types";
 
@@ -101,6 +102,11 @@ export function createElement(
           useSpectralColors: false,
           timezone: 3,
           mapRingFrames: [],
+          mapTheme: mergeStarMapThemeDefaults({
+            starColor: "#f8fafc",
+            backgroundColor: posterBackgroundColor ?? "#111827",
+            mapTheme: {},
+          }),
         },
       };
     case "date":

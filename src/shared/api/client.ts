@@ -221,14 +221,17 @@ function base64UrlEncodeUtf8(plain: string): string {
 export async function fetchStarMapPreview(
   projectId: string,
   normalizedConfigJson: string,
-  init?: { signal?: AbortSignal },
+  init?: { signal?: AbortSignal; clientBake?: boolean },
 ): Promise<string> {
   const configParam = base64UrlEncodeUtf8(normalizedConfigJson);
-  const url = `${API_BASE_URL}/projects/${projectId}/star-map/preview?config=${encodeURIComponent(configParam)}`;
+  let url = `${API_BASE_URL}/projects/${projectId}/star-map/preview?config=${encodeURIComponent(configParam)}`;
+  if (init?.clientBake) {
+    url += "&clientBake=true";
+  }
 
   const response = await authorizedFetch(url, {
     method: "GET",
-    cache: "default",
+    cache: init?.clientBake ? "no-store" : "default",
     signal: init?.signal,
   });
 

@@ -1,3 +1,5 @@
+import { mergeStarMapThemeDefaults } from "../lib/map-theme-merge";
+
 import {
   type StarMapConfig,
   type StarMapElement,
@@ -49,6 +51,19 @@ export function normalizeStarMapConfig(
 
   const mapRingFrames = normalizeMapRingFrames(raw.mapRingFrames);
 
+  const mapTheme = mergeStarMapThemeDefaults({
+    ...raw,
+    date,
+    time,
+    lat,
+    lon,
+    lang,
+    starColor,
+    backgroundColor,
+    useSpectralColors: bool("useSpectralColors", false),
+    mapTheme: raw.mapTheme,
+  });
+
   return {
     date,
     time,
@@ -80,6 +95,7 @@ export function normalizeStarMapConfig(
     useSpectralColors: bool("useSpectralColors", false),
     timezone,
     mapRingFrames,
+    mapTheme,
   };
 }
 
@@ -130,6 +146,23 @@ function normalizeMapRingFrames(value: unknown): StarMapRingFrame[] {
  */
 export function starMapPreviewConfigJson(normalized: StarMapConfig): string {
   return JSON.stringify({ ...normalized, mapRingFrames: undefined });
+}
+
+/**
+ * Stable JSON for sky geometry + projection (matches backend `resolveStarMapGeometry`).
+ * Editor refetches raw skeleton only when this string changes; theme/toggles bake in the browser.
+ */
+export function starMapGeometryConfigJson(normalized: StarMapConfig): string {
+  return JSON.stringify({
+    date: normalized.date,
+    time: normalized.time,
+    lat: normalized.lat,
+    lon: normalized.lon,
+    timezone: normalized.timezone,
+    shape: normalized.shape,
+    width: normalized.width,
+    lang: normalized.lang,
+  });
 }
 
 const MIN_STAR_MAP_LAYOUT_SIDE = 32;

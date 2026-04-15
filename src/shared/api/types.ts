@@ -19,6 +19,22 @@ export interface StarMapRingFrame {
   lineStyle: StarMapRingLineStyle;
 }
 
+export interface MapLayerStyle {
+  fill?: string;
+  stroke?: string;
+  strokeWidth?: number;
+  fontFamily?: string;
+  fontSize?: number;
+  fontWeight?: string | number;
+  fillOpacity?: number;
+  color?: string;
+}
+
+/** Per-layer styles for skeleton + bake (matches backend `map-theme/merge-defaults`). */
+export interface MapTheme {
+  layers: Record<string, MapLayerStyle>;
+}
+
 export interface StarMapConfig {
   date: string;
   time: string;
@@ -47,6 +63,7 @@ export interface StarMapConfig {
   useSpectralColors: boolean;
   timezone: number;
   mapRingFrames: StarMapRingFrame[];
+  mapTheme: MapTheme;
 }
 
 export interface DateConfig {
