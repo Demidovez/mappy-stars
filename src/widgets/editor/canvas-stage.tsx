@@ -27,6 +27,7 @@ import {
   patchStarMapDimensionsForResize,
   starMapGeometryConfigJson,
   starMapPreviewConfigJson,
+  type StarMapConfig,
 } from "@/shared/api";
 import { formatCoordinatesLabel } from "@/shared/lib/format-coordinates";
 import { useLocale } from "@/shared/lib/i18n/use-locale";
@@ -1521,7 +1522,7 @@ export function CanvasStage({
                   </div>
                   {isSelected ? (
                     <div
-                      className="pointer-events-none absolute z-[1] border-2 border-[#2198ed]"
+                      className="pointer-events-none absolute z-1 border-2 border-[#2198ed]"
                       style={
                         starMapRingPad.padX > 0 || starMapRingPad.padY > 0
                           ? {
@@ -1538,7 +1539,7 @@ export function CanvasStage({
                       !element.locked ? (
                         <button
                           type="button"
-                          className="pointer-events-auto absolute bottom-0 right-0 z-[2] size-2.5 translate-x-1/2 translate-y-1/2 rounded-full border-2 border-[#2198ed] bg-white shadow-sm touch-none cursor-nwse-resize"
+                          className="pointer-events-auto absolute bottom-0 right-0 z-2 size-2.5 translate-x-1/2 translate-y-1/2 rounded-full border-2 border-[#2198ed] bg-white shadow-sm touch-none cursor-nwse-resize"
                           aria-label={t("editorStarMapResizeHandleAria")}
                           title={t("editorStarMapResizeHandleAria")}
                           onPointerDown={(event) =>
@@ -1560,7 +1561,7 @@ export function CanvasStage({
           (alignmentGuides.verticalX !== null ||
             alignmentGuides.horizontalY !== null) ? (
             <div
-              className="pointer-events-none absolute inset-0 z-[15]"
+              className="pointer-events-none absolute inset-0 z-15"
               aria-hidden
             >
               {alignmentGuides.verticalX !== null ? (
@@ -1594,7 +1595,7 @@ export function CanvasStage({
 
       {marqueeBox != null && marqueeBox.w > 0 && marqueeBox.h > 0 ? (
         <div
-          className="pointer-events-none absolute z-[25] bg-[#2198ed]/15"
+          className="pointer-events-none absolute z-25 bg-[#2198ed]/15"
           style={{
             left: marqueeBox.x,
             top: marqueeBox.y,
@@ -1669,7 +1670,7 @@ export function CanvasStage({
           <button
             type="button"
             className={cn(
-              "min-w-[2.75rem] rounded-md px-1 py-0.5 text-left tabular-nums text-muted-foreground transition-colors",
+              "min-w-11 rounded-md px-1 py-0.5 text-left tabular-nums text-muted-foreground transition-colors",
               "hover:bg-muted/80 hover:text-foreground",
               zoomSliderOpen && "bg-muted/60 text-foreground",
             )}
@@ -1782,17 +1783,36 @@ function StarMapPreview({
     [normalized],
   );
 
+  const geoDate = normalized.date;
+  const geoTime = normalized.time;
+  const geoLat = normalized.lat;
+  const geoLon = normalized.lon;
+  const geoTimezone = normalized.timezone;
+  const geoShape = normalized.shape;
+  const geoWidth = normalized.width;
+  const geoLang = normalized.lang;
+
   const geometryKey = useMemo(
-    () => starMapGeometryConfigJson(normalized),
+    () =>
+      starMapGeometryConfigJson({
+        date: geoDate,
+        time: geoTime,
+        lat: geoLat,
+        lon: geoLon,
+        timezone: geoTimezone,
+        shape: geoShape,
+        width: geoWidth,
+        lang: geoLang,
+      } as StarMapConfig),
     [
-      normalized.date,
-      normalized.time,
-      normalized.lat,
-      normalized.lon,
-      normalized.timezone,
-      normalized.shape,
-      normalized.width,
-      normalized.lang,
+      geoDate,
+      geoTime,
+      geoLat,
+      geoLon,
+      geoTimezone,
+      geoShape,
+      geoWidth,
+      geoLang,
     ],
   );
 
@@ -1932,7 +1952,7 @@ function StarMapPreview({
       >
         {imageSrc && (
           <div
-            className="absolute inset-0 w-full h-full transition-[filter] duration-[400ms] ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[filter] [&_svg]:h-full [&_svg]:w-full [&_svg]:block"
+            className="absolute inset-0 w-full h-full transition-[filter] duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[filter] [&_svg]:h-full [&_svg]:w-full [&_svg]:block"
             style={{
               filter: isPreviewRefreshing
                 ? `blur(${2 * layoutZoom}px)`
@@ -1955,7 +1975,7 @@ function StarMapPreview({
       </div>
       {ringsSorted.length > 0 ? (
         <svg
-          className="pointer-events-none absolute z-[2]"
+          className="pointer-events-none absolute z-2"
           viewBox={ringViewBox}
           preserveAspectRatio="xMidYMid meet"
           overflow="visible"

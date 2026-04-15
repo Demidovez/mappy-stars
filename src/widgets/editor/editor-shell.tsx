@@ -60,7 +60,11 @@ export function EditorShell({ initialProject }: EditorShellProps) {
   const router = useRouter();
   const { session, logout } = useAuth();
   const sessionRef = useRef(session);
-  sessionRef.current = session;
+
+  useLayoutEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
+
   /** After debounced circle star-map size edits, refresh SVG on server once editor state is persisted. */
   const pendingStarMapRasterRefreshRef = useRef(false);
   const { t, locale, setLocale } = useLocale();
