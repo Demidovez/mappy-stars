@@ -102,9 +102,8 @@ export function mergeStarMapThemeDefaults(
   };
 
   const bg = ensure("background");
-  if (!bg.fill) {
-    bg.fill = backgroundColor;
-  }
+  // Flat `backgroundColor` is authoritative; persisted `layers.background.fill` must not override it.
+  bg.fill = backgroundColor;
 
   const grid = ensure("grid");
   if (!grid.stroke) {
@@ -116,14 +115,10 @@ export function mergeStarMapThemeDefaults(
   }
 
   const stars = ensure("stars");
-  if (!stars.fill) {
-    stars.fill = starColor;
-  }
+  stars.fill = starColor;
 
   const milky = ensure("milky-way");
-  if (!milky.fill) {
-    milky.fill = starColor;
-  }
+  milky.fill = starColor;
 
   if (milky.fillOpacity === undefined) {
     milky.fillOpacity = 0.85;
@@ -131,9 +126,7 @@ export function mergeStarMapThemeDefaults(
 
   // Engine paints `milkyWayBg` with background fill (reversed polygon = sky outside MW band).
   const milkyBg = ensure("milky-way-bg");
-  if (!milkyBg.fill) {
-    milkyBg.fill = bg.fill ?? backgroundColor;
-  }
+  milkyBg.fill = bg.fill ?? backgroundColor;
 
   if (milkyBg.fillOpacity === undefined) {
     milkyBg.fillOpacity = bg.fillOpacity !== undefined ? bg.fillOpacity : 1;
@@ -202,14 +195,10 @@ export function mergeStarMapThemeDefaults(
   labelDefaults("grid-values-lat");
 
   const planets = ensure("planets");
-  if (!planets.fill) {
-    planets.fill = starColor;
-  }
+  planets.fill = starColor;
 
   const dsos = ensure("dsos");
-  if (!dsos.fill) {
-    dsos.fill = starColor;
-  }
+  dsos.fill = starColor;
 
   const mapBorder = ensure("map-border");
   if (!mapBorder.stroke) {
