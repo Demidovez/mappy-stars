@@ -25,10 +25,12 @@ import {
   getStarMapImage,
   normalizeStarMapConfig,
   patchStarMapDimensionsForResize,
+  starMapGeometryConfigJson,
   starMapPreviewConfigJson,
 } from "@/shared/api";
 import { formatCoordinatesLabel } from "@/shared/lib/format-coordinates";
 import { useLocale } from "@/shared/lib/i18n/use-locale";
+import { bakeStarMapSkeleton } from "@/shared/lib/star-map-bake";
 import {
   sortStarMapRingsForDraw,
   starMapRingLineDash,
@@ -1780,8 +1782,33 @@ function StarMapPreview({
     [normalized],
   );
 
-  const [liveSrc, setLiveSrc] = useState<string | null>(null);
+  const geometryKey = useMemo(
+    () => starMapGeometryConfigJson(normalized),
+    [
+      normalized.date,
+      normalized.time,
+      normalized.lat,
+      normalized.lon,
+      normalized.timezone,
+      normalized.shape,
+      normalized.width,
+      normalized.lang,
+    ],
+  );
+
+  const [skeletonSvg, setSkeletonSvg] = useState<string | null>(null);
   const [isPreviewRefreshing, setIsPreviewRefreshing] = useState(false);
+
+  const bakedPreview = useMemo(() => {
+    if (!skeletonSvg) {
+      return null;
+    }
+
+    return bakeStarMapSkeleton(skeletonSvg, { ...normalized } as Record<
+      string,
+      unknown
+    >);
+  }, [skeletonSvg, normalized]);
 
   const fallbackSrc =
     element.projectId && !isAuthenticated
@@ -1792,8 +1819,8 @@ function StarMapPreview({
     const projectId = element.projectId;
 
     if (!isAuthenticated || !projectId) {
-      if (liveSrc) {
-        queueMicrotask(() => setLiveSrc(null));
+      if (skeletonSvg) {
+        queueMicrotask(() => setSkeletonSvg(null));
       }
       queueMicrotask(() => setIsPreviewRefreshing(false));
       return;
@@ -1804,21 +1831,23 @@ function StarMapPreview({
 
     const debounceTimer = window.setTimeout(() => {
       setIsPreviewRefreshing(true);
+      queueMicrotask(() => setSkeletonSvg(null));
 
       void (async () => {
         try {
-          const svgText = await fetchStarMapPreview(projectId, previewKey, {
+          const raw = await fetchStarMapPreview(projectId, previewKey, {
             signal: ac.signal,
+            clientBake: true,
           });
 
           if (ac.signal.aborted) {
             return;
           }
 
-          setLiveSrc(svgText);
+          setSkeletonSvg(raw);
         } catch {
           if (!ac.signal.aborted) {
-            setLiveSrc(null);
+            setSkeletonSvg(null);
           }
         } finally {
           if (!ac.signal.aborted) {
@@ -1832,9 +1861,11 @@ function StarMapPreview({
       window.clearTimeout(debounceTimer);
       ac.abort();
     };
-  }, [isAuthenticated, element.projectId, previewKey]); // eslint-disable-line react-hooks/exhaustive-deps -- previewKey tracks config; omit element.config (new refs after load) and liveSrc (refetch loop)
+    // Intentionally omit previewKey from deps: refetch only when geometry changes. `previewKey` here is the value from the same render as `geometryKey`, so the POST body matches current editor state when geometry updates.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- see above
+  }, [isAuthenticated, element.projectId, geometryKey]);
 
-  const imageSrc = liveSrc ?? fallbackSrc;
+  const imageSrc = bakedPreview ?? fallbackSrc;
   const isCircle = normalized.shape === "circle";
 
   const w = element.width;

@@ -18,6 +18,7 @@ import {
   type ApiUser,
 } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
+import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
 import { cn } from "@/shared/lib/utils";
 import {
   Badge,
@@ -667,10 +668,78 @@ function StarMapFields({
         />
       </Field>
 
+      <Field label={t("starBackground")}>
+        <ColorInput
+          value={c.backgroundColor}
+          onChange={(next) => {
+            const merged = mergeStarMapThemeDefaults({
+              ...c,
+              backgroundColor: next,
+            });
+            onConfigChange(element.id, {
+              backgroundColor: next,
+              mapTheme: merged,
+            });
+          }}
+        />
+      </Field>
+
       <Field label={t("starColor")}>
         <ColorInput
           value={c.starColor}
-          onChange={(next) => onConfigChange(element.id, { starColor: next })}
+          onChange={(next) => {
+            const merged = mergeStarMapThemeDefaults({
+              ...c,
+              starColor: next,
+            });
+            onConfigChange(element.id, {
+              starColor: next,
+              mapTheme: merged,
+            });
+          }}
+        />
+      </Field>
+
+      <Field label={t("mapThemeGridStroke")}>
+        <ColorInput
+          value={c.mapTheme.layers.grid?.stroke ?? c.starColor}
+          onChange={(next) => {
+            const merged = mergeStarMapThemeDefaults({
+              ...c,
+              mapTheme: {
+                layers: {
+                  ...c.mapTheme.layers,
+                  grid: { ...c.mapTheme.layers.grid, stroke: next },
+                },
+              },
+            });
+            onConfigChange(element.id, { mapTheme: merged });
+          }}
+        />
+      </Field>
+
+      <Field label={t("mapThemeStarNameSize")}>
+        <ShadcnInput
+          type="number"
+          min={6}
+          max={48}
+          value={c.mapTheme.layers["star-names"]?.fontSize ?? 11}
+          onChange={(event) => {
+            const v = Number(event.target.value);
+            const merged = mergeStarMapThemeDefaults({
+              ...c,
+              mapTheme: {
+                layers: {
+                  ...c.mapTheme.layers,
+                  "star-names": {
+                    ...c.mapTheme.layers["star-names"],
+                    fontSize: Number.isFinite(v) ? v : 11,
+                  },
+                },
+              },
+            });
+            onConfigChange(element.id, { mapTheme: merged });
+          }}
         />
       </Field>
 
@@ -849,6 +918,7 @@ function StarMapFieldsMulti({
   const langU = pickStr((c) => c.lang);
   const tzU = pickNum((c) => c.timezone);
   const shapeU = pickStr((c) => c.shape);
+  const backgroundColorU = pickStr((c) => c.backgroundColor);
   const starColorU = pickStr((c) => c.starColor);
 
   return (
@@ -933,10 +1003,41 @@ function StarMapFieldsMulti({
         />
       </Field>
 
+      <Field label={t("starBackground")}>
+        <ColorInput
+          value={backgroundColorU ?? configs[0]?.backgroundColor ?? ""}
+          onChange={(next) => {
+            for (const el of elements) {
+              const cfg = normalizeStarMapConfig(el.config);
+              const merged = mergeStarMapThemeDefaults({
+                ...cfg,
+                backgroundColor: next,
+              });
+              onConfigChange(el.id, {
+                backgroundColor: next,
+                mapTheme: merged,
+              });
+            }
+          }}
+        />
+      </Field>
+
       <Field label={t("starColor")}>
         <ColorInput
           value={starColorU ?? configs[0]?.starColor ?? ""}
-          onChange={(next) => patchAll({ starColor: next })}
+          onChange={(next) => {
+            for (const el of elements) {
+              const cfg = normalizeStarMapConfig(el.config);
+              const merged = mergeStarMapThemeDefaults({
+                ...cfg,
+                starColor: next,
+              });
+              onConfigChange(el.id, {
+                starColor: next,
+                mapTheme: merged,
+              });
+            }
+          }}
         />
       </Field>
 
