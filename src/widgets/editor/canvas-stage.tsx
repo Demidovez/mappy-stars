@@ -1846,13 +1846,11 @@ function StarMapPreview({
       return;
     }
 
-    setIsPreviewRefreshing(false);
+    // Blur the previous baked preview while debouncing + fetching; keep old SVG until the new one arrives.
+    setIsPreviewRefreshing(true);
     const ac = new AbortController();
 
     const debounceTimer = window.setTimeout(() => {
-      setIsPreviewRefreshing(true);
-      queueMicrotask(() => setSkeletonSvg(null));
-
       void (async () => {
         try {
           const raw = await fetchStarMapPreview(projectId, previewKey, {
