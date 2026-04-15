@@ -338,7 +338,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
         action.type === "updateConfig" ||
         action.type === "moveElement" ||
         action.type === "moveElements" ||
-        action.type === "reorderElement" ||
+        action.type === "moveElementLayerOrder" ||
         action.type === "patchProjectMeta";
 
       if (recordsHistory) {
@@ -810,11 +810,11 @@ export function EditorShell({ initialProject }: EditorShellProps) {
                 locale,
               })
             }
-            onReorder={(elementId, direction) =>
+            onMoveLayerOrder={(activeIndex, overIndex) =>
               dispatchWithHistory({
-                type: "reorderElement",
-                elementId,
-                direction,
+                type: "moveElementLayerOrder",
+                activeIndex,
+                overIndex,
               })
             }
             onRemove={(elementId) =>

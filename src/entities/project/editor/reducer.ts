@@ -54,7 +54,7 @@ export type EditorAction =
       type: "moveElements";
       moves: ReadonlyArray<{ elementId: string; x: number; y: number }>;
     }
-  | { type: "reorderElement"; elementId: string; direction: "up" | "down" }
+  | { type: "moveElementLayerOrder"; activeIndex: number; overIndex: number }
   | { type: "removeElement"; elementId: string }
   | { type: "removeElements"; elementIds: readonly string[] }
   | { type: "markSaved" }
@@ -348,25 +348,23 @@ export function editorReducer(
         },
       };
     }
-    case "reorderElement": {
-      const currentIndex = state.project.elements.findIndex(
-        (element) => element.id === action.elementId,
-      );
+    case "moveElementLayerOrder": {
+      const { activeIndex, overIndex } = action;
+      const len = state.project.elements.length;
 
-      if (currentIndex < 0) {
-        return state;
-      }
-
-      const nextIndex =
-        action.direction === "up" ? currentIndex - 1 : currentIndex + 1;
-
-      if (nextIndex < 0 || nextIndex >= state.project.elements.length) {
+      if (
+        activeIndex === overIndex ||
+        activeIndex < 0 ||
+        overIndex < 0 ||
+        activeIndex >= len ||
+        overIndex >= len
+      ) {
         return state;
       }
 
       const elements = [...state.project.elements];
-      const [moved] = elements.splice(currentIndex, 1);
-      elements.splice(nextIndex, 0, moved);
+      const [moved] = elements.splice(activeIndex, 1);
+      elements.splice(overIndex, 0, moved);
 
       return {
         ...state,

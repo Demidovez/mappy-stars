@@ -1,13 +1,25 @@
 "use client";
 
 import {
-  ArrowDown,
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import {
   ArrowLeftIcon,
-  ArrowUp,
   Copy,
   EllipsisVerticalIcon,
-  Eye,
-  EyeOff,
   FileText,
   Layers,
   PencilLine,
@@ -16,7 +28,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { type EditorElement, type ElementType } from "@/entities/project";
 import { deleteProject, updateProject } from "@/shared/api";
@@ -26,12 +38,6 @@ import {
   Alert,
   AlertDescription,
   Button,
-  Card,
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuTrigger,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -53,6 +59,10 @@ import {
   Textarea,
 } from "@/shared/ui";
 
+import {
+  LayerRowDragOverlay,
+  SortableLayerRow,
+} from "./element-tree-sortable-layer-row";
 import { LAYER_TYPE_ICONS } from "./layer-type-icons";
 
 const ADD_CANVAS_ELEMENT_TYPES: Array<{
@@ -90,7 +100,7 @@ interface ElementTreePanelProps {
   selectedElementIds: readonly string[];
   onSelect: (elementId: string, additive: boolean) => void;
   onAdd: (elementType: ElementType) => void;
-  onReorder: (elementId: string, direction: "up" | "down") => void;
+  onMoveLayerOrder: (activeIndex: number, overIndex: number) => void;
   onRemove: (elementId: string) => void;
   onDuplicateLayer: (elementId: string) => void;
   onRenameLayer: (elementId: string, name: string) => void;
@@ -113,7 +123,7 @@ export function ElementTreePanel({
   selectedElementIds,
   onSelect,
   onAdd,
-  onReorder,
+  onMoveLayerOrder,
   onRemove,
   onDuplicateLayer,
   onRenameLayer,
@@ -153,7 +163,68 @@ export function ElementTreePanel({
   );
 
   const [panelTab, setPanelTab] = useState<"layers" | "add">("layers");
+  const [activeDragId, setActiveDragId] = useState<string | null>(null);
   const layerRowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: { distance: 8 },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
+
+  const layerIds = useMemo(() => elements.map((e) => e.id), [elements]);
+
+  const handleLayerDragStart = useCallback(
+    (event: DragStartEvent) => {
+      const id = String(event.active.id);
+      onSelect(id, false);
+      setActiveDragId(id);
+    },
+    [onSelect],
+  );
+
+  const handleLayerDragEnd = useCallback(
+    (event: DragEndEvent) => {
+      setActiveDragId(null);
+      const { active, over } = event;
+      if (!over || active.id === over.id) {
+        return;
+      }
+      const oldIndex = elements.findIndex((e) => e.id === active.id);
+      const newIndex = elements.findIndex((e) => e.id === over.id);
+      if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) {
+        return;
+      }
+      onMoveLayerOrder(oldIndex, newIndex);
+    },
+    [elements, onMoveLayerOrder],
+  );
+
+  const handleLayerDragCancel = useCallback(() => {
+    setActiveDragId(null);
+  }, []);
+
+  useEffect(() => {
+    if (activeDragId == null) {
+      return;
+    }
+    const previous = document.body.style.cursor;
+    document.body.style.cursor = "grabbing";
+    return () => {
+      document.body.style.cursor = previous;
+    };
+  }, [activeDragId]);
+
+  const activeDragElement = useMemo(
+    () =>
+      activeDragId == null
+        ? null
+        : (elements.find((e) => e.id === activeDragId) ?? null),
+    [activeDragId, elements],
+  );
 
   const registerLayerRowRef = useCallback(
     (elementId: string, node: HTMLDivElement | null) => {
@@ -429,213 +500,40 @@ export function ElementTreePanel({
             value="layers"
             className="mt-0 px-4 pt-2 pb-4 outline-none"
           >
-            <div className="flex flex-col gap-2">
-              {elements.map((element) => {
-                const LayerTypeIcon = LAYER_TYPE_ICONS[element.type];
-                const layerVisible = element.visible !== false;
-                return (
-                  <div
-                    key={element.id}
-                    ref={(node) => registerLayerRowRef(element.id, node)}
-                    className="min-w-0"
-                  >
-                    <ContextMenu>
-                      <ContextMenuTrigger asChild>
-                        <Card
-                          className={cn(
-                            "flex flex-row items-stretch gap-0 py-0",
-                            "transition-colors",
-                            selectedElementIds.includes(element.id)
-                              ? "border-primary/50 bg-muted/60"
-                              : "hover:bg-accent/30",
-                            !layerVisible && "opacity-60",
-                          )}
-                        >
-                          <div
-                            role="button"
-                            tabIndex={0}
-                            aria-label={element.name}
-                            className={cn(
-                              "flex min-w-0 flex-1 cursor-pointer items-center gap-2 p-2.5 pr-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-                            )}
-                            onClick={(event) =>
-                              onSelect(
-                                element.id,
-                                event.metaKey || event.ctrlKey,
-                              )
-                            }
-                            onKeyDown={(event) => {
-                              if (event.key === "Enter" || event.key === " ") {
-                                event.preventDefault();
-                                onSelect(
-                                  element.id,
-                                  event.metaKey || event.ctrlKey,
-                                );
-                              }
-                            }}
-                          >
-                            <LayerTypeIcon
-                              className="size-4 shrink-0 text-muted-foreground"
-                              aria-hidden
-                            />
-                            <p className="min-w-0 flex-1 truncate text-sm font-medium leading-tight">
-                              {element.name}
-                            </p>
-                          </div>
-                          <div className="flex shrink-0 items-center pr-1.5">
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
-                              aria-label={
-                                layerVisible
-                                  ? t("layerVisibilityHideAriaLabel")
-                                  : t("layerVisibilityShowAriaLabel")
-                              }
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                onToggleLayerVisibility(element.id);
-                              }}
-                              onPointerDown={(event) => event.stopPropagation()}
-                            >
-                              {layerVisible ? (
-                                <Eye className="size-4" aria-hidden />
-                              ) : (
-                                <EyeOff className="size-4" aria-hidden />
-                              )}
-                            </Button>
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="icon"
-                                  className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
-                                  aria-label={t("layerActionsMenuAriaLabel")}
-                                >
-                                  <EllipsisVerticalIcon
-                                    className="size-4"
-                                    aria-hidden
-                                  />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent
-                                align="end"
-                                className="min-w-40"
-                              >
-                                <DropdownMenuItem
-                                  onSelect={() => onReorder(element.id, "up")}
-                                >
-                                  <ArrowUp className="size-4" aria-hidden />
-                                  {t("moveUp")}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  onSelect={() => onReorder(element.id, "down")}
-                                >
-                                  <ArrowDown className="size-4" aria-hidden />
-                                  {t("moveDown")}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  onSelect={() => onDuplicateLayer(element.id)}
-                                >
-                                  <Copy className="size-4" aria-hidden />
-                                  {t("duplicateLayer")}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  onSelect={() =>
-                                    setLayerRename({
-                                      elementId: element.id,
-                                      draft: element.name,
-                                    })
-                                  }
-                                >
-                                  <PencilLine className="size-4" aria-hidden />
-                                  {t("renameLayer")}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  onSelect={() =>
-                                    onToggleLayerVisibility(element.id)
-                                  }
-                                >
-                                  {layerVisible ? (
-                                    <EyeOff className="size-4" aria-hidden />
-                                  ) : (
-                                    <Eye className="size-4" aria-hidden />
-                                  )}
-                                  {layerVisible
-                                    ? t("layerHideFromCanvas")
-                                    : t("layerShowOnCanvas")}
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
-                                  variant="destructive"
-                                  onSelect={() => onRemove(element.id)}
-                                >
-                                  <Trash2 className="size-4" aria-hidden />
-                                  {t("delete")}
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </div>
-                        </Card>
-                      </ContextMenuTrigger>
-                      <ContextMenuContent className="min-w-40">
-                        <ContextMenuItem
-                          onSelect={() => onReorder(element.id, "up")}
-                        >
-                          <ArrowUp className="size-4" aria-hidden />
-                          {t("moveUp")}
-                        </ContextMenuItem>
-                        <ContextMenuItem
-                          onSelect={() => onReorder(element.id, "down")}
-                        >
-                          <ArrowDown className="size-4" aria-hidden />
-                          {t("moveDown")}
-                        </ContextMenuItem>
-                        <ContextMenuItem
-                          onSelect={() => onDuplicateLayer(element.id)}
-                        >
-                          <Copy className="size-4" aria-hidden />
-                          {t("duplicateLayer")}
-                        </ContextMenuItem>
-                        <ContextMenuItem
-                          onSelect={() =>
-                            setLayerRename({
-                              elementId: element.id,
-                              draft: element.name,
-                            })
-                          }
-                        >
-                          <PencilLine className="size-4" aria-hidden />
-                          {t("renameLayer")}
-                        </ContextMenuItem>
-                        <ContextMenuItem
-                          onSelect={() => onToggleLayerVisibility(element.id)}
-                        >
-                          {layerVisible ? (
-                            <EyeOff className="size-4" aria-hidden />
-                          ) : (
-                            <Eye className="size-4" aria-hidden />
-                          )}
-                          {layerVisible
-                            ? t("layerHideFromCanvas")
-                            : t("layerShowOnCanvas")}
-                        </ContextMenuItem>
-                        <ContextMenuSeparator />
-                        <ContextMenuItem
-                          variant="destructive"
-                          onSelect={() => onRemove(element.id)}
-                        >
-                          <Trash2 className="size-4" aria-hidden />
-                          {t("delete")}
-                        </ContextMenuItem>
-                      </ContextMenuContent>
-                    </ContextMenu>
-                  </div>
-                );
-              })}
-            </div>
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragStart={handleLayerDragStart}
+              onDragEnd={handleLayerDragEnd}
+              onDragCancel={handleLayerDragCancel}
+            >
+              <SortableContext
+                items={layerIds}
+                strategy={verticalListSortingStrategy}
+              >
+                <div className="flex flex-col gap-2">
+                  {elements.map((element) => (
+                    <SortableLayerRow
+                      key={element.id}
+                      element={element}
+                      selectedElementIds={selectedElementIds}
+                      registerLayerRowRef={registerLayerRowRef}
+                      onSelect={onSelect}
+                      onToggleLayerVisibility={onToggleLayerVisibility}
+                      onDuplicateLayer={onDuplicateLayer}
+                      onRemove={onRemove}
+                      onOpenRename={setLayerRename}
+                      t={t}
+                    />
+                  ))}
+                </div>
+              </SortableContext>
+              <DragOverlay dropAnimation={null}>
+                {activeDragElement ? (
+                  <LayerRowDragOverlay element={activeDragElement} />
+                ) : null}
+              </DragOverlay>
+            </DndContext>
           </TabsContent>
 
           <TabsContent value="add" className="mt-0 px-4 pt-2 pb-4 outline-none">
