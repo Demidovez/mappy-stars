@@ -29,6 +29,7 @@ import {
   starMapPreviewConfigJson,
   type StarMapConfig,
 } from "@/shared/api";
+import { isPosterBackgroundSimilarToEditorSelectionAccent } from "@/shared/lib/color";
 import { formatCoordinatesLabel } from "@/shared/lib/format-coordinates";
 import { useLocale } from "@/shared/lib/i18n/use-locale";
 import { bakeStarMapSkeleton } from "@/shared/lib/star-map-bake";
@@ -44,14 +45,20 @@ import { Button, Slider } from "@/shared/ui";
 
 const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 8;
+
+/** User-facing zoom range relative to “fit poster in viewport” (percent). */
+const ZOOM_HUD_MIN_PERCENT_OF_FIT = 10;
+const ZOOM_HUD_MAX_PERCENT_OF_FIT = 1000;
 const ZOOM_WHEEL_SENSITIVITY = 0.002;
 const VIEWPORT_PADDING = 48;
 /** Mask alpha outside the poster (inside = 1). */
 const OUTSIDE_POSTER_MASK_ALPHA = 0.2;
 /** Screen-space snap distance (CSS px); converted to poster units via zoom. */
 const ALIGN_SNAP_SCREEN_PX = 6;
-/** Figma-style alignment guide color. */
+/** Figma-style alignment guide color (snap to edges / peers). */
 const ALIGN_GUIDE_COLOR = "rgba(255, 59, 48, 0.95)";
+/** Vertical guide when snapped to poster horizontal midpoint (same threshold as red guides). */
+const POSTER_CENTER_GUIDE_COLOR = "rgba(234, 179, 8, 0.92)";
 /** Screen-space drag distance before a click becomes a marquee selection. */
 const MARQUEE_THRESHOLD_PX = 4;
 /** Horizontal poster turn (Y axis) while reordering layers; pairs with per-layer translateZ. */
@@ -67,8 +74,9 @@ const LAYER_ORDER_DRAG_FIT_ZOOM_FACTOR = 0.9;
 const LAYER_ORDER_DRAG_LAYER_DROP_SHADOW =
   "drop-shadow(0 12px 22px rgba(0, 0, 0, 0.32)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.22))";
 
-/** Marquee rectangle stroke (Figma-style selection box). */
+/** Marquee rectangle stroke (Figma-style selection box, default blue). */
 const MARQUEE_STROKE = "rgba(33, 152, 237, 0.95)";
+const MARQUEE_STROKE_ON_BLUE_POSTER = "rgba(255, 255, 255, 0.95)";
 /** Debounce before GET `/star-map/preview` so rapid config edits coalesce. */
 const STAR_MAP_PREVIEW_DEBOUNCE_MS = 500;
 
@@ -158,20 +166,50 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-/** Maps slider position 0–100 to zoom between {@link MIN_ZOOM} and {@link MAX_ZOOM}. */
-function sliderPercentToZoom(percent: number): number {
-  return MIN_ZOOM + (MAX_ZOOM - MIN_ZOOM) * (clamp(percent, 0, 100) / 100);
+function computeFitZoom(
+  viewportWidth: number,
+  viewportHeight: number,
+  posterWidth: number,
+  posterHeight: number,
+): number {
+  const zw = (viewportWidth - VIEWPORT_PADDING) / posterWidth;
+  const zh = (viewportHeight - VIEWPORT_PADDING) / posterHeight;
+  return clamp(Math.min(zw, zh), MIN_ZOOM, MAX_ZOOM);
 }
 
-function zoomToSliderPercent(zoomValue: number): number {
-  if (MAX_ZOOM <= MIN_ZOOM) {
-    return 0;
+function zoomMinForFit(fitZ: number): number {
+  return fitZ * (ZOOM_HUD_MIN_PERCENT_OF_FIT / 100);
+}
+
+function zoomMaxForFit(fitZ: number): number {
+  return fitZ * (ZOOM_HUD_MAX_PERCENT_OF_FIT / 100);
+}
+
+function clampZoomToFitHudRange(
+  zoomValue: number,
+  viewportWidth: number,
+  viewportHeight: number,
+  posterWidth: number,
+  posterHeight: number,
+): number {
+  if (
+    viewportWidth < 8 ||
+    viewportHeight < 8 ||
+    posterWidth <= 0 ||
+    posterHeight <= 0
+  ) {
+    return zoomValue;
   }
-  return Math.round(
-    ((clamp(zoomValue, MIN_ZOOM, MAX_ZOOM) - MIN_ZOOM) /
-      (MAX_ZOOM - MIN_ZOOM)) *
-      100,
+  const fitZ = computeFitZoom(
+    viewportWidth,
+    viewportHeight,
+    posterWidth,
+    posterHeight,
   );
+  if (fitZ <= 1e-12) {
+    return zoomValue;
+  }
+  return clamp(zoomValue, zoomMinForFit(fitZ), zoomMaxForFit(fitZ));
 }
 
 function computeFitFromViewportRect(
@@ -179,9 +217,12 @@ function computeFitFromViewportRect(
   posterWidth: number,
   posterHeight: number,
 ): { zoom: number; panX: number; panY: number } {
-  const zw = (rect.width - VIEWPORT_PADDING) / posterWidth;
-  const zh = (rect.height - VIEWPORT_PADDING) / posterHeight;
-  const nextZoom = clamp(Math.min(zw, zh), MIN_ZOOM, MAX_ZOOM);
+  const nextZoom = computeFitZoom(
+    rect.width,
+    rect.height,
+    posterWidth,
+    posterHeight,
+  );
   return {
     zoom: nextZoom,
     panX: (rect.width - posterWidth * nextZoom) / 2,
@@ -519,6 +560,12 @@ export function CanvasStage({
     h: number;
   } | null>(null);
 
+  /** Viewport size for zoom HUD: percent is relative to fit-to-viewport zoom. */
+  const [hudViewportSize, setHudViewportSize] = useState<{
+    w: number;
+    h: number;
+  }>({ w: 0, h: 0 });
+
   const marqueeSessionRef = useRef<MarqueePointerSession | null>(null);
   /** Snapshot of `selectedElementIds` when marquee starts (additive merge). */
   const marqueeAdditiveBaseRef = useRef<readonly string[]>([]);
@@ -690,6 +737,58 @@ export function CanvasStage({
     [selectedElementIds],
   );
 
+  const selectionChromeLight = useMemo(
+    () =>
+      isPosterBackgroundSimilarToEditorSelectionAccent(project.backgroundColor),
+    [project.backgroundColor],
+  );
+
+  const marqueeStroke = selectionChromeLight
+    ? MARQUEE_STROKE_ON_BLUE_POSTER
+    : MARQUEE_STROKE;
+
+  /**
+   * Zoom HUD: percent relative to “fit to viewport” (100% = same as reset button).
+   * Slider uses the same scale when the viewport size is known.
+   */
+  const zoomHudModel = useMemo(() => {
+    const { w, h } = hudViewportSize;
+    if (
+      w < 8 ||
+      h < 8 ||
+      project.posterWidth <= 0 ||
+      project.posterHeight <= 0
+    ) {
+      return { mode: "absolute" as const };
+    }
+    const fitZ = computeFitZoom(
+      w,
+      h,
+      project.posterWidth,
+      project.posterHeight,
+    );
+    if (fitZ <= 1e-12) {
+      return { mode: "absolute" as const };
+    }
+    return {
+      mode: "fitRelative" as const,
+      percent: clamp(
+        Math.round((zoom / fitZ) * 100),
+        ZOOM_HUD_MIN_PERCENT_OF_FIT,
+        ZOOM_HUD_MAX_PERCENT_OF_FIT,
+      ),
+    };
+  }, [hudViewportSize, zoom, project.posterWidth, project.posterHeight]);
+
+  const zoomPercentForHud =
+    zoomHudModel.mode === "fitRelative"
+      ? zoomHudModel.percent
+      : clamp(
+          Math.round(zoom * 100),
+          ZOOM_HUD_MIN_PERCENT_OF_FIT,
+          ZOOM_HUD_MAX_PERCENT_OF_FIT,
+        );
+
   const clientToPoster = (
     clientX: number,
     clientY: number,
@@ -779,11 +878,49 @@ export function CanvasStage({
       setPanY(next.panY);
     };
 
+    const clampToHudZoom = () => {
+      const r = el.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8) {
+        return;
+      }
+      const v = viewRef.current;
+      const nextZ = clampZoomToFitHudRange(
+        v.zoom,
+        r.width,
+        r.height,
+        project.posterWidth,
+        project.posterHeight,
+      );
+      if (Math.abs(nextZ - v.zoom) <= 1e-9) {
+        return;
+      }
+      const cx = r.width / 2;
+      const cy = r.height / 2;
+      const ox = (cx - v.panX) / v.zoom;
+      const oy = (cy - v.panY) / v.zoom;
+      const newPanX = cx - ox * nextZ;
+      const newPanY = cy - oy * nextZ;
+      viewRef.current = { zoom: nextZ, panX: newPanX, panY: newPanY };
+      setZoom(nextZ);
+      setPanX(newPanX);
+      setPanY(newPanY);
+    };
+
     const ro = new ResizeObserver(() => {
-      requestAnimationFrame(tryFit);
+      requestAnimationFrame(() => {
+        const r = el.getBoundingClientRect();
+        setHudViewportSize({ w: r.width, h: r.height });
+        tryFit();
+        clampToHudZoom();
+      });
     });
     ro.observe(el);
-    requestAnimationFrame(tryFit);
+    requestAnimationFrame(() => {
+      const r = el.getBoundingClientRect();
+      setHudViewportSize({ w: r.width, h: r.height });
+      tryFit();
+      clampToHudZoom();
+    });
     return () => ro.disconnect();
   }, [project.id, project.posterHeight, project.posterWidth]);
 
@@ -841,7 +978,13 @@ export function CanvasStage({
         const ox = (mx - px) / z;
         const oy = (my - py) / z;
         const factor = Math.exp(-deltaY * ZOOM_WHEEL_SENSITIVITY);
-        const newZoom = clamp(z * factor, MIN_ZOOM, MAX_ZOOM);
+        const newZoom = clampZoomToFitHudRange(
+          z * factor,
+          rect.width,
+          rect.height,
+          project.posterWidth,
+          project.posterHeight,
+        );
         const newPanX = mx - ox * newZoom;
         const newPanY = my - oy * newZoom;
         viewRef.current = {
@@ -865,7 +1008,7 @@ export function CanvasStage({
 
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, []);
+  }, [project.posterHeight, project.posterWidth]);
 
   const endViewportPan = (event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = panDragRef.current;
@@ -1416,7 +1559,12 @@ export function CanvasStage({
     if (!el) {
       return;
     }
-    const newZoom = sliderPercentToZoom(percent);
+    const pct = clamp(
+      percent,
+      ZOOM_HUD_MIN_PERCENT_OF_FIT,
+      ZOOM_HUD_MAX_PERCENT_OF_FIT,
+    );
+    const newZoom = pct / 100;
     const r = el.getBoundingClientRect();
     const { zoom: z, panX: px, panY: py } = viewRef.current;
     const cx = r.width / 2;
@@ -1434,6 +1582,50 @@ export function CanvasStage({
     setPanX(newPanX);
     setPanY(newPanY);
   }, []);
+
+  const applyZoomFromHudPercentOfFit = useCallback(
+    (percent: number) => {
+      const el = viewportRef.current;
+      if (!el) {
+        return;
+      }
+      const r = el.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8) {
+        return;
+      }
+      const fitZ = computeFitZoom(
+        r.width,
+        r.height,
+        project.posterWidth,
+        project.posterHeight,
+      );
+      if (fitZ <= 1e-12) {
+        return;
+      }
+      const pct = clamp(
+        percent,
+        ZOOM_HUD_MIN_PERCENT_OF_FIT,
+        ZOOM_HUD_MAX_PERCENT_OF_FIT,
+      );
+      const newZoom = (pct / 100) * fitZ;
+      const { zoom: z, panX: px, panY: py } = viewRef.current;
+      const cx = r.width / 2;
+      const cy = r.height / 2;
+      const ox = (cx - px) / z;
+      const oy = (cy - py) / z;
+      const newPanX = cx - ox * newZoom;
+      const newPanY = cy - oy * newZoom;
+      viewRef.current = {
+        zoom: newZoom,
+        panX: newPanX,
+        panY: newPanY,
+      };
+      setZoom(newZoom);
+      setPanX(newPanX);
+      setPanY(newPanY);
+    },
+    [project.posterHeight, project.posterWidth],
+  );
 
   const handleLayerPointerDown = (
     element: EditorElement,
@@ -1821,7 +2013,12 @@ export function CanvasStage({
                     )}
                   >
                     <span
-                      className="absolute z-10 max-w-48 translate-y-px truncate rounded-t-[3px] bg-[#2198ed] px-1.5 py-0.5 text-left text-[11px] font-medium leading-tight text-white shadow-sm"
+                      className={cn(
+                        "absolute z-10 max-w-48 translate-y-px truncate rounded-t-[3px] px-1.5 py-0.5 text-left text-[11px] font-medium leading-tight shadow-sm",
+                        selectionChromeLight
+                          ? "bg-white text-neutral-900"
+                          : "bg-[#2198ed] text-white",
+                      )}
                       title={element.name}
                       style={{
                         left: `${-starMapRingPad.padX * zoom}px`,
@@ -1832,7 +2029,12 @@ export function CanvasStage({
                     </span>
                     <div className="relative h-full w-full">
                       <div
-                        className="pointer-events-none absolute z-1 border-2 border-[#2198ed]"
+                        className={cn(
+                          "pointer-events-none absolute z-1 border-2 border-solid",
+                          selectionChromeLight
+                            ? "border-white"
+                            : "border-[#2198ed]",
+                        )}
                         style={
                           starMapRingPad.padX > 0 || starMapRingPad.padY > 0
                             ? {
@@ -1849,7 +2051,12 @@ export function CanvasStage({
                         !element.locked ? (
                           <button
                             type="button"
-                            className="pointer-events-auto absolute bottom-0 right-0 z-2 size-2.5 translate-x-1/2 translate-y-1/2 rounded-full border-2 border-[#2198ed] bg-white shadow-sm touch-none cursor-nwse-resize"
+                            className={cn(
+                              "pointer-events-auto absolute bottom-0 right-0 z-2 size-2.5 translate-x-1/2 translate-y-1/2 rounded-full border-2 bg-white shadow-sm touch-none cursor-nwse-resize",
+                              selectionChromeLight
+                                ? "border-neutral-900"
+                                : "border-[#2198ed]",
+                            )}
                             aria-label={t("editorStarMapResizeHandleAria")}
                             title={t("editorStarMapResizeHandleAria")}
                             onPointerDown={(event) =>
@@ -1882,7 +2089,12 @@ export function CanvasStage({
                     left: alignmentGuides.verticalX * zoom,
                     width: 1,
                     height: project.posterHeight * zoom,
-                    backgroundColor: ALIGN_GUIDE_COLOR,
+                    backgroundColor:
+                      Math.abs(
+                        alignmentGuides.verticalX - project.posterWidth / 2,
+                      ) < 1e-3
+                        ? POSTER_CENTER_GUIDE_COLOR
+                        : ALIGN_GUIDE_COLOR,
                     boxShadow: "0 0 0 0.5px rgba(255,255,255,0.35)",
                   }}
                 />
@@ -1906,13 +2118,16 @@ export function CanvasStage({
 
       {marqueeBox != null && marqueeBox.w > 0 && marqueeBox.h > 0 ? (
         <div
-          className="pointer-events-none absolute z-25 bg-[#2198ed]/15"
+          className={cn(
+            "pointer-events-none absolute z-25",
+            selectionChromeLight ? "bg-white/15" : "bg-[#2198ed]/15",
+          )}
           style={{
             left: marqueeBox.x,
             top: marqueeBox.y,
             width: marqueeBox.w,
             height: marqueeBox.h,
-            boxShadow: `inset 0 0 0 1px ${MARQUEE_STROKE}`,
+            boxShadow: `inset 0 0 0 1px ${marqueeStroke}`,
           }}
           aria-hidden
         />
@@ -1930,13 +2145,18 @@ export function CanvasStage({
           >
             <Slider
               aria-label={t("editorCanvasZoomSliderAria")}
-              min={0}
-              max={100}
+              min={ZOOM_HUD_MIN_PERCENT_OF_FIT}
+              max={ZOOM_HUD_MAX_PERCENT_OF_FIT}
               step={1}
-              value={[zoomToSliderPercent(zoom)]}
+              value={[zoomPercentForHud]}
               onValueChange={(values) => {
                 const next = values[0];
-                if (next !== undefined) {
+                if (next === undefined) {
+                  return;
+                }
+                if (zoomHudModel.mode === "fitRelative") {
+                  applyZoomFromHudPercentOfFit(next);
+                } else {
                   applyZoomFromSliderPercent(next);
                 }
               }}
@@ -1989,7 +2209,7 @@ export function CanvasStage({
             aria-label={t("editorCanvasZoomPercentAria")}
             onClick={() => setZoomSliderOpen((open) => !open)}
           >
-            {Math.round(zoom * 100)}%
+            {zoomPercentForHud}%
           </button>
           <Button
             type="button"

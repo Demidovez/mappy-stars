@@ -77,3 +77,47 @@ export function normalizeColorString(input: string, fallback: string): string {
   }
   return formatHexColor(p.r, p.g, p.b, p.a);
 }
+
+/** Default editor selection accent (`#2198ed`). */
+export const EDITOR_SELECTION_ACCENT_RGB = {
+  r: 33,
+  g: 152,
+  b: 237,
+} as const;
+
+/**
+ * Neutral backdrop for premultiplying semi-transparent poster colors when
+ * comparing to the selection accent (between light/dark editor chrome).
+ */
+const POSTER_COLOR_BLEND_BACKDROP_RGB = { r: 135, g: 135, b: 135 } as const;
+
+/** Max Euclidean distance in RGB (0–255) to treat poster bg as "same family" as the accent blue. */
+const EDITOR_SELECTION_ACCENT_DISTANCE_THRESHOLD = 78;
+
+/**
+ * True when the poster background is close to the default blue selection
+ * chrome so a light outline reads better (e.g. white border on blue canvas).
+ */
+export function isPosterBackgroundSimilarToEditorSelectionAccent(
+  posterBackground: string,
+): boolean {
+  const p = parseHexColor(posterBackground);
+  if (!p) {
+    return false;
+  }
+
+  const { r, g, b, a } = p;
+  const { r: br, g: bg, b: bb } = POSTER_COLOR_BLEND_BACKDROP_RGB;
+  const compR = Math.round(r * a + br * (1 - a));
+  const compG = Math.round(g * a + bg * (1 - a));
+  const compB = Math.round(b * a + bb * (1 - a));
+
+  const dr = compR - EDITOR_SELECTION_ACCENT_RGB.r;
+  const dg = compG - EDITOR_SELECTION_ACCENT_RGB.g;
+  const db = compB - EDITOR_SELECTION_ACCENT_RGB.b;
+
+  return (
+    Math.sqrt(dr * dr + dg * dg + db * db) <=
+    EDITOR_SELECTION_ACCENT_DISTANCE_THRESHOLD
+  );
+}

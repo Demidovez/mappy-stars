@@ -133,25 +133,10 @@ export function editorReducer(
         [action.field]: action.value,
       };
 
-      const nextElementsStar =
-        action.field === "backgroundColor" && typeof action.value === "string"
-          ? nextProject.elements.map((element) =>
-              element.type === "star-map"
-                ? {
-                    ...element,
-                    config: {
-                      ...element.config,
-                      backgroundColor: action.value as string,
-                    },
-                  }
-                : element,
-            )
-          : nextProject.elements;
-
       const elementsSynced = syncCanvasFrameLayout(
         nextProject.posterWidth,
         nextProject.posterHeight,
-        nextElementsStar,
+        nextProject.elements,
       );
 
       return {
