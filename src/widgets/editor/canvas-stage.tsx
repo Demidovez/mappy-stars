@@ -119,6 +119,41 @@ function layerOuterFramePlacementStyle(
   };
 }
 
+function posterPointInRotatedElementBounds(
+  px: number,
+  py: number,
+  element: EditorElement,
+): boolean {
+  const cx = element.x + element.width / 2;
+  const cy = element.y + element.height / 2;
+  const dx = px - cx;
+  const dy = py - cy;
+  const rad = (-element.rotation * Math.PI) / 180;
+  const c = Math.cos(rad);
+  const s = Math.sin(rad);
+  const lx = dx * c - dy * s;
+  const ly = dx * s + dy * c;
+  const halfW = element.width / 2;
+  const halfH = element.height / 2;
+
+  return lx >= -halfW && lx <= halfW && ly >= -halfH && ly <= halfH;
+}
+
+function topmostVisibleElementFromIdSet(
+  visibleStack: readonly EditorElement[],
+  candidateIds: ReadonlySet<string>,
+): EditorElement | null {
+  let found: EditorElement | null = null;
+
+  for (const el of visibleStack) {
+    if (candidateIds.has(el.id)) {
+      found = el;
+    }
+  }
+
+  return found;
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
@@ -609,16 +644,34 @@ export function CanvasStage({
   }, [zoomSliderOpen]);
 
   const sortedElements = useMemo(() => {
+    const showHiddenWhileLayerReorder =
+      layerOrderDragPreview && layerOrderDragActiveId != null;
+
     const source =
       layerOrderPreviewElements != null
         ? [...layerOrderPreviewElements]
-        : [...project.elements];
-    const visible = source.filter((element) => element.visible !== false);
-    if (layerOrderPreviewElements != null) {
-      return visible;
+        : [...project.elements].sort(
+            (left, right) => left.layerOrder - right.layerOrder,
+          );
+
+    const orderedForCanvas: EditorElement[] = [];
+
+    for (const el of source) {
+      const includeHiddenGhost =
+        showHiddenWhileLayerReorder && el.id === layerOrderDragActiveId;
+
+      if (el.visible !== false || includeHiddenGhost) {
+        orderedForCanvas.push(el);
+      }
     }
-    return visible.sort((left, right) => left.layerOrder - right.layerOrder);
-  }, [project.elements, layerOrderPreviewElements]);
+
+    return orderedForCanvas;
+  }, [
+    project.elements,
+    layerOrderPreviewElements,
+    layerOrderDragPreview,
+    layerOrderDragActiveId,
+  ]);
 
   /** Stack indices from persisted order; used for translateZ so non-dragged layers stay stable during list reorder preview. */
   const committedVisibleStackIndexById = useMemo(() => {
@@ -1393,10 +1446,43 @@ export function CanvasStage({
     event.stopPropagation();
     const additive = event.metaKey || event.ctrlKey;
 
+    const rect = viewportRef.current.getBoundingClientRect();
+    const { zoom: z, panX: px, panY: py } = viewRef.current;
+    const p = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
+
     const isDraggable = (id: string) => {
       const el = project.elements.find((e) => e.id === id);
       return Boolean(el && !el.locked && el.type !== "canvas-frame");
     };
+
+    let dragTargetElement = element;
+
+    if (!additive && selectedElementIds.length > 0) {
+      const hitSelectedIds = new Set<string>();
+
+      for (const id of selectedElementIds) {
+        const el = project.elements.find((e) => e.id === id);
+        if (!el || el.visible === false) {
+          continue;
+        }
+        if (!isDraggable(id)) {
+          continue;
+        }
+        if (posterPointInRotatedElementBounds(p.x, p.y, el)) {
+          hitSelectedIds.add(id);
+        }
+      }
+
+      if (hitSelectedIds.size > 0) {
+        const topmost = topmostVisibleElementFromIdSet(
+          sortedElements,
+          hitSelectedIds,
+        );
+        if (topmost && topmost.id !== element.id) {
+          dragTargetElement = topmost;
+        }
+      }
+    }
 
     let memberIds: string[];
     if (additive) {
@@ -1409,25 +1495,23 @@ export function CanvasStage({
       memberIds = [...nextSel].filter(isDraggable);
       onSelect(element.id, true);
     } else if (
-      selectedElementIds.includes(element.id) &&
+      selectedElementIds.includes(dragTargetElement.id) &&
       selectedElementIds.length > 1
     ) {
       memberIds = selectedElementIds.filter(isDraggable);
     } else {
-      onSelect(element.id, false);
-      memberIds = [element.id].filter(isDraggable);
+      if (!selectedElementIds.includes(dragTargetElement.id)) {
+        onSelect(dragTargetElement.id, false);
+      }
+      memberIds = [dragTargetElement.id].filter(isDraggable);
     }
 
     if (memberIds.length === 0) {
       return;
     }
-    if (!memberIds.includes(element.id)) {
+    if (!memberIds.includes(dragTargetElement.id)) {
       return;
     }
-
-    const rect = viewportRef.current.getBoundingClientRect();
-    const { zoom: z, panX: px, panY: py } = viewRef.current;
-    const p = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
 
     const initialPositions: Record<string, { x: number; y: number }> = {};
     for (const id of memberIds) {
@@ -1438,9 +1522,9 @@ export function CanvasStage({
     }
 
     const nextDrag: DragState = {
-      primaryId: element.id,
-      offsetX: p.x - element.x,
-      offsetY: p.y - element.y,
+      primaryId: dragTargetElement.id,
+      offsetX: p.x - dragTargetElement.x,
+      offsetY: p.y - dragTargetElement.y,
       memberIds,
       initialPositions,
     };
@@ -1498,6 +1582,7 @@ export function CanvasStage({
         spaceHeld && viewportPanPointerId === null && "cursor-grab",
         viewportPanPointerId !== null && "cursor-grabbing",
         marqueeBox != null && "cursor-crosshair",
+        dragState != null && "cursor-grabbing",
       )}
       aria-label="Poster canvas"
       onPointerDownCapture={(event) => {
@@ -1558,6 +1643,7 @@ export function CanvasStage({
           className={cn(
             "pointer-events-auto relative shrink-0 overflow-visible outline-none focus-visible:ring-2 focus-visible:ring-ring",
             layerOrderDragPreview && "transform-3d",
+            dragState != null && "cursor-grabbing",
           )}
           style={{
             width: `${project.posterWidth * zoom}px`,
@@ -1605,22 +1691,33 @@ export function CanvasStage({
         >
           {sortedElements.map((element, stackIndex) => {
             const isSelected = selectedIdSet.has(element.id);
+            const isLayerOrderHiddenGhost =
+              layerOrderDragPreview &&
+              layerOrderDragActiveId === element.id &&
+              element.visible === false;
 
             return (
               <div
                 key={element.id}
                 role="button"
-                tabIndex={element.type === "canvas-frame" ? -1 : 0}
+                tabIndex={
+                  element.type === "canvas-frame" || isLayerOrderHiddenGhost
+                    ? -1
+                    : 0
+                }
                 className={cn(
                   "absolute outline-none",
                   layerOrderDragPreview && "transform-3d",
                   !isSelected && "focus-visible:ring-2 focus-visible:ring-ring",
                   element.type === "canvas-frame" && "pointer-events-none",
-                  element.locked || element.type === "canvas-frame"
-                    ? "cursor-default"
-                    : spaceHeld
-                      ? "cursor-grab"
-                      : "cursor-move",
+                  isLayerOrderHiddenGhost && "pointer-events-none opacity-50",
+                  dragState != null
+                    ? "cursor-grabbing"
+                    : element.locked || element.type === "canvas-frame"
+                      ? "cursor-default"
+                      : spaceHeld
+                        ? "cursor-grab"
+                        : "cursor-move",
                 )}
                 style={layerOuterFramePlacementStyle(
                   element,
@@ -1631,24 +1728,28 @@ export function CanvasStage({
                   committedVisibleStackIndexById,
                 )}
                 onPointerDown={
-                  element.type === "canvas-frame"
+                  element.type === "canvas-frame" || isLayerOrderHiddenGhost
                     ? undefined
                     : (event) => handleLayerPointerDown(element, event)
                 }
                 onClick={
-                  element.type === "canvas-frame"
+                  element.type === "canvas-frame" || isLayerOrderHiddenGhost
                     ? undefined
                     : (event) => {
                         event.stopPropagation();
                       }
                 }
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.stopPropagation();
-                    const additive = event.metaKey || event.ctrlKey;
-                    onSelect(element.id, additive);
-                  }
-                }}
+                onKeyDown={
+                  isLayerOrderHiddenGhost
+                    ? undefined
+                    : (event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.stopPropagation();
+                          const additive = event.metaKey || event.ctrlKey;
+                          onSelect(element.id, additive);
+                        }
+                      }
+                }
               >
                 <div className="relative h-full w-full">
                   <div
