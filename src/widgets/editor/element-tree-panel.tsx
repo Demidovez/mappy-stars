@@ -9,10 +9,12 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
+  type DragOverEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
 import {
   SortableContext,
+  arrayMove,
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
@@ -30,7 +32,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { type EditorElement, type ElementType } from "@/entities/project";
+import {
+  type EditorElement,
+  type ElementType,
+  normalizeElementsOrder,
+} from "@/entities/project";
 import { deleteProject, updateProject } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
@@ -109,6 +115,12 @@ interface ElementTreePanelProps {
   revealLayerListRequest?: { elementId: string; requestId: number } | null;
   onRevealLayerListRequestHandled?: () => void;
   onDuplicateProject?: () => Promise<void>;
+  /** When the user starts/ends reordering layers in the list, the canvas can show a 3D stack preview. */
+  onLayerOrderDragChange?: (active: boolean) => void;
+  /** Live element order for the canvas while dragging (null = use project state). */
+  onLayerOrderPreviewChange?: (elements: EditorElement[] | null) => void;
+  /** Which layer id is being reordered (for canvas 3D depth: only this layer follows preview Z). */
+  onLayerOrderDragActiveIdChange?: (elementId: string | null) => void;
 }
 
 export function ElementTreePanel({
@@ -131,6 +143,9 @@ export function ElementTreePanel({
   revealLayerListRequest = null,
   onRevealLayerListRequestHandled,
   onDuplicateProject,
+  onLayerOrderDragChange,
+  onLayerOrderPreviewChange,
+  onLayerOrderDragActiveIdChange,
 }: ElementTreePanelProps) {
   const router = useRouter();
   const { t } = useLocale();
@@ -182,13 +197,52 @@ export function ElementTreePanel({
       const id = String(event.active.id);
       onSelect(id, false);
       setActiveDragId(id);
+      onLayerOrderDragChange?.(true);
+      onLayerOrderDragActiveIdChange?.(id);
+      onLayerOrderPreviewChange?.(null);
     },
-    [onSelect],
+    [
+      onSelect,
+      onLayerOrderDragChange,
+      onLayerOrderDragActiveIdChange,
+      onLayerOrderPreviewChange,
+    ],
+  );
+
+  const handleLayerDragOver = useCallback(
+    (event: DragOverEvent) => {
+      if (!onLayerOrderPreviewChange) {
+        return;
+      }
+      const activeId = String(event.active.id);
+      const overId =
+        event.over != null && event.over.id != null
+          ? String(event.over.id)
+          : null;
+      if (overId == null || activeId === overId) {
+        onLayerOrderPreviewChange(null);
+        return;
+      }
+      const oldIndex = elements.findIndex((e) => e.id === activeId);
+      const newIndex = elements.findIndex((e) => e.id === overId);
+      if (oldIndex < 0 || newIndex < 0) {
+        onLayerOrderPreviewChange(null);
+        return;
+      }
+      const preview = normalizeElementsOrder(
+        arrayMove([...elements], oldIndex, newIndex),
+      );
+      onLayerOrderPreviewChange(preview);
+    },
+    [elements, onLayerOrderPreviewChange],
   );
 
   const handleLayerDragEnd = useCallback(
     (event: DragEndEvent) => {
       setActiveDragId(null);
+      onLayerOrderDragChange?.(false);
+      onLayerOrderDragActiveIdChange?.(null);
+      onLayerOrderPreviewChange?.(null);
       const { active, over } = event;
       if (!over || active.id === over.id) {
         return;
@@ -200,12 +254,25 @@ export function ElementTreePanel({
       }
       onMoveLayerOrder(oldIndex, newIndex);
     },
-    [elements, onMoveLayerOrder],
+    [
+      elements,
+      onMoveLayerOrder,
+      onLayerOrderDragChange,
+      onLayerOrderDragActiveIdChange,
+      onLayerOrderPreviewChange,
+    ],
   );
 
   const handleLayerDragCancel = useCallback(() => {
     setActiveDragId(null);
-  }, []);
+    onLayerOrderDragChange?.(false);
+    onLayerOrderDragActiveIdChange?.(null);
+    onLayerOrderPreviewChange?.(null);
+  }, [
+    onLayerOrderDragChange,
+    onLayerOrderDragActiveIdChange,
+    onLayerOrderPreviewChange,
+  ]);
 
   useEffect(() => {
     if (activeDragId == null) {
@@ -504,6 +571,7 @@ export function ElementTreePanel({
               sensors={sensors}
               collisionDetection={closestCenter}
               onDragStart={handleLayerDragStart}
+              onDragOver={handleLayerDragOver}
               onDragEnd={handleLayerDragEnd}
               onDragCancel={handleLayerDragCancel}
             >

@@ -106,6 +106,13 @@ export function EditorShell({ initialProject }: EditorShellProps) {
   /** Latest {@link scheduleAutosaveDebounced} for async retry (avoids TDZ / self-reference in the callback). */
   const scheduleAutosaveDebouncedRef = useRef<() => void>(() => {});
   const [autosaveFooterVisible, setAutosaveFooterVisible] = useState(false);
+  const [layerOrderDragPreview, setLayerOrderDragPreview] = useState(false);
+  const [layerOrderPreviewElements, setLayerOrderPreviewElements] = useState<
+    EditorElement[] | null
+  >(null);
+  const [layerOrderDragActiveId, setLayerOrderDragActiveId] = useState<
+    string | null
+  >(null);
 
   const [mapRingFrameEditor, setMapRingFrameEditor] = useState<{
     elementId: string;
@@ -856,6 +863,9 @@ export function EditorShell({ initialProject }: EditorShellProps) {
               handleRevealLayerListRequestHandled
             }
             onDuplicateProject={handleDuplicateProject}
+            onLayerOrderDragChange={setLayerOrderDragPreview}
+            onLayerOrderPreviewChange={setLayerOrderPreviewElements}
+            onLayerOrderDragActiveIdChange={setLayerOrderDragActiveId}
           />
         </div>
 
@@ -864,6 +874,9 @@ export function EditorShell({ initialProject }: EditorShellProps) {
             <CanvasStage
               project={state.project}
               selectedElementIds={state.selectedElementIds}
+              layerOrderDragPreview={layerOrderDragPreview}
+              layerOrderPreviewElements={layerOrderPreviewElements}
+              layerOrderDragActiveId={layerOrderDragActiveId}
               isAuthenticated={Boolean(session)}
               onSelect={handleCanvasSelect}
               onMarqueeSelect={handleMarqueeSelect}

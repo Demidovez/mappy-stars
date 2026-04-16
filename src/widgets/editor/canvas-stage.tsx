@@ -54,10 +54,70 @@ const ALIGN_SNAP_SCREEN_PX = 6;
 const ALIGN_GUIDE_COLOR = "rgba(255, 59, 48, 0.95)";
 /** Screen-space drag distance before a click becomes a marquee selection. */
 const MARQUEE_THRESHOLD_PX = 4;
+/** Horizontal poster turn (Y axis) while reordering layers; pairs with per-layer translateZ. */
+const LAYER_ORDER_DRAG_PREVIEW_ROTATE_Y_DEG = 45;
+/** Poster-space depth between successive stack indices (scaled by zoom for consistent screen depth). */
+const LAYER_ORDER_DRAG_Z_STEP_POSTER = 16;
+/** Applied to fit zoom during layer reorder so tilted poster (rotateY) stays inside the viewport. */
+const LAYER_ORDER_DRAG_FIT_ZOOM_FACTOR = 0.9;
+/**
+ * Per-layer cast in 3D reorder mode: CSS drop-shadow follows painted pixels (not the layout box),
+ * so silhouettes (maps, text) read more like a lifted object than a rectangular ring.
+ */
+const LAYER_ORDER_DRAG_LAYER_DROP_SHADOW =
+  "drop-shadow(0 12px 22px rgba(0, 0, 0, 0.32)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.22))";
+
 /** Marquee rectangle stroke (Figma-style selection box). */
 const MARQUEE_STROKE = "rgba(33, 152, 237, 0.95)";
 /** Debounce before GET `/star-map/preview` so rapid config edits coalesce. */
 const STAR_MAP_PREVIEW_DEBOUNCE_MS = 500;
+
+function starMapRingSelectionPadForElement(element: EditorElement): {
+  padX: number;
+  padY: number;
+} {
+  if (element.type !== "star-map") {
+    return { padX: 0, padY: 0 };
+  }
+
+  return starMapRingSelectionPadPoster(
+    element.width,
+    element.height,
+    normalizeStarMapConfig(element.config).mapRingFrames,
+  );
+}
+
+function layerOuterFramePlacementStyle(
+  element: EditorElement,
+  stackIndex: number,
+  zoom: number,
+  layerOrderDragPreview: boolean,
+  layerOrderDragActiveId: string | null,
+  committedVisibleStackIndexById: Map<string, number>,
+): CSSProperties {
+  const depthIndex =
+    layerOrderDragPreview &&
+    layerOrderDragActiveId != null &&
+    element.id === layerOrderDragActiveId
+      ? stackIndex
+      : (committedVisibleStackIndexById.get(element.id) ?? 0);
+  const zLiftPx = depthIndex * LAYER_ORDER_DRAG_Z_STEP_POSTER * zoom;
+  const layerTransform = layerOrderDragPreview
+    ? `translateZ(${zLiftPx}px) rotate(${element.rotation}deg)`
+    : `rotate(${element.rotation}deg)`;
+
+  return {
+    left: `${element.x * zoom}px`,
+    top: `${element.y * zoom}px`,
+    width: `${element.width * zoom}px`,
+    height: `${element.height * zoom}px`,
+    transform: layerTransform,
+    transformOrigin: "center",
+    ...(layerOrderDragPreview
+      ? { filter: LAYER_ORDER_DRAG_LAYER_DROP_SHADOW }
+      : {}),
+  };
+}
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -358,6 +418,12 @@ interface CanvasStageProps {
   canRedo?: boolean;
   onUndo?: () => void;
   onRedo?: () => void;
+  /** Rotate the poster horizontally and separate layers in Z while reordering in the left panel. */
+  layerOrderDragPreview?: boolean;
+  /** While reordering layers in the tree, draw stack using this order (null = project.elements). */
+  layerOrderPreviewElements?: readonly EditorElement[] | null;
+  /** Layer being reordered in the tree; only this layer uses preview depth in 3D mode. */
+  layerOrderDragActiveId?: string | null;
 }
 
 export function CanvasStage({
@@ -378,6 +444,9 @@ export function CanvasStage({
   canRedo = false,
   onUndo,
   onRedo,
+  layerOrderDragPreview = false,
+  layerOrderPreviewElements = null,
+  layerOrderDragActiveId = null,
 }: CanvasStageProps) {
   const { t } = useLocale();
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -385,6 +454,14 @@ export function CanvasStage({
   const viewRef = useRef({ zoom: 1, panX: 0, panY: 0 });
   const panDragRef = useRef<ViewportPanDrag | null>(null);
   const fittedForRef = useRef<string | null>(null);
+  /** Avoid re-fitting on every frame while layer-order drag preview stays active. */
+  const layerOrderDragFitLatchRef = useRef(false);
+  /** View before auto-fit on layer-order drag; restored when drag preview ends. */
+  const viewBeforeLayerOrderDragRef = useRef<{
+    zoom: number;
+    panX: number;
+    panY: number;
+  } | null>(null);
 
   const [zoom, setZoom] = useState(1);
   const [panX, setPanX] = useState(0);
@@ -427,6 +504,78 @@ export function CanvasStage({
     viewRef.current = { zoom, panX, panY };
   }, [zoom, panX, panY]);
 
+  useLayoutEffect(() => {
+    if (!layerOrderDragPreview) {
+      layerOrderDragFitLatchRef.current = false;
+      const snap = viewBeforeLayerOrderDragRef.current;
+      if (snap != null) {
+        viewBeforeLayerOrderDragRef.current = null;
+        viewRef.current = {
+          zoom: snap.zoom,
+          panX: snap.panX,
+          panY: snap.panY,
+        };
+        setZoom(snap.zoom);
+        setPanX(snap.panX);
+        setPanY(snap.panY);
+      }
+      return;
+    }
+    if (layerOrderDragFitLatchRef.current) {
+      return;
+    }
+
+    viewBeforeLayerOrderDragRef.current = {
+      zoom: viewRef.current.zoom,
+      panX: viewRef.current.panX,
+      panY: viewRef.current.panY,
+    };
+
+    const applyFit = (): boolean => {
+      const el = viewportRef.current;
+      if (!el) {
+        return false;
+      }
+      const r = el.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8) {
+        return false;
+      }
+      const next = computeFitFromViewportRect(
+        r,
+        project.posterWidth,
+        project.posterHeight,
+      );
+      const zoomFit = clamp(
+        next.zoom * LAYER_ORDER_DRAG_FIT_ZOOM_FACTOR,
+        MIN_ZOOM,
+        MAX_ZOOM,
+      );
+      const panXFit = (r.width - project.posterWidth * zoomFit) / 2;
+      const panYFit = (r.height - project.posterHeight * zoomFit) / 2;
+
+      layerOrderDragFitLatchRef.current = true;
+      viewRef.current = {
+        zoom: zoomFit,
+        panX: panXFit,
+        panY: panYFit,
+      };
+      setZoom(zoomFit);
+      setPanX(panXFit);
+      setPanY(panYFit);
+      return true;
+    };
+
+    if (applyFit()) {
+      return;
+    }
+    const id = requestAnimationFrame(() => {
+      applyFit();
+    });
+    return () => {
+      window.cancelAnimationFrame(id);
+    };
+  }, [layerOrderDragPreview, project.posterHeight, project.posterWidth]);
+
   useEffect(() => {
     if (selectedElementIds.length > 0) {
       return;
@@ -459,13 +608,29 @@ export function CanvasStage({
       document.removeEventListener("pointerdown", onPointerDownCapture, true);
   }, [zoomSliderOpen]);
 
-  const sortedElements = useMemo(
-    () =>
-      [...project.elements]
-        .filter((element) => element.visible !== false)
-        .sort((left, right) => left.layerOrder - right.layerOrder),
-    [project.elements],
-  );
+  const sortedElements = useMemo(() => {
+    const source =
+      layerOrderPreviewElements != null
+        ? [...layerOrderPreviewElements]
+        : [...project.elements];
+    const visible = source.filter((element) => element.visible !== false);
+    if (layerOrderPreviewElements != null) {
+      return visible;
+    }
+    return visible.sort((left, right) => left.layerOrder - right.layerOrder);
+  }, [project.elements, layerOrderPreviewElements]);
+
+  /** Stack indices from persisted order; used for translateZ so non-dragged layers stay stable during list reorder preview. */
+  const committedVisibleStackIndexById = useMemo(() => {
+    const ordered = [...project.elements]
+      .filter((element) => element.visible !== false)
+      .sort((left, right) => left.layerOrder - right.layerOrder);
+    const map = new Map<string, number>();
+    ordered.forEach((el, index) => {
+      map.set(el.id, index);
+    });
+    return map;
+  }, [project.elements]);
 
   const selectedIdSet = useMemo(
     () => new Set(selectedElementIds),
@@ -1390,11 +1555,28 @@ export function CanvasStage({
           ref={stageRef}
           role="button"
           tabIndex={0}
-          className="pointer-events-auto relative shrink-0 overflow-visible outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className={cn(
+            "pointer-events-auto relative shrink-0 overflow-visible outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            layerOrderDragPreview && "transform-3d",
+          )}
           style={{
             width: `${project.posterWidth * zoom}px`,
             height: `${project.posterHeight * zoom}px`,
             backgroundColor: project.backgroundColor,
+            ...(layerOrderDragPreview
+              ? {
+                  transform: `perspective(${Math.min(
+                    2400,
+                    Math.max(900, project.posterWidth * zoom * 3),
+                  )}px) rotateY(${LAYER_ORDER_DRAG_PREVIEW_ROTATE_Y_DEG}deg)`,
+                  transformOrigin: "50% 50% 0",
+                  transformStyle: "preserve-3d",
+                  transition: "transform 300ms cubic-bezier(0.4, 0, 0.2, 1)",
+                }
+              : {
+                  transform: "none",
+                  transition: "transform 300ms cubic-bezier(0.4, 0, 0.2, 1)",
+                }),
           }}
           onPointerDown={handleStagePointerDown}
           onPointerMove={handleStagePointerMove}
@@ -1421,16 +1603,8 @@ export function CanvasStage({
             }
           }}
         >
-          {sortedElements.map((element) => {
+          {sortedElements.map((element, stackIndex) => {
             const isSelected = selectedIdSet.has(element.id);
-            const starMapRingPad =
-              element.type === "star-map"
-                ? starMapRingSelectionPadPoster(
-                    element.width,
-                    element.height,
-                    normalizeStarMapConfig(element.config).mapRingFrames,
-                  )
-                : { padX: 0, padY: 0 };
 
             return (
               <div
@@ -1439,6 +1613,7 @@ export function CanvasStage({
                 tabIndex={element.type === "canvas-frame" ? -1 : 0}
                 className={cn(
                   "absolute outline-none",
+                  layerOrderDragPreview && "transform-3d",
                   !isSelected && "focus-visible:ring-2 focus-visible:ring-ring",
                   element.type === "canvas-frame" && "pointer-events-none",
                   element.locked || element.type === "canvas-frame"
@@ -1447,14 +1622,14 @@ export function CanvasStage({
                       ? "cursor-grab"
                       : "cursor-move",
                 )}
-                style={{
-                  left: `${element.x * zoom}px`,
-                  top: `${element.y * zoom}px`,
-                  width: `${element.width * zoom}px`,
-                  height: `${element.height * zoom}px`,
-                  transform: `rotate(${element.rotation}deg)`,
-                  transformOrigin: "center",
-                }}
+                style={layerOuterFramePlacementStyle(
+                  element,
+                  stackIndex,
+                  zoom,
+                  layerOrderDragPreview,
+                  layerOrderDragActiveId,
+                  committedVisibleStackIndexById,
+                )}
                 onPointerDown={
                   element.type === "canvas-frame"
                     ? undefined
@@ -1475,18 +1650,6 @@ export function CanvasStage({
                   }
                 }}
               >
-                {isSelected ? (
-                  <span
-                    className="absolute z-10 max-w-48 translate-y-px truncate rounded-t-[3px] bg-[#2198ed] px-1.5 py-0.5 text-left text-[11px] font-medium leading-tight text-white shadow-sm"
-                    title={element.name}
-                    style={{
-                      left: `${-starMapRingPad.padX * zoom}px`,
-                      bottom: `calc(100% + ${starMapRingPad.padY * zoom}px)`,
-                    }}
-                  >
-                    {element.name}
-                  </span>
-                ) : null}
                 <div className="relative h-full w-full">
                   <div
                     className={cn(
@@ -1520,42 +1683,89 @@ export function CanvasStage({
                         : undefined,
                     )}
                   </div>
-                  {isSelected ? (
-                    <div
-                      className="pointer-events-none absolute z-1 border-2 border-[#2198ed]"
-                      style={
-                        starMapRingPad.padX > 0 || starMapRingPad.padY > 0
-                          ? {
-                              left: `${-starMapRingPad.padX * zoom}px`,
-                              top: `${-starMapRingPad.padY * zoom}px`,
-                              width: `calc(100% + ${2 * starMapRingPad.padX * zoom}px)`,
-                              height: `calc(100% + ${2 * starMapRingPad.padY * zoom}px)`,
-                            }
-                          : { inset: 0 }
-                      }
-                    >
-                      {element.type === "star-map" &&
-                      selectedElementIds.length === 1 &&
-                      !element.locked ? (
-                        <button
-                          type="button"
-                          className="pointer-events-auto absolute bottom-0 right-0 z-2 size-2.5 translate-x-1/2 translate-y-1/2 rounded-full border-2 border-[#2198ed] bg-white shadow-sm touch-none cursor-nwse-resize"
-                          aria-label={t("editorStarMapResizeHandleAria")}
-                          title={t("editorStarMapResizeHandleAria")}
-                          onPointerDown={(event) =>
-                            handleStarMapResizeHandlePointerDown(
-                              element as StarMapElement,
-                              event,
-                            )
-                          }
-                        />
-                      ) : null}
-                    </div>
-                  ) : null}
                 </div>
               </div>
             );
           })}
+
+          {selectedElementIds.length > 0 ? (
+            <div
+              className={cn(
+                "pointer-events-none absolute inset-0 z-14",
+                layerOrderDragPreview && "transform-3d",
+              )}
+            >
+              {sortedElements.map((element, stackIndex) => {
+                if (!selectedIdSet.has(element.id)) {
+                  return null;
+                }
+
+                const starMapRingPad =
+                  starMapRingSelectionPadForElement(element);
+
+                return (
+                  <div
+                    key={`selection-chrome-${element.id}`}
+                    className={cn(
+                      "absolute outline-none",
+                      layerOrderDragPreview && "transform-3d",
+                    )}
+                    style={layerOuterFramePlacementStyle(
+                      element,
+                      stackIndex,
+                      zoom,
+                      layerOrderDragPreview,
+                      layerOrderDragActiveId,
+                      committedVisibleStackIndexById,
+                    )}
+                  >
+                    <span
+                      className="absolute z-10 max-w-48 translate-y-px truncate rounded-t-[3px] bg-[#2198ed] px-1.5 py-0.5 text-left text-[11px] font-medium leading-tight text-white shadow-sm"
+                      title={element.name}
+                      style={{
+                        left: `${-starMapRingPad.padX * zoom}px`,
+                        bottom: `calc(100% + ${starMapRingPad.padY * zoom}px)`,
+                      }}
+                    >
+                      {element.name}
+                    </span>
+                    <div className="relative h-full w-full">
+                      <div
+                        className="pointer-events-none absolute z-1 border-2 border-[#2198ed]"
+                        style={
+                          starMapRingPad.padX > 0 || starMapRingPad.padY > 0
+                            ? {
+                                left: `${-starMapRingPad.padX * zoom}px`,
+                                top: `${-starMapRingPad.padY * zoom}px`,
+                                width: `calc(100% + ${2 * starMapRingPad.padX * zoom}px)`,
+                                height: `calc(100% + ${2 * starMapRingPad.padY * zoom}px)`,
+                              }
+                            : { inset: 0 }
+                        }
+                      >
+                        {element.type === "star-map" &&
+                        selectedElementIds.length === 1 &&
+                        !element.locked ? (
+                          <button
+                            type="button"
+                            className="pointer-events-auto absolute bottom-0 right-0 z-2 size-2.5 translate-x-1/2 translate-y-1/2 rounded-full border-2 border-[#2198ed] bg-white shadow-sm touch-none cursor-nwse-resize"
+                            aria-label={t("editorStarMapResizeHandleAria")}
+                            title={t("editorStarMapResizeHandleAria")}
+                            onPointerDown={(event) =>
+                              handleStarMapResizeHandlePointerDown(
+                                element as StarMapElement,
+                                event,
+                              )
+                            }
+                          />
+                        ) : null}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
 
           {alignmentGuides &&
           (alignmentGuides.verticalX !== null ||
