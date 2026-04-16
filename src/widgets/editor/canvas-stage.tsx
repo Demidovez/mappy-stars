@@ -2330,7 +2330,6 @@ function StarMapPreview({
   const geoLon = normalized.lon;
   const geoTimezone = normalized.timezone;
   const geoShape = normalized.shape;
-  const geoWidth = normalized.width;
   const geoLang = normalized.lang;
 
   const geometryKey = useMemo(
@@ -2342,19 +2341,9 @@ function StarMapPreview({
         lon: geoLon,
         timezone: geoTimezone,
         shape: geoShape,
-        width: geoWidth,
         lang: geoLang,
       } as StarMapConfig),
-    [
-      geoDate,
-      geoTime,
-      geoLat,
-      geoLon,
-      geoTimezone,
-      geoShape,
-      geoWidth,
-      geoLang,
-    ],
+    [geoDate, geoTime, geoLat, geoLon, geoTimezone, geoShape, geoLang],
   );
 
   const [skeletonSvg, setSkeletonSvg] = useState<string | null>(null);

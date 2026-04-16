@@ -30,23 +30,59 @@ function defaultNewLayerName(type: ElementType, locale: Locale): string {
   }
 }
 
+/**
+ * When poster width/height change: canvas-frame fills the new poster; every other
+ * layer keeps the same offset from the poster center (layout stays “center-locked”).
+ */
+export function syncElementsForPosterSizeChange(
+  oldPosterWidth: number,
+  oldPosterHeight: number,
+  newPosterWidth: number,
+  newPosterHeight: number,
+  elements: EditorElement[],
+): EditorElement[] {
+  const oldCx = oldPosterWidth / 2;
+  const oldCy = oldPosterHeight / 2;
+  const newCx = newPosterWidth / 2;
+  const newCy = newPosterHeight / 2;
+
+  return elements.map((el) => {
+    if (el.type === "canvas-frame") {
+      return {
+        ...el,
+        x: 0,
+        y: 0,
+        width: newPosterWidth,
+        height: newPosterHeight,
+        rotation: 0,
+      } as EditorElement;
+    }
+
+    const cx = el.x + el.width / 2;
+    const cy = el.y + el.height / 2;
+    const dx = cx - oldCx;
+    const dy = cy - oldCy;
+
+    return {
+      ...el,
+      x: Math.round(newCx + dx - el.width / 2),
+      y: Math.round(newCy + dy - el.height / 2),
+    } as EditorElement;
+  });
+}
+
 /** Keeps canvas-frame layers pinned to the full poster; call when poster size changes or loading. */
 export function syncCanvasFrameLayout(
   posterWidth: number,
   posterHeight: number,
   elements: EditorElement[],
 ): EditorElement[] {
-  return elements.map((el) =>
-    el.type === "canvas-frame"
-      ? ({
-          ...el,
-          x: 0,
-          y: 0,
-          width: posterWidth,
-          height: posterHeight,
-          rotation: 0,
-        } as EditorElement)
-      : el,
+  return syncElementsForPosterSizeChange(
+    posterWidth,
+    posterHeight,
+    posterWidth,
+    posterHeight,
+    elements,
   );
 }
 

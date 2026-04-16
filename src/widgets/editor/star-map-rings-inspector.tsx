@@ -10,15 +10,11 @@ import {
 } from "@/entities/project";
 import { normalizeStarMapConfig } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
-import {
-  cmInputNumberFromPx,
-  handlePosterRoundedPxArrowKey,
-  layoutPxFromCm,
-  parseCmNumberInput,
-} from "@/shared/lib/poster-dimension-cm";
+import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
 import { cn } from "@/shared/lib/utils";
 import {
   Button,
+  CmBackedPosterPxInput,
   ColorInput,
   Dialog,
   DialogContent,
@@ -233,20 +229,13 @@ export function StarMapRingDetailPanel({
         </Field>
 
         <Field label={t("starMapRingInset")}>
-          <ShadcnInput
-            type="number"
-            step={0.001}
-            value={cmInputNumberFromPx(frame.inset)}
-            onChange={(event) => {
-              const cm = parseCmNumberInput(event.target.value);
-              if (cm == null) {
-                return;
-              }
-
+          <CmBackedPosterPxInput
+            px={frame.inset}
+            onPxChange={(nextPx) =>
               patchFrame({
-                inset: Math.max(0, layoutPxFromCm(cm)),
-              });
-            }}
+                inset: Math.max(0, nextPx),
+              })
+            }
             onKeyDown={(event) =>
               handlePosterRoundedPxArrowKey(event, {
                 readPx: () => frame.inset,
@@ -278,21 +267,13 @@ export function StarMapRingDetailPanel({
         </Field>
 
         <Field label={t("starMapRingStrokeWidth")}>
-          <ShadcnInput
-            type="number"
-            step={0.001}
-            value={cmInputNumberFromPx(frame.strokeWidth)}
-            onChange={(event) => {
-              const cm = parseCmNumberInput(event.target.value);
-              if (cm == null) {
-                return;
-              }
-
-              const px = layoutPxFromCm(cm);
+          <CmBackedPosterPxInput
+            px={frame.strokeWidth}
+            onPxChange={(nextPx) =>
               patchFrame({
-                strokeWidth: Math.min(512, Math.max(1, px)),
-              });
-            }}
+                strokeWidth: Math.min(512, Math.max(1, nextPx)),
+              })
+            }
             onKeyDown={(event) =>
               handlePosterRoundedPxArrowKey(event, {
                 readPx: () => frame.strokeWidth,

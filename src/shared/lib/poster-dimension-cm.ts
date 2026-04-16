@@ -26,9 +26,14 @@ export function fontSizePxFromCm(cm: number): number {
   return Math.max(1, Math.round(posterCmToPx(cm)));
 }
 
-/** Value for `type="number"` fields showing poster-space lengths in cm. */
+/**
+ * Value for `<input type="number">` fields showing poster-space lengths in cm.
+ * Layout lengths are stored as integer px (`layoutPxFromCm` rounds); two
+ * decimal places match that quantization so round-trips like 20 → px → 20
+ * do not show as 19.998.
+ */
 export function cmInputNumberFromPx(px: number): number {
-  return Number(posterPxToCm(px).toFixed(3));
+  return Number(posterPxToCm(px).toFixed(2));
 }
 
 export function parseCmNumberInput(raw: string): number | null {

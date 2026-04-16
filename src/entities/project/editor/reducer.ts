@@ -8,6 +8,7 @@ import {
   createElement,
   normalizeElementsOrder,
   syncCanvasFrameLayout,
+  syncElementsForPosterSizeChange,
 } from "./defaults";
 
 import type { Locale } from "@/shared/lib/i18n/dictionaries";
@@ -138,7 +139,9 @@ export function editorReducer(
         [action.field]: action.value,
       };
 
-      const elementsSynced = syncCanvasFrameLayout(
+      const elementsSynced = syncElementsForPosterSizeChange(
+        state.project.posterWidth,
+        state.project.posterHeight,
         nextProject.posterWidth,
         nextProject.posterHeight,
         nextProject.elements,
@@ -166,7 +169,9 @@ export function editorReducer(
         return state;
       }
 
-      const elementsSynced = syncCanvasFrameLayout(
+      const elementsSynced = syncElementsForPosterSizeChange(
+        state.project.posterWidth,
+        state.project.posterHeight,
         nextW,
         nextH,
         state.project.elements,

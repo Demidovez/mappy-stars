@@ -149,7 +149,8 @@ export function starMapPreviewConfigJson(normalized: StarMapConfig): string {
 }
 
 /**
- * Stable JSON for sky geometry + projection (matches backend `resolveStarMapGeometry`).
+ * Stable JSON for sky geometry + projection (matches backend `resolveStarMapGeometry`,
+ * except `width`: the service always renders a fixed master width; layout size is scaled in the client).
  * Editor refetches raw skeleton only when this string changes; theme/toggles bake in the browser.
  */
 export function starMapGeometryConfigJson(normalized: StarMapConfig): string {
@@ -160,7 +161,6 @@ export function starMapGeometryConfigJson(normalized: StarMapConfig): string {
     lon: normalized.lon,
     timezone: normalized.timezone,
     shape: normalized.shape,
-    width: normalized.width,
     lang: normalized.lang,
   });
 }

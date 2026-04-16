@@ -25,3 +25,4 @@ export * from "./theme-provider";
 export * from "./theme-toggle";
 export * from "./locale-switcher";
 export * from "./color-input";
+export * from "./cm-backed-poster-px-input";
