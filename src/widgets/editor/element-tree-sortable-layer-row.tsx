@@ -156,14 +156,14 @@ export function SortableLayerRow({
               >
                 <LayerTypeIcon
                   className={cn(
-                    "size-4 shrink-0 text-muted-foreground",
+                    "size-4 shrink-0 text-muted-foreground transition-[color] duration-150 ease-out",
                     !isSelected && "group-hover:text-foreground",
                   )}
                   aria-hidden
                 />
                 <p
                   className={cn(
-                    "min-w-0 flex-1 truncate text-sm font-medium leading-tight",
+                    "min-w-0 flex-1 truncate text-sm font-medium leading-tight transition-[color] duration-150 ease-out",
                     !isSelected && "group-hover:text-foreground",
                   )}
                 >
