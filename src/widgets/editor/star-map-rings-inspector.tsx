@@ -10,6 +10,12 @@ import {
 } from "@/entities/project";
 import { normalizeStarMapConfig } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
+import {
+  cmInputNumberFromPx,
+  handlePosterRoundedPxArrowKey,
+  layoutPxFromCm,
+  parseCmNumberInput,
+} from "@/shared/lib/poster-dimension-cm";
 import { cn } from "@/shared/lib/utils";
 import {
   Button,
@@ -229,15 +235,25 @@ export function StarMapRingDetailPanel({
         <Field label={t("starMapRingInset")}>
           <ShadcnInput
             type="number"
-            step={1}
-            value={Math.round(frame.inset)}
+            step={0.001}
+            value={cmInputNumberFromPx(frame.inset)}
             onChange={(event) => {
-              const raw = event.target.value;
-              const n = Number.parseInt(raw, 10);
+              const cm = parseCmNumberInput(event.target.value);
+              if (cm == null) {
+                return;
+              }
+
               patchFrame({
-                inset: Number.isFinite(n) ? n : 0,
+                inset: Math.max(0, layoutPxFromCm(cm)),
               });
             }}
+            onKeyDown={(event) =>
+              handlePosterRoundedPxArrowKey(event, {
+                readPx: () => frame.inset,
+                applyPx: (nextPx) => patchFrame({ inset: Math.max(0, nextPx) }),
+                minPx: 0,
+              })
+            }
           />
         </Field>
 
@@ -264,19 +280,30 @@ export function StarMapRingDetailPanel({
         <Field label={t("starMapRingStrokeWidth")}>
           <ShadcnInput
             type="number"
-            min={1}
-            step={1}
-            value={Math.round(frame.strokeWidth)}
+            step={0.001}
+            value={cmInputNumberFromPx(frame.strokeWidth)}
             onChange={(event) => {
-              const raw = event.target.value;
-              const n = Number.parseInt(raw, 10);
-              if (!Number.isFinite(n)) {
+              const cm = parseCmNumberInput(event.target.value);
+              if (cm == null) {
                 return;
               }
+
+              const px = layoutPxFromCm(cm);
               patchFrame({
-                strokeWidth: Math.min(256, Math.max(1, n)),
+                strokeWidth: Math.min(512, Math.max(1, px)),
               });
             }}
+            onKeyDown={(event) =>
+              handlePosterRoundedPxArrowKey(event, {
+                readPx: () => frame.strokeWidth,
+                applyPx: (nextPx) =>
+                  patchFrame({
+                    strokeWidth: Math.min(512, Math.max(1, nextPx)),
+                  }),
+                minPx: 1,
+                maxPx: 512,
+              })
+            }
           />
         </Field>
       </div>

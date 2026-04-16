@@ -435,6 +435,9 @@ function collectElementsInMarquee(
     if (el.visible === false) {
       continue;
     }
+    if (el.type === "canvas-frame") {
+      continue;
+    }
     const box = posterAabbForElement(el);
     if (aabbsIntersect(box, marqueePoster)) {
       ids.push(el.id);
@@ -1649,7 +1652,14 @@ export function CanvasStage({
 
     let dragTargetElement = element;
 
-    if (!additive && selectedElementIds.length > 0) {
+    // When several selected layers overlap, prefer dragging the topmost hit
+    // among the selection. Do not steal pointer targets from an unselected
+    // layer that is visually above a selected one (DOM hit target is `element`).
+    if (
+      !additive &&
+      selectedElementIds.length > 0 &&
+      selectedIdSet.has(element.id)
+    ) {
       const hitSelectedIds = new Set<string>();
 
       for (const id of selectedElementIds) {

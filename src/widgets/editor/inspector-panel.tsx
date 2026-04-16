@@ -1,5 +1,5 @@
 import { ChevronDownIcon, DownloadIcon, Loader2Icon } from "lucide-react";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 
 import {
   type CanvasFrameElement,
@@ -15,10 +15,30 @@ import {
 import {
   getAppVersion,
   normalizeStarMapConfig,
+  patchStarMapDimensionsForResize,
   type ApiUser,
 } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
 import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
+import {
+  cmInputNumberFromPx,
+  elementCenterOffsetXFromPoster,
+  elementCenterOffsetYFromPoster,
+  elementLeftFromCenterOffsetX,
+  elementTopFromCenterOffsetY,
+  fontSizePxFromCm,
+  handlePosterRoundedPxArrowKey,
+  layoutPxFromCm,
+  parseCmNumberInput,
+} from "@/shared/lib/poster-dimension-cm";
+import {
+  POSTER_PX_PER_CM,
+  POSTER_PRESETS,
+  POSTER_PRESET_CUSTOM_ID,
+  cmToPosterPxPair,
+  findMatchingPresetId,
+  mmToPosterPxPair,
+} from "@/shared/lib/poster-print";
 import { cn } from "@/shared/lib/utils";
 import {
   Badge,
@@ -51,20 +71,6 @@ import { UserAccountMenu } from "./user-account-menu";
 
 import type { Locale } from "@/shared/lib/i18n";
 
-function patchCircleStarMapDimensions(
-  element: StarMapElement,
-  width: number,
-): Partial<StarMapElement> {
-  return {
-    width,
-    height: width,
-    config: {
-      ...element.config,
-      width,
-    },
-  };
-}
-
 interface InspectorPanelProps {
   project: EditorProject;
   selectedElements: EditorElement[];
@@ -81,6 +87,7 @@ interface InspectorPanelProps {
     field: "posterWidth" | "posterHeight" | "backgroundColor",
     value: string | number | null,
   ) => void;
+  onPosterCanvasSizeChange: (posterWidth: number, posterHeight: number) => void;
   onElementChange: (elementId: string, patch: Partial<EditorElement>) => void;
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
   mapRingFrameEditor: { elementId: string; frameId: string } | null;
@@ -101,12 +108,55 @@ export function InspectorPanel({
   onExportPdf,
   isExporting,
   onProjectFieldChange,
+  onPosterCanvasSizeChange,
   onElementChange,
   onConfigChange,
   mapRingFrameEditor,
   onMapRingFrameEditorChange,
 }: InspectorPanelProps) {
   const { t } = useLocale();
+  const derivedPresetId = useMemo(
+    () => findMatchingPresetId(project.posterWidth, project.posterHeight),
+    [project.posterWidth, project.posterHeight],
+  );
+  /** True while user chose "Custom" from the list but poster may still match a named preset. */
+  const [customEditorOpen, setCustomEditorOpen] = useState(false);
+  const [customWidthCm, setCustomWidthCm] = useState("");
+  const [customHeightCm, setCustomHeightCm] = useState("");
+  const [customError, setCustomError] = useState<string | null>(null);
+
+  const selectValue =
+    customEditorOpen && derivedPresetId !== POSTER_PRESET_CUSTOM_ID
+      ? POSTER_PRESET_CUSTOM_ID
+      : derivedPresetId;
+
+  const showCustomFields =
+    customEditorOpen || derivedPresetId === POSTER_PRESET_CUSTOM_ID;
+
+  const posterWidthCmStr = useMemo(
+    () =>
+      String(Math.round((project.posterWidth / POSTER_PX_PER_CM) * 100) / 100),
+    [project.posterWidth],
+  );
+
+  const posterHeightCmStr = useMemo(
+    () =>
+      String(Math.round((project.posterHeight / POSTER_PX_PER_CM) * 100) / 100),
+    [project.posterHeight],
+  );
+
+  const customWidthFieldValue = customEditorOpen
+    ? customWidthCm
+    : derivedPresetId === POSTER_PRESET_CUSTOM_ID
+      ? posterWidthCmStr
+      : customWidthCm;
+
+  const customHeightFieldValue = customEditorOpen
+    ? customHeightCm
+    : derivedPresetId === POSTER_PRESET_CUSTOM_ID
+      ? posterHeightCmStr
+      : customHeightCm;
+
   const primaryElement = selectedElements[0] ?? null;
   const multiCount = selectedElements.length;
   const [serverVersion, setServerVersion] = useState<string | null | undefined>(
@@ -212,33 +262,130 @@ export function InspectorPanel({
                 {t("inspectorCanvasSection")}
               </h3>
 
-              <div className="grid grid-cols-2 gap-4">
-                <Field label={t("canvasWidth")}>
-                  <ShadcnInput
-                    type="number"
-                    value={project.posterWidth}
-                    onChange={(event) =>
-                      onProjectFieldChange(
-                        "posterWidth",
-                        Number(event.target.value),
-                      )
-                    }
-                  />
-                </Field>
+              <Field label={t("posterSizePresetLabel")}>
+                <Select
+                  value={selectValue}
+                  onValueChange={(id) => {
+                    setCustomError(null);
 
-                <Field label={t("canvasHeight")}>
-                  <ShadcnInput
-                    type="number"
-                    value={project.posterHeight}
-                    onChange={(event) =>
-                      onProjectFieldChange(
-                        "posterHeight",
-                        Number(event.target.value),
-                      )
+                    if (id === POSTER_PRESET_CUSTOM_ID) {
+                      setCustomEditorOpen(true);
+                      setCustomWidthCm(posterWidthCmStr);
+                      setCustomHeightCm(posterHeightCmStr);
+
+                      return;
                     }
-                  />
-                </Field>
-              </div>
+
+                    setCustomEditorOpen(false);
+                    const preset = POSTER_PRESETS.find((p) => p.id === id);
+                    if (!preset) {
+                      return;
+                    }
+
+                    const { posterWidth, posterHeight } = mmToPosterPxPair(
+                      preset.widthMm,
+                      preset.heightMm,
+                    );
+                    onPosterCanvasSizeChange(posterWidth, posterHeight);
+                  }}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder={t("posterSizePresetLabel")} />
+                  </SelectTrigger>
+                  <SelectContent
+                    position="popper"
+                    side="bottom"
+                    sideOffset={4}
+                    align="start"
+                    avoidCollisions={false}
+                  >
+                    {POSTER_PRESETS.map((preset) => (
+                      <SelectItem key={preset.id} value={preset.id}>
+                        {t(preset.i18nKey)}
+                      </SelectItem>
+                    ))}
+                    <SelectItem value={POSTER_PRESET_CUSTOM_ID}>
+                      {t("posterPresetCustom")}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+
+              <p className="text-xs text-muted-foreground">
+                {project.posterWidth} × {project.posterHeight}{" "}
+                {t("posterSizePixelSuffix")}
+              </p>
+
+              {showCustomFields ? (
+                <div className="flex flex-col gap-3">
+                  <div className="grid grid-cols-2 gap-4">
+                    <Field label={t("posterCustomWidthCm")}>
+                      <ShadcnInput
+                        type="text"
+                        inputMode="decimal"
+                        value={customWidthFieldValue}
+                        onChange={(e) => {
+                          setCustomEditorOpen(true);
+                          setCustomWidthCm(e.target.value);
+                          setCustomError(null);
+                        }}
+                      />
+                    </Field>
+                    <Field label={t("posterCustomHeightCm")}>
+                      <ShadcnInput
+                        type="text"
+                        inputMode="decimal"
+                        value={customHeightFieldValue}
+                        onChange={(e) => {
+                          setCustomEditorOpen(true);
+                          setCustomHeightCm(e.target.value);
+                          setCustomError(null);
+                        }}
+                      />
+                    </Field>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    className="self-start"
+                    onClick={() => {
+                      const wSrc = customEditorOpen
+                        ? customWidthCm
+                        : posterWidthCmStr;
+                      const hSrc = customEditorOpen
+                        ? customHeightCm
+                        : posterHeightCmStr;
+                      const w = Number.parseFloat(wSrc.replace(",", "."));
+                      const h = Number.parseFloat(hSrc.replace(",", "."));
+
+                      if (
+                        !Number.isFinite(w) ||
+                        !Number.isFinite(h) ||
+                        w <= 0 ||
+                        h <= 0
+                      ) {
+                        setCustomError(t("posterCustomCmInvalid"));
+
+                        return;
+                      }
+
+                      setCustomError(null);
+                      setCustomEditorOpen(false);
+                      const { posterWidth, posterHeight } = cmToPosterPxPair(
+                        w,
+                        h,
+                      );
+                      onPosterCanvasSizeChange(posterWidth, posterHeight);
+                    }}
+                  >
+                    {t("posterCustomApply")}
+                  </Button>
+                  {customError ? (
+                    <p className="text-xs text-destructive">{customError}</p>
+                  ) : null}
+                </div>
+              ) : null}
 
               <Field label={t("backgroundColor")}>
                 <ColorInput
@@ -292,13 +439,47 @@ export function InspectorPanel({
                           <Field label={t("positionX")}>
                             <ShadcnInput
                               type="number"
-                              step={0.01}
-                              value={roundPositionCoordinate(primaryElement.x)}
-                              onChange={(event) =>
+                              step={0.001}
+                              value={cmInputNumberFromPx(
+                                elementCenterOffsetXFromPoster(
+                                  primaryElement.x,
+                                  primaryElement.width,
+                                  project.posterWidth,
+                                ),
+                              )}
+                              onChange={(event) => {
+                                const cm = parseCmNumberInput(
+                                  event.target.value,
+                                );
+                                if (cm == null) {
+                                  return;
+                                }
+
+                                const dxPx = layoutPxFromCm(cm);
                                 onElementChange(primaryElement.id, {
-                                  x: roundPositionCoordinate(
-                                    Number(event.target.value),
+                                  x: elementLeftFromCenterOffsetX(
+                                    dxPx,
+                                    primaryElement.width,
+                                    project.posterWidth,
                                   ),
+                                });
+                              }}
+                              onKeyDown={(event) =>
+                                handlePosterRoundedPxArrowKey(event, {
+                                  readPx: () =>
+                                    elementCenterOffsetXFromPoster(
+                                      primaryElement.x,
+                                      primaryElement.width,
+                                      project.posterWidth,
+                                    ),
+                                  applyPx: (dxPx) =>
+                                    onElementChange(primaryElement.id, {
+                                      x: elementLeftFromCenterOffsetX(
+                                        dxPx,
+                                        primaryElement.width,
+                                        project.posterWidth,
+                                      ),
+                                    }),
                                 })
                               }
                             />
@@ -307,13 +488,47 @@ export function InspectorPanel({
                           <Field label={t("positionY")}>
                             <ShadcnInput
                               type="number"
-                              step={0.01}
-                              value={roundPositionCoordinate(primaryElement.y)}
-                              onChange={(event) =>
+                              step={0.001}
+                              value={cmInputNumberFromPx(
+                                elementCenterOffsetYFromPoster(
+                                  primaryElement.y,
+                                  primaryElement.height,
+                                  project.posterHeight,
+                                ),
+                              )}
+                              onChange={(event) => {
+                                const cm = parseCmNumberInput(
+                                  event.target.value,
+                                );
+                                if (cm == null) {
+                                  return;
+                                }
+
+                                const dyPx = layoutPxFromCm(cm);
                                 onElementChange(primaryElement.id, {
-                                  y: roundPositionCoordinate(
-                                    Number(event.target.value),
+                                  y: elementTopFromCenterOffsetY(
+                                    dyPx,
+                                    primaryElement.height,
+                                    project.posterHeight,
                                   ),
+                                });
+                              }}
+                              onKeyDown={(event) =>
+                                handlePosterRoundedPxArrowKey(event, {
+                                  readPx: () =>
+                                    elementCenterOffsetYFromPoster(
+                                      primaryElement.y,
+                                      primaryElement.height,
+                                      project.posterHeight,
+                                    ),
+                                  applyPx: (dyPx) =>
+                                    onElementChange(primaryElement.id, {
+                                      y: elementTopFromCenterOffsetY(
+                                        dyPx,
+                                        primaryElement.height,
+                                        project.posterHeight,
+                                      ),
+                                    }),
                                 })
                               }
                             />
@@ -324,15 +539,26 @@ export function InspectorPanel({
                           <Field label={t("width")}>
                             <ShadcnInput
                               type="number"
-                              value={primaryElement.width}
+                              step={0.001}
+                              value={cmInputNumberFromPx(primaryElement.width)}
                               onChange={(event) => {
-                                const next = Number(event.target.value);
-                                if (primaryIsCircleStarMap) {
+                                const cm = parseCmNumberInput(
+                                  event.target.value,
+                                );
+                                if (cm == null) {
+                                  return;
+                                }
+
+                                const next = layoutPxFromCm(cm);
+                                if (primaryElement.type === "star-map") {
                                   onElementChange(
                                     primaryElement.id,
-                                    patchCircleStarMapDimensions(
+                                    patchStarMapDimensionsForResize(
                                       primaryElement,
                                       next,
+                                      primaryIsCircleStarMap
+                                        ? next
+                                        : primaryElement.height,
                                     ),
                                   );
                                 } else {
@@ -341,20 +567,87 @@ export function InspectorPanel({
                                   });
                                 }
                               }}
+                              onKeyDown={(event) =>
+                                handlePosterRoundedPxArrowKey(event, {
+                                  readPx: () => primaryElement.width,
+                                  applyPx: (next) => {
+                                    if (primaryElement.type === "star-map") {
+                                      onElementChange(
+                                        primaryElement.id,
+                                        patchStarMapDimensionsForResize(
+                                          primaryElement,
+                                          next,
+                                          primaryIsCircleStarMap
+                                            ? next
+                                            : primaryElement.height,
+                                        ),
+                                      );
+                                    } else {
+                                      onElementChange(primaryElement.id, {
+                                        width: next,
+                                      });
+                                    }
+                                  },
+                                })
+                              }
                             />
                           </Field>
 
                           <Field label={t("height")}>
                             <ShadcnInput
                               type="number"
-                              value={primaryElement.height}
+                              step={0.001}
+                              value={cmInputNumberFromPx(primaryElement.height)}
                               disabled={primaryIsCircleStarMap}
                               aria-disabled={primaryIsCircleStarMap}
-                              onChange={(event) =>
-                                onElementChange(primaryElement.id, {
-                                  height: Number(event.target.value),
-                                })
-                              }
+                              onChange={(event) => {
+                                const cm = parseCmNumberInput(
+                                  event.target.value,
+                                );
+                                if (cm == null) {
+                                  return;
+                                }
+
+                                const nh = layoutPxFromCm(cm);
+                                if (
+                                  primaryElement.type === "star-map" &&
+                                  !primaryIsCircleStarMap
+                                ) {
+                                  onElementChange(
+                                    primaryElement.id,
+                                    patchStarMapDimensionsForResize(
+                                      primaryElement,
+                                      primaryElement.width,
+                                      nh,
+                                    ),
+                                  );
+                                } else {
+                                  onElementChange(primaryElement.id, {
+                                    height: nh,
+                                  });
+                                }
+                              }}
+                              onKeyDown={(event) => {
+                                if (primaryIsCircleStarMap) {
+                                  return;
+                                }
+                                handlePosterRoundedPxArrowKey(event, {
+                                  readPx: () => primaryElement.height,
+                                  applyPx: (next) =>
+                                    primaryElement.type === "star-map"
+                                      ? onElementChange(
+                                          primaryElement.id,
+                                          patchStarMapDimensionsForResize(
+                                            primaryElement,
+                                            primaryElement.width,
+                                            next,
+                                          ),
+                                        )
+                                      : onElementChange(primaryElement.id, {
+                                          height: next,
+                                        }),
+                                });
+                              }}
                             />
                           </Field>
                         </div>
@@ -434,6 +727,8 @@ export function InspectorPanel({
           ) : (
             <InspectorMultiSelectionBlock
               elements={selectedElements}
+              posterWidth={project.posterWidth}
+              posterHeight={project.posterHeight}
               t={t}
               onElementChange={onElementChange}
               onConfigChange={onConfigChange}
@@ -721,11 +1016,20 @@ function StarMapFields({
       <Field label={t("mapThemeStarNameSize")}>
         <ShadcnInput
           type="number"
-          min={6}
-          max={48}
-          value={c.mapTheme.layers["star-names"]?.fontSize ?? 11}
+          step={0.001}
+          min={Number((6 / POSTER_PX_PER_CM).toFixed(3))}
+          max={Number((48 / POSTER_PX_PER_CM).toFixed(3))}
+          value={cmInputNumberFromPx(
+            c.mapTheme.layers["star-names"]?.fontSize ?? 11,
+          )}
           onChange={(event) => {
-            const v = Number(event.target.value);
+            const cm = parseCmNumberInput(event.target.value);
+            if (cm == null) {
+              return;
+            }
+
+            const px = fontSizePxFromCm(cm);
+            const v = Math.min(48, Math.max(6, px));
             const merged = mergeStarMapThemeDefaults({
               ...c,
               mapTheme: {
@@ -733,13 +1037,36 @@ function StarMapFields({
                   ...c.mapTheme.layers,
                   "star-names": {
                     ...c.mapTheme.layers["star-names"],
-                    fontSize: Number.isFinite(v) ? v : 11,
+                    fontSize: v,
                   },
                 },
               },
             });
             onConfigChange(element.id, { mapTheme: merged });
           }}
+          onKeyDown={(event) =>
+            handlePosterRoundedPxArrowKey(event, {
+              readPx: () => c.mapTheme.layers["star-names"]?.fontSize ?? 11,
+              applyPx: (nextPx) => {
+                const v = Math.min(48, Math.max(6, nextPx));
+                const merged = mergeStarMapThemeDefaults({
+                  ...c,
+                  mapTheme: {
+                    layers: {
+                      ...c.mapTheme.layers,
+                      "star-names": {
+                        ...c.mapTheme.layers["star-names"],
+                        fontSize: v,
+                      },
+                    },
+                  },
+                });
+                onConfigChange(element.id, { mapTheme: merged });
+              },
+              minPx: 6,
+              maxPx: 48,
+            })
+          }
         />
       </Field>
 
@@ -1135,9 +1462,27 @@ function DateFields({
       <Field label={t("fontSize")}>
         <ShadcnInput
           type="number"
-          value={element.config.fontSize}
-          onChange={(event) =>
-            onConfigChange(element.id, { fontSize: Number(event.target.value) })
+          step={0.001}
+          value={cmInputNumberFromPx(element.config.fontSize)}
+          onChange={(event) => {
+            const cm = parseCmNumberInput(event.target.value);
+            if (cm == null) {
+              return;
+            }
+
+            onConfigChange(element.id, {
+              fontSize: fontSizePxFromCm(cm),
+            });
+          }}
+          onKeyDown={(event) =>
+            handlePosterRoundedPxArrowKey(event, {
+              readPx: () => element.config.fontSize,
+              applyPx: (nextPx) =>
+                onConfigChange(element.id, {
+                  fontSize: Math.max(1, nextPx),
+                }),
+              minPx: 1,
+            })
           }
         />
       </Field>
@@ -1178,10 +1523,26 @@ function DividerFields({
       <Field label={t("thickness")}>
         <ShadcnInput
           type="number"
-          value={element.config.thickness}
-          onChange={(event) =>
+          step={0.001}
+          value={cmInputNumberFromPx(element.config.thickness)}
+          onChange={(event) => {
+            const cm = parseCmNumberInput(event.target.value);
+            if (cm == null) {
+              return;
+            }
+
             onConfigChange(element.id, {
-              thickness: Number(event.target.value),
+              thickness: Math.max(1, layoutPxFromCm(cm)),
+            });
+          }}
+          onKeyDown={(event) =>
+            handlePosterRoundedPxArrowKey(event, {
+              readPx: () => element.config.thickness,
+              applyPx: (nextPx) =>
+                onConfigChange(element.id, {
+                  thickness: Math.max(1, nextPx),
+                }),
+              minPx: 1,
             })
           }
         />
@@ -1211,10 +1572,26 @@ function CanvasFrameFields({
       <Field label={t("frameStrokeWidth")}>
         <ShadcnInput
           type="number"
-          value={element.config.strokeWidth}
-          onChange={(event) =>
+          step={0.001}
+          value={cmInputNumberFromPx(element.config.strokeWidth)}
+          onChange={(event) => {
+            const cm = parseCmNumberInput(event.target.value);
+            if (cm == null) {
+              return;
+            }
+
             onConfigChange(element.id, {
-              strokeWidth: Number(event.target.value),
+              strokeWidth: Math.max(1, layoutPxFromCm(cm)),
+            });
+          }}
+          onKeyDown={(event) =>
+            handlePosterRoundedPxArrowKey(event, {
+              readPx: () => element.config.strokeWidth,
+              applyPx: (nextPx) =>
+                onConfigChange(element.id, {
+                  strokeWidth: Math.max(1, nextPx),
+                }),
+              minPx: 1,
             })
           }
         />
@@ -1223,10 +1600,26 @@ function CanvasFrameFields({
       <Field label={t("frameInset")}>
         <ShadcnInput
           type="number"
-          value={element.config.inset}
-          onChange={(event) =>
+          step={0.001}
+          value={cmInputNumberFromPx(element.config.inset)}
+          onChange={(event) => {
+            const cm = parseCmNumberInput(event.target.value);
+            if (cm == null) {
+              return;
+            }
+
             onConfigChange(element.id, {
-              inset: Number(event.target.value),
+              inset: Math.max(0, layoutPxFromCm(cm)),
+            });
+          }}
+          onKeyDown={(event) =>
+            handlePosterRoundedPxArrowKey(event, {
+              readPx: () => element.config.inset,
+              applyPx: (nextPx) =>
+                onConfigChange(element.id, {
+                  inset: Math.max(0, nextPx),
+                }),
+              minPx: 0,
             })
           }
         />
@@ -1235,10 +1628,26 @@ function CanvasFrameFields({
       <Field label={t("frameCornerRadius")}>
         <ShadcnInput
           type="number"
-          value={element.config.borderRadius}
-          onChange={(event) =>
+          step={0.001}
+          value={cmInputNumberFromPx(element.config.borderRadius)}
+          onChange={(event) => {
+            const cm = parseCmNumberInput(event.target.value);
+            if (cm == null) {
+              return;
+            }
+
             onConfigChange(element.id, {
-              borderRadius: Number(event.target.value),
+              borderRadius: Math.max(0, layoutPxFromCm(cm)),
+            });
+          }}
+          onKeyDown={(event) =>
+            handlePosterRoundedPxArrowKey(event, {
+              readPx: () => element.config.borderRadius,
+              applyPx: (nextPx) =>
+                onConfigChange(element.id, {
+                  borderRadius: Math.max(0, nextPx),
+                }),
+              minPx: 0,
             })
           }
         />
@@ -1299,9 +1708,27 @@ function CoordinatesFields({
       <Field label={t("fontSize")}>
         <ShadcnInput
           type="number"
-          value={element.config.fontSize}
-          onChange={(event) =>
-            onConfigChange(element.id, { fontSize: Number(event.target.value) })
+          step={0.001}
+          value={cmInputNumberFromPx(element.config.fontSize)}
+          onChange={(event) => {
+            const cm = parseCmNumberInput(event.target.value);
+            if (cm == null) {
+              return;
+            }
+
+            onConfigChange(element.id, {
+              fontSize: fontSizePxFromCm(cm),
+            });
+          }}
+          onKeyDown={(event) =>
+            handlePosterRoundedPxArrowKey(event, {
+              readPx: () => element.config.fontSize,
+              applyPx: (nextPx) =>
+                onConfigChange(element.id, {
+                  fontSize: Math.max(1, nextPx),
+                }),
+              minPx: 1,
+            })
           }
         />
       </Field>
@@ -1361,9 +1788,27 @@ function TextFields({
       <Field label={t("fontSize")}>
         <ShadcnInput
           type="number"
-          value={element.config.fontSize}
-          onChange={(event) =>
-            onConfigChange(element.id, { fontSize: Number(event.target.value) })
+          step={0.001}
+          value={cmInputNumberFromPx(element.config.fontSize)}
+          onChange={(event) => {
+            const cm = parseCmNumberInput(event.target.value);
+            if (cm == null) {
+              return;
+            }
+
+            onConfigChange(element.id, {
+              fontSize: fontSizePxFromCm(cm),
+            });
+          }}
+          onKeyDown={(event) =>
+            handlePosterRoundedPxArrowKey(event, {
+              readPx: () => element.config.fontSize,
+              applyPx: (nextPx) =>
+                onConfigChange(element.id, {
+                  fontSize: Math.max(1, nextPx),
+                }),
+              minPx: 1,
+            })
           }
         />
       </Field>
@@ -1465,11 +1910,27 @@ function DateFieldsMulti({
       <Field label={t("fontSize")}>
         <ShadcnInput
           type="number"
-          value={sizeU ?? ""}
+          step={0.001}
+          value={sizeU == null ? "" : cmInputNumberFromPx(sizeU)}
           placeholder={sizeU == null ? t("inspectorMixedValues") : undefined}
-          onChange={(event) =>
-            patchAll({ fontSize: Number(event.target.value) })
-          }
+          onChange={(event) => {
+            const cm = parseCmNumberInput(event.target.value);
+            if (cm == null) {
+              return;
+            }
+
+            patchAll({ fontSize: fontSizePxFromCm(cm) });
+          }}
+          onKeyDown={(event) => {
+            if (sizeU == null) {
+              return;
+            }
+            handlePosterRoundedPxArrowKey(event, {
+              readPx: () => sizeU,
+              applyPx: (nextPx) => patchAll({ fontSize: Math.max(1, nextPx) }),
+              minPx: 1,
+            });
+          }}
         />
       </Field>
 
@@ -1535,11 +1996,27 @@ function DividerFieldsMulti({
       <Field label={t("thickness")}>
         <ShadcnInput
           type="number"
-          value={thickU ?? ""}
+          step={0.001}
+          value={thickU == null ? "" : cmInputNumberFromPx(thickU)}
           placeholder={thickU == null ? t("inspectorMixedValues") : undefined}
-          onChange={(event) =>
-            patchAll({ thickness: Number(event.target.value) })
-          }
+          onChange={(event) => {
+            const cm = parseCmNumberInput(event.target.value);
+            if (cm == null) {
+              return;
+            }
+
+            patchAll({ thickness: Math.max(1, layoutPxFromCm(cm)) });
+          }}
+          onKeyDown={(event) => {
+            if (thickU == null) {
+              return;
+            }
+            handlePosterRoundedPxArrowKey(event, {
+              readPx: () => thickU,
+              applyPx: (nextPx) => patchAll({ thickness: Math.max(1, nextPx) }),
+              minPx: 1,
+            });
+          }}
         />
       </Field>
     </div>
@@ -1596,31 +2073,83 @@ function CanvasFrameFieldsMulti({
       <Field label={t("frameStrokeWidth")}>
         <ShadcnInput
           type="number"
-          value={strokeU ?? ""}
+          step={0.001}
+          value={strokeU == null ? "" : cmInputNumberFromPx(strokeU)}
           placeholder={strokeU == null ? t("inspectorMixedValues") : undefined}
-          onChange={(event) =>
-            patchAll({ strokeWidth: Number(event.target.value) })
-          }
+          onChange={(event) => {
+            const cm = parseCmNumberInput(event.target.value);
+            if (cm == null) {
+              return;
+            }
+
+            patchAll({ strokeWidth: Math.max(1, layoutPxFromCm(cm)) });
+          }}
+          onKeyDown={(event) => {
+            if (strokeU == null) {
+              return;
+            }
+            handlePosterRoundedPxArrowKey(event, {
+              readPx: () => strokeU,
+              applyPx: (nextPx) =>
+                patchAll({ strokeWidth: Math.max(1, nextPx) }),
+              minPx: 1,
+            });
+          }}
         />
       </Field>
 
       <Field label={t("frameInset")}>
         <ShadcnInput
           type="number"
-          value={insetU ?? ""}
+          step={0.001}
+          value={insetU == null ? "" : cmInputNumberFromPx(insetU)}
           placeholder={insetU == null ? t("inspectorMixedValues") : undefined}
-          onChange={(event) => patchAll({ inset: Number(event.target.value) })}
+          onChange={(event) => {
+            const cm = parseCmNumberInput(event.target.value);
+            if (cm == null) {
+              return;
+            }
+
+            patchAll({ inset: Math.max(0, layoutPxFromCm(cm)) });
+          }}
+          onKeyDown={(event) => {
+            if (insetU == null) {
+              return;
+            }
+            handlePosterRoundedPxArrowKey(event, {
+              readPx: () => insetU,
+              applyPx: (nextPx) => patchAll({ inset: Math.max(0, nextPx) }),
+              minPx: 0,
+            });
+          }}
         />
       </Field>
 
       <Field label={t("frameCornerRadius")}>
         <ShadcnInput
           type="number"
-          value={radiusU ?? ""}
+          step={0.001}
+          value={radiusU == null ? "" : cmInputNumberFromPx(radiusU)}
           placeholder={radiusU == null ? t("inspectorMixedValues") : undefined}
-          onChange={(event) =>
-            patchAll({ borderRadius: Number(event.target.value) })
-          }
+          onChange={(event) => {
+            const cm = parseCmNumberInput(event.target.value);
+            if (cm == null) {
+              return;
+            }
+
+            patchAll({ borderRadius: Math.max(0, layoutPxFromCm(cm)) });
+          }}
+          onKeyDown={(event) => {
+            if (radiusU == null) {
+              return;
+            }
+            handlePosterRoundedPxArrowKey(event, {
+              readPx: () => radiusU,
+              applyPx: (nextPx) =>
+                patchAll({ borderRadius: Math.max(0, nextPx) }),
+              minPx: 0,
+            });
+          }}
         />
       </Field>
     </div>
@@ -1707,11 +2236,27 @@ function CoordinatesFieldsMulti({
       <Field label={t("fontSize")}>
         <ShadcnInput
           type="number"
-          value={sizeU ?? ""}
+          step={0.001}
+          value={sizeU == null ? "" : cmInputNumberFromPx(sizeU)}
           placeholder={sizeU == null ? t("inspectorMixedValues") : undefined}
-          onChange={(event) =>
-            patchAll({ fontSize: Number(event.target.value) })
-          }
+          onChange={(event) => {
+            const cm = parseCmNumberInput(event.target.value);
+            if (cm == null) {
+              return;
+            }
+
+            patchAll({ fontSize: fontSizePxFromCm(cm) });
+          }}
+          onKeyDown={(event) => {
+            if (sizeU == null) {
+              return;
+            }
+            handlePosterRoundedPxArrowKey(event, {
+              readPx: () => sizeU,
+              applyPx: (nextPx) => patchAll({ fontSize: Math.max(1, nextPx) }),
+              minPx: 1,
+            });
+          }}
         />
       </Field>
 
@@ -1799,11 +2344,27 @@ function TextFieldsMulti({
       <Field label={t("fontSize")}>
         <ShadcnInput
           type="number"
-          value={sizeU ?? ""}
+          step={0.001}
+          value={sizeU == null ? "" : cmInputNumberFromPx(sizeU)}
           placeholder={sizeU == null ? t("inspectorMixedValues") : undefined}
-          onChange={(event) =>
-            patchAll({ fontSize: Number(event.target.value) })
-          }
+          onChange={(event) => {
+            const cm = parseCmNumberInput(event.target.value);
+            if (cm == null) {
+              return;
+            }
+
+            patchAll({ fontSize: fontSizePxFromCm(cm) });
+          }}
+          onKeyDown={(event) => {
+            if (sizeU == null) {
+              return;
+            }
+            handlePosterRoundedPxArrowKey(event, {
+              readPx: () => sizeU,
+              applyPx: (nextPx) => patchAll({ fontSize: Math.max(1, nextPx) }),
+              minPx: 1,
+            });
+          }}
         />
       </Field>
 
@@ -1825,11 +2386,15 @@ function TextFieldsMulti({
 
 function InspectorMultiSelectionBlock({
   elements,
+  posterWidth,
+  posterHeight,
   t,
   onElementChange,
   onConfigChange,
 }: {
   elements: EditorElement[];
+  posterWidth: number;
+  posterHeight: number;
   t: (key: string) => string;
   onElementChange: InspectorPanelProps["onElementChange"];
   onConfigChange: InspectorPanelProps["onConfigChange"];
@@ -1855,8 +2420,12 @@ function InspectorMultiSelectionBlock({
     return elements.every((e) => read(e) === v0) ? v0 : null;
   };
 
-  const xU = uniformNumber((e) => e.x);
-  const yU = uniformNumber((e) => e.y);
+  const centerXU = uniformNumber((e) =>
+    elementCenterOffsetXFromPoster(e.x, e.width, posterWidth),
+  );
+  const centerYU = uniformNumber((e) =>
+    elementCenterOffsetYFromPoster(e.y, e.height, posterHeight),
+  );
   const wU = uniformNumber((e) => e.width);
   const hU = uniformNumber((e) => e.height);
   const rU = uniformNumber((e) => e.rotation);
@@ -1886,31 +2455,93 @@ function InspectorMultiSelectionBlock({
               <Field label={t("positionX")}>
                 <ShadcnInput
                   type="number"
-                  step={0.01}
-                  value={xU != null ? roundPositionCoordinate(xU) : ""}
+                  step={0.001}
+                  value={centerXU == null ? "" : cmInputNumberFromPx(centerXU)}
                   placeholder={
-                    xU == null ? t("inspectorMixedValues") : undefined
+                    centerXU == null ? t("inspectorMixedValues") : undefined
                   }
-                  onChange={(event) =>
-                    patchAllLayout({
-                      x: roundPositionCoordinate(Number(event.target.value)),
-                    })
-                  }
+                  onChange={(event) => {
+                    const cm = parseCmNumberInput(event.target.value);
+                    if (cm == null) {
+                      return;
+                    }
+
+                    const dxPx = layoutPxFromCm(cm);
+                    for (const el of elements) {
+                      onElementChange(el.id, {
+                        x: elementLeftFromCenterOffsetX(
+                          dxPx,
+                          el.width,
+                          posterWidth,
+                        ),
+                      });
+                    }
+                  }}
+                  onKeyDown={(event) => {
+                    if (centerXU == null) {
+                      return;
+                    }
+                    handlePosterRoundedPxArrowKey(event, {
+                      readPx: () => centerXU,
+                      applyPx: (dxPx) => {
+                        for (const el of elements) {
+                          onElementChange(el.id, {
+                            x: elementLeftFromCenterOffsetX(
+                              dxPx,
+                              el.width,
+                              posterWidth,
+                            ),
+                          });
+                        }
+                      },
+                    });
+                  }}
                 />
               </Field>
               <Field label={t("positionY")}>
                 <ShadcnInput
                   type="number"
-                  step={0.01}
-                  value={yU != null ? roundPositionCoordinate(yU) : ""}
+                  step={0.001}
+                  value={centerYU == null ? "" : cmInputNumberFromPx(centerYU)}
                   placeholder={
-                    yU == null ? t("inspectorMixedValues") : undefined
+                    centerYU == null ? t("inspectorMixedValues") : undefined
                   }
-                  onChange={(event) =>
-                    patchAllLayout({
-                      y: roundPositionCoordinate(Number(event.target.value)),
-                    })
-                  }
+                  onChange={(event) => {
+                    const cm = parseCmNumberInput(event.target.value);
+                    if (cm == null) {
+                      return;
+                    }
+
+                    const dyPx = layoutPxFromCm(cm);
+                    for (const el of elements) {
+                      onElementChange(el.id, {
+                        y: elementTopFromCenterOffsetY(
+                          dyPx,
+                          el.height,
+                          posterHeight,
+                        ),
+                      });
+                    }
+                  }}
+                  onKeyDown={(event) => {
+                    if (centerYU == null) {
+                      return;
+                    }
+                    handlePosterRoundedPxArrowKey(event, {
+                      readPx: () => centerYU,
+                      applyPx: (dyPx) => {
+                        for (const el of elements) {
+                          onElementChange(el.id, {
+                            y: elementTopFromCenterOffsetY(
+                              dyPx,
+                              el.height,
+                              posterHeight,
+                            ),
+                          });
+                        }
+                      },
+                    });
+                  }}
                 />
               </Field>
             </div>
@@ -1919,43 +2550,122 @@ function InspectorMultiSelectionBlock({
               <Field label={t("width")}>
                 <ShadcnInput
                   type="number"
-                  value={wU ?? ""}
+                  step={0.001}
+                  value={wU == null ? "" : cmInputNumberFromPx(wU)}
                   placeholder={
                     wU == null ? t("inspectorMixedValues") : undefined
                   }
                   onChange={(event) => {
-                    const next = Number(event.target.value);
+                    const cm = parseCmNumberInput(event.target.value);
+                    if (cm == null) {
+                      return;
+                    }
+
+                    const next = layoutPxFromCm(cm);
                     if (layerType === "star-map") {
                       for (const el of elements as StarMapElement[]) {
-                        if (
-                          normalizeStarMapConfig(el.config).shape === "circle"
-                        ) {
-                          onElementChange(
-                            el.id,
-                            patchCircleStarMapDimensions(el, next),
-                          );
-                        } else {
-                          onElementChange(el.id, { width: next });
-                        }
+                        onElementChange(
+                          el.id,
+                          patchStarMapDimensionsForResize(
+                            el,
+                            next,
+                            normalizeStarMapConfig(el.config).shape === "circle"
+                              ? next
+                              : el.height,
+                          ),
+                        );
                       }
                     } else {
                       patchAllLayout({ width: next });
                     }
+                  }}
+                  onKeyDown={(event) => {
+                    if (wU == null) {
+                      return;
+                    }
+                    handlePosterRoundedPxArrowKey(event, {
+                      readPx: () => wU,
+                      applyPx: (next) => {
+                        if (layerType === "star-map") {
+                          for (const el of elements as StarMapElement[]) {
+                            onElementChange(
+                              el.id,
+                              patchStarMapDimensionsForResize(
+                                el,
+                                next,
+                                normalizeStarMapConfig(el.config).shape ===
+                                  "circle"
+                                  ? next
+                                  : el.height,
+                              ),
+                            );
+                          }
+                        } else {
+                          patchAllLayout({ width: next });
+                        }
+                      },
+                    });
                   }}
                 />
               </Field>
               <Field label={t("height")}>
                 <ShadcnInput
                   type="number"
-                  value={hU ?? ""}
+                  step={0.001}
+                  value={hU == null ? "" : cmInputNumberFromPx(hU)}
                   placeholder={
                     hU == null ? t("inspectorMixedValues") : undefined
                   }
                   disabled={allSelectedAreCircleStarMaps}
                   aria-disabled={allSelectedAreCircleStarMaps}
-                  onChange={(event) =>
-                    patchAllLayout({ height: Number(event.target.value) })
-                  }
+                  onChange={(event) => {
+                    const cm = parseCmNumberInput(event.target.value);
+                    if (cm == null) {
+                      return;
+                    }
+
+                    const nh = layoutPxFromCm(cm);
+                    if (
+                      layerType === "star-map" &&
+                      !allSelectedAreCircleStarMaps
+                    ) {
+                      for (const el of elements as StarMapElement[]) {
+                        onElementChange(
+                          el.id,
+                          patchStarMapDimensionsForResize(el, el.width, nh),
+                        );
+                      }
+                    } else {
+                      patchAllLayout({ height: nh });
+                    }
+                  }}
+                  onKeyDown={(event) => {
+                    if (allSelectedAreCircleStarMaps || hU == null) {
+                      return;
+                    }
+                    handlePosterRoundedPxArrowKey(event, {
+                      readPx: () => hU,
+                      applyPx: (next) => {
+                        if (
+                          layerType === "star-map" &&
+                          !allSelectedAreCircleStarMaps
+                        ) {
+                          for (const el of elements as StarMapElement[]) {
+                            onElementChange(
+                              el.id,
+                              patchStarMapDimensionsForResize(
+                                el,
+                                el.width,
+                                next,
+                              ),
+                            );
+                          }
+                        } else {
+                          patchAllLayout({ height: next });
+                        }
+                      },
+                    });
+                  }}
                 />
               </Field>
             </div>
@@ -2024,13 +2734,6 @@ function InspectorMultiSelectionBlock({
       </p>
     </div>
   );
-}
-
-function roundPositionCoordinate(value: number): number {
-  if (!Number.isFinite(value)) {
-    return 0;
-  }
-  return Number(value.toFixed(2));
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {

@@ -337,6 +337,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
 
       const recordsHistory =
         action.type === "setProjectField" ||
+        action.type === "setPosterCanvasSize" ||
         action.type === "addElement" ||
         action.type === "duplicateElement" ||
         action.type === "removeElement" ||
@@ -905,6 +906,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
 
         <div className="min-h-0 xl:h-full">
           <InspectorPanel
+            key={state.project.id}
             project={state.project}
             selectedElements={selectedElements}
             currentLocale={locale}
@@ -917,6 +919,13 @@ export function EditorShell({ initialProject }: EditorShellProps) {
             isExporting={isExporting}
             onProjectFieldChange={(field, value) =>
               dispatchWithHistory({ type: "setProjectField", field, value })
+            }
+            onPosterCanvasSizeChange={(posterWidth, posterHeight) =>
+              dispatchWithHistory({
+                type: "setPosterCanvasSize",
+                posterWidth,
+                posterHeight,
+              })
             }
             onElementChange={(elementId, patch) =>
               dispatchWithHistory({ type: "updateElement", elementId, patch })

@@ -1,5 +1,6 @@
 import { dictionaries, type Locale } from "@/shared/lib/i18n/dictionaries";
 import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
+import { DEFAULT_NEW_PROJECT_POSTER_PX } from "@/shared/lib/poster-print";
 
 import { type EditorElement, type ElementType } from "../types";
 
@@ -150,8 +151,8 @@ export function createElement(
         },
       };
     case "canvas-frame": {
-      const pw = posterWidth ?? 900;
-      const ph = posterHeight ?? 1200;
+      const pw = posterWidth ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterWidth;
+      const ph = posterHeight ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterHeight;
 
       return {
         id: createId(),

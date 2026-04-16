@@ -169,12 +169,15 @@ const MIN_STAR_MAP_LAYOUT_SIDE = 32;
 
 /**
  * Builds a layout patch when resizing a star map on the canvas (circle keeps square + config.width).
+ * Keeps the element's geometric center fixed on the poster so inspector "position" offsets stay stable.
  */
 export function patchStarMapDimensionsForResize(
   element: StarMapElement,
   width: number,
   height: number,
 ): Partial<StarMapElement> {
+  const cx = element.x + element.width / 2;
+  const cy = element.y + element.height / 2;
   const normalized = normalizeStarMapConfig(element.config);
 
   if (normalized.shape === "circle") {
@@ -184,6 +187,8 @@ export function patchStarMapDimensionsForResize(
     );
 
     return {
+      x: cx - side / 2,
+      y: cy - side / 2,
       width: side,
       height: side,
       config: {
@@ -193,8 +198,13 @@ export function patchStarMapDimensionsForResize(
     };
   }
 
+  const nextW = Math.max(MIN_STAR_MAP_LAYOUT_SIDE, Math.round(width));
+  const nextH = Math.max(MIN_STAR_MAP_LAYOUT_SIDE, Math.round(height));
+
   return {
-    width: Math.max(MIN_STAR_MAP_LAYOUT_SIDE, Math.round(width)),
-    height: Math.max(MIN_STAR_MAP_LAYOUT_SIDE, Math.round(height)),
+    x: cx - nextW / 2,
+    y: cy - nextH / 2,
+    width: nextW,
+    height: nextH,
   };
 }

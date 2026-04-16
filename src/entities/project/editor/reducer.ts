@@ -40,6 +40,11 @@ export type EditorAction =
       >;
       value: string | number | null;
     }
+  | {
+      type: "setPosterCanvasSize";
+      posterWidth: number;
+      posterHeight: number;
+    }
   | { type: "addElement"; elementType: ElementType; locale: Locale }
   | { type: "duplicateElement"; elementId: string; name: string }
   | { type: "updateElement"; elementId: string; patch: Partial<EditorElement> }
@@ -144,6 +149,36 @@ export function editorReducer(
         isDirty: true,
         project: {
           ...nextProject,
+          elements: elementsSynced,
+        },
+      };
+    }
+    case "setPosterCanvasSize": {
+      const nextW = Math.round(action.posterWidth);
+      const nextH = Math.round(action.posterHeight);
+
+      if (
+        !Number.isFinite(nextW) ||
+        !Number.isFinite(nextH) ||
+        nextW <= 0 ||
+        nextH <= 0
+      ) {
+        return state;
+      }
+
+      const elementsSynced = syncCanvasFrameLayout(
+        nextW,
+        nextH,
+        state.project.elements,
+      );
+
+      return {
+        ...state,
+        isDirty: true,
+        project: {
+          ...state.project,
+          posterWidth: nextW,
+          posterHeight: nextH,
           elements: elementsSynced,
         },
       };
