@@ -89,8 +89,6 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
 
     inspector: "Inspector",
     inspectorCanvasSection: "Canvas",
-    inspectorCanvasHint:
-      "Poster size, and poster background are edited when the canvas is selected (click empty space on the canvas or outside the poster).",
     inspectorMultipleSelectionTitle: "Multiple selection",
     inspectorMixedValues: "Various",
     inspectorMultiMixedTypesHint:
@@ -171,6 +169,10 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     fontSize: "Font size (cm)",
     fontWeight: "Font weight",
     thickness: "Thickness (cm)",
+    dividerShape: "Shape",
+    dividerLineSolidRounded: "Solid line",
+    dividerLineDashedRounded: "Dashed line",
+    elementColor: "Color",
     textField: "Text",
     align: "Alignment",
     left: "Left",
@@ -342,8 +344,6 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
 
     inspector: "Инспектор",
     inspectorCanvasSection: "Холст",
-    inspectorCanvasHint:
-      "Размер постера и фон настраиваются, когда выбран холст (клик по пустому месту на холсте или вне постера).",
     inspectorMultipleSelectionTitle: "Несколько элементов",
     inspectorMixedValues: "Разные значения",
     inspectorMultiMixedTypesHint:
@@ -424,6 +424,10 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     fontSize: "Размер шрифта (см)",
     fontWeight: "Начертание",
     thickness: "Толщина (см)",
+    dividerShape: "Форма",
+    dividerLineSolidRounded: "Сплошная линия",
+    dividerLineDashedRounded: "Штриховая линия",
+    elementColor: "Цвет",
     textField: "Текст",
     align: "Выравнивание",
     left: "Слева",

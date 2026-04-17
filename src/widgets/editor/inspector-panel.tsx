@@ -1,4 +1,14 @@
-import { ChevronDownIcon, DownloadIcon, Loader2Icon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  Copy,
+  DownloadIcon,
+  EllipsisVerticalIcon,
+  Eye,
+  EyeOff,
+  Loader2Icon,
+  PencilLine,
+  Trash2,
+} from "lucide-react";
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 
 import {
@@ -8,6 +18,7 @@ import {
   type DividerElement,
   type EditorElement,
   type EditorProject,
+  type ElementType,
   type StarMapConfig,
   type StarMapElement,
   type TextElement,
@@ -18,6 +29,7 @@ import {
   patchStarMapDimensionsForResize,
   type ApiUser,
 } from "@/shared/api";
+import { formatHexColor, parseHexColor } from "@/shared/lib/color";
 import { useLocale } from "@/shared/lib/i18n";
 import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
 import {
@@ -52,13 +64,14 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Separator,
   ThemeToggle,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui";
+import { LAYER_TYPE_ICONS } from "@/widgets/editor/layer-type-icons";
 
 import {
   StarMapRingDetailPanel,
@@ -67,6 +80,87 @@ import {
 import { UserAccountMenu } from "./user-account-menu";
 
 import type { Locale } from "@/shared/lib/i18n";
+
+function InspectorSelectedLayerIcon({
+  type,
+  className,
+}: {
+  type: ElementType;
+  className?: string;
+}) {
+  const Icon = LAYER_TYPE_ICONS[type];
+
+  return (
+    <Icon
+      className={cn("size-4 shrink-0 text-muted-foreground", className)}
+      aria-hidden
+    />
+  );
+}
+
+function InspectorLayerActionsMenu({
+  element,
+  t,
+  onDuplicateLayer,
+  onRemoveLayer,
+  onToggleLayerVisibility,
+  onOpenLayerRename,
+}: {
+  element: EditorElement;
+  t: (key: string) => string;
+  onDuplicateLayer: (elementId: string) => void;
+  onRemoveLayer: (elementId: string) => void;
+  onToggleLayerVisibility: (elementId: string) => void;
+  onOpenLayerRename: (payload: { elementId: string; draft: string }) => void;
+}) {
+  const layerVisible = element.visible !== false;
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-8 shrink-0 text-muted-foreground"
+          aria-label={t("layerActionsMenuAriaLabel")}
+        >
+          <EllipsisVerticalIcon className="size-4" aria-hidden />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-40">
+        <DropdownMenuItem onSelect={() => onDuplicateLayer(element.id)}>
+          <Copy className="size-4" aria-hidden />
+          {t("duplicateLayer")}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() =>
+            onOpenLayerRename({ elementId: element.id, draft: element.name })
+          }
+        >
+          <PencilLine className="size-4" aria-hidden />
+          {t("renameLayer")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => onToggleLayerVisibility(element.id)}>
+          {layerVisible ? (
+            <EyeOff className="size-4" aria-hidden />
+          ) : (
+            <Eye className="size-4" aria-hidden />
+          )}
+          {layerVisible ? t("layerHideFromCanvas") : t("layerShowOnCanvas")}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          variant="destructive"
+          onSelect={() => onRemoveLayer(element.id)}
+        >
+          <Trash2 className="size-4" aria-hidden />
+          {t("delete")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 interface InspectorPanelProps {
   project: EditorProject;
@@ -91,6 +185,10 @@ interface InspectorPanelProps {
   onMapRingFrameEditorChange: (
     next: { elementId: string; frameId: string } | null,
   ) => void;
+  onDuplicateLayer: (elementId: string) => void;
+  onRemoveLayer: (elementId: string) => void;
+  onToggleLayerVisibility: (elementId: string) => void;
+  onOpenLayerRename: (payload: { elementId: string; draft: string }) => void;
 }
 
 export function InspectorPanel({
@@ -110,6 +208,10 @@ export function InspectorPanel({
   onConfigChange,
   mapRingFrameEditor,
   onMapRingFrameEditorChange,
+  onDuplicateLayer,
+  onRemoveLayer,
+  onToggleLayerVisibility,
+  onOpenLayerRename,
 }: InspectorPanelProps) {
   const { t } = useLocale();
   const derivedPresetId = useMemo(
@@ -255,9 +357,12 @@ export function InspectorPanel({
         <div className="flex min-h-0 flex-1 flex-col gap-4 py-4">
           {multiCount === 0 ? (
             <div className="flex flex-col gap-4 px-4">
-              <h3 className="font-semibold text-foreground">
-                {t("inspectorCanvasSection")}
-              </h3>
+              <div className="flex min-w-0 items-center gap-2">
+                <InspectorSelectedLayerIcon type="canvas-frame" />
+                <h3 className="font-semibold text-foreground">
+                  {t("inspectorCanvasSection")}
+                </h3>
+              </div>
 
               <Field label={t("posterSizePresetLabel")}>
                 <Select
@@ -426,9 +531,20 @@ export function InspectorPanel({
               return (
                 <div className="flex flex-col gap-4">
                   <div className="flex flex-col gap-4 px-4">
-                    <h3 className="font-semibold text-foreground">
-                      {primaryElement.name}
-                    </h3>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <InspectorSelectedLayerIcon type={primaryElement.type} />
+                      <h3 className="min-w-0 flex-1 truncate font-semibold text-foreground">
+                        {primaryElement.name}
+                      </h3>
+                      <InspectorLayerActionsMenu
+                        element={primaryElement}
+                        t={t}
+                        onDuplicateLayer={onDuplicateLayer}
+                        onRemoveLayer={onRemoveLayer}
+                        onToggleLayerVisibility={onToggleLayerVisibility}
+                        onOpenLayerRename={onOpenLayerRename}
+                      />
+                    </div>
 
                     {primaryElement.type !== "canvas-frame" ? (
                       <>
@@ -670,12 +786,6 @@ export function InspectorPanel({
                       />
                     )}
                   </div>
-
-                  <Separator className="shrink-0" />
-
-                  <p className="px-4 text-xs text-muted-foreground">
-                    {t("inspectorCanvasHint")}
-                  </p>
                 </div>
               );
             })()
@@ -1440,6 +1550,34 @@ function DateFields({
   );
 }
 
+function dividerInspectorColorValue(
+  hexRgb: string,
+  opacityPercent: number,
+): string {
+  const p = parseHexColor(hexRgb);
+  const a = Math.min(1, Math.max(0, (opacityPercent ?? 100) / 100));
+  if (!p) {
+    return formatHexColor(0, 0, 0, a);
+  }
+
+  return formatHexColor(p.r, p.g, p.b, a);
+}
+
+function dividerInspectorParseColorChange(next: string): {
+  color: string;
+  opacity: number;
+} {
+  const p = parseHexColor(next);
+  if (!p) {
+    return { color: "#000000", opacity: 100 };
+  }
+
+  return {
+    color: formatHexColor(p.r, p.g, p.b, 1),
+    opacity: Math.min(100, Math.max(0, Math.round(p.a * 100))),
+  };
+}
+
 function DividerFields({
   element,
   onConfigChange,
@@ -1451,30 +1589,29 @@ function DividerFields({
 
   return (
     <div className="flex flex-col gap-3">
-      <Field label={t("textColor")}>
-        <ColorInput
-          value={element.config.color}
-          onChange={(next) => onConfigChange(element.id, { color: next })}
+      <Field label={t("dividerShape")}>
+        <SelectField
+          value={element.config.lineStyle}
+          onChange={(value) =>
+            onConfigChange(element.id, {
+              lineStyle: value === "dashed" ? "dashed" : "solid",
+            })
+          }
+          options={[
+            { value: "solid", label: t("dividerLineSolidRounded") },
+            { value: "dashed", label: t("dividerLineDashedRounded") },
+          ]}
         />
       </Field>
 
-      <Field label={t("thickness")}>
-        <CmBackedPosterPxInput
-          px={element.config.thickness}
-          onPxChange={(nextPx) =>
-            onConfigChange(element.id, {
-              thickness: Math.max(1, nextPx),
-            })
-          }
-          onKeyDown={(event) =>
-            handlePosterRoundedPxArrowKey(event, {
-              readPx: () => element.config.thickness,
-              applyPx: (nextPx) =>
-                onConfigChange(element.id, {
-                  thickness: Math.max(1, nextPx),
-                }),
-              minPx: 1,
-            })
+      <Field label={t("elementColor")}>
+        <ColorInput
+          value={dividerInspectorColorValue(
+            element.config.color,
+            element.config.opacity ?? 100,
+          )}
+          onChange={(next) =>
+            onConfigChange(element.id, dividerInspectorParseColorChange(next))
           }
         />
       </Field>
@@ -1874,34 +2011,34 @@ function DividerFieldsMulti({
   };
 
   const colorU = pickStr((e) => e.config.color);
-  const thickU = pickNum((e) => e.config.thickness);
+  const lineStyleU = pickStr((e) => e.config.lineStyle);
+  const opacityU = pickNum((e) => e.config.opacity);
+  const first = elements[0];
+  const mergedColorValue = dividerInspectorColorValue(
+    colorU ?? first?.config.color ?? "#000000",
+    opacityU ?? first?.config.opacity ?? 100,
+  );
 
   return (
     <div className="flex flex-col gap-3">
-      <Field label={t("textColor")}>
-        <ColorInput
-          value={colorU ?? elements[0]?.config.color ?? ""}
-          onChange={(next) => patchAll({ color: next })}
+      <Field label={t("dividerShape")}>
+        <SelectFieldMixed
+          value={lineStyleU}
+          mixedLabel={t("inspectorMixedValues")}
+          onChange={(value) =>
+            patchAll({ lineStyle: value === "dashed" ? "dashed" : "solid" })
+          }
+          options={[
+            { value: "solid", label: t("dividerLineSolidRounded") },
+            { value: "dashed", label: t("dividerLineDashedRounded") },
+          ]}
         />
       </Field>
 
-      <Field label={t("thickness")}>
-        <CmBackedPosterPxInput
-          px={thickU}
-          mixedPlaceholder={
-            thickU == null ? t("inspectorMixedValues") : undefined
-          }
-          onPxChange={(nextPx) => patchAll({ thickness: Math.max(1, nextPx) })}
-          onKeyDown={(event) => {
-            if (thickU == null) {
-              return;
-            }
-            return handlePosterRoundedPxArrowKey(event, {
-              readPx: () => thickU,
-              applyPx: (nextPx) => patchAll({ thickness: Math.max(1, nextPx) }),
-              minPx: 1,
-            });
-          }}
+      <Field label={t("elementColor")}>
+        <ColorInput
+          value={mergedColorValue}
+          onChange={(next) => patchAll(dividerInspectorParseColorChange(next))}
         />
       </Field>
     </div>
@@ -2296,7 +2433,10 @@ function InspectorMultiSelectionBlock({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-4 px-4">
-        <div className="flex flex-wrap items-baseline gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {sameType && layerType ? (
+            <InspectorSelectedLayerIcon type={layerType} />
+          ) : null}
           <h3 className="font-semibold text-foreground">
             {t("inspectorMultipleSelectionTitle")}
           </h3>
@@ -2552,12 +2692,6 @@ function InspectorMultiSelectionBlock({
           </p>
         ) : null}
       </div>
-
-      <Separator className="shrink-0" />
-
-      <p className="px-4 text-xs text-muted-foreground">
-        {t("inspectorCanvasHint")}
-      </p>
     </div>
   );
 }

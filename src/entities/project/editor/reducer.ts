@@ -2,9 +2,11 @@ import {
   type EditorElement,
   type EditorProject,
   type ElementType,
+  type DividerElement,
 } from "../types";
 
 import {
+  coerceDividerElement,
   createElement,
   normalizeElementsOrder,
   syncCanvasFrameLayout,
@@ -78,10 +80,18 @@ function normalizeProjectForState(project: EditorProject): EditorProject {
 
   return {
     ...project,
-    elements: synced.map((element) => ({
-      ...element,
-      visible: element.visible !== false,
-    })),
+    elements: synced.map((element) => {
+      const next = {
+        ...element,
+        visible: element.visible !== false,
+      };
+
+      if (next.type === "divider") {
+        return coerceDividerElement(next as DividerElement);
+      }
+
+      return next;
+    }),
   };
 }
 

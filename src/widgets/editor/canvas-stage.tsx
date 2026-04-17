@@ -2285,7 +2285,7 @@ function renderElementPreview(
     case "date":
       return <DatePreview element={element} layoutZoom={layoutZoom} />;
     case "divider":
-      return <DividerPreview element={element} layoutZoom={layoutZoom} />;
+      return <DividerPreview element={element} />;
     case "canvas-frame":
       return (
         <CanvasFramePreview
@@ -2627,23 +2627,63 @@ function CanvasFramePreview({
   );
 }
 
-function DividerPreview({
-  element,
-  layoutZoom,
-}: {
-  element: DividerElement;
-  layoutZoom: number;
-}) {
+function DividerPreview({ element }: { element: DividerElement }) {
+  const w = Math.max(1, element.width);
+  const h = Math.max(1, element.height);
+  const color = element.config.color;
+  const opacity = (element.config.opacity ?? 100) / 100;
+  const lineStyle = element.config.lineStyle === "dashed" ? "dashed" : "solid";
+  const r = Math.min(w, h) / 2;
+
+  if (lineStyle === "solid") {
+    return (
+      <svg
+        width="100%"
+        height="100%"
+        className="block"
+        viewBox={`0 0 ${w} ${h}`}
+        preserveAspectRatio="none"
+      >
+        <title>{element.name}</title>
+        <rect
+          x={0}
+          y={0}
+          width={w}
+          height={h}
+          rx={r}
+          ry={r}
+          fill={color}
+          opacity={opacity}
+        />
+      </svg>
+    );
+  }
+
+  const cy = h / 2;
+  const dash = Math.max(3, w * 0.08);
+  const gap = Math.max(2, dash * 0.45);
+
   return (
-    <div className="w-full h-full flex items-center">
-      <div
-        className="w-full rounded-full"
-        style={{
-          height: `${element.config.thickness * layoutZoom}px`,
-          backgroundColor: element.config.color,
-        }}
+    <svg
+      width="100%"
+      height="100%"
+      className="block"
+      viewBox={`0 0 ${w} ${h}`}
+      preserveAspectRatio="none"
+    >
+      <title>{element.name}</title>
+      <line
+        x1={r}
+        y1={cy}
+        x2={w - r}
+        y2={cy}
+        stroke={color}
+        strokeWidth={h}
+        strokeLinecap="round"
+        strokeDasharray={`${dash} ${gap}`}
+        opacity={opacity}
       />
-    </div>
+    </svg>
   );
 }
 

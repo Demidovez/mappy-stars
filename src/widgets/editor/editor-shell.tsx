@@ -119,6 +119,11 @@ export function EditorShell({ initialProject }: EditorShellProps) {
     frameId: string;
   } | null>(null);
 
+  const [layerRename, setLayerRename] = useState<{
+    elementId: string;
+    draft: string;
+  } | null>(null);
+
   useEffect(() => {
     if (state.selectedElementIds.length !== 1) {
       queueMicrotask(() => {
@@ -741,6 +746,42 @@ export function EditorShell({ initialProject }: EditorShellProps) {
     [dispatchWithHistory],
   );
 
+  const handleRemoveLayer = useCallback(
+    (elementId: string) => {
+      dispatchWithHistory({ type: "removeElement", elementId });
+    },
+    [dispatchWithHistory],
+  );
+
+  const handleToggleLayerVisibility = useCallback(
+    (elementId: string) => {
+      const el = stateRef.current.project.elements.find(
+        (e) => e.id === elementId,
+      );
+      if (!el) {
+        return;
+      }
+      const currentlyVisible = el.visible !== false;
+      dispatchWithHistory({
+        type: "updateElement",
+        elementId,
+        patch: { visible: !currentlyVisible },
+      });
+      if (
+        currentlyVisible &&
+        stateRef.current.selectedElementIds.includes(elementId)
+      ) {
+        dispatchWithHistory({
+          type: "setSelection",
+          elementIds: stateRef.current.selectedElementIds.filter(
+            (id) => id !== elementId,
+          ),
+        });
+      }
+    },
+    [dispatchWithHistory],
+  );
+
   const handleDuplicateProject = useCallback(async () => {
     if (!session) {
       return;
@@ -825,10 +866,10 @@ export function EditorShell({ initialProject }: EditorShellProps) {
                 overIndex,
               })
             }
-            onRemove={(elementId) =>
-              dispatchWithHistory({ type: "removeElement", elementId })
-            }
+            onRemove={handleRemoveLayer}
             onDuplicateLayer={handleDuplicateLayer}
+            layerRename={layerRename}
+            setLayerRename={setLayerRename}
             onRenameLayer={(elementId, name) =>
               dispatchWithHistory({
                 type: "updateElement",
@@ -836,29 +877,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
                 patch: { name },
               })
             }
-            onToggleLayerVisibility={(elementId) => {
-              const el = state.project.elements.find((e) => e.id === elementId);
-              if (!el) {
-                return;
-              }
-              const currentlyVisible = el.visible !== false;
-              dispatchWithHistory({
-                type: "updateElement",
-                elementId,
-                patch: { visible: !currentlyVisible },
-              });
-              if (
-                currentlyVisible &&
-                state.selectedElementIds.includes(elementId)
-              ) {
-                dispatchWithHistory({
-                  type: "setSelection",
-                  elementIds: state.selectedElementIds.filter(
-                    (id) => id !== elementId,
-                  ),
-                });
-              }
-            }}
+            onToggleLayerVisibility={handleToggleLayerVisibility}
             revealLayerListRequest={revealLayerListRequest}
             onRevealLayerListRequestHandled={
               handleRevealLayerListRequestHandled
@@ -935,6 +954,10 @@ export function EditorShell({ initialProject }: EditorShellProps) {
             }
             mapRingFrameEditor={mapRingFrameEditor}
             onMapRingFrameEditorChange={setMapRingFrameEditor}
+            onDuplicateLayer={handleDuplicateLayer}
+            onRemoveLayer={handleRemoveLayer}
+            onToggleLayerVisibility={handleToggleLayerVisibility}
+            onOpenLayerRename={setLayerRename}
           />
         </div>
       </div>

@@ -30,7 +30,15 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 
 import {
   type EditorElement,
@@ -109,6 +117,10 @@ interface ElementTreePanelProps {
   onMoveLayerOrder: (activeIndex: number, overIndex: number) => void;
   onRemove: (elementId: string) => void;
   onDuplicateLayer: (elementId: string) => void;
+  layerRename: { elementId: string; draft: string } | null;
+  setLayerRename: Dispatch<
+    SetStateAction<{ elementId: string; draft: string } | null>
+  >;
   onRenameLayer: (elementId: string, name: string) => void;
   onToggleLayerVisibility: (elementId: string) => void;
   /** When set after a canvas selection, switches to the Layers tab and scrolls the row into view. */
@@ -138,6 +150,8 @@ export function ElementTreePanel({
   onMoveLayerOrder,
   onRemove,
   onDuplicateLayer,
+  layerRename,
+  setLayerRename,
   onRenameLayer,
   onToggleLayerVisibility,
   revealLayerListRequest = null,
@@ -163,11 +177,6 @@ export function ElementTreePanel({
   const [projectDialogError, setProjectDialogError] = useState<string | null>(
     null,
   );
-
-  const [layerRename, setLayerRename] = useState<{
-    elementId: string;
-    draft: string;
-  } | null>(null);
 
   const [duplicateProjectPending, setDuplicateProjectPending] = useState(false);
 

@@ -75,9 +75,13 @@ export interface DateConfig {
   fontWeight: number;
 }
 
+export type DividerLineStyle = "solid" | "dashed";
+
 export interface DividerConfig {
   color: string;
-  thickness: number;
+  lineStyle: DividerLineStyle;
+  /** 0–100 */
+  opacity: number;
 }
 
 export interface TextConfig {

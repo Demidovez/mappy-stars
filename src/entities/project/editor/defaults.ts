@@ -1,11 +1,68 @@
+import { parseHexColor } from "@/shared/lib/color";
 import { dictionaries, type Locale } from "@/shared/lib/i18n/dictionaries";
 import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
 import { DEFAULT_NEW_PROJECT_POSTER_PX } from "@/shared/lib/poster-print";
 
-import { type EditorElement, type ElementType } from "../types";
+import {
+  type DividerElement,
+  type DividerLineStyle,
+  type EditorElement,
+  type ElementType,
+} from "../types";
 
 function createId() {
   return crypto.randomUUID();
+}
+
+export function dividerAutoStrokeColorForPosterBackground(
+  posterBackground?: string,
+): string {
+  const parsed = parseHexColor(posterBackground ?? "#ffffff");
+  if (!parsed) {
+    return "#000000";
+  }
+
+  const l = (0.299 * parsed.r + 0.587 * parsed.g + 0.114 * parsed.b) / 255;
+
+  return l < 0.2 ? "#ffffff" : "#000000";
+}
+
+export function coerceDividerElement(element: DividerElement): DividerElement {
+  const raw = element.config as unknown as Record<string, unknown>;
+  const lineStyle: DividerLineStyle =
+    raw.lineStyle === "dashed" ? "dashed" : "solid";
+
+  let opacity = 100;
+  if (typeof raw.opacity === "number" && Number.isFinite(raw.opacity)) {
+    opacity = Math.min(100, Math.max(0, Math.round(raw.opacity)));
+  }
+
+  const color =
+    typeof raw.color === "string" && raw.color.trim()
+      ? raw.color.trim()
+      : "#000000";
+
+  const thickness =
+    typeof raw.thickness === "number" && Number.isFinite(raw.thickness)
+      ? raw.thickness
+      : undefined;
+
+  const height =
+    element.height >= 2
+      ? element.height
+      : thickness != null
+        ? Math.max(1, Math.round(thickness))
+        : Math.max(1, element.height);
+
+  return {
+    ...element,
+    height,
+    config: {
+      color,
+      lineStyle,
+      opacity,
+    },
+  };
 }
 
 function defaultNewLayerName(type: ElementType, locale: Locale): string {
@@ -168,24 +225,34 @@ export function createElement(
           fontWeight: 600,
         },
       };
-    case "divider":
+    case "divider": {
+      const pw = posterWidth ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterWidth;
+      const jitter = () => Math.floor(Math.random() * 21);
+      const margin = 24;
+      const widthPx = Math.round(pw * 0.25);
+      const heightPx = Math.max(1, Math.round(widthPx / 10));
+
       return {
         id: createId(),
         type,
         name,
         layerOrder,
-        x: 280,
-        y: 745,
-        width: 340,
-        height: 6,
+        x: margin + jitter(),
+        y: margin + jitter(),
+        width: widthPx,
+        height: heightPx,
         rotation: 0,
         locked: false,
         visible: true,
         config: {
-          color: "#94a3b8",
-          thickness: 6,
+          color: dividerAutoStrokeColorForPosterBackground(
+            posterBackgroundColor,
+          ),
+          lineStyle: "solid",
+          opacity: 100,
         },
       };
+    }
     case "canvas-frame": {
       const pw = posterWidth ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterWidth;
       const ph = posterHeight ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterHeight;
