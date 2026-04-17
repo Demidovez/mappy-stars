@@ -80,10 +80,19 @@ const MARQUEE_STROKE_ON_BLUE_POSTER = "rgba(255, 255, 255, 0.95)";
 /** Debounce before GET `/star-map/preview` so rapid config edits coalesce. */
 const STAR_MAP_PREVIEW_DEBOUNCE_MS = 500;
 
-function starMapRingSelectionPadForElement(element: EditorElement): {
+/** Poster-space padding between element bounds and the blue selection chrome (inset inside the chrome). */
+const DIVIDER_SELECTION_CHROME_PAD_PX = 40;
+
+function selectionChromePadForElement(element: EditorElement): {
   padX: number;
   padY: number;
 } {
+  if (element.type === "divider") {
+    return {
+      padX: DIVIDER_SELECTION_CHROME_PAD_PX,
+      padY: DIVIDER_SELECTION_CHROME_PAD_PX,
+    };
+  }
   if (element.type !== "star-map") {
     return { padX: 0, padY: 0 };
   }
@@ -2003,8 +2012,8 @@ export function CanvasStage({
                   return null;
                 }
 
-                const starMapRingPad =
-                  starMapRingSelectionPadForElement(element);
+                const selectionChromePad =
+                  selectionChromePadForElement(element);
 
                 return (
                   <div
@@ -2031,8 +2040,8 @@ export function CanvasStage({
                       )}
                       title={element.name}
                       style={{
-                        left: `${-starMapRingPad.padX * zoom}px`,
-                        bottom: `calc(100% + ${starMapRingPad.padY * zoom}px)`,
+                        left: `${-selectionChromePad.padX * zoom}px`,
+                        bottom: `calc(100% + ${selectionChromePad.padY * zoom}px)`,
                       }}
                     >
                       {element.name}
@@ -2046,12 +2055,13 @@ export function CanvasStage({
                             : "border-[#2198ed]",
                         )}
                         style={
-                          starMapRingPad.padX > 0 || starMapRingPad.padY > 0
+                          selectionChromePad.padX > 0 ||
+                          selectionChromePad.padY > 0
                             ? {
-                                left: `${-starMapRingPad.padX * zoom}px`,
-                                top: `${-starMapRingPad.padY * zoom}px`,
-                                width: `calc(100% + ${2 * starMapRingPad.padX * zoom}px)`,
-                                height: `calc(100% + ${2 * starMapRingPad.padY * zoom}px)`,
+                                left: `${-selectionChromePad.padX * zoom}px`,
+                                top: `${-selectionChromePad.padY * zoom}px`,
+                                width: `calc(100% + ${2 * selectionChromePad.padX * zoom}px)`,
+                                height: `calc(100% + ${2 * selectionChromePad.padY * zoom}px)`,
                               }
                             : { inset: 0 }
                         }

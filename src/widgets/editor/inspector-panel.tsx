@@ -1,4 +1,5 @@
 import {
+  ArrowLeftIcon,
   ChevronDownIcon,
   Copy,
   DownloadIcon,
@@ -70,27 +71,10 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/ui";
 
-import { LAYER_TYPE_ICONS } from "./layer-type-icons";
 import {
   StarMapRingDetailPanel,
   StarMapRingsListSection,
 } from "./star-map-rings-inspector";
-function InspectorSelectedLayerIcon({
-  type,
-  className,
-}: {
-  type: ElementType;
-  className?: string;
-}) {
-  const Icon = LAYER_TYPE_ICONS[type];
-
-  return (
-    <Icon
-      className={cn("size-4 shrink-0 text-muted-foreground", className)}
-      aria-hidden
-    />
-  );
-}
 
 function InspectorLayerActionsMenu({
   element,
@@ -180,6 +164,7 @@ interface InspectorPanelProps {
   onRemoveLayer: (elementId: string) => void;
   onToggleLayerVisibility: (elementId: string) => void;
   onOpenLayerRename: (payload: { elementId: string; draft: string }) => void;
+  onClearSelection: () => void;
 }
 
 export function InspectorPanel({
@@ -200,6 +185,7 @@ export function InspectorPanel({
   onRemoveLayer,
   onToggleLayerVisibility,
   onOpenLayerRename,
+  onClearSelection,
 }: InspectorPanelProps) {
   const { t } = useLocale();
   const derivedPresetId = useMemo(
@@ -333,9 +319,8 @@ export function InspectorPanel({
         <div className="flex min-h-0 flex-1 flex-col gap-4 py-4">
           {multiCount === 0 ? (
             <div className="flex flex-col gap-4 px-4">
-              <div className="flex min-w-0 items-center gap-2">
-                <InspectorSelectedLayerIcon type="canvas-frame" />
-                <h3 className="font-semibold text-foreground">
+              <div className="flex min-h-8 min-w-0 items-center gap-2">
+                <h3 className="font-semibold leading-none text-foreground">
                   {t("inspectorCanvasSection")}
                 </h3>
               </div>
@@ -507,9 +492,18 @@ export function InspectorPanel({
               return (
                 <div className="flex flex-col gap-4">
                   <div className="flex flex-col gap-4 px-4">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <InspectorSelectedLayerIcon type={primaryElement.type} />
-                      <h3 className="min-w-0 flex-1 truncate font-semibold text-foreground">
+                    <div className="flex min-h-8 min-w-0 items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="icon"
+                        className="size-8 shrink-0"
+                        aria-label={t("inspectorClearSelectionAria")}
+                        onClick={() => onClearSelection()}
+                      >
+                        <ArrowLeftIcon className="size-4" aria-hidden />
+                      </Button>
+                      <h3 className="min-w-0 flex-1 truncate font-semibold leading-none text-foreground">
                         {primaryElement.name}
                       </h3>
                       <InspectorLayerActionsMenu
@@ -771,6 +765,7 @@ export function InspectorPanel({
               posterWidth={project.posterWidth}
               posterHeight={project.posterHeight}
               t={t}
+              onClearSelection={onClearSelection}
               onElementChange={onElementChange}
               onConfigChange={onConfigChange}
             />
@@ -2358,6 +2353,7 @@ function InspectorMultiSelectionBlock({
   posterWidth,
   posterHeight,
   t,
+  onClearSelection,
   onElementChange,
   onConfigChange,
 }: {
@@ -2365,6 +2361,7 @@ function InspectorMultiSelectionBlock({
   posterWidth: number;
   posterHeight: number;
   t: (key: string) => string;
+  onClearSelection: InspectorPanelProps["onClearSelection"];
   onElementChange: InspectorPanelProps["onElementChange"];
   onConfigChange: InspectorPanelProps["onConfigChange"];
 }) {
@@ -2409,11 +2406,18 @@ function InspectorMultiSelectionBlock({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-4 px-4">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          {sameType && layerType ? (
-            <InspectorSelectedLayerIcon type={layerType} />
-          ) : null}
-          <h3 className="font-semibold text-foreground">
+        <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="icon"
+            className="size-8 shrink-0"
+            aria-label={t("inspectorClearSelectionAria")}
+            onClick={() => onClearSelection()}
+          >
+            <ArrowLeftIcon className="size-4" aria-hidden />
+          </Button>
+          <h3 className="font-semibold leading-none text-foreground">
             {t("inspectorMultipleSelectionTitle")}
           </h3>
           <Badge variant="secondary" className="tabular-nums">

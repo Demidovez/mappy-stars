@@ -96,8 +96,9 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     authHint: "Sign in to save projects and export posters.",
 
     inspector: "Inspector",
-    inspectorCanvasSection: "Canvas",
+    inspectorCanvasSection: "Poster",
     inspectorMultipleSelectionTitle: "Multiple selection",
+    inspectorClearSelectionAria: "Clear layer selection",
     inspectorMixedValues: "Various",
     inspectorMultiMixedTypesHint:
       "Select layers of the same type to edit their shared settings here. Layout fields above still apply to every selected layer.",
@@ -359,8 +360,9 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     authHint: "Войдите, чтобы сохранять проекты и экспортировать постеры.",
 
     inspector: "Инспектор",
-    inspectorCanvasSection: "Холст",
+    inspectorCanvasSection: "Постер",
     inspectorMultipleSelectionTitle: "Несколько элементов",
+    inspectorClearSelectionAria: "Снять выделение со слоя",
     inspectorMixedValues: "Разные значения",
     inspectorMultiMixedTypesHint:
       "Чтобы править общие настройки типа, выберите слои одного типа. Поля расположения выше применяются ко всем выбранным слоям.",

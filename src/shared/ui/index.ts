@@ -19,7 +19,6 @@ export * from "./shadcn/switch";
 export * from "./shadcn/tabs";
 export * from "./shadcn/textarea";
 export * from "./shadcn/tooltip";
-export * from "./theme-init";
 export * from "./provider";
 export * from "./theme-provider";
 export * from "./theme-toggle";

@@ -955,6 +955,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
             onRemoveLayer={handleRemoveLayer}
             onToggleLayerVisibility={handleToggleLayerVisibility}
             onOpenLayerRename={setLayerRename}
+            onClearSelection={() => handleCanvasSelect(null)}
           />
         </div>
       </div>

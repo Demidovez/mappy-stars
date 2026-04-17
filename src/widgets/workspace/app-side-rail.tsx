@@ -3,7 +3,7 @@
 import { LayoutGrid, LogIn, PencilLine, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "@/entities/user";
 import { useLocale } from "@/shared/lib/i18n";
@@ -50,15 +50,23 @@ export function AppSideRail() {
     return segment.length > 0 && segment !== "projects" ? segment : null;
   }, [pathname]);
 
+  /** Session storage is unavailable on the server; reading it on first paint causes SSR/client markup mismatch. */
+  const [lastEditorProjectIdFromStorage, setLastEditorProjectIdFromStorage] =
+    useState<string | null>(null);
+
+  useEffect(() => {
+    setLastEditorProjectIdFromStorage(readStoredLastProjectId());
+  }, []);
+
   const editorHref = useMemo(() => {
     if (editorProjectIdFromPath) {
       return `/projects/${editorProjectIdFromPath}`;
     }
 
-    const stored = readStoredLastProjectId();
-
-    return stored ? `/projects/${stored}` : null;
-  }, [editorProjectIdFromPath]);
+    return lastEditorProjectIdFromStorage
+      ? `/projects/${lastEditorProjectIdFromStorage}`
+      : null;
+  }, [editorProjectIdFromPath, lastEditorProjectIdFromStorage]);
 
   const projectsActive = pathname === "/projects";
   const editorActive = Boolean(editorProjectIdFromPath);
