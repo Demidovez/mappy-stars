@@ -10,12 +10,14 @@ interface ThemeToggleProps {
   onClick?: () => void;
   switchToLightThemeLabel?: string;
   switchToDarkThemeLabel?: string;
+  className?: string;
 }
 
 export function ThemeToggle({
   onClick,
   switchToLightThemeLabel = "Light",
   switchToDarkThemeLabel = "Dark",
+  className,
 }: ThemeToggleProps) {
   const { resolvedTheme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(
@@ -32,7 +34,7 @@ export function ThemeToggle({
         type="button"
         variant="outline"
         size="icon"
-        className="shrink-0"
+        className={className ?? "size-8 shrink-0 p-0"}
         disabled
         aria-hidden
       >
@@ -54,7 +56,7 @@ export function ThemeToggle({
       type="button"
       variant="outline"
       size="icon"
-      className="shrink-0"
+      className={className ?? "size-8 shrink-0 p-0"}
       onClick={handleClick}
       aria-label={isDark ? switchToLightThemeLabel : switchToDarkThemeLabel}
     >

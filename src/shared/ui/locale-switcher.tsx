@@ -21,12 +21,16 @@ interface LocaleSwitcherProps {
   onLocaleChange: (locale: Locale) => void;
   /** Accessible name for the icon trigger (pass translated string). */
   triggerAriaLabel: string;
+  menuSide?: "top" | "right" | "bottom" | "left";
+  menuAlign?: "start" | "center" | "end";
 }
 
 export function LocaleSwitcher({
   currentLocale,
   onLocaleChange,
   triggerAriaLabel,
+  menuSide = "bottom",
+  menuAlign = "end",
 }: LocaleSwitcherProps) {
   return (
     <DropdownMenu>
@@ -35,13 +39,17 @@ export function LocaleSwitcher({
           type="button"
           variant="outline"
           size="icon"
-          className="shrink-0"
+          className="size-8 shrink-0 p-0"
           aria-label={triggerAriaLabel}
         >
           <Languages className="size-3.5" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-36">
+      <DropdownMenuContent
+        side={menuSide}
+        align={menuAlign}
+        className="min-w-36"
+      >
         {SUPPORTED_LOCALES.map((code) => (
           <DropdownMenuItem
             key={code}

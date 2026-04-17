@@ -3,33 +3,43 @@
 import { Contact, LogOut, Settings, User } from "lucide-react";
 import { useState } from "react";
 
-import { useLocale } from "@/shared/lib/i18n";
-import { cn } from "@/shared/lib/utils";
+import { useLocale } from "../lib/i18n";
+import { cn } from "../lib/utils";
+
+import { Button } from "./shadcn/button";
 import {
-  Button,
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
+} from "./shadcn/dialog";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  Label,
-  ThemeToggle,
-} from "@/shared/ui";
+} from "./shadcn/dropdown-menu";
+import { Label } from "./shadcn/label";
+import { ThemeToggle } from "./theme-toggle";
 
-import type { ApiUser } from "@/shared/api";
+import type { ApiUser } from "../api/types";
 
 interface UserAccountMenuProps {
   user: ApiUser;
   onLogout: () => void;
+  menuSide?: "top" | "right" | "bottom" | "left";
+  menuAlign?: "start" | "center" | "end";
 }
 
-export function UserAccountMenu({ user, onLogout }: UserAccountMenuProps) {
+export function UserAccountMenu({
+  user,
+  onLogout,
+  menuSide = "bottom",
+  menuAlign = "end",
+}: UserAccountMenuProps) {
   const { t } = useLocale();
   const [profileOpen, setProfileOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -44,14 +54,21 @@ export function UserAccountMenu({ user, onLogout }: UserAccountMenuProps) {
             variant="secondary"
             size="icon"
             className={cn(
-              "h-11 w-11 shrink-0 rounded-full border border-border",
+              "size-9 shrink-0 rounded-full border border-border p-0",
             )}
             aria-label={`${t("userMenuAriaLabel")}: ${user.displayName?.trim() || user.email}`}
           >
-            <User className="h-5 w-5 stroke-[1.75]" aria-hidden />
+            <User className="size-4 shrink-0 stroke-[1.75]" aria-hidden />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent className="w-48" align="end">
+        <DropdownMenuContent
+          className="w-48"
+          side={menuSide}
+          align={menuAlign}
+          {...(menuSide === "right"
+            ? { sideOffset: 18, collisionPadding: { bottom: 12, left: 12 } }
+            : { collisionPadding: { bottom: 12 } })}
+        >
           <DropdownMenuItem onSelect={() => setProfileOpen(true)}>
             <Contact />
             {t("userProfile")}

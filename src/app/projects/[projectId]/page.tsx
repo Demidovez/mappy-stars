@@ -7,6 +7,7 @@ import { type EditorProject } from "@/entities/project";
 import { useAuth } from "@/entities/user";
 import { getEditorState } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
+import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
 import { Alert, AlertDescription, Button, Skeleton } from "@/shared/ui";
 import { EditorShell } from "@/widgets/editor";
 
@@ -48,9 +49,21 @@ function ProjectEditorLoaded({ projectId }: ProjectEditorLoadedProps) {
     };
   }, [projectId]);
 
+  useEffect(() => {
+    if (!project) {
+      return;
+    }
+
+    try {
+      window.sessionStorage.setItem(LAST_EDITOR_PROJECT_ID_KEY, project.id);
+    } catch {
+      // ignore quota / private mode
+    }
+  }, [project]);
+
   if (isLoading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-8">
+      <div className="flex h-full min-h-0 flex-1 flex-col items-center justify-center gap-4 p-8">
         <Skeleton className="h-8 w-56" />
         <Skeleton className="h-4 w-72 max-w-full" />
       </div>
@@ -59,7 +72,7 @@ function ProjectEditorLoaded({ projectId }: ProjectEditorLoadedProps) {
 
   if (error) {
     return (
-      <div className="flex min-h-screen items-center justify-center p-8">
+      <div className="flex h-full min-h-0 flex-1 items-center justify-center p-8">
         <Alert variant="destructive" className="max-w-md">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
@@ -69,7 +82,7 @@ function ProjectEditorLoaded({ projectId }: ProjectEditorLoadedProps) {
 
   if (!project) {
     return (
-      <div className="flex min-h-screen items-center justify-center p-8">
+      <div className="flex h-full min-h-0 flex-1 items-center justify-center p-8">
         <p className="text-muted-foreground">{t("noSelection")}</p>
       </div>
     );
@@ -88,7 +101,7 @@ export default function ProjectEditorPage() {
 
   if (!projectId) {
     return (
-      <div className="flex min-h-screen items-center justify-center p-8">
+      <div className="flex h-full min-h-0 flex-1 items-center justify-center p-8">
         <p className="text-muted-foreground">{t("noSelection")}</p>
       </div>
     );
@@ -96,7 +109,7 @@ export default function ProjectEditorPage() {
 
   if (authLoading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-8">
+      <div className="flex h-full min-h-0 flex-1 flex-col items-center justify-center gap-4 p-8">
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-4 w-64 max-w-full" />
       </div>
@@ -105,7 +118,7 @@ export default function ProjectEditorPage() {
 
   if (!session) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-8 text-center">
+      <div className="flex h-full min-h-0 flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
         <p className="max-w-md text-muted-foreground">{t("authHint")}</p>
         <Button onClick={() => router.push("/auth")}>{t("auth")}</Button>
       </div>

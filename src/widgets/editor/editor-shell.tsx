@@ -58,7 +58,7 @@ type FlushSaveFn = (
 
 export function EditorShell({ initialProject }: EditorShellProps) {
   const router = useRouter();
-  const { session, logout } = useAuth();
+  const { session } = useAuth();
   const sessionRef = useRef(session);
 
   useLayoutEffect(() => {
@@ -67,7 +67,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
 
   /** After debounced circle star-map size edits, refresh SVG on server once editor state is persisted. */
   const pendingStarMapRasterRefreshRef = useRef(false);
-  const { t, locale, setLocale } = useLocale();
+  const { t, locale } = useLocale();
   const { save, isSaving } = useSaveProject();
   const saveRef = useRef(save);
   const { exportPoster, isExporting } = useExportPoster();
@@ -830,7 +830,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
   return (
     <div
       className={cn(
-        "flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground transition-colors duration-200",
+        "flex h-full min-h-0 flex-col overflow-hidden bg-background text-foreground transition-colors duration-200",
       )}
     >
       <div
@@ -928,10 +928,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
             key={state.project.id}
             project={state.project}
             selectedElements={selectedElements}
-            currentLocale={locale}
-            onLocaleChange={setLocale}
             user={session?.user ?? null}
-            onLogout={logout}
             saveFooterPending={autosaveFooterVisible || isSaving}
             onExportPng={() => handleExport("png")}
             onExportPdf={() => handleExport("pdf")}

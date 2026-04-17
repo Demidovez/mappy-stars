@@ -57,14 +57,12 @@ import {
   Textarea,
   Checkbox,
   Label,
-  LocaleSwitcher,
   ScrollArea,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  ThemeToggle,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -77,10 +75,6 @@ import {
   StarMapRingDetailPanel,
   StarMapRingsListSection,
 } from "./star-map-rings-inspector";
-import { UserAccountMenu } from "./user-account-menu";
-
-import type { Locale } from "@/shared/lib/i18n";
-
 function InspectorSelectedLayerIcon({
   type,
   className,
@@ -165,10 +159,7 @@ function InspectorLayerActionsMenu({
 interface InspectorPanelProps {
   project: EditorProject;
   selectedElements: EditorElement[];
-  currentLocale: Locale;
-  onLocaleChange: (locale: Locale) => void;
   user: ApiUser | null;
-  onLogout: () => void;
   /** True while post-quiet persist countdown, or save request in flight */
   saveFooterPending: boolean;
   onExportPng: () => void;
@@ -194,10 +185,7 @@ interface InspectorPanelProps {
 export function InspectorPanel({
   project,
   selectedElements,
-  currentLocale,
-  onLocaleChange,
   user,
-  onLogout,
   saveFooterPending,
   onExportPng,
   onExportPdf,
@@ -280,8 +268,8 @@ export function InspectorPanel({
         "flex h-full min-h-0 flex-col border-l border-border transition-colors bg-card text-card-foreground",
       )}
     >
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-2.5">
-        <div className="min-w-0 shrink">
+      <div className="flex w-full min-w-0 shrink-0 items-center justify-end gap-2 border-b border-border px-4 py-2.5">
+        <div className="min-w-0 shrink-0">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -319,7 +307,7 @@ export function InspectorPanel({
                 <ChevronDownIcon className="size-4 shrink-0 opacity-70" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="min-w-40">
+            <DropdownMenuContent align="end" className="min-w-40">
               <DropdownMenuItem
                 disabled={isExporting}
                 onSelect={() => {
@@ -338,18 +326,6 @@ export function InspectorPanel({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-          <ThemeToggle
-            switchToLightThemeLabel={t("switchToLightTheme")}
-            switchToDarkThemeLabel={t("switchToDarkTheme")}
-          />
-          <LocaleSwitcher
-            currentLocale={currentLocale}
-            onLocaleChange={onLocaleChange}
-            triggerAriaLabel={t("localeSwitcherAriaLabel")}
-          />
-          {user ? <UserAccountMenu user={user} onLogout={onLogout} /> : null}
         </div>
       </div>
 
