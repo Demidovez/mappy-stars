@@ -71,8 +71,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui";
-import { LAYER_TYPE_ICONS } from "@/widgets/editor/layer-type-icons";
 
+import { LAYER_TYPE_ICONS } from "./layer-type-icons";
 import {
   StarMapRingDetailPanel,
   StarMapRingsListSection,
