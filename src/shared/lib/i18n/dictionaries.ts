@@ -322,7 +322,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     landingArchitectureBackendTitle: "Backend",
     landingArchitectureBackendDesc:
       "NestJS-модули для авторизации, проектов, промокодов, тарифов и экспортных задач.",
-    landingArchitectureStarMapTitle: "Star-map service",
+    landingArchitectureStarMapTitle: "Сервис звёздной карты",
     landingArchitectureStarMapDesc:
       "Отдельный сервис возвращает SVG по контракту звездной карты и позже может получить реальную астрономическую логику.",
     landingArchitectureConfigTitle: "Деплой",

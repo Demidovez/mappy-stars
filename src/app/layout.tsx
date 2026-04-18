@@ -8,11 +8,15 @@ import type { Metadata } from "next";
 
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
+const inter = Inter({
+  subsets: ["latin", "cyrillic"],
+  variable: "--font-sans",
+});
 
 export const metadata: Metadata = {
   title: "Mappy Stars",
-  description: "Turn a meaningful date into a poster written in the stars",
+  description:
+    "Поддержка психологического благополучия: специалисты, терапия и материалы.",
   icons: {
     icon: "/favicon.ico",
   },
@@ -25,7 +29,7 @@ export default function RootLayout({
 }) {
   return (
     <html
-      lang="en"
+      lang="ru"
       suppressHydrationWarning
       className={cn("font-sans", inter.variable)}
     >

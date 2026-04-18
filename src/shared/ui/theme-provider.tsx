@@ -12,9 +12,22 @@ type ThemeProviderProps = React.ComponentProps<typeof NextThemesProvider>;
 if (typeof window !== "undefined" && process.env.NODE_ENV === "development") {
   const originalConsoleError = console.error;
   console.error = (...args: unknown[]) => {
+    const head =
+      typeof args[0] === "string"
+        ? args[0]
+        : args[0] instanceof Error
+          ? args[0].message
+          : "";
+    // next-themes injects an inline script; React 19 warns in dev.
+    if (head.includes("Encountered a script tag")) {
+      return;
+    }
+    // Next.js 16 passes route `params` / `searchParams` as Promises; Cursor / dev
+    // overlays that enumerate props (mousemove → getReactComponentInfo) log false positives.
     if (
-      typeof args[0] === "string" &&
-      args[0].includes("Encountered a script tag")
+      (head.includes("params are being enumerated") ||
+        head.includes("The keys of `searchParams` were accessed directly")) &&
+      head.includes("React.use()")
     ) {
       return;
     }

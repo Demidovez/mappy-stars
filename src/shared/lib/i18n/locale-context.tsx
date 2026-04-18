@@ -1,9 +1,16 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { dictionaries, type Locale } from "./dictionaries";
 import { LocaleContext, type LocaleContextValue } from "./locale-context-value";
+import { wellnessLanding } from "./wellness-landing";
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>("ru");
@@ -17,6 +24,10 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+
   const value = useMemo<LocaleContextValue>(
     () => ({
       locale,
@@ -26,7 +37,8 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
         }
         setLocaleState(nextLocale);
       },
-      t: (key) => dictionaries[locale][key] ?? key,
+      t: (key) =>
+        dictionaries[locale][key] ?? wellnessLanding[locale][key] ?? key,
     }),
     [locale],
   );

@@ -1,5 +1,12 @@
+"use client";
 /* eslint-disable @next/next/no-img-element -- Figma MCP CDN assets; switch to next/image after hosts are configured */
 import { Golos_Text } from "next/font/google";
+
+import { useLocale } from "@/shared/lib/i18n";
+
+import { HeaderAuthControl } from "./header-auth-control";
+import { HeaderLocaleMenu } from "./header-locale-menu";
+import { ThemeToggleButton } from "./theme-toggle-button";
 
 const golosText = Golos_Text({
   subsets: ["latin", "cyrillic"],
@@ -30,10 +37,6 @@ const ASSETS = {
     "https://www.figma.com/api/mcp/asset/248c3be6-2f4f-40da-bfd6-3dfc29b060b9",
   illustration3:
     "https://www.figma.com/api/mcp/asset/cbfc073b-b14b-426e-89f9-88e46c7ca1cf",
-  illustration2:
-    "https://www.figma.com/api/mcp/asset/2df77322-b08d-4e7d-864b-681046b4fc2f",
-  illustration1:
-    "https://www.figma.com/api/mcp/asset/05091f93-035c-415e-bf56-65df09fb4969",
   vector5:
     "https://www.figma.com/api/mcp/asset/85f56426-886e-42b5-a607-034a3042f713",
   vector6:
@@ -65,7 +68,7 @@ function NavLink({
   return (
     <a
       href={href}
-      className="text-[18px] font-normal tracking-[0.5px] text-[#00373e] transition-opacity hover:opacity-80"
+      className="cursor-pointer border-b-2 border-transparent pb-0.5 text-[18px] font-normal tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:border-[#00373e] focus-visible:outline-none focus-visible:border-[#00373e]"
     >
       {children}
     </a>
@@ -82,7 +85,7 @@ function PrimaryButton({
   return (
     <button
       type="button"
-      className={`relative inline-flex h-[54px] min-w-[160px] items-center justify-center rounded-[100px] bg-[#00373e] px-10 text-[20px] font-semibold capitalize tracking-[0.5px] text-white ${className}`}
+      className={`relative inline-flex h-[54px] min-w-[160px] cursor-pointer items-center justify-center rounded-[100px] bg-[#00373e] px-10 text-[20px] font-semibold tracking-[0.5px] text-white transition-colors duration-200 ease-out hover:bg-[#0a4f58] ${className}`}
     >
       {children}
     </button>
@@ -99,7 +102,7 @@ function OutlineButton({
   return (
     <button
       type="button"
-      className={`relative inline-flex h-[54px] min-w-[160px] items-center justify-center rounded-[100px] border border-[#00373e] bg-transparent px-10 text-[20px] font-semibold capitalize tracking-[0.5px] text-[#00373e] ${className}`}
+      className={`relative inline-flex h-[54px] min-w-[160px] cursor-pointer items-center justify-center rounded-[100px] border border-[#00373e] bg-transparent px-10 text-[20px] font-semibold tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:bg-[#00373e]/[0.08] ${className}`}
     >
       {children}
     </button>
@@ -118,7 +121,7 @@ function AccentButton({
   return (
     <button
       type="button"
-      className={`relative inline-flex h-[54px] min-w-[120px] items-center justify-center rounded-[100px] px-10 text-[20px] font-semibold capitalize tracking-[0.5px] text-white ${className}`}
+      className={`relative inline-flex h-[54px] min-w-[120px] cursor-pointer items-center justify-center rounded-[100px] px-10 text-[20px] font-semibold tracking-[0.5px] text-white transition-[filter] duration-200 ease-out hover:brightness-[0.97] ${className}`}
       style={{ backgroundColor: bg }}
     >
       {children}
@@ -165,18 +168,20 @@ function PartnerLogo({
 }
 
 export default function HomePage() {
+  const { t } = useLocale();
+
   return (
     <div
       className={`${golosText.className} min-h-screen text-[#00373e] antialiased`}
       style={{ backgroundColor: CREAM }}
     >
       {/* Navigation */}
-      <header className="relative mx-auto max-w-[1240px] px-4 pt-6 sm:px-6 lg:px-0">
+      <header className="relative z-50 mx-auto max-w-[1240px] px-4 pt-6 sm:px-6 lg:px-0">
         <div className="relative flex h-[91px] items-center justify-between gap-4">
           <nav className="hidden flex-1 items-center gap-8 md:flex lg:gap-10">
-            <NavLink href="#home">Home</NavLink>
-            <NavLink href="#about">About</NavLink>
-            <NavLink href="#services">Services</NavLink>
+            <NavLink href="#home">{t("homeNavHome")}</NavLink>
+            <NavLink href="#about">{t("homeNavAbout")}</NavLink>
+            <NavLink href="#services">{t("homeNavServices")}</NavLink>
           </nav>
           <div className="pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 md:block">
             <p className="text-center text-[40px] font-bold capitalize leading-[91px] tracking-[0.5px] text-[#00373e] lg:text-[50px]">
@@ -186,11 +191,15 @@ export default function HomePage() {
           <p className="text-[28px] font-bold tracking-[0.5px] text-[#00373e] md:hidden">
             Mappy Stars
           </p>
-          <nav className="hidden flex-1 items-center justify-end gap-8 md:flex lg:gap-10">
-            <NavLink href="#therapists">Therapists</NavLink>
-            <NavLink href="#resources">Resources</NavLink>
-            <NavLink href="#contact">Contact</NavLink>
-          </nav>
+          <div className="hidden flex-1 items-center justify-end md:flex">
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-5">
+                <ThemeToggleButton />
+                <HeaderLocaleMenu />
+              </div>
+              <HeaderAuthControl />
+            </div>
+          </div>
         </div>
       </header>
 
@@ -200,33 +209,35 @@ export default function HomePage() {
           id="home"
           className="relative overflow-hidden rounded-[50px] bg-[#f9e6d0] lg:rounded-[70px]"
         >
-          <div className="pointer-events-none absolute -left-8 bottom-0 hidden h-[85%] w-[280px] sm:block lg:left-0 lg:h-[618px] lg:w-[380px]">
-            <img
-              alt=""
-              className="h-full w-full object-cover object-bottom"
-              src={ASSETS.illustration2}
+          <div className="relative z-10 grid min-h-[520px] grid-cols-1 items-center gap-10 px-6 py-14 sm:px-8 lg:min-h-[668px] lg:grid-cols-2 lg:gap-12 lg:px-14 xl:px-16">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute left-4 top-6 z-20 block h-14 w-14 rotate-45 bg-[#00373e] [-webkit-mask-image:url(/constellation-2.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/constellation-2.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain] sm:left-6 sm:top-4 lg:left-8 lg:h-20 lg:w-20 xl:left-16 xl:h-[88px] xl:w-[88px]"
             />
-          </div>
-          <div className="pointer-events-none absolute -right-4 top-0 hidden h-full w-[45%] max-w-[406px] sm:block">
-            <img
-              alt=""
-              className="h-full w-full object-cover object-right"
-              src={ASSETS.illustration1}
+            <div
+              aria-hidden
+              className="pointer-events-none absolute left-[calc(50%-50px)] top-[calc(58%+175px)] z-20 hidden h-16 w-16 -translate-x-1/2 -translate-y-1/2 bg-[#00373e] [-webkit-mask-image:url(/constellation-1.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/constellation-1.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain] lg:block lg:h-20 lg:w-20 xl:h-[88px] xl:w-[88px]"
             />
-          </div>
-          <div className="relative z-10 flex min-h-[520px] flex-col items-center justify-center px-6 py-16 text-center lg:min-h-[668px] lg:px-16">
-            <h1 className="max-w-[640px] text-balance text-4xl font-bold leading-tight tracking-[0.5px] text-[#00373e] sm:text-5xl lg:text-[70px] lg:leading-[1.05]">
-              Support for Your Mental Well-being
-            </h1>
-            <h1 className="max-w-[640px] text-balance text-4xl font-bold leading-tight tracking-[0.5px] text-[#00373e] sm:text-5xl lg:text-[70px] lg:leading-[1.05]">
-              Меня зовут Николай Демидовец
-            </h1>
-            <p className="mt-8 max-w-[564px] text-pretty text-lg leading-normal tracking-[0.5px] text-[#00373e] lg:text-2xl">
-              Connect with licensed therapists, counselors, and wellness coaches
-              to support your journey.
-            </p>
-            <div className="mt-10">
-              <PrimaryButton>Get Started</PrimaryButton>
+            <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
+              <h1 className="max-w-[640px] whitespace-pre-line text-balance text-4xl font-bold leading-tight tracking-[0.5px] text-[#00373e] sm:text-5xl lg:max-w-none lg:text-[56px] lg:leading-[1.08] xl:text-[64px]">
+                {t("homeHeroTitle")}
+              </h1>
+              <p className="mt-6 max-w-[564px] text-pretty text-lg leading-normal tracking-[0.5px] text-[#00373e] lg:mt-8 lg:text-xl xl:text-2xl">
+                {t("homeHeroSubtitle")}
+              </p>
+              <div className="mt-8 lg:mt-10">
+                <PrimaryButton>{t("homeHeroCta")}</PrimaryButton>
+              </div>
+            </div>
+            <div className="flex justify-center lg:justify-end">
+              <img
+                alt={t("homeHeroPosterAlt")}
+                className="h-auto w-full max-w-[280px] object-contain sm:max-w-[320px] lg:max-w-[min(420px,100%)]"
+                src="/poster.png"
+                width={420}
+                height={630}
+                decoding="async"
+              />
             </div>
           </div>
         </section>
@@ -238,16 +249,15 @@ export default function HomePage() {
         >
           <div id="therapists" className="max-w-xl scroll-mt-24 space-y-6">
             <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
-              How it works
+              {t("homeAboutEyebrow")}
             </p>
             <h2 className="text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px] lg:leading-tight">
-              We Help You Prioritize Your Mental Health
+              {t("homeAboutTitle")}
             </h2>
             <p className="text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
-              Browse therapists, book a session, and start your healing journey
-              with trusted professionals.
+              {t("homeAboutBody")}
             </p>
-            <PrimaryButton className="mt-2">Find a Therapist</PrimaryButton>
+            <PrimaryButton className="mt-2">{t("homeAboutCta")}</PrimaryButton>
           </div>
           <div className="relative mx-auto aspect-[550/564] w-full max-w-[550px] overflow-hidden rounded-[50px] bg-[#00373e] lg:rounded-[60px]">
             <img
@@ -262,23 +272,23 @@ export default function HomePage() {
         <section id="services" className="space-y-10">
           <div className="mx-auto max-w-3xl text-center">
             <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
-              Services
+              {t("homeServicesEyebrow")}
             </p>
             <h2 className="mt-4 text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px]">
-              Your Path to Well-being
+              {t("homeServicesTitle")}
             </h2>
             <p className="mt-4 text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
-              Discover expert guidance for a healthier mind and balanced life.
+              {t("homeServicesIntro")}
             </p>
           </div>
 
           <div className="grid gap-5 lg:grid-cols-2">
             <article className="relative flex min-h-[455px] flex-col overflow-hidden rounded-[50px] bg-[#f9e6d0] p-8 pb-24 lg:rounded-[60px] lg:p-10">
               <h3 className="max-w-[360px] text-3xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[40px]">
-                Mindfulness &amp; Meditation
+                {t("homeSvcMindTitle")}
               </h3>
               <p className="mt-6 max-w-[295px] text-xl leading-[26px] tracking-[0.5px] text-[#00373e]">
-                Guided meditation sessions and stress management techniques.
+                {t("homeSvcMindDesc")}
               </p>
               <div className="pointer-events-none absolute bottom-24 right-4 h-[280px] w-[200px] sm:right-8 lg:bottom-28 lg:h-[322px] lg:w-[229px]">
                 <div className="h-full w-full rotate-180 scale-y-[-1]">
@@ -290,22 +300,21 @@ export default function HomePage() {
                 </div>
               </div>
               <div className="mt-auto pt-8">
-                <OutlineButton>Learn more</OutlineButton>
+                <OutlineButton>{t("homeBtnLearnMore")}</OutlineButton>
               </div>
             </article>
 
             <article className="relative flex min-h-[455px] flex-col justify-between rounded-[50px] bg-white p-8 lg:rounded-[60px] lg:p-10">
               <div>
                 <h3 className="max-w-[300px] text-3xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[40px]">
-                  One-on-One Therapy
+                  {t("homeSvcTherapyTitle")}
                 </h3>
                 <p className="mt-6 max-w-[312px] text-xl leading-[26px] tracking-[0.5px] text-[#00373e]">
-                  Virtual and in-person therapy sessions with licensed
-                  professionals.
+                  {t("homeSvcTherapyDesc")}
                 </p>
               </div>
               <div>
-                <OutlineButton>Learn more</OutlineButton>
+                <OutlineButton>{t("homeBtnLearnMore")}</OutlineButton>
               </div>
             </article>
           </div>
@@ -313,19 +322,15 @@ export default function HomePage() {
           <article className="overflow-hidden rounded-[50px] bg-white lg:flex lg:min-h-[455px] lg:rounded-[60px]">
             <div className="flex flex-1 flex-col justify-center gap-6 p-8 lg:p-12">
               <h3 className="text-3xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[40px]">
-                Wellness Coaching
+                {t("homeSvcCoachingTitle")}
               </h3>
               <div className="max-w-[617px] space-y-4 text-xl leading-[26px] tracking-[0.5px] text-[#00373e]">
-                <p>
-                  Personalized guidance to help you build healthier habits,
-                  manage stress, and achieve balance in all areas of your life.
-                </p>
-                <p>
-                  Our wellness coaches support you in creating sustainable
-                  routines for mental, emotional, and physical well-being.
-                </p>
+                <p>{t("homeSvcCoachingP1")}</p>
+                <p>{t("homeSvcCoachingP2")}</p>
               </div>
-              <PrimaryButton className="mt-2 w-fit">Learn more</PrimaryButton>
+              <PrimaryButton className="mt-2 w-fit">
+                {t("homeBtnLearnMore")}
+              </PrimaryButton>
             </div>
             <div className="relative min-h-[280px] flex-1 lg:min-h-[455px] lg:max-w-[510px]">
               <img
@@ -341,20 +346,19 @@ export default function HomePage() {
         <section className="grid gap-12 lg:grid-cols-2 lg:gap-16">
           <div className="flex max-w-xl flex-col gap-6">
             <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
-              Testimonials
+              {t("homeTestimonialsEyebrow")}
             </p>
             <h2 className="text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px] lg:leading-tight">
-              What Our Clients Are Saying
+              {t("homeTestimonialsTitle")}
             </h2>
             <p className="text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
-              Positive experiences from users who have benefited from therapy or
-              wellness programs.
+              {t("homeTestimonialsIntro")}
             </p>
             <div className="mt-auto flex gap-4 pt-8">
               <button
                 type="button"
-                className="flex h-[54px] w-[54px] items-center justify-center"
-                aria-label="Previous"
+                className="flex h-[54px] w-[54px] cursor-pointer items-center justify-center rounded-full transition-colors duration-200 ease-out hover:bg-[#00373e]/[0.08]"
+                aria-label={t("homeAriaCarouselPrev")}
               >
                 <div className="h-[54px] w-[54px] rotate-180 scale-y-[-1]">
                   <img
@@ -366,8 +370,8 @@ export default function HomePage() {
               </button>
               <button
                 type="button"
-                className="h-[54px] w-[54px]"
-                aria-label="Next"
+                className="flex h-[54px] w-[54px] cursor-pointer items-center justify-center rounded-full transition-colors duration-200 ease-out hover:bg-[#00373e]/[0.08]"
+                aria-label={t("homeAriaCarouselNext")}
               >
                 <img alt="" className="h-full w-full" src={ASSETS.arrowRight} />
               </button>
@@ -376,22 +380,19 @@ export default function HomePage() {
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="flex min-h-[393px] flex-col justify-between rounded-[50px] bg-[#f9e6d0] p-8 lg:rounded-[60px]">
               <p className="text-xl leading-[26px] tracking-[0.5px] text-[#00373e]">
-                &ldquo;Solus made it so easy to find the right therapist for me.
-                The sessions have truly transformed my mindset, and I feel more
-                in control of my emotions than ever before!&rdquo;
+                {t("homeTestimonial1")}
               </p>
               <p className="text-xl tracking-[0.5px] text-[#00373e]">
-                — Anna R., 32
+                {t("homeTestimonial1Author")}
               </p>
             </div>
             <div className="flex min-h-[393px] flex-col justify-between rounded-[50px] bg-[#00373e] p-8 text-white lg:rounded-[60px]">
               <p className="text-xl leading-[26px] tracking-[0.5px]">
-                &ldquo;I was struggling with stress and anxiety, but the
-                mindfulness programs on Solus have helped me regain balance. I
-                finally feel like I&apos;m prioritizing my mental
-                well-being.&rdquo;
+                {t("homeTestimonial2")}
               </p>
-              <p className="text-xl tracking-[0.5px]">— Mark S., 41</p>
+              <p className="text-xl tracking-[0.5px]">
+                {t("homeTestimonial2Author")}
+              </p>
             </div>
           </div>
         </section>
@@ -400,7 +401,7 @@ export default function HomePage() {
         <section className="rounded-[50px] bg-white px-6 py-10 lg:rounded-[60px] lg:px-12">
           <div className="flex flex-col items-start gap-10 lg:flex-row lg:items-center lg:justify-between">
             <p className="text-[22px] font-medium tracking-[0.5px] text-[#00373e]">
-              Our Partners
+              {t("homePartnersTitle")}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-8 lg:gap-12">
               <PartnerLogo company="wealthsimple" />
@@ -416,50 +417,47 @@ export default function HomePage() {
         <section id="resources" className="space-y-10">
           <div className="mx-auto max-w-3xl text-center">
             <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
-              Explore &amp; learn
+              {t("homeResourcesEyebrow")}
             </p>
             <h2 className="mt-4 text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px]">
-              Resources for Your Well-being
+              {t("homeResourcesTitle")}
             </h2>
             <p className="mt-4 text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
-              Explore expert insights, self-care guides, and tools to support
-              your mental health.
+              {t("homeResourcesIntro")}
             </p>
           </div>
           <div className="grid gap-6 lg:grid-cols-3">
             <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
               <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
-                Articles &amp; Guides
+                {t("homeResArticlesTitle")}
               </h3>
               <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
-                Practical tips on stress management, mindfulness, and emotional
-                resilience.
+                {t("homeResArticlesDesc")}
               </p>
               <div className="mt-8 flex justify-center">
-                <AccentButton bg="#efc01d">Explore</AccentButton>
+                <AccentButton bg="#efc01d">{t("homeBtnExplore")}</AccentButton>
               </div>
             </article>
             <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
               <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
-                Meditation &amp; Relaxation
+                {t("homeResMeditationTitle")}
               </h3>
               <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
-                Audio sessions for guided meditation and deep breathing
-                exercises.
+                {t("homeResMeditationDesc")}
               </p>
               <div className="mt-8 flex justify-center">
-                <AccentButton bg="#4ccbbb">Explore</AccentButton>
+                <AccentButton bg="#4ccbbb">{t("homeBtnExplore")}</AccentButton>
               </div>
             </article>
             <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
               <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
-                Webinars &amp; Workshops
+                {t("homeResWebinarsTitle")}
               </h3>
               <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
-                Live and recorded sessions with mental health professionals.
+                {t("homeResWebinarsDesc")}
               </p>
               <div className="mt-8 flex justify-center">
-                <AccentButton bg="#f39cac">Explore</AccentButton>
+                <AccentButton bg="#f39cac">{t("homeBtnExplore")}</AccentButton>
               </div>
             </article>
           </div>
@@ -469,17 +467,16 @@ export default function HomePage() {
         <section className="overflow-hidden rounded-[50px] bg-white lg:grid lg:min-h-[587px] lg:grid-cols-2 lg:rounded-[59px]">
           <div className="flex flex-col justify-center gap-6 p-8 lg:p-12 xl:p-16">
             <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
-              Community
+              {t("homeCommunityEyebrow")}
             </p>
             <h2 className="text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px] lg:leading-tight">
-              You&apos;re Not Alone on This Journey
+              {t("homeCommunityTitle")}
             </h2>
             <p className="max-w-[476px] text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
-              Connect with others, share experiences, and find encouragement in
-              a safe, supportive space.
+              {t("homeCommunityBody")}
             </p>
             <PrimaryButton className="mt-2 w-fit">
-              Join the Community
+              {t("homeBtnJoinCommunity")}
             </PrimaryButton>
           </div>
           <div className="relative min-h-[280px] lg:min-h-0">
@@ -495,14 +492,13 @@ export default function HomePage() {
         <section className="grid gap-12 lg:grid-cols-2 lg:gap-16">
           <div className="space-y-6">
             <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
-              Need help?
+              {t("homeFaqEyebrow")}
             </p>
             <h2 className="text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px] lg:leading-tight">
-              Frequently Asked Questions
+              {t("homeFaqTitle")}
             </h2>
             <p className="max-w-[476px] text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
-              Find answers to common questions about our services, therapy, and
-              mental well-being.
+              {t("homeFaqIntro")}
             </p>
             <div className="relative mt-8 overflow-hidden rounded-[50px] bg-[#f9e6d0] lg:rounded-[60px]">
               <div className="absolute bottom-0 left-0 right-0 h-[65%] rounded-[60px] bg-[#f9e6d0]" />
@@ -516,20 +512,22 @@ export default function HomePage() {
             </div>
           </div>
           <div className="space-y-4">
-            {[
-              "How do I book a therapy session?",
-              "Are online sessions available?",
-              "What's the difference between therapy and coaching?",
-              "Do I need a subscription to access services?",
-              "Can I switch therapists if I don't feel the right connection?",
-              "Is my information and session history kept confidential?",
-            ].map((q) => (
+            {(
+              [
+                "homeFaqQ1",
+                "homeFaqQ2",
+                "homeFaqQ3",
+                "homeFaqQ4",
+                "homeFaqQ5",
+                "homeFaqQ6",
+              ] as const
+            ).map((faqKey) => (
               <details
-                key={q}
+                key={faqKey}
                 className="group rounded-[30px] bg-white px-6 py-5 [&_summary::-webkit-details-marker]:hidden"
               >
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-medium tracking-[0.5px] text-[#00373e]">
-                  <span>{q}</span>
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl text-lg font-medium tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:bg-[#00373e]/[0.05]">
+                  <span>{t(faqKey)}</span>
                   <img
                     alt=""
                     className="h-[42px] w-[42px] shrink-0"
@@ -537,7 +535,7 @@ export default function HomePage() {
                   />
                 </summary>
                 <p className="mt-3 text-base leading-relaxed text-[#00373e]/80">
-                  Placeholder answer — подключим контент и поведение позже.
+                  {t("homeFaqPlaceholder")}
                 </p>
               </details>
             ))}
@@ -548,32 +546,36 @@ export default function HomePage() {
         <section id="contact" className="space-y-10">
           <div className="mx-auto max-w-3xl text-center">
             <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
-              Get in touch
+              {t("homeContactEyebrow")}
             </p>
             <h2 className="mt-4 text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px]">
-              We&apos;re Here to Support You
+              {t("homeContactTitle")}
             </h2>
             <p className="mt-4 text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
-              Whether you have questions, need help getting started, or want to
-              learn more — reach out anytime.
+              {t("homeContactIntro")}
             </p>
           </div>
 
           <div className="grid gap-10 rounded-[50px] bg-white p-8 lg:grid-cols-2 lg:gap-16 lg:rounded-[50px] lg:p-12">
             <div className="space-y-8">
               <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
-                Contact Details:
+                {t("homeContactDetailsHeading")}
               </h3>
               <div className="space-y-4 text-xl tracking-[0.5px] text-[#00373e]">
                 <p>
-                  <span className="font-bold">Email</span>: support@solus.com
+                  <span className="font-bold">{t("homeLabelEmail")}</span>
+                  {": "}
+                  {t("homeContactEmailValue")}
                 </p>
                 <p>
-                  <span className="font-bold">Phone</span>: +1 (123) 456-7890
+                  <span className="font-bold">{t("homeLabelPhone")}</span>
+                  {": "}
+                  {t("homeContactPhoneValue")}
                 </p>
                 <p>
-                  <span className="font-bold">Address</span>: 123 Wellness Way,
-                  Calm City, CA 90210
+                  <span className="font-bold">{t("homeLabelAddress")}</span>
+                  {": "}
+                  {t("homeContactAddressValue")}
                 </p>
               </div>
               <div className="flex flex-wrap gap-4 pt-2">
@@ -583,7 +585,7 @@ export default function HomePage() {
                 <img alt="" className="h-9 w-9" src={ASSETS.vector8} />
               </div>
               <p className="text-xl tracking-[0.5px] text-[#00373e]">
-                We typically respond within 12 hours.
+                {t("homeContactHours")}
               </p>
             </div>
 
@@ -592,7 +594,7 @@ export default function HomePage() {
               style={{ backgroundColor: FORM_BG }}
             >
               <h3 className="mb-8 text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
-                Send Us a Message
+                {t("homeFormHeading")}
               </h3>
               <form className="space-y-6" action="#" method="post">
                 <div>
@@ -600,13 +602,13 @@ export default function HomePage() {
                     className="mb-2 block text-xl tracking-[0.5px] text-[#00373e]"
                     htmlFor="contact-email"
                   >
-                    Email
+                    {t("homeFormEmailLabel")}
                   </label>
                   <div className="relative">
                     <input
                       id="contact-email"
                       type="email"
-                      placeholder="Email"
+                      placeholder={t("homePlaceholderEmail")}
                       className="w-full border-0 border-b border-[#00373e]/20 bg-transparent pb-2 text-xl text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none"
                     />
                     <img
@@ -621,13 +623,13 @@ export default function HomePage() {
                     className="mb-2 block text-xl tracking-[0.5px] text-[#00373e]"
                     htmlFor="contact-message"
                   >
-                    Message
+                    {t("homeFormMessageLabel")}
                   </label>
                   <div className="relative">
                     <textarea
                       id="contact-message"
                       rows={4}
-                      placeholder="Message"
+                      placeholder={t("homePlaceholderMessage")}
                       className="w-full resize-none border-0 border-b border-[#00373e]/20 bg-transparent pb-2 text-xl text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none"
                     />
                     <img
@@ -639,7 +641,7 @@ export default function HomePage() {
                 </div>
                 <div className="pt-2">
                   <PrimaryButton className="w-full max-w-none lg:w-full">
-                    Send Message
+                    {t("homeBtnSend")}
                   </PrimaryButton>
                 </div>
               </form>
@@ -652,60 +654,58 @@ export default function HomePage() {
           <div className="flex flex-1 flex-col justify-between rounded-[50px] bg-white p-10 lg:max-w-[570px]">
             <div>
               <p className="text-[40px] font-bold capitalize tracking-[0.5px] text-[#00373e]">
-                Solus
+                Mappy Stars
               </p>
               <div className="mt-10 grid grid-cols-2 gap-x-12 gap-y-3 text-lg tracking-[0.5px] text-[#00373e]">
                 <a className="hover:underline" href="#about">
-                  About
+                  {t("homeFooterAbout")}
                 </a>
                 <a className="hover:underline" href="#">
                   Instagram
                 </a>
                 <a className="hover:underline" href="#services">
-                  Services
+                  {t("homeFooterServices")}
                 </a>
                 <a className="hover:underline" href="#">
                   Facebook
                 </a>
                 <a className="hover:underline" href="#therapists">
-                  Therapists
+                  {t("homeFooterTherapists")}
                 </a>
                 <a className="hover:underline" href="#">
                   YouTube
                 </a>
                 <a className="hover:underline" href="#resources">
-                  Resources
+                  {t("homeFooterResources")}
                 </a>
                 <a className="hover:underline" href="#">
                   LinkedIn
                 </a>
                 <a className="hover:underline" href="#contact">
-                  Contact
+                  {t("homeFooterContact")}
                 </a>
                 <a className="hover:underline" href="#">
-                  Terms of use
+                  {t("homeFooterTerms")}
                 </a>
                 <span />
                 <a className="hover:underline" href="#">
-                  Privacy Policy
+                  {t("homeFooterPrivacy")}
                 </a>
               </div>
             </div>
-            <p className="mt-12 text-lg text-[#b8b8b8]">
-              © [2035] Solus. All rights reserved.
-            </p>
+            <p className="mt-12 text-lg text-[#b8b8b8]">{t("homeCopyright")}</p>
           </div>
 
           <div className="relative flex flex-1 overflow-hidden rounded-[50px] bg-[#00373e] p-10 lg:min-h-[460px] lg:max-w-[620px] lg:p-12">
             <div className="relative z-10 flex max-w-[295px] flex-col justify-center">
               <p className="text-balance text-3xl font-bold leading-tight tracking-[0.5px] text-white lg:text-[44px]">
-                Find Support, Guidance, and Balance.
+                {t("homeFooterCtaTitle")}
               </p>
               <button
                 type="button"
-                className="relative mt-10 inline-flex h-[54px] w-full max-w-[480px] items-center justify-center rounded-[100px] bg-white px-10 text-[20px] font-semibold capitalize tracking-[0.5px] text-[#00373e]"
+                className="relative mt-10 inline-flex h-[54px] w-full max-w-[480px] cursor-pointer items-center justify-center rounded-[100px] bg-white px-10 text-[20px] font-semibold tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:bg-[#f4f4f2]"
               >
-                Find Support now
+                {t("homeBtnFindSupport")}
               </button>
             </div>
             <div className="pointer-events-none absolute -bottom-4 -right-4 h-64 w-56 lg:right-0 lg:top-8 lg:h-[244px] lg:w-[228px]">
