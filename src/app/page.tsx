@@ -1,8 +1,8 @@
 /* eslint-disable @next/next/no-img-element -- Figma MCP CDN assets; switch to next/image after hosts are configured */
-import { Bricolage_Grotesque } from "next/font/google";
+import { Golos_Text } from "next/font/google";
 
-const bricolage = Bricolage_Grotesque({
-  subsets: ["latin"],
+const golosText = Golos_Text({
+  subsets: ["latin", "cyrillic"],
   weight: ["400", "500", "600", "700"],
 });
 
@@ -167,7 +167,7 @@ function PartnerLogo({
 export default function HomePage() {
   return (
     <div
-      className={`${bricolage.className} min-h-screen text-[#00373e] antialiased`}
+      className={`${golosText.className} min-h-screen text-[#00373e] antialiased`}
       style={{ backgroundColor: CREAM }}
     >
       {/* Navigation */}
@@ -180,11 +180,11 @@ export default function HomePage() {
           </nav>
           <div className="pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 md:block">
             <p className="text-center text-[40px] font-bold capitalize leading-[91px] tracking-[0.5px] text-[#00373e] lg:text-[50px]">
-              Solus
+              Mappy Stars
             </p>
           </div>
           <p className="text-[28px] font-bold tracking-[0.5px] text-[#00373e] md:hidden">
-            Solus
+            Mappy Stars
           </p>
           <nav className="hidden flex-1 items-center justify-end gap-8 md:flex lg:gap-10">
             <NavLink href="#therapists">Therapists</NavLink>
@@ -217,6 +217,9 @@ export default function HomePage() {
           <div className="relative z-10 flex min-h-[520px] flex-col items-center justify-center px-6 py-16 text-center lg:min-h-[668px] lg:px-16">
             <h1 className="max-w-[640px] text-balance text-4xl font-bold leading-tight tracking-[0.5px] text-[#00373e] sm:text-5xl lg:text-[70px] lg:leading-[1.05]">
               Support for Your Mental Well-being
+            </h1>
+            <h1 className="max-w-[640px] text-balance text-4xl font-bold leading-tight tracking-[0.5px] text-[#00373e] sm:text-5xl lg:text-[70px] lg:leading-[1.05]">
+              Меня зовут Николай Демидовец
             </h1>
             <p className="mt-8 max-w-[564px] text-pretty text-lg leading-normal tracking-[0.5px] text-[#00373e] lg:text-2xl">
               Connect with licensed therapists, counselors, and wellness coaches
