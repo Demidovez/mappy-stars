@@ -19,7 +19,6 @@ import {
   type DividerElement,
   type EditorElement,
   type EditorProject,
-  type ElementType,
   type StarMapConfig,
   type StarMapElement,
   type TextElement,

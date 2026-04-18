@@ -1,8 +1,10 @@
 "use client";
 
-import { LayoutGrid, LogIn, PencilLine, Sparkles } from "lucide-react";
+import { LayoutGrid, LogIn, PencilLine } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTheme } from "next-themes";
 import { useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "@/entities/user";
@@ -18,6 +20,8 @@ import {
   TooltipTrigger,
   UserAccountMenu,
 } from "@/shared/ui";
+
+const RAIL_TOOLTIP_DELAY_MS = 1000;
 
 function readStoredLastProjectId(): string | null {
   if (typeof window === "undefined") {
@@ -36,8 +40,12 @@ function readStoredLastProjectId(): string | null {
 
 export function AppSideRail() {
   const pathname = usePathname();
+  const { resolvedTheme } = useTheme();
   const { session, logout, isLoading: authLoading } = useAuth();
   const { t, locale, setLocale } = useLocale();
+
+  const homeLogoSrc =
+    resolvedTheme === "light" ? "/logo-light.svg" : "/logo.svg";
 
   const editorProjectIdFromPath = useMemo(() => {
     if (!pathname?.startsWith("/projects/")) {
@@ -55,7 +63,9 @@ export function AppSideRail() {
     useState<string | null>(null);
 
   useEffect(() => {
-    setLastEditorProjectIdFromStorage(readStoredLastProjectId());
+    queueMicrotask(() => {
+      setLastEditorProjectIdFromStorage(readStoredLastProjectId());
+    });
   }, []);
 
   const editorHref = useMemo(() => {
@@ -82,7 +92,7 @@ export function AppSideRail() {
       aria-label={t("workspaceRailAriaLabel")}
     >
       <div className="flex flex-col items-center gap-1.5 px-1 pt-2">
-        <Tooltip>
+        <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
           <TooltipTrigger asChild>
             <Button
               type="button"
@@ -92,7 +102,15 @@ export function AppSideRail() {
               asChild
             >
               <Link href="/" aria-label={t("workspaceRailHomeAriaLabel")}>
-                <Sparkles className="size-4 shrink-0" aria-hidden />
+                <Image
+                  src={homeLogoSrc}
+                  alt=""
+                  width={32}
+                  height={32}
+                  unoptimized
+                  className="size-8 shrink-0 object-contain"
+                  aria-hidden
+                />
               </Link>
             </Button>
           </TooltipTrigger>
@@ -101,7 +119,7 @@ export function AppSideRail() {
           </TooltipContent>
         </Tooltip>
 
-        <Tooltip>
+        <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
           <TooltipTrigger asChild>
             <Button
               type="button"
@@ -126,7 +144,7 @@ export function AppSideRail() {
         </Tooltip>
 
         {editorHref ? (
-          <Tooltip>
+          <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
             <TooltipTrigger asChild>
               <Button
                 type="button"
@@ -150,7 +168,7 @@ export function AppSideRail() {
             <TooltipContent side="right">{t("editor")}</TooltipContent>
           </Tooltip>
         ) : (
-          <Tooltip>
+          <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
             <TooltipTrigger asChild>
               <span className="inline-flex">
                 <Button
@@ -198,7 +216,7 @@ export function AppSideRail() {
             menuAlign="start"
           />
         ) : (
-          <Tooltip>
+          <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
             <TooltipTrigger asChild>
               <Button
                 type="button"
