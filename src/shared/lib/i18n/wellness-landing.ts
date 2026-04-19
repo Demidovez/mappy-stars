@@ -14,10 +14,13 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeHeroCta: "Create",
     homeHeroPosterAlt: "Example personalized star map poster",
     homeAboutEyebrow: "How it works",
-    homeAboutTitle: "We help you prioritize your mental health",
-    homeAboutBody:
-      "Browse therapists, book a session, and start your healing journey with trusted professionals.",
-    homeAboutCta: "Find a therapist",
+    homeAboutTitle: "Create your star map in a minute",
+    homeAboutBodyBefore:
+      "Add your star map, enter the date, time, and place. You’ll see the stars exactly as they were at the best moment of your life. Add a few personal touches—and ",
+    homeAboutBodyEmphasis: "you’re done!",
+    homeAboutBodyAfter:
+      " All that’s left is to print it and hang it on the wall.",
+    homeAboutCta: "Try it",
     homeServicesEyebrow: "Services",
     homeServicesTitle: "Your path to well-being",
     homeServicesIntro:
@@ -35,6 +38,7 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
       "Our coaches help you create sustainable routines for mental, emotional, and physical well-being.",
     homeBtnLearnMore: "Learn more",
     homeBtnExplore: "Explore",
+    homeBtnUse: "Use",
     homeBtnSend: "Send message",
     homeBtnStart: "Get started",
     homeBtnFindTherapist: "Find a therapist",
@@ -46,6 +50,8 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
       "Positive experiences from people who benefited from therapy and wellness programs.",
     homeAriaCarouselPrev: "Previous",
     homeAriaCarouselNext: "Next",
+    homeAriaOpenExamplePreview: "View full size",
+    homeAriaCloseLightbox: "Close",
     homeTestimonial1:
       "“Mappy Stars made it so easy to find the right therapist for me. Sessions have truly shifted my mindset—I feel more in control of my emotions than ever.”",
     homeTestimonial1Author: "— Anna R., 32",
@@ -53,19 +59,37 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
       "“I struggled with stress and anxiety, but the mindfulness programs on Mappy Stars helped me regain balance. I finally feel like I’m prioritizing my mental well-being.”",
     homeTestimonial2Author: "— Mark S., 41",
     homePartnersTitle: "Our partners",
-    homeResourcesEyebrow: "Explore & learn",
-    homeResourcesTitle: "Resources for your well-being",
+    homeResourcesEyebrow: "For inspiration",
+    homeResourcesTitleBefore: "Examples for your ",
+    homeResourcesTitleEmphasis: "ideas",
+    homeResourcesTitleAfter: " and plans",
     homeResourcesIntro:
-      "Expert insights, self-care guides, and tools to support your mental health.",
-    homeResArticlesTitle: "Articles & guides",
-    homeResArticlesDesc:
-      "Practical tips on stress, mindfulness, and emotional resilience.",
-    homeResMeditationTitle: "Meditation & relaxation",
-    homeResMeditationDesc:
-      "Audio sessions for guided meditation and deep breathing.",
-    homeResWebinarsTitle: "Webinars & workshops",
-    homeResWebinarsDesc:
-      "Live and recorded sessions with mental health experts.",
+      "Here are a few ways to put together your star map poster. Use them as a starting point and make your version unique!",
+    homeResourcesMoreBtn: "More options",
+    homeResArticlesTitle: "Classic",
+    homeResArticlesDesc: "A simple standard poster example",
+    homeResMeditationTitle: "Tenderness",
+    homeResMeditationDesc: "A gentle design for a gentle moment",
+    homeResWebinarsTitle: "Night",
+    homeResWebinarsDesc: "Dark design for a bright\nmoment in life",
+    homeResMinimalTitle: "Minimal",
+    homeResMinimalDesc:
+      "Plenty of white space and one short line—your star map stays the hero of the sheet.",
+    homeResFocusTitle: "Focus",
+    homeResFocusDesc:
+      "An oversized date and a bold constellation outline; everything else quietly steps back.",
+    homeResKeepsakeTitle: "Keepsake",
+    homeResKeepsakeDesc:
+      "A neat frame and a handwritten-style caption—like a postcard you tuck into a drawer.",
+    homeResAtlasTitle: "Atlas",
+    homeResAtlasDesc:
+      "A wide layout with a slim legend strip—room for coordinates, a short quote, and tiny constellations along the margin.",
+    homeResMonogramTitle: "Monogram",
+    homeResMonogramDesc:
+      "Your initials sit in a corner medallion so the sky reads like a personal seal.",
+    homeResHorizonTitle: "Horizon",
+    homeResHorizonDesc:
+      "A soft horizon curve grounds the map; the title floats just above that skyline.",
     homeCommunityEyebrow: "Community",
     homeCommunityTitle: "You’re not alone on this journey",
     homeCommunityBody:
@@ -123,10 +147,12 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeHeroCta: "Создать",
     homeHeroPosterAlt: "Пример постера с картой звёздного неба",
     homeAboutEyebrow: "Как это работает",
-    homeAboutTitle: "Помогаем беречь психическое здоровье",
-    homeAboutBody:
-      "Выберите специалиста, запишитесь на сессию и начните путь к восстановлению с проверенными профессионалами.",
-    homeAboutCta: "Найти специалиста",
+    homeAboutTitle: "Создайте свою звёздную карту за минуту",
+    homeAboutBodyBefore:
+      "Добавьте звёздную карту, укажите дату, время и место. Вы сможете увидеть звёзды, которые были в лучший момент вашей жизни. Добавьте пару интересных деталей. ",
+    homeAboutBodyEmphasis: "И готово!",
+    homeAboutBodyAfter: " Останется только распечатать и повесить на стену!",
+    homeAboutCta: "Попробовать",
     homeServicesEyebrow: "Услуги",
     homeServicesTitle: "Ваш путь к гармонии",
     homeServicesIntro:
@@ -144,6 +170,7 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
       "Коучи помогают закрепить устойчивые ритуалы для психического, эмоционального и физического благополучия.",
     homeBtnLearnMore: "Подробнее",
     homeBtnExplore: "Смотреть",
+    homeBtnUse: "Использовать",
     homeBtnSend: "Отправить",
     homeBtnStart: "Начать",
     homeBtnFindTherapist: "Найти специалиста",
@@ -155,6 +182,8 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
       "Истории людей, которым помогли терапия и программы заботы о себе.",
     homeAriaCarouselPrev: "Назад",
     homeAriaCarouselNext: "Вперёд",
+    homeAriaOpenExamplePreview: "Открыть в полный размер",
+    homeAriaCloseLightbox: "Закрыть",
     homeTestimonial1:
       "«С Mappy Stars так просто найти своего специалиста. Сессии реально изменили моё отношение к себе — чувствую, что лучше управляю эмоциями, чем когда-либо.»",
     homeTestimonial1Author: "— Анна Р., 32 года",
@@ -162,19 +191,37 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
       "«Долго боролся со стрессом и тревогой, но программы осознанности на Mappy Stars помогли вернуть равновесие. Наконец чувствую, что по-настоящему забочусь о себе.»",
     homeTestimonial2Author: "— Марк С., 41 год",
     homePartnersTitle: "Наши партнёры",
-    homeResourcesEyebrow: "Узнайте больше",
-    homeResourcesTitle: "Материалы для вашего благополучия",
+    homeResourcesEyebrow: "Для вдохновения",
+    homeResourcesTitleBefore: "Примеры для ваших ",
+    homeResourcesTitleEmphasis: "идей",
+    homeResourcesTitleAfter: " и задумок",
     homeResourcesIntro:
-      "Статьи экспертов, гайды по заботе о себе и инструменты для поддержки психического здоровья.",
-    homeResArticlesTitle: "Статьи и гайды",
-    homeResArticlesDesc:
-      "Практические советы по стрессу, осознанности и эмоциональной устойчивости.",
-    homeResMeditationTitle: "Медитация и релаксация",
-    homeResMeditationDesc:
-      "Аудиосессии для медитации с ведущим и глубокого дыхания.",
-    homeResWebinarsTitle: "Вебинары и воркшопы",
-    homeResWebinarsDesc:
-      "Прямые эфиры и записи с экспертами по психическому здоровью.",
+      "Здесь несколько вариантов, как вы можете собрать постер со звёздной картой. Возьмите за основу и сделайте ваш вариант уникальным!",
+    homeResourcesMoreBtn: "Еще варианты",
+    homeResArticlesTitle: "Классика",
+    homeResArticlesDesc: "Стандартный пример легкого постера",
+    homeResMeditationTitle: "Нежность",
+    homeResMeditationDesc: "Нежный дизайн нежного момента",
+    homeResWebinarsTitle: "Ночной",
+    homeResWebinarsDesc: "Темный дизайн яркого\nмомента жизни",
+    homeResMinimalTitle: "Минимализм",
+    homeResMinimalDesc:
+      "Мало текста и много воздуха: одна фраза и звёздная карта на весь лист.",
+    homeResFocusTitle: "Акцент",
+    homeResFocusDesc:
+      "Крупная дата и контур созвездия — остальное не спорит со звёздами.",
+    homeResKeepsakeTitle: "Открытка",
+    homeResKeepsakeDesc:
+      "Аккуратная рамка и подпись к моменту — как открытка из семейного архива.",
+    homeResAtlasTitle: "Атлас",
+    homeResAtlasDesc:
+      "Широкий формат и узкая полоса легенды — место для координат, короткой цитаты и мелких созвездий по полю.",
+    homeResMonogramTitle: "Монограмма",
+    homeResMonogramDesc:
+      "Инициалы в углу-медальоне: небо читается как личная печать.",
+    homeResHorizonTitle: "Горизонт",
+    homeResHorizonDesc:
+      "Мягкая линия горизонта опускает карту к земле; заголовок парит чуть над «линией неба».",
     homeCommunityEyebrow: "Сообщество",
     homeCommunityTitle: "Вы не одни на этом пути",
     homeCommunityBody:

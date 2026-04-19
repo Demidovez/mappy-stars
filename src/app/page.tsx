@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- Figma MCP CDN assets; switch to next/image after hosts are configured */
 import { Golos_Text } from "next/font/google";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/entities/user";
@@ -46,8 +46,6 @@ const ASSETS = {
     "https://www.figma.com/api/mcp/asset/9cc7e660-881d-45e0-9a4b-4f92d300d487",
   illustration6:
     "https://www.figma.com/api/mcp/asset/248c3be6-2f4f-40da-bfd6-3dfc29b060b9",
-  illustration3:
-    "https://www.figma.com/api/mcp/asset/cbfc073b-b14b-426e-89f9-88e46c7ca1cf",
   vector5:
     "https://www.figma.com/api/mcp/asset/85f56426-886e-42b5-a607-034a3042f713",
   vector6:
@@ -65,6 +63,19 @@ const ASSETS = {
   arrowLeft:
     "https://www.figma.com/api/mcp/asset/35e63bbe-ac94-4b43-ae44-89a3ad1e46ae",
 } as const;
+
+/** Poster previews in the Resources section (`public/examples/`). */
+const RESOURCE_EXAMPLE_IMAGES = [
+  "/examples/example-1.png",
+  "/examples/example-2.png",
+  "/examples/example-3.png",
+  "/examples/example-4.png",
+  "/examples/example-5.png",
+  "/examples/example-6.png",
+  "/examples/example-7.png",
+  "/examples/example-8.png",
+  "/examples/example-9.png",
+] as const;
 
 const CREAM = "#f7f6f4";
 const FORM_BG = "#fdf7f1";
@@ -86,28 +97,41 @@ function NavLink({
   );
 }
 
-/** Loose marker-style stroke under the emphasized last word of the hero title. */
-function HeroHandUnderline({ children }: { children: React.ReactNode }) {
+/** Loose marker-style stroke under emphasized text (`compact` avoids extra line gap in body copy). */
+function HeroHandUnderline({
+  children,
+  compact = false,
+  strokeReady = true,
+}: {
+  children: React.ReactNode;
+  compact?: boolean;
+  /** When false, stroke stays hidden until true (e.g. after scroll into view). */
+  strokeReady?: boolean;
+}) {
   return (
-    <span className="relative inline-block overflow-visible pb-[0.4em]">
+    <span
+      className={`relative inline-block overflow-visible ${compact ? "pb-0" : "pb-[0.4em]"}`}
+    >
       {children}
       <svg
         aria-hidden
-        className="pointer-events-none absolute bottom-0 left-1/2 h-[0.42em] w-[calc(100%+0.4em)] min-w-[2.85em] -translate-x-1/2 overflow-visible"
+        className={`pointer-events-none absolute left-1/2 w-[calc(100%+0.4em)] min-w-[2.85em] -translate-x-1/2 overflow-visible ${compact ? "bottom-0 h-[0.36em]" : "bottom-0 h-[0.42em]"}`}
         fill="none"
         preserveAspectRatio="none"
         viewBox="-10 -6 180 36"
         xmlns="http://www.w3.org/2000/svg"
       >
         <path
-          className="hero-hand-underline-path"
+          className={strokeReady ? "hero-hand-underline-path" : undefined}
           d="M5 16c18-9 36 9 58 2s42-10 62 5 28-7 35-10"
-          opacity={0.92}
+          opacity={strokeReady ? 0.92 : 0}
           pathLength={1}
           stroke="#e6c419"
+          strokeDasharray={strokeReady ? undefined : 1}
+          strokeDashoffset={strokeReady ? undefined : 1}
           strokeLinecap="round"
           strokeLinejoin="round"
-          strokeWidth="5"
+          strokeWidth={compact ? 9 : 5}
           vectorEffect="nonScalingStroke"
         />
       </svg>
@@ -159,14 +183,17 @@ function AccentButton({
   children,
   bg,
   className = "",
+  onClick,
 }: {
   children: React.ReactNode;
   bg: string;
   className?: string;
+  onClick?: () => void;
 }) {
   return (
     <button
       type="button"
+      onClick={onClick}
       className={`relative inline-flex h-[54px] min-w-[120px] cursor-pointer items-center justify-center rounded-[100px] px-10 text-[20px] font-semibold tracking-[0.5px] text-white transition-[filter] duration-200 ease-out hover:brightness-[0.97] ${className}`}
       style={{ backgroundColor: bg }}
     >
@@ -213,11 +240,193 @@ function PartnerLogo({
   );
 }
 
+function ResourceExampleThumb({
+  src,
+  onOpen,
+  openLabel,
+}: {
+  src: string;
+  onOpen: (src: string) => void;
+  openLabel: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(src)}
+      className="group mx-auto mt-6 w-3/4 cursor-zoom-in rounded-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00373e]"
+      aria-label={openLabel}
+    >
+      <span className="block w-full shadow-[0_10px_36px_-4px_rgba(0,55,62,0.22)] transition-shadow duration-300 ease-out group-hover:shadow-[0_14px_44px_-2px_rgba(0,55,62,0.28)]">
+        <img
+          alt=""
+          className="block h-auto w-full object-contain transition duration-300 ease-out group-hover:scale-[1.02]"
+          decoding="async"
+          src={src}
+        />
+      </span>
+    </button>
+  );
+}
+
+function ResourceExampleLightbox({
+  src,
+  onClose,
+  closeLabel,
+}: {
+  src: string | null;
+  onClose: () => void;
+  closeLabel: string;
+}) {
+  useEffect(() => {
+    if (!src) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [src, onClose]);
+
+  if (!src) return null;
+
+  return (
+    <div className="fixed inset-0 z-100" role="dialog" aria-modal="true">
+      <button
+        type="button"
+        className="resource-lightbox-backdrop-in absolute inset-0 bg-black/70"
+        aria-label={closeLabel}
+        onClick={onClose}
+      />
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4 pt-16 sm:p-6 sm:pt-20">
+        <img
+          alt=""
+          className="resource-lightbox-image-in pointer-events-auto max-h-[min(92vh,calc(100vw-2rem))] max-w-full object-contain shadow-2xl"
+          src={src}
+        />
+      </div>
+      <button
+        type="button"
+        className="resource-lightbox-close-in absolute right-3 top-3 z-1 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:right-5 sm:top-5"
+        aria-label={closeLabel}
+        onClick={onClose}
+      >
+        <svg
+          aria-hidden
+          className="h-6 w-6"
+          fill="none"
+          viewBox="0 0 24 24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M6 6l12 12M18 6L6 18"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeWidth="2"
+          />
+        </svg>
+      </button>
+    </div>
+  );
+}
+
+const ABOUT_CONSTELLATION_MASK =
+  "block h-full w-full bg-[#00373e] [-webkit-mask-image:url(/constellation-3.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/constellation-3.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]";
+
+const HERO_CONSTELLATION_2_MASK =
+  "block h-full w-full bg-[#00373e] [-webkit-mask-image:url(/constellation-2.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/constellation-2.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]";
+
+const HERO_CONSTELLATION_1_MASK =
+  "block h-full w-full bg-[#00373e] [-webkit-mask-image:url(/constellation-1.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/constellation-1.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]";
+
+const RESOURCES_CONSTELLATION_LEFT_MASK =
+  "block h-full w-full bg-[#00373e] [-webkit-mask-image:url(/constellation-4.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/constellation-4.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]";
+
+const RESOURCES_CONSTELLATION_RIGHT_MASK =
+  "block h-full w-full bg-[#00373e] [-webkit-mask-image:url(/constellation-5.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/constellation-5.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]";
+
 export default function HomePage() {
   const { t } = useLocale();
   const router = useRouter();
   const { session } = useAuth();
   const [isHeroCreatePending, setIsHeroCreatePending] = useState(false);
+  const heroDecorRef = useRef<HTMLDivElement>(null);
+  const [heroDecorVisible, setHeroDecorVisible] = useState(false);
+  const aboutDecorRef = useRef<HTMLDivElement>(null);
+  const [aboutDecorVisible, setAboutDecorVisible] = useState(false);
+  const resourcesTitleRef = useRef<HTMLDivElement>(null);
+  const [resourcesTitleVisible, setResourcesTitleVisible] = useState(false);
+  const [resourceLightboxSrc, setResourceLightboxSrc] = useState<string | null>(
+    null,
+  );
+
+  const closeResourceLightbox = useCallback(() => {
+    setResourceLightboxSrc(null);
+  }, []);
+
+  const openResourceLightbox = useCallback((src: string) => {
+    setResourceLightboxSrc(src);
+  }, []);
+
+  useEffect(() => {
+    const el = heroDecorRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setHeroDecorVisible(true);
+            io.disconnect();
+            return;
+          }
+        }
+      },
+      { root: null, rootMargin: "0px 0px -8% 0px", threshold: 0.15 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const el = aboutDecorRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setAboutDecorVisible(true);
+            io.disconnect();
+            return;
+          }
+        }
+      },
+      { root: null, rootMargin: "0px 0px -12% 0px", threshold: 0.25 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const el = resourcesTitleRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setResourcesTitleVisible(true);
+            io.disconnect();
+            return;
+          }
+        }
+      },
+      { root: null, rootMargin: "0px 0px -10% 0px", threshold: 0.2 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const handleHeroCreateProject = useCallback(async () => {
     setIsHeroCreatePending(true);
@@ -293,28 +502,43 @@ export default function HomePage() {
           id="home"
           className="relative overflow-hidden rounded-[50px] bg-[#f9e6d0] lg:rounded-[70px]"
         >
-          <div className="relative z-10 grid min-h-[520px] grid-cols-1 items-center gap-10 px-6 py-14 sm:px-8 lg:min-h-[668px] lg:grid-cols-2 lg:gap-12 lg:px-14 xl:px-16">
+          <div
+            ref={heroDecorRef}
+            className="relative z-10 grid min-h-[520px] grid-cols-1 items-center gap-10 px-6 py-14 sm:px-8 lg:min-h-[668px] lg:grid-cols-2 lg:gap-12 lg:px-14 xl:px-16"
+          >
             <div
               aria-hidden
               className="pointer-events-none absolute left-4 top-6 z-20 h-14 w-14 sm:left-6 sm:top-4 lg:left-8 lg:h-20 lg:w-20 xl:left-16 xl:h-[88px] xl:w-[88px]"
             >
-              <div className="hero-constellation-float-y h-full w-full">
-                <div className="hero-constellation-pop-tl block h-full w-full bg-[#00373e] [-webkit-mask-image:url(/constellation-2.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/constellation-2.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]" />
-              </div>
+              {heroDecorVisible ? (
+                <div className="hero-constellation-float-y h-full w-full">
+                  <div
+                    className={`hero-constellation-pop-tl ${HERO_CONSTELLATION_2_MASK}`}
+                  />
+                </div>
+              ) : (
+                <div className="h-full w-full" />
+              )}
             </div>
             <div
               aria-hidden
               className="pointer-events-none absolute left-[calc(50%-50px)] top-[calc(58%+175px)] z-20 hidden h-16 w-16 -translate-x-1/2 -translate-y-1/2 lg:block lg:h-20 lg:w-20 xl:h-[88px] xl:w-[88px]"
             >
-              <div className="hero-constellation-float-y--opposite hero-constellation-float-y--late h-full w-full">
-                <div className="hero-constellation-pop-plain hero-constellation-pop-plain--late block h-full w-full bg-[#00373e] [-webkit-mask-image:url(/constellation-1.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/constellation-1.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]" />
-              </div>
+              {heroDecorVisible ? (
+                <div className="hero-constellation-float-y--opposite hero-constellation-float-y--late h-full w-full">
+                  <div
+                    className={`hero-constellation-pop-plain hero-constellation-pop-plain--late ${HERO_CONSTELLATION_1_MASK}`}
+                  />
+                </div>
+              ) : (
+                <div className="h-full w-full" />
+              )}
             </div>
             <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
               <h1 className="max-w-[640px] overflow-visible whitespace-pre-line text-balance text-4xl font-bold leading-tight tracking-[0.5px] text-[#00373e] sm:text-5xl lg:max-w-none lg:text-[56px] lg:leading-[1.08] xl:text-[64px]">
                 <>
                   {t("homeHeroTitleLead")}
-                  <HeroHandUnderline>
+                  <HeroHandUnderline strokeReady={heroDecorVisible}>
                     {t("homeHeroTitleEmphasis")}
                   </HeroHandUnderline>
                 </>
@@ -336,7 +560,7 @@ export default function HomePage() {
             <div className="flex justify-center lg:justify-end">
               <img
                 alt={t("homeHeroPosterAlt")}
-                className="hero-poster-pop block h-auto w-full max-w-[280px] object-contain sm:max-w-[320px] lg:max-w-[min(420px,100%)]"
+                className={`block h-auto w-full max-w-[280px] object-contain sm:max-w-[320px] lg:max-w-[min(420px,100%)] ${heroDecorVisible ? "hero-poster-pop" : "hero-poster-pop-pending"}`}
                 src="/poster.png"
                 width={420}
                 height={630}
@@ -349,8 +573,23 @@ export default function HomePage() {
         {/* About */}
         <section
           id="about"
+          ref={aboutDecorRef}
           className="grid gap-12 lg:grid-cols-2 lg:items-center lg:gap-16"
         >
+          <div className="relative mx-auto aspect-[550/564] w-full max-w-[550px] overflow-hidden rounded-[50px] bg-[#00373e] lg:rounded-[60px]">
+            <div className="absolute bottom-0 left-1/2 h-[87.5%] -translate-x-1/2">
+              <div
+                className={`flex h-full items-end justify-center ${aboutDecorVisible ? "hero-poster-pop" : "hero-poster-pop-pending"}`}
+              >
+                <img
+                  alt=""
+                  className="max-h-full w-auto max-w-none object-contain object-bottom"
+                  src="/happy-moment.webp"
+                  decoding="async"
+                />
+              </div>
+            </div>
+          </div>
           <div id="therapists" className="max-w-xl scroll-mt-24 space-y-6">
             <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
               {t("homeAboutEyebrow")}
@@ -358,17 +597,38 @@ export default function HomePage() {
             <h2 className="text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px] lg:leading-tight">
               {t("homeAboutTitle")}
             </h2>
-            <p className="text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
-              {t("homeAboutBody")}
-            </p>
-            <PrimaryButton className="mt-2">{t("homeAboutCta")}</PrimaryButton>
-          </div>
-          <div className="relative mx-auto aspect-[550/564] w-full max-w-[550px] overflow-hidden rounded-[50px] bg-[#00373e] lg:rounded-[60px]">
-            <img
-              alt=""
-              className="absolute bottom-0 left-1/2 h-[87.5%] w-auto max-w-none -translate-x-1/2 object-contain object-bottom"
-              src={ASSETS.illustration3}
-            />
+            <div className="relative">
+              <p className="text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
+                {t("homeAboutBodyBefore")}
+                <HeroHandUnderline compact strokeReady={aboutDecorVisible}>
+                  {t("homeAboutBodyEmphasis")}
+                </HeroHandUnderline>
+                {t("homeAboutBodyAfter")}
+              </p>
+              <div
+                aria-hidden
+                className={`pointer-events-none absolute right-0 top-full z-10 mt-3 h-12 w-12 transition-opacity duration-300 sm:h-14 sm:w-14 lg:mt-4 lg:h-16 lg:w-16 ${aboutDecorVisible ? "opacity-100" : "opacity-0"}`}
+              >
+                {aboutDecorVisible ? (
+                  <div className="hero-constellation-float-y h-full w-full">
+                    <div
+                      className={`hero-constellation-pop-tl ${ABOUT_CONSTELLATION_MASK}`}
+                    />
+                  </div>
+                ) : (
+                  <div className="h-full w-full" />
+                )}
+              </div>
+            </div>
+            <PrimaryButton
+              className="mt-2"
+              disabled={isHeroCreatePending}
+              onClick={() => {
+                void handleHeroCreateProject();
+              }}
+            >
+              {t("homeAboutCta")}
+            </PrimaryButton>
           </div>
         </section>
 
@@ -518,52 +778,233 @@ export default function HomePage() {
         </section>
 
         {/* Resources */}
-        <section id="resources" className="space-y-10">
-          <div className="mx-auto max-w-3xl text-center">
-            <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
-              {t("homeResourcesEyebrow")}
-            </p>
-            <h2 className="mt-4 text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px]">
-              {t("homeResourcesTitle")}
-            </h2>
-            <p className="mt-4 text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
-              {t("homeResourcesIntro")}
-            </p>
+        <section id="resources" className="relative">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute left-2 top-6 z-0 h-14 w-14 sm:left-4 sm:top-8 sm:h-16 sm:w-16 lg:left-2 lg:top-12 xl:left-4 xl:h-[88px] xl:w-[88px]"
+          >
+            {resourcesTitleVisible ? (
+              <div className="hero-constellation-float-y h-full w-full">
+                <div
+                  className={`hero-constellation-pop-tl ${RESOURCES_CONSTELLATION_LEFT_MASK}`}
+                />
+              </div>
+            ) : (
+              <div className="h-full w-full" />
+            )}
           </div>
-          <div className="grid gap-6 lg:grid-cols-3">
-            <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
-              <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
-                {t("homeResArticlesTitle")}
-              </h3>
-              <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
-                {t("homeResArticlesDesc")}
-              </p>
-              <div className="mt-8 flex justify-center">
-                <AccentButton bg="#efc01d">{t("homeBtnExplore")}</AccentButton>
+          <div
+            aria-hidden
+            className="pointer-events-none absolute right-2 top-28 z-0 h-14 w-14 sm:right-4 sm:top-32 sm:h-16 sm:w-16 lg:right-2 xl:right-4 xl:top-40 xl:h-[88px] xl:w-[88px]"
+          >
+            {resourcesTitleVisible ? (
+              <div className="hero-constellation-float-y--opposite hero-constellation-float-y--late h-full w-full">
+                <div
+                  className={`hero-constellation-pop-plain hero-constellation-pop-plain--late ${RESOURCES_CONSTELLATION_RIGHT_MASK}`}
+                />
               </div>
-            </article>
-            <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
-              <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
-                {t("homeResMeditationTitle")}
-              </h3>
-              <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
-                {t("homeResMeditationDesc")}
+            ) : (
+              <div className="h-full w-full" />
+            )}
+          </div>
+          <div className="relative z-10 space-y-10">
+            <div
+              ref={resourcesTitleRef}
+              className="mx-auto max-w-3xl text-center"
+            >
+              <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
+                {t("homeResourcesEyebrow")}
               </p>
-              <div className="mt-8 flex justify-center">
-                <AccentButton bg="#4ccbbb">{t("homeBtnExplore")}</AccentButton>
-              </div>
-            </article>
-            <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
-              <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
-                {t("homeResWebinarsTitle")}
-              </h3>
-              <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
-                {t("homeResWebinarsDesc")}
+              <h2 className="mt-4 text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px]">
+                {t("homeResourcesTitleBefore")}
+                <HeroHandUnderline strokeReady={resourcesTitleVisible}>
+                  {t("homeResourcesTitleEmphasis")}
+                </HeroHandUnderline>
+                {t("homeResourcesTitleAfter")}
+              </h2>
+              <p className="mt-4 text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
+                {t("homeResourcesIntro")}
               </p>
-              <div className="mt-8 flex justify-center">
-                <AccentButton bg="#f39cac">{t("homeBtnExplore")}</AccentButton>
+            </div>
+            <div className="space-y-6">
+              <div className="grid gap-6 lg:grid-cols-3">
+                <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
+                  <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
+                    {t("homeResArticlesTitle")}
+                  </h3>
+                  <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
+                    {t("homeResArticlesDesc")}
+                  </p>
+                  <ResourceExampleThumb
+                    openLabel={t("homeAriaOpenExamplePreview")}
+                    src={RESOURCE_EXAMPLE_IMAGES[0]}
+                    onOpen={openResourceLightbox}
+                  />
+                  <div className="mt-8 flex justify-center">
+                    <AccentButton onClick={() => {}} bg="#efc01d">
+                      {t("homeBtnUse")}
+                    </AccentButton>
+                  </div>
+                </article>
+                <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
+                  <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
+                    {t("homeResMeditationTitle")}
+                  </h3>
+                  <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
+                    {t("homeResMeditationDesc")}
+                  </p>
+                  <ResourceExampleThumb
+                    openLabel={t("homeAriaOpenExamplePreview")}
+                    src={RESOURCE_EXAMPLE_IMAGES[1]}
+                    onOpen={openResourceLightbox}
+                  />
+                  <div className="mt-8 flex justify-center">
+                    <AccentButton onClick={() => {}} bg="#4ccbbb">
+                      {t("homeBtnUse")}
+                    </AccentButton>
+                  </div>
+                </article>
+                <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
+                  <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
+                    {t("homeResWebinarsTitle")}
+                  </h3>
+                  <p className="mt-4 flex-1 whitespace-pre-line text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
+                    {t("homeResWebinarsDesc")}
+                  </p>
+                  <ResourceExampleThumb
+                    openLabel={t("homeAriaOpenExamplePreview")}
+                    src={RESOURCE_EXAMPLE_IMAGES[2]}
+                    onOpen={openResourceLightbox}
+                  />
+                  <div className="mt-8 flex justify-center">
+                    <AccentButton onClick={() => {}} bg="#f39cac">
+                      {t("homeBtnUse")}
+                    </AccentButton>
+                  </div>
+                </article>
               </div>
-            </article>
+              <div className="grid gap-6 lg:grid-cols-3">
+                <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
+                  <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
+                    {t("homeResMinimalTitle")}
+                  </h3>
+                  <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
+                    {t("homeResMinimalDesc")}
+                  </p>
+                  <ResourceExampleThumb
+                    openLabel={t("homeAriaOpenExamplePreview")}
+                    src={RESOURCE_EXAMPLE_IMAGES[3]}
+                    onOpen={openResourceLightbox}
+                  />
+                  <div className="mt-8 flex justify-center">
+                    <AccentButton onClick={() => {}} bg="#98c379">
+                      {t("homeBtnUse")}
+                    </AccentButton>
+                  </div>
+                </article>
+                <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
+                  <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
+                    {t("homeResFocusTitle")}
+                  </h3>
+                  <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
+                    {t("homeResFocusDesc")}
+                  </p>
+                  <ResourceExampleThumb
+                    openLabel={t("homeAriaOpenExamplePreview")}
+                    src={RESOURCE_EXAMPLE_IMAGES[4]}
+                    onOpen={openResourceLightbox}
+                  />
+                  <div className="mt-8 flex justify-center">
+                    <AccentButton onClick={() => {}} bg="#8ecae6">
+                      {t("homeBtnUse")}
+                    </AccentButton>
+                  </div>
+                </article>
+                <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
+                  <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
+                    {t("homeResKeepsakeTitle")}
+                  </h3>
+                  <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
+                    {t("homeResKeepsakeDesc")}
+                  </p>
+                  <ResourceExampleThumb
+                    openLabel={t("homeAriaOpenExamplePreview")}
+                    src={RESOURCE_EXAMPLE_IMAGES[5]}
+                    onOpen={openResourceLightbox}
+                  />
+                  <div className="mt-8 flex justify-center">
+                    <AccentButton onClick={() => {}} bg="#d4a574">
+                      {t("homeBtnUse")}
+                    </AccentButton>
+                  </div>
+                </article>
+              </div>
+              <div className="grid gap-6 lg:grid-cols-3">
+                <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
+                  <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
+                    {t("homeResAtlasTitle")}
+                  </h3>
+                  <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
+                    {t("homeResAtlasDesc")}
+                  </p>
+                  <ResourceExampleThumb
+                    openLabel={t("homeAriaOpenExamplePreview")}
+                    src={RESOURCE_EXAMPLE_IMAGES[6]}
+                    onOpen={openResourceLightbox}
+                  />
+                  <div className="mt-8 flex justify-center">
+                    <AccentButton onClick={() => {}} bg="#c9b1ff">
+                      {t("homeBtnUse")}
+                    </AccentButton>
+                  </div>
+                </article>
+                <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
+                  <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
+                    {t("homeResMonogramTitle")}
+                  </h3>
+                  <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
+                    {t("homeResMonogramDesc")}
+                  </p>
+                  <ResourceExampleThumb
+                    openLabel={t("homeAriaOpenExamplePreview")}
+                    src={RESOURCE_EXAMPLE_IMAGES[7]}
+                    onOpen={openResourceLightbox}
+                  />
+                  <div className="mt-8 flex justify-center">
+                    <AccentButton onClick={() => {}} bg="#ffb4a2">
+                      {t("homeBtnUse")}
+                    </AccentButton>
+                  </div>
+                </article>
+                <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
+                  <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
+                    {t("homeResHorizonTitle")}
+                  </h3>
+                  <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
+                    {t("homeResHorizonDesc")}
+                  </p>
+                  <ResourceExampleThumb
+                    openLabel={t("homeAriaOpenExamplePreview")}
+                    src={RESOURCE_EXAMPLE_IMAGES[8]}
+                    onOpen={openResourceLightbox}
+                  />
+                  <div className="mt-8 flex justify-center">
+                    <AccentButton onClick={() => {}} bg="#88d4ab">
+                      {t("homeBtnUse")}
+                    </AccentButton>
+                  </div>
+                </article>
+              </div>
+            </div>
+            <div className="flex justify-center pt-4">
+              <button
+                type="button"
+                onClick={() => {}}
+                className="inline-flex h-[54px] min-w-[180px] cursor-pointer items-center justify-center rounded-[100px] bg-white px-10 text-[20px] font-semibold tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:bg-[#00373e]/[0.06]"
+              >
+                {t("homeResourcesMoreBtn")}
+              </button>
+            </div>
           </div>
         </section>
 
@@ -822,6 +1263,11 @@ export default function HomePage() {
           </div>
         </footer>
       </main>
+      <ResourceExampleLightbox
+        closeLabel={t("homeAriaCloseLightbox")}
+        onClose={closeResourceLightbox}
+        src={resourceLightboxSrc}
+      />
     </div>
   );
 }

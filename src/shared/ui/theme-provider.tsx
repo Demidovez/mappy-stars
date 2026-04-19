@@ -22,12 +22,14 @@ if (typeof window !== "undefined" && process.env.NODE_ENV === "development") {
     if (head.includes("Encountered a script tag")) {
       return;
     }
-    // Next.js 16 passes route `params` / `searchParams` as Promises; Cursor / dev
-    // overlays that enumerate props (mousemove → getReactComponentInfo) log false positives.
+    // Next.js 16 passes route `params` / `searchParams` as Promises; dev overlays that
+    // enumerate props (e.g. pointer → getReactComponentInfo) log false positives.
     if (
+      head.includes("React.use()") &&
       (head.includes("params are being enumerated") ||
-        head.includes("The keys of `searchParams` were accessed directly")) &&
-      head.includes("React.use()")
+        head.includes("The keys of `searchParams` were accessed directly") ||
+        head.includes("searchParams.nodeType") ||
+        head.includes("A searchParam property was accessed directly"))
     ) {
       return;
     }
