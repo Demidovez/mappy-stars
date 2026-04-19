@@ -335,6 +335,16 @@
   }
 }
 
+@keyframes faq-constellation-sway-x {
+  from {
+    transform: translateX(-6px);
+  }
+
+  to {
+    transform: translateX(6px);
+  }
+}
+
 @keyframes resource-lightbox-backdrop-in {
   from {
     opacity: 0;
@@ -388,6 +398,16 @@
     animation-delay: calc(0.45s + 0.72s);
   }
 
+  /** FAQ constellation: slower motion than hero/resources decorations. */
+  .faq-constellation-sway-x {
+    animation: faq-constellation-sway-x 36s ease-in-out infinite alternate;
+  }
+
+  .faq-constellation-float-y {
+    animation: hero-constellation-float-y 22s ease-in-out infinite alternate;
+    animation-delay: 0.72s;
+  }
+
   /** Static 90% scale until scroll/IO triggers `hero-poster-pop` (avoids full-size flash). */
   .hero-poster-pop-pending {
     transform: scale(0.9);
@@ -405,7 +425,8 @@
 
   .resource-lightbox-image-in {
     transform-origin: center center;
-    animation: resource-lightbox-image-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) 0.03s both;
+    animation: resource-lightbox-image-in 0.28s cubic-bezier(0.22, 1, 0.36, 1)
+      0.03s both;
   }
 
   .resource-lightbox-close-in {
@@ -426,7 +447,12 @@
 
   .hero-constellation-float-y,
   .hero-constellation-float-y--opposite,
-  .hero-constellation-float-y--late {
+  .hero-constellation-float-y--late,
+  .faq-constellation-float-y {
+    animation: none;
+  }
+
+  .faq-constellation-sway-x {
     animation: none;
   }
 

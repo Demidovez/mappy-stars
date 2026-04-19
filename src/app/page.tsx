@@ -38,8 +38,6 @@ const ASSETS = {
     "https://www.figma.com/api/mcp/asset/62cad050-45b2-4576-8460-9267a8e0e040",
   illustration7:
     "https://www.figma.com/api/mcp/asset/7e2385ab-146b-4006-b659-b87c18bcb6b0",
-  illustration4:
-    "https://www.figma.com/api/mcp/asset/40392719-152b-46d8-8249-bff6047a184e",
   illustration11:
     "https://www.figma.com/api/mcp/asset/96e04d9b-75d5-4d13-93cc-b4fc349b147d",
   illustration10:
@@ -79,6 +77,8 @@ const RESOURCE_EXAMPLE_IMAGES = [
 
 const CREAM = "#f7f6f4";
 const FORM_BG = "#fdf7f1";
+
+const COMMUNITY_TELEGRAM_URL = "https://t.me/mappy_stars_official";
 
 function NavLink({
   href,
@@ -144,20 +144,43 @@ function PrimaryButton({
   className = "",
   disabled = false,
   onClick,
+  href,
+  external = false,
 }: {
   children: React.ReactNode;
   className?: string;
   disabled?: boolean;
   onClick?: () => void;
+  href?: string;
+  /** When `href` is set, open in a new tab with safe `rel`. */
+  external?: boolean;
 }) {
+  const classNameMerged = `relative inline-flex h-[54px] min-w-[160px] cursor-pointer items-center justify-center rounded-[100px] bg-[#00373e] px-10 text-[20px] font-semibold tracking-[0.5px] text-white transition-colors duration-200 ease-out hover:bg-[#0a4f58] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-60 ${className}`;
+
+  if (href) {
+    return (
+      <a
+        href={href}
+        className={classNameMerged}
+        {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      >
+        <span className="inline-flex items-center justify-center gap-2 -translate-y-px">
+          {children}
+        </span>
+      </a>
+    );
+  }
+
   return (
     <button
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`relative inline-flex h-[54px] min-w-[160px] cursor-pointer items-center justify-center rounded-[100px] bg-[#00373e] px-10 text-[20px] font-semibold tracking-[0.5px] text-white transition-colors duration-200 ease-out hover:bg-[#0a4f58] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
+      className={classNameMerged}
     >
-      <span className="inline-block -translate-y-px">{children}</span>
+      <span className="inline-flex items-center justify-center gap-2 -translate-y-px">
+        {children}
+      </span>
     </button>
   );
 }
@@ -348,6 +371,9 @@ const RESOURCES_CONSTELLATION_LEFT_MASK =
 const RESOURCES_CONSTELLATION_RIGHT_MASK =
   "block h-full w-full bg-[#00373e] [-webkit-mask-image:url(/constellation-5.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/constellation-5.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]";
 
+const FAQ_CONSTELLATION_MASK =
+  "block h-full w-full bg-[#00373e] [-webkit-mask-image:url(/constellation-6.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/constellation-6.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]";
+
 export default function HomePage() {
   const { t } = useLocale();
   const router = useRouter();
@@ -357,8 +383,13 @@ export default function HomePage() {
   const [heroDecorVisible, setHeroDecorVisible] = useState(false);
   const aboutDecorRef = useRef<HTMLDivElement>(null);
   const [aboutDecorVisible, setAboutDecorVisible] = useState(false);
+  const faqExplosionDecorRef = useRef<HTMLElement>(null);
+  const [faqExplosionDecorVisible, setFaqExplosionDecorVisible] =
+    useState(false);
   const resourcesTitleRef = useRef<HTMLDivElement>(null);
   const [resourcesTitleVisible, setResourcesTitleVisible] = useState(false);
+  const communityDecorRef = useRef<HTMLElement>(null);
+  const [communityDecorVisible, setCommunityDecorVisible] = useState(false);
   const [resourceLightboxSrc, setResourceLightboxSrc] = useState<string | null>(
     null,
   );
@@ -410,6 +441,25 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
+    const el = faqExplosionDecorRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setFaqExplosionDecorVisible(true);
+            io.disconnect();
+            return;
+          }
+        }
+      },
+      { root: null, rootMargin: "0px 0px -12% 0px", threshold: 0.25 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
     const el = resourcesTitleRef.current;
     if (!el) return;
     const io = new IntersectionObserver(
@@ -417,6 +467,25 @@ export default function HomePage() {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             setResourcesTitleVisible(true);
+            io.disconnect();
+            return;
+          }
+        }
+      },
+      { root: null, rootMargin: "0px 0px -10% 0px", threshold: 0.2 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const el = communityDecorRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setCommunityDecorVisible(true);
             io.disconnect();
             return;
           }
@@ -1009,19 +1078,38 @@ export default function HomePage() {
         </section>
 
         {/* Community */}
-        <section className="overflow-hidden rounded-[50px] bg-white lg:grid lg:min-h-[587px] lg:grid-cols-2 lg:rounded-[59px]">
+        <section
+          ref={communityDecorRef}
+          className="overflow-hidden rounded-[50px] bg-white lg:grid lg:min-h-[587px] lg:grid-cols-2 lg:rounded-[59px]"
+        >
           <div className="flex flex-col justify-center gap-6 p-8 lg:p-12 xl:p-16">
             <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
               {t("homeCommunityEyebrow")}
             </p>
             <h2 className="text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px] lg:leading-tight">
-              {t("homeCommunityTitle")}
+              {t("homeCommunityTitleBefore")}
+              <HeroHandUnderline strokeReady={communityDecorVisible}>
+                {t("homeCommunityTitleEmphasis")}
+              </HeroHandUnderline>
+              {t("homeCommunityTitleAfter")}
             </h2>
             <p className="max-w-[476px] text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
               {t("homeCommunityBody")}
             </p>
-            <PrimaryButton className="mt-2 w-fit">
+            <PrimaryButton
+              className="mt-2 w-fit"
+              href={COMMUNITY_TELEGRAM_URL}
+              external
+            >
               {t("homeBtnJoinCommunity")}
+              <img
+                alt=""
+                src="/telegram.svg"
+                width={24}
+                height={24}
+                decoding="async"
+                className="size-6 shrink-0 brightness-0 invert"
+              />
             </PrimaryButton>
           </div>
           <div className="relative min-h-[280px] lg:min-h-0">
@@ -1034,7 +1122,10 @@ export default function HomePage() {
         </section>
 
         {/* FAQ */}
-        <section className="grid gap-12 lg:grid-cols-2 lg:gap-16">
+        <section
+          ref={faqExplosionDecorRef}
+          className="grid gap-12 lg:grid-cols-2 lg:gap-16"
+        >
           <div className="space-y-6">
             <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
               {t("homeFaqEyebrow")}
@@ -1042,37 +1133,68 @@ export default function HomePage() {
             <h2 className="text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px] lg:leading-tight">
               {t("homeFaqTitle")}
             </h2>
-            <p className="max-w-[476px] text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
-              {t("homeFaqIntro")}
-            </p>
+            <div className="relative max-w-[476px]">
+              <p className="text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
+                <HeroHandUnderline
+                  compact
+                  strokeReady={faqExplosionDecorVisible}
+                >
+                  {t("homeFaqIntroEmphasis")}
+                </HeroHandUnderline>
+                {t("homeFaqIntroRest")}
+              </p>
+              <div
+                aria-hidden
+                className={`pointer-events-none absolute right-0 top-full z-10 mt-3 h-12 w-12 translate-x-[80px] -translate-y-[80px] transition-opacity duration-300 sm:h-14 sm:w-14 lg:mt-4 lg:h-16 lg:w-16 ${faqExplosionDecorVisible ? "opacity-100" : "opacity-0"}`}
+              >
+                {faqExplosionDecorVisible ? (
+                  <div className="faq-constellation-sway-x h-full w-full">
+                    <div className="h-full w-full origin-center rotate-30">
+                      <div className="faq-constellation-float-y h-full w-full">
+                        <div
+                          className={`hero-constellation-pop-tl ${FAQ_CONSTELLATION_MASK}`}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="h-full w-full" />
+                )}
+              </div>
+            </div>
             <div className="relative mt-8 overflow-hidden rounded-[50px] bg-[#f9e6d0] lg:rounded-[60px]">
               <div className="absolute bottom-0 left-0 right-0 h-[65%] rounded-[60px] bg-[#f9e6d0]" />
               <div className="relative px-8 pb-0 pt-8">
-                <img
-                  alt=""
-                  className="mx-auto max-h-[480px] w-full max-w-[380px] object-contain object-bottom"
-                  src={ASSETS.illustration4}
-                />
+                <div
+                  className={`flex justify-center ${faqExplosionDecorVisible ? "hero-poster-pop" : "hero-poster-pop-pending"}`}
+                >
+                  <img
+                    alt=""
+                    className="max-h-[480px] w-full max-w-[380px] object-contain object-bottom"
+                    src="/stars-explosion.png"
+                    decoding="async"
+                  />
+                </div>
               </div>
             </div>
           </div>
           <div className="space-y-4">
             {(
               [
-                "homeFaqQ1",
-                "homeFaqQ2",
-                "homeFaqQ3",
-                "homeFaqQ4",
-                "homeFaqQ5",
-                "homeFaqQ6",
+                ["homeFaqQ1", "homeFaqA1"],
+                ["homeFaqQ2", "homeFaqA2"],
+                ["homeFaqQ3", "homeFaqA3"],
+                ["homeFaqQ4", "homeFaqA4"],
+                ["homeFaqQ5", "homeFaqA5"],
+                ["homeFaqQ6", "homeFaqA6"],
               ] as const
-            ).map((faqKey) => (
+            ).map(([questionKey, answerKey]) => (
               <details
-                key={faqKey}
+                key={questionKey}
                 className="group rounded-[30px] bg-white px-6 py-5 [&_summary::-webkit-details-marker]:hidden"
               >
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl text-lg font-medium tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:bg-[#00373e]/[0.05]">
-                  <span>{t(faqKey)}</span>
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl text-lg font-medium tracking-[0.5px] text-[#00373e]">
+                  <span>{t(questionKey)}</span>
                   <img
                     alt=""
                     className="h-[42px] w-[42px] shrink-0"
@@ -1080,7 +1202,7 @@ export default function HomePage() {
                   />
                 </summary>
                 <p className="mt-3 text-base leading-relaxed text-[#00373e]/80">
-                  {t("homeFaqPlaceholder")}
+                  {t(answerKey)}
                 </p>
               </details>
             ))}

@@ -91,21 +91,34 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeResHorizonDesc:
       "A soft horizon curve grounds the map; the title floats just above that skyline.",
     homeCommunityEyebrow: "Community",
-    homeCommunityTitle: "You’re not alone on this journey",
+    homeCommunityTitleBefore: "Want to stay in the loop on ",
+    homeCommunityTitleEmphasis: "updates",
+    homeCommunityTitleAfter: "?",
     homeCommunityBody:
       "Connect with others, share experiences, and find encouragement in a safe, supportive space.",
     homeFaqEyebrow: "Need help?",
     homeFaqTitle: "Frequently asked questions",
-    homeFaqIntro:
-      "Answers to common questions about our services, therapy, and self-care.",
-    homeFaqQ1: "How do I book a therapy session?",
-    homeFaqQ2: "Are online sessions available?",
-    homeFaqQ3: "What’s the difference between therapy and coaching?",
-    homeFaqQ4: "Do I need a subscription to access services?",
-    homeFaqQ5: "Can I switch therapists if it’s not a good fit?",
-    homeFaqQ6: "Is my information and session history kept confidential?",
-    homeFaqPlaceholder:
-      "Placeholder—we’ll add real answers and behavior later.",
+    homeFaqIntroEmphasis: "Answers",
+    homeFaqIntroRest:
+      " to common questions about creating, editing, and exporting your poster in Mappy Stars — and about the product itself.",
+    homeFaqQ1: "How accurate is the sky for the date, time, and place I enter?",
+    homeFaqA1:
+      "Your map is generated from astronomical data for the coordinates and instant you provide. For a wall poster, being within a few kilometers and a few minutes is usually plenty; for the closest match to the real sky, use the exact address or coordinates, correct local time, and the right time zone.",
+    homeFaqQ2: "Can I change the design after I’ve started?",
+    homeFaqA2:
+      "Yes. You can adjust text, colors, layout, and decorative elements until you export. Nothing is final until you download your file.",
+    homeFaqQ3: "How do I print it—and what can I export?",
+    homeFaqA3:
+      "From the editor you can export a high-resolution PNG or PDF and send it to any print shop or print at home. Matte or satin paper and larger sizes (for example A3 or A2) help tiny stars stay crisp.",
+    homeFaqQ4: "Do I need an account to create or download a poster?",
+    homeFaqA4:
+      "You can start and edit as a guest. Signing in is required to export PNG or PDF and to keep drafts and downloads tied to one account when you switch devices.",
+    homeFaqQ5: "What if I don’t know the exact time of the moment?",
+    homeFaqA5:
+      "Use your best estimate—many people pick noon local time. The sky shifts slowly over a few hours; for birthdays, proposals, or weddings the difference is often invisible on a poster. If you learn the exact time later, update it and export again.",
+    homeFaqQ6: "Is my date, location, and caption kept private?",
+    homeFaqA6:
+      "Your project stays with your account; we don’t publish your personal moments or captions for marketing without your permission. For details on storage and retention, see our Privacy Policy.",
     homeContactEyebrow: "Get in touch",
     homeContactTitle: "We’re here to support you",
     homeContactIntro:
@@ -223,21 +236,34 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeResHorizonDesc:
       "Мягкая линия горизонта опускает карту к земле; заголовок парит чуть над «линией неба».",
     homeCommunityEyebrow: "Сообщество",
-    homeCommunityTitle: "Вы не одни на этом пути",
+    homeCommunityTitleBefore: "Хотите быть в курсе ",
+    homeCommunityTitleEmphasis: "обновлений",
+    homeCommunityTitleAfter: "?",
     homeCommunityBody:
       "Общайтесь с другими, делитесь опытом и получайте поддержку в безопасном пространстве.",
     homeFaqEyebrow: "Нужна помощь?",
     homeFaqTitle: "Частые вопросы",
-    homeFaqIntro:
-      "Ответы на распространённые вопросы об услугах, терапии и заботе о себе.",
-    homeFaqQ1: "Как записаться на терапию?",
-    homeFaqQ2: "Доступны ли онлайн-сессии?",
-    homeFaqQ3: "Чем отличается терапия от коучинга?",
-    homeFaqQ4: "Нужна ли подписка для доступа к услугам?",
-    homeFaqQ5: "Можно ли сменить специалиста, если не сложилась связь?",
-    homeFaqQ6:
-      "Сохраняется ли конфиденциальность моих данных и истории сессий?",
-    homeFaqPlaceholder: "Заглушка: ответ и логику раскрытия подключим позже.",
+    homeFaqIntroEmphasis: "Ответы",
+    homeFaqIntroRest:
+      " на распространённые вопросы об создании, редактировании, экспорте постера в Mappy Stars. И о самом сервисе.",
+    homeFaqQ1: "Насколько точна карта неба для моей даты, времени и места?",
+    homeFaqA1:
+      "Карта строится по астрономическим данным для координат и момента, которые вы вводите. Для постера на стену обычно достаточно погрешности в несколько километров и несколько минут; чтобы максимально совпасть с реальным небом, укажите точный адрес или координаты, местное время и верную часовую зону.",
+    homeFaqQ2: "Можно ли менять оформление после того, как начал?",
+    homeFaqA2:
+      "Да. До экспорта можно править текст, цвета, композицию и декор. Финальная версия — только после скачивания файла.",
+    homeFaqQ3: "Как лучше распечатать и в каком виде можно скачать?",
+    homeFaqA3:
+      "В редакторе доступен экспорт в высоком разрешении в PNG или PDF — файл можно отнести в типографию или распечатать дома. Для мелких звёзд удобнее матовая или сатиновая бумага и крупный формат, например A3 или A2.",
+    homeFaqQ4: "Нужен ли аккаунт, чтобы сделать или скачать постер?",
+    homeFaqA4:
+      "Собрать макет можно и без входа в гостевом режиме. Чтобы выгрузить PNG или PDF и не потерять черновики при смене устройства, войдите в аккаунт — экспорт и сохранённые проекты привязаны к профилю.",
+    homeFaqQ5: "Что делать, если я не знаю точное время события?",
+    homeFaqA5:
+      "Укажите разумную оценку — часто берут полдень по местному времени. Небо за несколько часов сдвигается несильно; для дня рождения, предложения или свадьбы на постере разница часто незаметна. Узнали точное время позже — обновите данные и экспортируйте снова.",
+    homeFaqQ6: "Приватны ли дата, место и моя подпись на постере?",
+    homeFaqA6:
+      "Проект хранится в связке с вашим аккаунтом; мы не публикуем ваши личные моменты и подписи в рекламе без согласия. Подробности о хранении и сроках — в политике конфиденциальности.",
     homeContactEyebrow: "Свяжитесь с нами",
     homeContactTitle: "Мы рядом, чтобы поддержать вас",
     homeContactIntro:
