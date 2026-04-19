@@ -43,7 +43,6 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeBtnStart: "Get started",
     homeBtnFindTherapist: "Find a therapist",
     homeBtnJoinCommunity: "Join the community",
-    homeBtnFindSupport: "Find support",
     homeTestimonialsEyebrow: "Testimonials",
     homeTestimonialsTitle: "What our clients are saying",
     homeTestimonialsIntro:
@@ -144,7 +143,7 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeFooterTerms: "Terms of use",
     homeFooterPrivacy: "Privacy policy",
     homeCopyright: "© 2035 Mappy Stars. All rights reserved.",
-    homeFooterCtaTitle: "Find support, guidance, and balance.",
+    homeFooterCtaTitle: "Create your poster with your story",
     homeAriaLoading: "Loading",
     homeAriaAccount: "Account",
   },
@@ -188,7 +187,6 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeBtnStart: "Начать",
     homeBtnFindTherapist: "Найти специалиста",
     homeBtnJoinCommunity: "Вступить в сообщество",
-    homeBtnFindSupport: "Найти поддержку",
     homeTestimonialsEyebrow: "Отзывы",
     homeTestimonialsTitle: "Что говорят клиенты",
     homeTestimonialsIntro:
@@ -289,7 +287,7 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeFooterTerms: "Условия использования",
     homeFooterPrivacy: "Политика конфиденциальности",
     homeCopyright: "© 2035 Mappy Stars. Все права защищены.",
-    homeFooterCtaTitle: "Поддержка, направление и равновесие.",
+    homeFooterCtaTitle: "Создай свой постер со своей историей",
     homeAriaLoading: "Загрузка",
     homeAriaAccount: "Аккаунт",
   },

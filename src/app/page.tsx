@@ -37,8 +37,6 @@ const ASSETS = {
     "https://www.figma.com/api/mcp/asset/90089087-2f8a-405b-a7c8-26d7ba552c5a",
   vector4:
     "https://www.figma.com/api/mcp/asset/62cad050-45b2-4576-8460-9267a8e0e040",
-  illustration7:
-    "https://www.figma.com/api/mcp/asset/7e2385ab-146b-4006-b659-b87c18bcb6b0",
   illustration10:
     "https://www.figma.com/api/mcp/asset/9cc7e660-881d-45e0-9a4b-4f92d300d487",
   illustration6:
@@ -373,6 +371,9 @@ const RESOURCES_CONSTELLATION_RIGHT_MASK =
 const FAQ_CONSTELLATION_MASK =
   "block h-full w-full bg-[#00373e] [-webkit-mask-image:url(/constellation-6.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/constellation-6.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]";
 
+const FOOTER_CONSTELLATION_8_MASK =
+  "block h-full w-full bg-[#efc01d] [-webkit-mask-image:url(/constellation-8.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/constellation-8.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]";
+
 export default function HomePage() {
   const { t } = useLocale();
   const router = useRouter();
@@ -389,6 +390,8 @@ export default function HomePage() {
   const [resourcesTitleVisible, setResourcesTitleVisible] = useState(false);
   const communityDecorRef = useRef<HTMLElement>(null);
   const [communityDecorVisible, setCommunityDecorVisible] = useState(false);
+  const footerDecorRef = useRef<HTMLDivElement>(null);
+  const [footerDecorVisible, setFooterDecorVisible] = useState(false);
   const [resourceLightboxSrc, setResourceLightboxSrc] = useState<string | null>(
     null,
   );
@@ -485,6 +488,25 @@ export default function HomePage() {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             setCommunityDecorVisible(true);
+            io.disconnect();
+            return;
+          }
+        }
+      },
+      { root: null, rootMargin: "0px 0px -10% 0px", threshold: 0.2 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const el = footerDecorRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setFooterDecorVisible(true);
             io.disconnect();
             return;
           }
@@ -927,7 +949,7 @@ export default function HomePage() {
                     onOpen={openResourceLightbox}
                   />
                   <div className="mt-8 flex justify-center">
-                    <AccentButton onClick={() => {}} bg="#4ccbbb">
+                    <AccentButton onClick={() => {}} bg="#efc01d">
                       {t("homeBtnUse")}
                     </AccentButton>
                   </div>
@@ -945,7 +967,7 @@ export default function HomePage() {
                     onOpen={openResourceLightbox}
                   />
                   <div className="mt-8 flex justify-center">
-                    <AccentButton onClick={() => {}} bg="#f39cac">
+                    <AccentButton onClick={() => {}} bg="#efc01d">
                       {t("homeBtnUse")}
                     </AccentButton>
                   </div>
@@ -965,7 +987,7 @@ export default function HomePage() {
                     onOpen={openResourceLightbox}
                   />
                   <div className="mt-8 flex justify-center">
-                    <AccentButton onClick={() => {}} bg="#98c379">
+                    <AccentButton onClick={() => {}} bg="#efc01d">
                       {t("homeBtnUse")}
                     </AccentButton>
                   </div>
@@ -983,7 +1005,7 @@ export default function HomePage() {
                     onOpen={openResourceLightbox}
                   />
                   <div className="mt-8 flex justify-center">
-                    <AccentButton onClick={() => {}} bg="#8ecae6">
+                    <AccentButton onClick={() => {}} bg="#efc01d">
                       {t("homeBtnUse")}
                     </AccentButton>
                   </div>
@@ -1001,7 +1023,7 @@ export default function HomePage() {
                     onOpen={openResourceLightbox}
                   />
                   <div className="mt-8 flex justify-center">
-                    <AccentButton onClick={() => {}} bg="#d4a574">
+                    <AccentButton onClick={() => {}} bg="#efc01d">
                       {t("homeBtnUse")}
                     </AccentButton>
                   </div>
@@ -1021,7 +1043,7 @@ export default function HomePage() {
                     onOpen={openResourceLightbox}
                   />
                   <div className="mt-8 flex justify-center">
-                    <AccentButton onClick={() => {}} bg="#c9b1ff">
+                    <AccentButton onClick={() => {}} bg="#efc01d">
                       {t("homeBtnUse")}
                     </AccentButton>
                   </div>
@@ -1039,7 +1061,7 @@ export default function HomePage() {
                     onOpen={openResourceLightbox}
                   />
                   <div className="mt-8 flex justify-center">
-                    <AccentButton onClick={() => {}} bg="#ffb4a2">
+                    <AccentButton onClick={() => {}} bg="#efc01d">
                       {t("homeBtnUse")}
                     </AccentButton>
                   </div>
@@ -1057,7 +1079,7 @@ export default function HomePage() {
                     onOpen={openResourceLightbox}
                   />
                   <div className="mt-8 flex justify-center">
-                    <AccentButton onClick={() => {}} bg="#88d4ab">
+                    <AccentButton onClick={() => {}} bg="#efc01d">
                       {t("homeBtnUse")}
                     </AccentButton>
                   </div>
@@ -1358,24 +1380,56 @@ export default function HomePage() {
             <p className="mt-12 text-lg text-[#b8b8b8]">{t("homeCopyright")}</p>
           </div>
 
-          <div className="relative flex flex-1 overflow-hidden rounded-[50px] bg-[#00373e] p-10 lg:min-h-[460px] lg:max-w-[620px] lg:p-12">
-            <div className="relative z-10 flex max-w-[295px] flex-col justify-center">
+          <div
+            ref={footerDecorRef}
+            className="relative flex flex-1 overflow-hidden rounded-[50px] bg-[#00373e] p-10 lg:min-h-[460px] lg:max-w-[620px] lg:p-12"
+          >
+            <div className="relative z-10 flex max-w-[260px] flex-col justify-center sm:max-w-[280px]">
               <p className="text-balance text-3xl font-bold leading-tight tracking-[0.5px] text-white lg:text-[44px]">
                 {t("homeFooterCtaTitle")}
               </p>
               <button
                 type="button"
-                className="relative mt-10 inline-flex h-[54px] w-full max-w-[480px] cursor-pointer items-center justify-center rounded-[100px] bg-white px-10 text-[20px] font-semibold tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:bg-[#f4f4f2]"
+                disabled={isHeroCreatePending}
+                onClick={() => {
+                  void handleHeroCreateProject();
+                }}
+                className="relative mt-10 inline-flex h-[54px] w-fit min-w-[160px] shrink-0 cursor-pointer items-center justify-center self-start rounded-[100px] bg-white px-10 text-[20px] font-semibold tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:bg-[#f4f4f2] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {t("homeBtnFindSupport")}
+                {t("homeHeroCta")}
               </button>
             </div>
-            <div className="pointer-events-none absolute -bottom-4 -right-4 h-64 w-56 lg:right-0 lg:top-8 lg:h-[244px] lg:w-[228px]">
-              <img
-                alt=""
-                className="h-full w-full object-contain"
-                src={ASSETS.illustration7}
-              />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -bottom-4 -right-4 h-[179px] w-[157px] -translate-x-[50px] lg:right-0 lg:top-8 lg:h-[171px] lg:w-[160px]"
+            >
+              {footerDecorVisible ? (
+                <div className="hero-constellation-float-y h-full w-full">
+                  <div className="hero-constellation-pop-plain h-full w-full">
+                    <img
+                      alt=""
+                      className="h-full w-full object-contain"
+                      src="/constellation-7.svg"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="h-full w-full" />
+              )}
+            </div>
+            <div
+              aria-hidden
+              className="pointer-events-none absolute bottom-6 right-4 z-0 h-20 w-20 -translate-x-5 -translate-y-[30px] sm:bottom-7 sm:right-6 sm:h-24 sm:w-24 lg:bottom-14 lg:right-10 lg:h-[100px] lg:w-[100px]"
+            >
+              {footerDecorVisible ? (
+                <div className="hero-constellation-float-y--opposite hero-constellation-float-y--late h-full w-full">
+                  <div
+                    className={`hero-constellation-pop-plain hero-constellation-pop-plain--late h-full w-full ${FOOTER_CONSTELLATION_8_MASK}`}
+                  />
+                </div>
+              ) : (
+                <div className="h-full w-full" />
+              )}
             </div>
           </div>
         </footer>
