@@ -14,6 +14,7 @@ import {
 import { writeGuestProjectToken } from "@/shared/lib/guest-project-token";
 import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
+import { CommunityLottie } from "@/shared/ui/community-lottie";
 
 import { HeaderAuthControl } from "./header-auth-control";
 import { HeaderLocaleMenu } from "./header-locale-menu";
@@ -38,8 +39,6 @@ const ASSETS = {
     "https://www.figma.com/api/mcp/asset/62cad050-45b2-4576-8460-9267a8e0e040",
   illustration7:
     "https://www.figma.com/api/mcp/asset/7e2385ab-146b-4006-b659-b87c18bcb6b0",
-  illustration11:
-    "https://www.figma.com/api/mcp/asset/96e04d9b-75d5-4d13-93cc-b4fc349b147d",
   illustration10:
     "https://www.figma.com/api/mcp/asset/9cc7e660-881d-45e0-9a4b-4f92d300d487",
   illustration6:
@@ -1113,11 +1112,7 @@ export default function HomePage() {
             </PrimaryButton>
           </div>
           <div className="relative min-h-[280px] lg:min-h-0">
-            <img
-              alt=""
-              className="h-full w-full object-cover object-center lg:absolute lg:inset-0"
-              src={ASSETS.illustration11}
-            />
+            <CommunityLottie className="h-full w-full lg:absolute lg:inset-0" />
           </div>
         </section>
 

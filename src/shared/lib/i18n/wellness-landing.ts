@@ -95,7 +95,7 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeCommunityTitleEmphasis: "updates",
     homeCommunityTitleAfter: "?",
     homeCommunityBody:
-      "Connect with others, share experiences, and find encouragement in a safe, supportive space.",
+      "Follow new features, news, and updates. You can also ask questions or report issues—someone will always help and get back to you!",
     homeFaqEyebrow: "Need help?",
     homeFaqTitle: "Frequently asked questions",
     homeFaqIntroEmphasis: "Answers",
@@ -240,7 +240,7 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeCommunityTitleEmphasis: "обновлений",
     homeCommunityTitleAfter: "?",
     homeCommunityBody:
-      "Общайтесь с другими, делитесь опытом и получайте поддержку в безопасном пространстве.",
+      "Следите за новыми функциями, новостями и обновлениями. Вы также можете задавать возникшие вопросы или писать о проблемах — вам всегда помогут и дадут ответы!",
     homeFaqEyebrow: "Нужна помощь?",
     homeFaqTitle: "Частые вопросы",
     homeFaqIntroEmphasis: "Ответы",
