@@ -1,9 +1,15 @@
 import { Inter } from "next/font/google";
+import { cookies } from "next/headers";
 
 import { AuthProvider } from "@/entities/user";
+import {
+  LOCALE_PREFERENCE_KEY,
+  parseLocalePreferenceValue,
+} from "@/shared/lib/i18n/locale-preference";
 import { cn } from "@/shared/lib/utils";
 import { Providers } from "@/shared/ui";
 
+import type { Locale } from "@/shared/lib/i18n/dictionaries";
 import type { Metadata } from "next";
 
 import "./globals.css";
@@ -22,20 +28,32 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const cookieStore = await cookies();
+  const fromCookie = parseLocalePreferenceValue(
+    cookieStore.get(LOCALE_PREFERENCE_KEY)?.value,
+  );
+  const cookiePresent = fromCookie !== null;
+  const initialLocale: Locale = fromCookie ?? "ru";
+
   return (
     <html
-      lang="ru"
+      lang={initialLocale}
       suppressHydrationWarning
       className={cn("font-sans", inter.variable)}
     >
       <body>
         <AuthProvider>
-          <Providers>{children}</Providers>
+          <Providers
+            cookiePresent={cookiePresent}
+            initialLocale={initialLocale}
+          >
+            {children}
+          </Providers>
         </AuthProvider>
       </body>
     </html>

@@ -1,11 +1,19 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 
 import { type EditorProject } from "@/entities/project";
 import { useAuth } from "@/entities/user";
-import { getEditorState } from "@/shared/api";
+import {
+  claimGuestProject,
+  getEditorState,
+  getGuestEditorState,
+} from "@/shared/api";
+import {
+  clearGuestProjectToken,
+  readGuestProjectToken,
+} from "@/shared/lib/guest-project-token";
 import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
 import { Alert, AlertDescription, Button, Skeleton } from "@/shared/ui";
@@ -13,10 +21,16 @@ import { EditorShell } from "@/widgets/editor";
 
 type ProjectEditorLoadedProps = {
   projectId: string;
+  /** Non-null only when editing as a guest (no session). */
+  guestAccessToken: string | null;
 };
 
-function ProjectEditorLoaded({ projectId }: ProjectEditorLoadedProps) {
+function ProjectEditorLoaded({
+  projectId,
+  guestAccessToken,
+}: ProjectEditorLoadedProps) {
   const { t } = useLocale();
+  const { session } = useAuth();
   const [project, setProject] = useState<EditorProject | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -24,30 +38,55 @@ function ProjectEditorLoaded({ projectId }: ProjectEditorLoadedProps) {
   useEffect(() => {
     let cancelled = false;
 
-    getEditorState(projectId)
-      .then((data) => {
-        if (!cancelled) {
-          setProject(data);
+    async function load() {
+      setIsLoading(true);
+      setError(null);
+
+      try {
+        if (session) {
+          const storedGuest = readGuestProjectToken(projectId);
+          if (storedGuest) {
+            try {
+              await claimGuestProject(projectId, storedGuest);
+              clearGuestProjectToken(projectId);
+            } catch {
+              clearGuestProjectToken(projectId);
+            }
+          }
+
+          const data = await getEditorState(projectId);
+          if (!cancelled) {
+            setProject(data);
+          }
+        } else {
+          if (!guestAccessToken) {
+            throw new Error("Missing guest access");
+          }
+          const data = await getGuestEditorState(projectId, guestAccessToken);
+          if (!cancelled) {
+            setProject(data);
+          }
         }
-      })
-      .catch((err) => {
+      } catch (err) {
         if (!cancelled) {
           console.error("ProjectEditorPage: Failed to load project", err);
           setError(
             err instanceof Error ? err.message : "Failed to load project",
           );
         }
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) {
           setIsLoading(false);
         }
-      });
+      }
+    }
+
+    void load();
 
     return () => {
       cancelled = true;
     };
-  }, [projectId]);
+  }, [projectId, session, guestAccessToken]);
 
   useEffect(() => {
     if (!project) {
@@ -88,7 +127,12 @@ function ProjectEditorLoaded({ projectId }: ProjectEditorLoadedProps) {
     );
   }
 
-  return <EditorShell initialProject={project} />;
+  return (
+    <EditorShell
+      initialProject={project}
+      guestToken={session ? null : guestAccessToken}
+    />
+  );
 }
 
 export default function ProjectEditorPage() {
@@ -99,6 +143,22 @@ export default function ProjectEditorPage() {
   const { session, isLoading: authLoading } = useAuth();
   const { t } = useLocale();
 
+  const [guestTokenResolved, setGuestTokenResolved] = useState(false);
+  const [guestToken, setGuestToken] = useState<string | null>(null);
+
+  useLayoutEffect(() => {
+    if (!projectId) {
+      return;
+    }
+    if (session) {
+      setGuestToken(null);
+      setGuestTokenResolved(true);
+      return;
+    }
+    setGuestToken(readGuestProjectToken(projectId));
+    setGuestTokenResolved(true);
+  }, [projectId, session]);
+
   if (!projectId) {
     return (
       <div className="flex h-full min-h-0 flex-1 items-center justify-center p-8">
@@ -107,7 +167,7 @@ export default function ProjectEditorPage() {
     );
   }
 
-  if (authLoading) {
+  if (authLoading || !guestTokenResolved) {
     return (
       <div className="flex h-full min-h-0 flex-1 flex-col items-center justify-center gap-4 p-8">
         <Skeleton className="h-8 w-48" />
@@ -116,19 +176,30 @@ export default function ProjectEditorPage() {
     );
   }
 
-  if (!session) {
+  if (!session && !guestToken) {
     return (
       <div className="flex h-full min-h-0 flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-        <p className="max-w-md text-muted-foreground">{t("authHint")}</p>
-        <Button onClick={() => router.push("/auth")}>{t("auth")}</Button>
+        <p className="max-w-md text-muted-foreground">
+          {t("guestProjectAuthRequired")}
+        </p>
+        <Button
+          onClick={() =>
+            router.push(
+              `/auth?redirect=${encodeURIComponent(`/projects/${projectId}`)}`,
+            )
+          }
+        >
+          {t("auth")}
+        </Button>
       </div>
     );
   }
 
   return (
     <ProjectEditorLoaded
-      key={`${projectId}-${session.user.id}`}
+      key={`${projectId}-${session?.user.id ?? "guest"}`}
       projectId={projectId}
+      guestAccessToken={guestToken}
     />
   );
 }

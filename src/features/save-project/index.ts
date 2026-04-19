@@ -7,13 +7,13 @@ import {
   downloadExportJob,
 } from "@/shared/api";
 
-export function useSaveProject() {
+export function useSaveProject(guestToken?: string | null) {
   const [isSaving, setIsSaving] = useState(false);
 
   const save = async (project: EditorProject) => {
     setIsSaving(true);
     try {
-      return await saveEditorState(project);
+      return await saveEditorState(project, guestToken ?? undefined);
     } finally {
       setIsSaving(false);
     }

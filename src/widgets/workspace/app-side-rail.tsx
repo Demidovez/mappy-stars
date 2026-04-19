@@ -81,8 +81,15 @@ export function AppSideRail() {
   const projectsActive = pathname === "/projects";
   const editorActive = Boolean(editorProjectIdFromPath);
 
-  const navIconClass =
-    "size-8 shrink-0 rounded-md p-0 text-muted-foreground hover:text-foreground";
+  const railIconButtonBase =
+    "size-8 shrink-0 p-0 text-muted-foreground hover:text-foreground";
+
+  const navIconClass = cn(railIconButtonBase, "rounded-md");
+
+  const homeLogoButtonClass = cn(
+    railIconButtonBase,
+    "overflow-hidden rounded-full border border-zinc-800 bg-black hover:bg-zinc-950 dark:border-zinc-300/70 dark:bg-white dark:hover:bg-zinc-100",
+  );
 
   return (
     <aside
@@ -98,7 +105,7 @@ export function AppSideRail() {
               type="button"
               variant="ghost"
               size="icon"
-              className={navIconClass}
+              className={homeLogoButtonClass}
               asChild
             >
               <Link href="/" aria-label={t("workspaceRailHomeAriaLabel")}>
@@ -108,7 +115,7 @@ export function AppSideRail() {
                   width={32}
                   height={32}
                   unoptimized
-                  className="size-8 shrink-0 object-contain"
+                  className="size-5 shrink-0 object-contain"
                   aria-hidden
                 />
               </Link>

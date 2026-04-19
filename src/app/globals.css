@@ -224,10 +224,172 @@
   * {
     @apply border-border outline-ring/50;
   }
+
+  ::selection {
+    background-color: #e6c419;
+    color: #00373e;
+  }
+
   body {
     @apply bg-background text-foreground;
   }
   html {
     @apply font-sans;
+  }
+}
+
+@keyframes hero-hand-underline-draw {
+  from {
+    opacity: 0;
+    stroke-dashoffset: 1;
+  }
+
+  0.1% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+@layer utilities {
+  .hero-hand-underline-path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+    animation: hero-hand-underline-draw 0.85s ease-out 0.32s both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-hand-underline-path {
+    animation: none;
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes hero-constellation-pop-tl {
+  0% {
+    transform: rotate(45deg) scale(0.5);
+  }
+
+  50% {
+    transform: rotate(45deg) scale(1.1);
+  }
+
+  100% {
+    transform: rotate(45deg) scale(1);
+  }
+}
+
+@keyframes hero-constellation-pop-plain {
+  0% {
+    transform: scale(0.5);
+  }
+
+  50% {
+    transform: scale(1.1);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes hero-constellation-float-y {
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(-20px);
+  }
+}
+
+@keyframes hero-constellation-float-y-down {
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(20px);
+  }
+}
+
+@keyframes hero-poster-pop {
+  0% {
+    transform: scale(0);
+  }
+
+  50% {
+    transform: scale(1.05);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@layer utilities {
+  .hero-constellation-pop-tl {
+    transform: rotate(45deg) scale(0);
+    transform-origin: center;
+    animation: hero-constellation-pop-tl 0.72s ease-in-out forwards;
+  }
+
+  .hero-constellation-pop-plain {
+    transform: scale(0);
+    transform-origin: center;
+    animation: hero-constellation-pop-plain 0.72s ease-in-out forwards;
+  }
+
+  .hero-constellation-pop-plain--late {
+    animation-delay: 0.45s;
+  }
+
+  .hero-constellation-float-y {
+    animation: hero-constellation-float-y 5s ease-in-out infinite alternate;
+    animation-delay: 0.72s;
+  }
+
+  .hero-constellation-float-y--opposite {
+    animation: hero-constellation-float-y-down 5s ease-in-out infinite alternate;
+    animation-delay: 0.72s;
+  }
+
+  .hero-constellation-float-y--late {
+    animation-delay: calc(0.45s + 0.72s);
+  }
+
+  .hero-poster-pop {
+    transform: scale(0);
+    transform-origin: center;
+    animation: hero-poster-pop 0.75s ease-in-out forwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-constellation-pop-tl {
+    animation: none;
+    transform: rotate(45deg) scale(1);
+  }
+
+  .hero-constellation-pop-plain {
+    animation: none;
+    transform: scale(1);
+  }
+
+  .hero-constellation-float-y,
+  .hero-constellation-float-y--opposite,
+  .hero-constellation-float-y--late {
+    animation: none;
+  }
+
+  .hero-poster-pop {
+    animation: none;
+    transform: scale(1);
   }
 }

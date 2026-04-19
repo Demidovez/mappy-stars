@@ -41,6 +41,8 @@ import { InspectorPanel } from "./inspector-panel";
 
 interface EditorShellProps {
   initialProject: EditorProject;
+  /** When set, editor saves use the guest API (no authenticated session). */
+  guestToken?: string | null;
 }
 
 const MERGE_HISTORY_MS = 450;
@@ -56,7 +58,10 @@ type FlushSaveFn = (
   silent: boolean,
 ) => Promise<EditorProject>;
 
-export function EditorShell({ initialProject }: EditorShellProps) {
+export function EditorShell({
+  initialProject,
+  guestToken = null,
+}: EditorShellProps) {
   const router = useRouter();
   const { session } = useAuth();
   const sessionRef = useRef(session);
@@ -68,7 +73,7 @@ export function EditorShell({ initialProject }: EditorShellProps) {
   /** After debounced circle star-map size edits, refresh SVG on server once editor state is persisted. */
   const pendingStarMapRasterRefreshRef = useRef(false);
   const { t, locale } = useLocale();
-  const { save, isSaving } = useSaveProject();
+  const { save, isSaving } = useSaveProject(guestToken);
   const saveRef = useRef(save);
   const { exportPoster, isExporting } = useExportPoster();
 
@@ -809,6 +814,12 @@ export function EditorShell({ initialProject }: EditorShellProps) {
   const handleExport = async (format: "png" | "pdf") => {
     setError(null);
     setFeedback(null);
+
+    if (!session) {
+      const path = `/projects/${state.project.id}`;
+      router.push(`/auth?redirect=${encodeURIComponent(path)}`);
+      return;
+    }
 
     try {
       let activeProject = state.project;

@@ -50,6 +50,58 @@ async function publicJsonRequest<T>(
   return body as T;
 }
 
+async function guestJsonRequest<T>(
+  path: string,
+  guestToken: string,
+  init: RequestInit = {},
+): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Guest-Token": guestToken,
+      ...(init.headers ?? {}),
+    },
+    cache: "no-store",
+  });
+
+  const body = await parseJsonBody(response);
+
+  if (!response.ok) {
+    throw new ApiRequestError(
+      toErrorMessage(body, response.statusText || "Request failed"),
+      response.status,
+      body,
+    );
+  }
+
+  return body as T;
+}
+
+function serializeEditorStateBody(project: EditorProject) {
+  return {
+    name: project.name,
+    description: project.description,
+    posterWidth: project.posterWidth,
+    posterHeight: project.posterHeight,
+    backgroundColor: project.backgroundColor,
+    elements: project.elements.map((element) => ({
+      id: element.id,
+      type: element.type,
+      name: element.name,
+      x: element.x,
+      y: element.y,
+      width: element.width,
+      height: element.height,
+      rotation: element.rotation,
+      locked: element.locked,
+      visible: element.visible !== false,
+      config: element.config,
+    })),
+  };
+}
+
 async function authorizedJsonRequest<T>(
   path: string,
   init: RequestInit = {},
@@ -131,6 +183,36 @@ export function createProject(payload?: {
     method: "POST",
     body: JSON.stringify(payload ?? {}),
   });
+}
+
+export type CreateGuestProjectResponse = EditorProject & { guestToken: string };
+
+export function createGuestProject(payload?: {
+  name?: string;
+  description?: string;
+}) {
+  return publicJsonRequest<CreateGuestProjectResponse>("/projects/guest", {
+    method: "POST",
+    body: JSON.stringify(payload ?? {}),
+  });
+}
+
+export function getGuestEditorState(projectId: string, guestToken: string) {
+  return guestJsonRequest<EditorProject>(
+    `/projects/guest/${projectId}/editor-state`,
+    guestToken,
+    { method: "GET" },
+  );
+}
+
+export function claimGuestProject(projectId: string, guestToken: string) {
+  return authorizedJsonRequest<EditorProject>(
+    `/projects/guest/${projectId}/claim`,
+    {
+      method: "POST",
+      body: JSON.stringify({ guestToken }),
+    },
+  );
 }
 
 const PROJECT_NAME_MAX_LENGTH = 120;
@@ -268,31 +350,26 @@ export async function refreshProjectStarMapImage(
   await response.text();
 }
 
-export function saveEditorState(project: EditorProject) {
+export function saveEditorState(
+  project: EditorProject,
+  guestToken?: string | null,
+) {
+  if (guestToken) {
+    return guestJsonRequest<EditorProject>(
+      `/projects/guest/${project.id}/editor-state`,
+      guestToken,
+      {
+        method: "PUT",
+        body: JSON.stringify(serializeEditorStateBody(project)),
+      },
+    );
+  }
+
   return authorizedJsonRequest<EditorProject>(
     `/projects/${project.id}/editor-state`,
     {
       method: "PUT",
-      body: JSON.stringify({
-        name: project.name,
-        description: project.description,
-        posterWidth: project.posterWidth,
-        posterHeight: project.posterHeight,
-        backgroundColor: project.backgroundColor,
-        elements: project.elements.map((element) => ({
-          id: element.id,
-          type: element.type,
-          name: element.name,
-          x: element.x,
-          y: element.y,
-          width: element.width,
-          height: element.height,
-          rotation: element.rotation,
-          locked: element.locked,
-          visible: element.visible !== false,
-          config: element.config,
-        })),
-      }),
+      body: JSON.stringify(serializeEditorStateBody(project)),
     },
   );
 }

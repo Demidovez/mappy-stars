@@ -249,6 +249,9 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     exportPng: "Download PNG",
     exportPdf: "Download PDF",
     createProject: "New project",
+    createProjectFailed: "Could not create the project",
+    guestProjectAuthRequired:
+      "Sign in to open this project, or use Create on the home page to start a new draft.",
     emptyProjects: "You have no projects yet.",
     createFirstProject: "Create your first project",
     projectMenuAriaLabel: "Project menu",
@@ -513,6 +516,9 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     exportPng: "Скачать PNG",
     exportPdf: "Скачать PDF",
     createProject: "Новый проект",
+    createProjectFailed: "Не удалось создать проект",
+    guestProjectAuthRequired:
+      "Войдите, чтобы открыть этот проект, или нажмите «Создать» на главной, чтобы начать новый черновик.",
     emptyProjects: "У вас пока нет проектов.",
     createFirstProject: "Создать первый проект",
     projectMenuAriaLabel: "Меню проекта",

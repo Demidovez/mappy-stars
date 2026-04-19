@@ -1,8 +1,19 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Figma MCP CDN assets; switch to next/image after hosts are configured */
 import { Golos_Text } from "next/font/google";
+import { useRouter } from "next/navigation";
+import { useCallback, useState } from "react";
+import { toast } from "sonner";
 
+import { useAuth } from "@/entities/user";
+import {
+  ApiRequestError,
+  createGuestProject,
+  createProject,
+} from "@/shared/api";
+import { writeGuestProjectToken } from "@/shared/lib/guest-project-token";
 import { useLocale } from "@/shared/lib/i18n";
+import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
 
 import { HeaderAuthControl } from "./header-auth-control";
 import { HeaderLocaleMenu } from "./header-locale-menu";
@@ -75,19 +86,54 @@ function NavLink({
   );
 }
 
+/** Loose marker-style stroke under the emphasized last word of the hero title. */
+function HeroHandUnderline({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="relative inline-block overflow-visible pb-[0.4em]">
+      {children}
+      <svg
+        aria-hidden
+        className="pointer-events-none absolute bottom-0 left-1/2 h-[0.42em] w-[calc(100%+0.4em)] min-w-[2.85em] -translate-x-1/2 overflow-visible"
+        fill="none"
+        preserveAspectRatio="none"
+        viewBox="-10 -6 180 36"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          className="hero-hand-underline-path"
+          d="M5 16c18-9 36 9 58 2s42-10 62 5 28-7 35-10"
+          opacity={0.92}
+          pathLength={1}
+          stroke="#e6c419"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="5"
+          vectorEffect="nonScalingStroke"
+        />
+      </svg>
+    </span>
+  );
+}
+
 function PrimaryButton({
   children,
   className = "",
+  disabled = false,
+  onClick,
 }: {
   children: React.ReactNode;
   className?: string;
+  disabled?: boolean;
+  onClick?: () => void;
 }) {
   return (
     <button
       type="button"
-      className={`relative inline-flex h-[54px] min-w-[160px] cursor-pointer items-center justify-center rounded-[100px] bg-[#00373e] px-10 text-[20px] font-semibold tracking-[0.5px] text-white transition-colors duration-200 ease-out hover:bg-[#0a4f58] ${className}`}
+      disabled={disabled}
+      onClick={onClick}
+      className={`relative inline-flex h-[54px] min-w-[160px] cursor-pointer items-center justify-center rounded-[100px] bg-[#00373e] px-10 text-[20px] font-semibold tracking-[0.5px] text-white transition-colors duration-200 ease-out hover:bg-[#0a4f58] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
     >
-      {children}
+      <span className="inline-block -translate-y-px">{children}</span>
     </button>
   );
 }
@@ -169,6 +215,44 @@ function PartnerLogo({
 
 export default function HomePage() {
   const { t } = useLocale();
+  const router = useRouter();
+  const { session } = useAuth();
+  const [isHeroCreatePending, setIsHeroCreatePending] = useState(false);
+
+  const handleHeroCreateProject = useCallback(async () => {
+    setIsHeroCreatePending(true);
+    try {
+      if (session) {
+        const project = await createProject();
+        try {
+          window.sessionStorage.setItem(LAST_EDITOR_PROJECT_ID_KEY, project.id);
+        } catch {
+          // ignore quota / private mode
+        }
+        router.push(`/projects/${project.id}`);
+        return;
+      }
+
+      const created = await createGuestProject();
+      writeGuestProjectToken(created.id, created.guestToken);
+      try {
+        window.sessionStorage.setItem(LAST_EDITOR_PROJECT_ID_KEY, created.id);
+      } catch {
+        // ignore quota / private mode
+      }
+      router.push(`/projects/${created.id}`);
+    } catch (err) {
+      const description =
+        err instanceof ApiRequestError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : undefined;
+      toast.error(t("createProjectFailed"), { description });
+    } finally {
+      setIsHeroCreatePending(false);
+    }
+  }, [router, session, t]);
 
   return (
     <div
@@ -212,27 +296,47 @@ export default function HomePage() {
           <div className="relative z-10 grid min-h-[520px] grid-cols-1 items-center gap-10 px-6 py-14 sm:px-8 lg:min-h-[668px] lg:grid-cols-2 lg:gap-12 lg:px-14 xl:px-16">
             <div
               aria-hidden
-              className="pointer-events-none absolute left-4 top-6 z-20 block h-14 w-14 rotate-45 bg-[#00373e] [-webkit-mask-image:url(/constellation-2.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/constellation-2.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain] sm:left-6 sm:top-4 lg:left-8 lg:h-20 lg:w-20 xl:left-16 xl:h-[88px] xl:w-[88px]"
-            />
+              className="pointer-events-none absolute left-4 top-6 z-20 h-14 w-14 sm:left-6 sm:top-4 lg:left-8 lg:h-20 lg:w-20 xl:left-16 xl:h-[88px] xl:w-[88px]"
+            >
+              <div className="hero-constellation-float-y h-full w-full">
+                <div className="hero-constellation-pop-tl block h-full w-full bg-[#00373e] [-webkit-mask-image:url(/constellation-2.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/constellation-2.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]" />
+              </div>
+            </div>
             <div
               aria-hidden
-              className="pointer-events-none absolute left-[calc(50%-50px)] top-[calc(58%+175px)] z-20 hidden h-16 w-16 -translate-x-1/2 -translate-y-1/2 bg-[#00373e] [-webkit-mask-image:url(/constellation-1.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/constellation-1.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain] lg:block lg:h-20 lg:w-20 xl:h-[88px] xl:w-[88px]"
-            />
+              className="pointer-events-none absolute left-[calc(50%-50px)] top-[calc(58%+175px)] z-20 hidden h-16 w-16 -translate-x-1/2 -translate-y-1/2 lg:block lg:h-20 lg:w-20 xl:h-[88px] xl:w-[88px]"
+            >
+              <div className="hero-constellation-float-y--opposite hero-constellation-float-y--late h-full w-full">
+                <div className="hero-constellation-pop-plain hero-constellation-pop-plain--late block h-full w-full bg-[#00373e] [-webkit-mask-image:url(/constellation-1.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/constellation-1.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]" />
+              </div>
+            </div>
             <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
-              <h1 className="max-w-[640px] whitespace-pre-line text-balance text-4xl font-bold leading-tight tracking-[0.5px] text-[#00373e] sm:text-5xl lg:max-w-none lg:text-[56px] lg:leading-[1.08] xl:text-[64px]">
-                {t("homeHeroTitle")}
+              <h1 className="max-w-[640px] overflow-visible whitespace-pre-line text-balance text-4xl font-bold leading-tight tracking-[0.5px] text-[#00373e] sm:text-5xl lg:max-w-none lg:text-[56px] lg:leading-[1.08] xl:text-[64px]">
+                <>
+                  {t("homeHeroTitleLead")}
+                  <HeroHandUnderline>
+                    {t("homeHeroTitleEmphasis")}
+                  </HeroHandUnderline>
+                </>
               </h1>
               <p className="mt-6 max-w-[564px] text-pretty text-lg leading-normal tracking-[0.5px] text-[#00373e] lg:mt-8 lg:text-xl xl:text-2xl">
                 {t("homeHeroSubtitle")}
               </p>
               <div className="mt-8 lg:mt-10">
-                <PrimaryButton>{t("homeHeroCta")}</PrimaryButton>
+                <PrimaryButton
+                  disabled={isHeroCreatePending}
+                  onClick={() => {
+                    void handleHeroCreateProject();
+                  }}
+                >
+                  {t("homeHeroCta")}
+                </PrimaryButton>
               </div>
             </div>
             <div className="flex justify-center lg:justify-end">
               <img
                 alt={t("homeHeroPosterAlt")}
-                className="h-auto w-full max-w-[280px] object-contain sm:max-w-[320px] lg:max-w-[min(420px,100%)]"
+                className="hero-poster-pop block h-auto w-full max-w-[280px] object-contain sm:max-w-[320px] lg:max-w-[min(420px,100%)]"
                 src="/poster.png"
                 width={420}
                 height={630}

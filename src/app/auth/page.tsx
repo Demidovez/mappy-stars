@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 
 import { useAuth } from "@/entities/user";
 import { cn, EMAIL_PATTERN } from "@/shared/lib";
@@ -17,6 +17,7 @@ import {
   CardTitle,
   Input,
   LocaleSwitcher,
+  Skeleton,
   Tabs,
   TabsContent,
   TabsList,
@@ -24,8 +25,19 @@ import {
   ThemeToggle,
 } from "@/shared/ui";
 
-export default function AuthPage() {
+function isSafeInternalRedirect(path: string): boolean {
+  return (
+    path.startsWith("/") &&
+    !path.startsWith("//") &&
+    !path.includes("://") &&
+    !path.includes("\n") &&
+    !path.includes("\r")
+  );
+}
+
+function AuthPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { register, login, isAuthenticated } = useAuth();
   const { t, locale, setLocale } = useLocale();
   const [mode, setMode] = useState<"login" | "register">("login");
@@ -73,7 +85,12 @@ export default function AuthPage() {
         });
       }
 
-      router.push("/projects");
+      const rawRedirect = searchParams.get("redirect");
+      const nextPath =
+        rawRedirect && isSafeInternalRedirect(rawRedirect)
+          ? rawRedirect
+          : "/projects";
+      router.push(nextPath);
     } catch (authError) {
       setError(
         authError instanceof Error ? authError.message : t("authFailed"),
@@ -185,5 +202,22 @@ export default function AuthPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function AuthPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-background px-4 py-10 text-foreground">
+          <div className="mx-auto max-w-lg space-y-4">
+            <Skeleton className="h-10 w-48" />
+            <Skeleton className="h-64 w-full rounded-xl" />
+          </div>
+        </div>
+      }
+    >
+      <AuthPageContent />
+    </Suspense>
   );
 }

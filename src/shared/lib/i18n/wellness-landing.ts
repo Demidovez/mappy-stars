@@ -6,7 +6,9 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeNavHome: "Home",
     homeNavAbout: "About",
     homeNavServices: "Services",
-    homeHeroTitle: "Your date.\nYour stars.\nYour story",
+    homeHeroTitle: "Your date\nYour stars\nYour story",
+    homeHeroTitleLead: "Your date\nYour stars\nYour ",
+    homeHeroTitleEmphasis: "story",
     homeHeroSubtitle:
       "Capture the stars exactly as they shone in your special moment.",
     homeHeroCta: "Create",
@@ -113,7 +115,9 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeNavHome: "Главная",
     homeNavAbout: "О нас",
     homeNavServices: "Услуги",
-    homeHeroTitle: "Твоя дата.\nТвои звёзды.\nТвоя история",
+    homeHeroTitle: "Твоя дата\nТвои звёзды\nТвоя история",
+    homeHeroTitleLead: "Твоя дата\nТвои звёзды\nТвоя ",
+    homeHeroTitleEmphasis: "история",
     homeHeroSubtitle:
       "Запечатлейте звёзды именно такими, какими они сияли в ваш особенный миг.",
     homeHeroCta: "Создать",
