@@ -43,11 +43,11 @@ export function LocaleProvider({
     }
 
     if (fromStorage) {
+      writeLocalePreferenceCookie(fromStorage);
       if (fromStorage !== initialLocale) {
-        setLocaleState(fromStorage);
-        writeLocalePreferenceCookie(fromStorage);
-      } else {
-        writeLocalePreferenceCookie(fromStorage);
+        queueMicrotask(() => {
+          setLocaleState(fromStorage);
+        });
       }
       return;
     }

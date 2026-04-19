@@ -151,12 +151,16 @@ export default function ProjectEditorPage() {
       return;
     }
     if (session) {
-      setGuestToken(null);
-      setGuestTokenResolved(true);
+      queueMicrotask(() => {
+        setGuestToken(null);
+        setGuestTokenResolved(true);
+      });
       return;
     }
-    setGuestToken(readGuestProjectToken(projectId));
-    setGuestTokenResolved(true);
+    queueMicrotask(() => {
+      setGuestToken(readGuestProjectToken(projectId));
+      setGuestTokenResolved(true);
+    });
   }, [projectId, session]);
 
   if (!projectId) {
