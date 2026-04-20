@@ -1249,26 +1249,55 @@ export default function HomePage() {
                 <p>
                   <span className="font-bold">{t("homeLabelEmail")}</span>
                   {": "}
-                  {t("homeContactEmailValue")}
+                  <a
+                    className="hover:underline"
+                    href={`mailto:${t("homeContactEmailValue")}`}
+                  >
+                    {t("homeContactEmailValue")}
+                  </a>
                 </p>
                 <p>
-                  <span className="font-bold">{t("homeLabelPhone")}</span>
+                  <span className="font-bold">{t("homeFooterTelegram")}</span>
                   {": "}
-                  {t("homeContactPhoneValue")}
-                </p>
-                <p>
-                  <span className="font-bold">{t("homeLabelAddress")}</span>
-                  {": "}
-                  {t("homeContactAddressValue")}
+                  <a
+                    className="hover:underline"
+                    href={COMMUNITY_TELEGRAM_URL}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    {t("homeContactTelegramDisplay")}
+                  </a>
                 </p>
               </div>
               <div className="flex flex-wrap gap-4 pt-2">
-                <img alt="" className="h-9 w-9" src={ASSETS.vector5} />
-                <img alt="" className="h-9 w-9" src={ASSETS.vector6} />
-                <img alt="" className="h-9 w-9" src={ASSETS.vector7} />
-                <img alt="" className="h-9 w-9" src={ASSETS.vector8} />
+                <a
+                  className="block transition-opacity hover:opacity-80"
+                  href={`mailto:${t("homeContactEmailValue")}`}
+                >
+                  <img
+                    alt=""
+                    className="h-9 w-9"
+                    height={36}
+                    src="/gmail.svg"
+                    width={36}
+                  />
+                </a>
+                <a
+                  className="block transition-opacity hover:opacity-80"
+                  href={COMMUNITY_TELEGRAM_URL}
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
+                  <img
+                    alt=""
+                    className="h-9 w-9"
+                    height={36}
+                    src="/telegram.svg"
+                    width={36}
+                  />
+                </a>
               </div>
-              <p className="text-xl tracking-[0.5px] text-[#00373e]">
+              <p className="text-xl leading-relaxed tracking-[0.5px] text-[#00373e]">
                 {t("homeContactHours")}
               </p>
             </div>
@@ -1340,44 +1369,48 @@ export default function HomePage() {
               <p className="text-[40px] font-bold capitalize tracking-[0.5px] text-[#00373e]">
                 Mappy Stars
               </p>
-              <div className="mt-10 grid grid-cols-2 gap-x-12 gap-y-3 text-lg tracking-[0.5px] text-[#00373e]">
-                <a className="hover:underline" href="#about">
-                  {t("homeFooterAbout")}
-                </a>
-                <a className="hover:underline" href="#">
-                  Instagram
-                </a>
-                <a className="hover:underline" href="#services">
-                  {t("homeFooterServices")}
-                </a>
-                <a className="hover:underline" href="#">
-                  Facebook
-                </a>
-                <a className="hover:underline" href="#therapists">
-                  {t("homeFooterTherapists")}
-                </a>
-                <a className="hover:underline" href="#">
-                  YouTube
-                </a>
-                <a className="hover:underline" href="#resources">
-                  {t("homeFooterResources")}
-                </a>
-                <a className="hover:underline" href="#">
-                  LinkedIn
-                </a>
-                <a className="hover:underline" href="#contact">
-                  {t("homeFooterContact")}
-                </a>
-                <a className="hover:underline" href="#">
-                  {t("homeFooterTerms")}
-                </a>
-                <span />
-                <a className="hover:underline" href="#">
-                  {t("homeFooterPrivacy")}
-                </a>
+              <div className="mt-10 flex flex-col gap-8 sm:flex-row sm:gap-x-12">
+                <div className="flex flex-col gap-3 text-lg tracking-[0.5px] text-[#00373e]">
+                  <a className="hover:underline" href="#about">
+                    {t("homeFooterAbout")}
+                  </a>
+                  <a className="hover:underline" href="#services">
+                    {t("homeFooterServices")}
+                  </a>
+                  <a className="hover:underline" href="#therapists">
+                    {t("homeFooterTherapists")}
+                  </a>
+                  <a className="hover:underline" href="#resources">
+                    {t("homeFooterResources")}
+                  </a>
+                  <a className="hover:underline" href="#contact">
+                    {t("homeFooterContact")}
+                  </a>
+                </div>
+                <div className="flex flex-col gap-3 text-lg tracking-[0.5px] text-[#00373e]">
+                  <a
+                    className="hover:underline"
+                    href={COMMUNITY_TELEGRAM_URL}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    {t("homeFooterTelegram")}
+                  </a>
+                  <a className="hover:underline" href="#">
+                    {t("homeFooterTerms")}
+                  </a>
+                  <a className="hover:underline" href="#">
+                    {t("homeFooterPrivacy")}
+                  </a>
+                </div>
               </div>
             </div>
-            <p className="mt-12 text-lg text-[#b8b8b8]">{t("homeCopyright")}</p>
+            <p className="mt-12 text-lg text-[#b8b8b8]">
+              {t("homeCopyright").replace(
+                "{{year}}",
+                String(new Date().getFullYear()),
+              )}
+            </p>
           </div>
 
           <div
