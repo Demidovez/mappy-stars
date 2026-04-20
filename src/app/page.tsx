@@ -334,6 +334,52 @@ const FOOTER_CONSTELLATION_8_MASK =
 const CONTACT_STARS_MASK =
   "block h-full w-full bg-[#00373e] [-webkit-mask-image:url(/stars-1.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/stars-1.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]";
 
+const HOME_REASON_CARD_KEYS = [
+  ["homeTestimonial1", "homeTestimonial1Author"],
+  ["homeTestimonial2", "homeTestimonial2Author"],
+  ["homeTestimonial3", "homeTestimonial3Author"],
+  ["homeTestimonial4", "homeTestimonial4Author"],
+  ["homeTestimonial5", "homeTestimonial5Author"],
+  ["homeTestimonial6", "homeTestimonial6Author"],
+] as const;
+
+const HOME_REASON_PAGE_COUNT = HOME_REASON_CARD_KEYS.length / 2;
+
+/** Icon fills the hit area; tint uses ::after above the asset so hover/active is visible. */
+const REASON_CAROUSEL_ARROW_BTN_CLASS =
+  "relative flex h-[54px] w-[54px] cursor-pointer items-center justify-center overflow-hidden rounded-full after:pointer-events-none after:absolute after:inset-0 after:z-[1] after:rounded-full after:bg-transparent after:transition-colors after:duration-200 after:ease-out after:content-[''] hover:after:bg-[#00373e]/14 active:after:bg-[#00373e]/28";
+
+/** Next control: arrow reads on dark-ish area — lighten on press/hover instead of teal wash. */
+const REASON_CAROUSEL_ARROW_BTN_NEXT_CLASS =
+  "relative flex h-[54px] w-[54px] cursor-pointer items-center justify-center overflow-hidden rounded-full after:pointer-events-none after:absolute after:inset-0 after:z-[1] after:rounded-full after:bg-transparent after:transition-colors after:duration-200 after:ease-out after:content-[''] hover:after:bg-white/22 active:after:bg-white/38";
+
+const HOME_REASON_CARD_SHELL_BASE =
+  "flex min-h-[393px] flex-col justify-between rounded-[50px] p-8 lg:rounded-[60px]";
+
+/** Cycles: cream → dark → white (1-based “3rd card white”, then repeat). */
+function homeReasonCardShellClass(cardIndex: number): string {
+  switch (cardIndex % 3) {
+    case 0:
+      return `${HOME_REASON_CARD_SHELL_BASE} bg-[#f9e6d0]`;
+    case 1:
+      return `${HOME_REASON_CARD_SHELL_BASE} bg-[#00373e] text-white`;
+    default:
+      return `${HOME_REASON_CARD_SHELL_BASE} bg-white`;
+  }
+}
+
+function homeReasonCardBodyClass(cardIndex: number): string {
+  return cardIndex % 3 === 1
+    ? "text-xl leading-[26px] tracking-[0.5px]"
+    : "text-xl leading-[26px] tracking-[0.5px] text-[#00373e]";
+}
+
+function homeReasonCardAuthorClass(cardIndex: number): string {
+  return cardIndex % 3 === 1
+    ? "text-xl tracking-[0.5px]"
+    : "text-xl tracking-[0.5px] text-[#00373e]";
+}
+
 export default function HomePage() {
   const { locale, t } = useLocale();
   const router = useRouter();
@@ -362,6 +408,25 @@ export default function HomePage() {
   const [contactHeaderInView, setContactHeaderInView] = useState(false);
   const digitalNoticeRef = useRef<HTMLElement>(null);
   const [digitalNoticeVisible, setDigitalNoticeVisible] = useState(false);
+  const reasonsIntroDecorRef = useRef<HTMLDivElement>(null);
+  const [reasonsIntroDecorVisible, setReasonsIntroDecorVisible] =
+    useState(false);
+  const [reasonsPage, setReasonsPage] = useState(0);
+  const [reasonsEnterAnim, setReasonsEnterAnim] = useState<
+    "none" | "next" | "prev"
+  >("none");
+
+  const showPrevReasons = useCallback(() => {
+    setReasonsEnterAnim("prev");
+    setReasonsPage(
+      (p) => (p - 1 + HOME_REASON_PAGE_COUNT) % HOME_REASON_PAGE_COUNT,
+    );
+  }, []);
+
+  const showNextReasons = useCallback(() => {
+    setReasonsEnterAnim("next");
+    setReasonsPage((p) => (p + 1) % HOME_REASON_PAGE_COUNT);
+  }, []);
 
   const closeResourceLightbox = useCallback(() => {
     setResourceLightboxSrc(null);
@@ -436,6 +501,25 @@ export default function HomePage() {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             setResourcesTitleVisible(true);
+            io.disconnect();
+            return;
+          }
+        }
+      },
+      { root: null, rootMargin: "0px 0px -10% 0px", threshold: 0.2 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const el = reasonsIntroDecorRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setReasonsIntroDecorVisible(true);
             io.disconnect();
             return;
           }
@@ -584,6 +668,11 @@ export default function HomePage() {
     },
     [formContact, formMessage, locale, t],
   );
+
+  const reasonsOffset = reasonsPage * 2;
+  const [reasonQuote0, reasonAuthor0] = HOME_REASON_CARD_KEYS[reasonsOffset]!;
+  const [reasonQuote1, reasonAuthor1] =
+    HOME_REASON_CARD_KEYS[reasonsOffset + 1]!;
 
   return (
     <div
@@ -830,23 +919,28 @@ export default function HomePage() {
 
         {/* Testimonials */}
         <section className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-          <div className="flex max-w-xl flex-col gap-6">
-            <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
+          <div
+            ref={reasonsIntroDecorRef}
+            className="relative flex max-w-xl flex-col gap-6"
+          >
+            <p className="relative z-10 text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
               {t("homeTestimonialsEyebrow")}
             </p>
-            <h2 className="text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px] lg:leading-tight">
+            <h2 className="relative z-10 text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px] lg:leading-tight">
               {t("homeTestimonialsTitle")}
             </h2>
-            <p className="text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
+            <p className="relative z-10 text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
               {t("homeTestimonialsIntro")}
             </p>
-            <div className="mt-auto flex gap-4 pt-8">
+            <div className="relative z-10 mt-auto flex gap-4 pt-8">
               <button
                 type="button"
-                className="flex h-[54px] w-[54px] cursor-pointer items-center justify-center rounded-full transition-colors duration-200 ease-out hover:bg-[#00373e]/[0.08]"
+                className={REASON_CAROUSEL_ARROW_BTN_CLASS}
                 aria-label={t("homeAriaCarouselPrev")}
+                aria-controls="home-reasons-cards"
+                onClick={showPrevReasons}
               >
-                <div className="h-[54px] w-[54px] rotate-180 scale-y-[-1]">
+                <div className="relative z-0 h-[54px] w-[54px] rotate-180 scale-y-[-1]">
                   <img
                     alt=""
                     className="h-full w-full"
@@ -856,29 +950,64 @@ export default function HomePage() {
               </button>
               <button
                 type="button"
-                className="flex h-[54px] w-[54px] cursor-pointer items-center justify-center rounded-full transition-colors duration-200 ease-out hover:bg-[#00373e]/[0.08]"
+                className={REASON_CAROUSEL_ARROW_BTN_NEXT_CLASS}
                 aria-label={t("homeAriaCarouselNext")}
+                aria-controls="home-reasons-cards"
+                onClick={showNextReasons}
               >
-                <img alt="" className="h-full w-full" src={ASSETS.arrowRight} />
+                <img
+                  alt=""
+                  className="relative z-0 h-full w-full"
+                  src={ASSETS.arrowRight}
+                />
               </button>
             </div>
-          </div>
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div className="flex min-h-[393px] flex-col justify-between rounded-[50px] bg-[#f9e6d0] p-8 lg:rounded-[60px]">
-              <p className="text-xl leading-[26px] tracking-[0.5px] text-[#00373e]">
-                {t("homeTestimonial1")}
-              </p>
-              <p className="text-xl tracking-[0.5px] text-[#00373e]">
-                {t("homeTestimonial1Author")}
-              </p>
+            <div
+              aria-hidden
+              className={`pointer-events-none absolute bottom-[30px] right-[30px] z-0 h-14 w-14 rotate-180 transition-opacity duration-300 sm:h-16 sm:w-16 lg:h-[72px] lg:w-[72px] ${reasonsIntroDecorVisible ? "opacity-100" : "opacity-0"}`}
+            >
+              {reasonsIntroDecorVisible ? (
+                <div className="hero-constellation-float-y h-full w-full">
+                  <div
+                    className={`hero-constellation-pop-tl ${HERO_CONSTELLATION_2_MASK}`}
+                  />
+                </div>
+              ) : (
+                <div className="h-full w-full" />
+              )}
             </div>
-            <div className="flex min-h-[393px] flex-col justify-between rounded-[50px] bg-[#00373e] p-8 text-white lg:rounded-[60px]">
-              <p className="text-xl leading-[26px] tracking-[0.5px]">
-                {t("homeTestimonial2")}
-              </p>
-              <p className="text-xl tracking-[0.5px]">
-                {t("homeTestimonial2Author")}
-              </p>
+          </div>
+          <div
+            id="home-reasons-cards"
+            className="min-w-0 overflow-hidden"
+            aria-live="polite"
+          >
+            <div
+              key={reasonsPage}
+              className={`grid gap-5 sm:grid-cols-2 ${
+                reasonsEnterAnim === "next"
+                  ? "home-reasons-slide-next"
+                  : reasonsEnterAnim === "prev"
+                    ? "home-reasons-slide-prev"
+                    : ""
+              }`}
+            >
+              <div className={homeReasonCardShellClass(reasonsOffset)}>
+                <p className={homeReasonCardBodyClass(reasonsOffset)}>
+                  {t(reasonQuote0)}
+                </p>
+                <p className={homeReasonCardAuthorClass(reasonsOffset)}>
+                  {t(reasonAuthor0)}
+                </p>
+              </div>
+              <div className={homeReasonCardShellClass(reasonsOffset + 1)}>
+                <p className={homeReasonCardBodyClass(reasonsOffset + 1)}>
+                  {t(reasonQuote1)}
+                </p>
+                <p className={homeReasonCardAuthorClass(reasonsOffset + 1)}>
+                  {t(reasonAuthor1)}
+                </p>
+              </div>
             </div>
           </div>
         </section>

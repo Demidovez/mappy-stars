@@ -43,20 +43,32 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeBtnStart: "Get started",
     homeBtnFindTherapist: "Find a therapist",
     homeBtnJoinCommunity: "Join the community",
-    homeTestimonialsEyebrow: "Testimonials",
-    homeTestimonialsTitle: "What our clients are saying",
+    homeTestimonialsEyebrow: "Cases",
+    homeTestimonialsTitle: "Why do you need a poster?",
     homeTestimonialsIntro:
-      "Positive experiences from people who benefited from therapy and wellness programs.",
+      "Here are a few reasons why a star map poster is exactly what you need.",
     homeAriaCarouselPrev: "Previous",
     homeAriaCarouselNext: "Next",
     homeAriaOpenExamplePreview: "View full size",
     homeAriaCloseLightbox: "Close",
     homeTestimonial1:
-      "“Mappy Stars made it so easy to find the right therapist for me. Sessions have truly shifted my mindset—I feel more in control of my emotions than ever.”",
-    homeTestimonial1Author: "— Anna R., 32",
+      "“A star map poster is a thoughtful birthday gift—the sky on their day, in the place that matters to them.”",
+    homeTestimonial1Author: "— Birthday gift",
     homeTestimonial2:
-      "“I struggled with stress and anxiety, but the mindfulness programs on Mappy Stars helped me regain balance. I finally feel like I’m prioritizing my mental well-being.”",
-    homeTestimonial2Author: "— Mark S., 41",
+      "“A star map poster is a meaningful wedding gift—the night sky from the ceremony, the first dance, or the place where yes was said.”",
+    homeTestimonial2Author: "— Wedding gift",
+    homeTestimonial3:
+      "“New home, new chapter—a star map from the day you got the keys is a housewarming gift with a real story behind it.”",
+    homeTestimonial3Author: "— Housewarming",
+    homeTestimonial4:
+      "“Celebrate an anniversary with the sky from your wedding, first date, or the night you met—same stars, years later.”",
+    homeTestimonial4Author: "— Anniversary",
+    homeTestimonial5:
+      "“For a birth or adoption day, capture the sky the moment they arrived—a keepsake new parents can treasure.”",
+    homeTestimonial5Author: "— New baby",
+    homeTestimonial6:
+      "“Valentine’s or any day you want to say ‘I love you’—a star map built around a moment only the two of you share.”",
+    homeTestimonial6Author: "— For someone special",
     homePartnersTitleBefore: "Digital poster only: high-quality export — we ",
     homePartnersTitleEmphasis: "don't print",
     homePartnersTitleAfter: "!",
@@ -193,20 +205,32 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeBtnStart: "Начать",
     homeBtnFindTherapist: "Найти специалиста",
     homeBtnJoinCommunity: "Вступить в сообщество",
-    homeTestimonialsEyebrow: "Отзывы",
-    homeTestimonialsTitle: "Что говорят клиенты",
+    homeTestimonialsEyebrow: "Кейсы",
+    homeTestimonialsTitle: "Зачем нужен постер?",
     homeTestimonialsIntro:
-      "Истории людей, которым помогли терапия и программы заботы о себе.",
+      "Вот несколько причин, когда постер со звёздной картой — это то, что нужно.",
     homeAriaCarouselPrev: "Назад",
     homeAriaCarouselNext: "Вперёд",
     homeAriaOpenExamplePreview: "Открыть в полный размер",
     homeAriaCloseLightbox: "Закрыть",
     homeTestimonial1:
-      "«С Mappy Stars так просто найти своего специалиста. Сессии реально изменили моё отношение к себе — чувствую, что лучше управляю эмоциями, чем когда-либо.»",
-    homeTestimonial1Author: "— Анна Р., 32 года",
+      "«Постер со звёздной картой — тёплый персональный подарок на день рождения: звёздное небо в тот день и в том месте, которое важно для именинника.»",
+    homeTestimonial1Author: "— Подарок на день рождения",
     homeTestimonial2:
-      "«Долго боролся со стрессом и тревогой, но программы осознанности на Mappy Stars помогли вернуть равновесие. Наконец чувствую, что по-настоящему забочусь о себе.»",
-    homeTestimonial2Author: "— Марк С., 41 год",
+      "«Постер со звёздной картой — символичный подарок на свадьбу: небо в момент церемонии, первого танца или в том месте, где было сказано „да“.»",
+    homeTestimonial2Author: "— Подарок на свадьбу",
+    homeTestimonial3:
+      "«Новоселье или первый общий дом — зафиксируйте звёздное небо в день, когда вы получили ключи: подарок с настоящей историей.»",
+    homeTestimonial3Author: "— Новоселье",
+    homeTestimonial4:
+      "«Годовщина свадьбы или первого свидания — те же звёзды, что светили в ваш особенный вечер, только на стене.»",
+    homeTestimonial4Author: "— Годовщина",
+    homeTestimonial5:
+      "«Рождение или появление малыша в семье — небо в тот момент, когда всё изменилось: трогательный подарок родителям.»",
+    homeTestimonial5Author: "— Рождение ребёнка",
+    homeTestimonial6:
+      "«Ко Дню святого Валентина или просто близкому человеку — ваше общее небо в день, который дорог только вам двоим.»",
+    homeTestimonial6Author: "— Особый человек",
     homePartnersTitleBefore:
       "Только цифровой постер: экспорт в высоком качестве, ",
     homePartnersTitleEmphasis: "без печати",

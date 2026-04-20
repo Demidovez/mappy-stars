@@ -367,6 +367,30 @@
   }
 }
 
+@keyframes home-reasons-card-in-next {
+  from {
+    opacity: 0;
+    transform: translateX(1.25rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes home-reasons-card-in-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-1.25rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 @layer utilities {
   .hero-constellation-pop-tl {
     transform: rotate(45deg) scale(0);
@@ -432,6 +456,25 @@
   .resource-lightbox-close-in {
     animation: resource-lightbox-backdrop-in 0.2s ease-out 0.06s both;
   }
+
+  /** Home “reasons” carousel: slide + fade per card; direction matches arrow. */
+  .home-reasons-slide-next > * {
+    animation: home-reasons-card-in-next 0.42s cubic-bezier(0.22, 1, 0.36, 1)
+      both;
+  }
+
+  .home-reasons-slide-next > *:nth-child(2) {
+    animation-delay: 0.07s;
+  }
+
+  .home-reasons-slide-prev > * {
+    animation: home-reasons-card-in-prev 0.42s cubic-bezier(0.22, 1, 0.36, 1)
+      both;
+  }
+
+  .home-reasons-slide-prev > *:nth-child(2) {
+    animation-delay: 0.07s;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -468,6 +511,11 @@
   .resource-lightbox-backdrop-in,
   .resource-lightbox-image-in,
   .resource-lightbox-close-in {
+    animation: none;
+  }
+
+  .home-reasons-slide-next > *,
+  .home-reasons-slide-prev > * {
     animation: none;
   }
 }
