@@ -28,16 +28,6 @@ const golosText = Golos_Text({
 
 /** Asset URLs from Figma MCP export (node 2003:425); expire after ~7 days on Figma CDN. */
 const ASSETS = {
-  vector:
-    "https://www.figma.com/api/mcp/asset/23943eca-5e00-46d0-80d2-b6f061109b2b",
-  vector1:
-    "https://www.figma.com/api/mcp/asset/e79f4d44-8b2c-4c11-85aa-fe20b221886d",
-  vector2:
-    "https://www.figma.com/api/mcp/asset/ec2cc3c8-0850-4b44-b667-44eb4af8acfa",
-  vector3:
-    "https://www.figma.com/api/mcp/asset/90089087-2f8a-405b-a7c8-26d7ba552c5a",
-  vector4:
-    "https://www.figma.com/api/mcp/asset/62cad050-45b2-4576-8460-9267a8e0e040",
   illustration10:
     "https://www.figma.com/api/mcp/asset/9cc7e660-881d-45e0-9a4b-4f92d300d487",
   illustration6:
@@ -98,11 +88,14 @@ function HeroHandUnderline({
   children,
   compact = false,
   strokeReady = true,
+  /** Moves the stroke down (px); positive = lower on screen. */
+  strokeBottomOffsetPx = 0,
 }: {
   children: React.ReactNode;
   compact?: boolean;
   /** When false, stroke stays hidden until true (e.g. after scroll into view). */
   strokeReady?: boolean;
+  strokeBottomOffsetPx?: number;
 }) {
   return (
     <span
@@ -111,7 +104,8 @@ function HeroHandUnderline({
       {children}
       <svg
         aria-hidden
-        className={`pointer-events-none absolute left-1/2 w-[calc(100%+0.4em)] min-w-[2.85em] -translate-x-1/2 overflow-visible ${compact ? "bottom-0 h-[0.36em]" : "bottom-0 h-[0.42em]"}`}
+        style={{ bottom: -strokeBottomOffsetPx }}
+        className={`pointer-events-none absolute left-1/2 w-[calc(100%+0.4em)] min-w-[2.85em] -translate-x-1/2 overflow-visible ${compact ? "h-[0.36em]" : "h-[0.42em]"}`}
         fill="none"
         preserveAspectRatio="none"
         viewBox="-10 -6 180 36"
@@ -220,44 +214,6 @@ function AccentButton({
     >
       {children}
     </button>
-  );
-}
-
-function PartnerLogo({
-  company,
-  className,
-}: {
-  company: "braze" | "medium" | "notion" | "sonos" | "wealthsimple";
-  className?: string;
-}) {
-  const src =
-    company === "wealthsimple"
-      ? ASSETS.vector4
-      : company === "sonos"
-        ? ASSETS.vector3
-        : company === "notion"
-          ? ASSETS.vector2
-          : company === "medium"
-            ? ASSETS.vector1
-            : ASSETS.vector;
-  const w =
-    company === "wealthsimple"
-      ? "w-[180px]"
-      : company === "sonos"
-        ? "w-[115px]"
-        : company === "notion"
-          ? "w-[129px]"
-          : company === "medium"
-            ? "w-[145px]"
-            : "w-[92px]";
-  return (
-    <div className={`relative h-12 ${w} overflow-hidden ${className ?? ""}`}>
-      <img
-        alt=""
-        className="h-full w-full object-contain object-left"
-        src={src}
-      />
-    </div>
   );
 }
 
@@ -404,6 +360,8 @@ export default function HomePage() {
   const [contactSubmitPending, setContactSubmitPending] = useState(false);
   const contactHeaderRef = useRef<HTMLDivElement>(null);
   const [contactHeaderInView, setContactHeaderInView] = useState(false);
+  const digitalNoticeRef = useRef<HTMLElement>(null);
+  const [digitalNoticeVisible, setDigitalNoticeVisible] = useState(false);
 
   const closeResourceLightbox = useCallback(() => {
     setResourceLightboxSrc(null);
@@ -478,6 +436,25 @@ export default function HomePage() {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             setResourcesTitleVisible(true);
+            io.disconnect();
+            return;
+          }
+        }
+      },
+      { root: null, rootMargin: "0px 0px -10% 0px", threshold: 0.2 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const el = digitalNoticeRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setDigitalNoticeVisible(true);
             io.disconnect();
             return;
           }
@@ -906,20 +883,22 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Partners */}
-        <section className="rounded-[50px] bg-white px-6 py-10 lg:rounded-[60px] lg:px-12">
-          <div className="flex flex-col items-start gap-10 lg:flex-row lg:items-center lg:justify-between">
-            <p className="text-[22px] font-medium tracking-[0.5px] text-[#00373e]">
-              {t("homePartnersTitle")}
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-8 lg:gap-12">
-              <PartnerLogo company="wealthsimple" />
-              <PartnerLogo company="notion" />
-              <PartnerLogo company="medium" />
-              <PartnerLogo company="braze" />
-              <PartnerLogo company="sonos" />
-            </div>
-          </div>
+        {/* Digital-only notice (export quality; no print service) */}
+        <section
+          ref={digitalNoticeRef}
+          className="overflow-x-auto rounded-[50px] bg-white py-10 lg:rounded-[60px]"
+        >
+          <p className="mx-auto w-max text-center text-[24px] font-medium leading-snug tracking-[0.5px] text-[#00373e] sm:text-[26px] lg:text-[30px] whitespace-nowrap">
+            {t("homePartnersTitleBefore")}
+            <HeroHandUnderline
+              compact
+              strokeReady={digitalNoticeVisible}
+              strokeBottomOffsetPx={5}
+            >
+              {t("homePartnersTitleEmphasis")}
+            </HeroHandUnderline>
+            {t("homePartnersTitleAfter")}
+          </p>
         </section>
 
         {/* Resources */}

@@ -57,7 +57,9 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeTestimonial2:
       "“I struggled with stress and anxiety, but the mindfulness programs on Mappy Stars helped me regain balance. I finally feel like I’m prioritizing my mental well-being.”",
     homeTestimonial2Author: "— Mark S., 41",
-    homePartnersTitle: "Our partners",
+    homePartnersTitleBefore: "Digital poster only: high-quality export — we ",
+    homePartnersTitleEmphasis: "don't print",
+    homePartnersTitleAfter: "!",
     homeResourcesEyebrow: "For inspiration",
     homeResourcesTitleBefore: "Examples for your ",
     homeResourcesTitleEmphasis: "ideas",
@@ -205,7 +207,10 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeTestimonial2:
       "«Долго боролся со стрессом и тревогой, но программы осознанности на Mappy Stars помогли вернуть равновесие. Наконец чувствую, что по-настоящему забочусь о себе.»",
     homeTestimonial2Author: "— Марк С., 41 год",
-    homePartnersTitle: "Наши партнёры",
+    homePartnersTitleBefore:
+      "Только цифровой постер: экспорт в высоком качестве, ",
+    homePartnersTitleEmphasis: "без печати",
+    homePartnersTitleAfter: "!",
     homeResourcesEyebrow: "Для вдохновения",
     homeResourcesTitleBefore: "Примеры для ваших ",
     homeResourcesTitleEmphasis: "идей",
