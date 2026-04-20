@@ -423,3 +423,14 @@ export async function downloadExportJob(jobId: string, fileName: string) {
   link.click();
   URL.revokeObjectURL(url);
 }
+
+export function submitContactMessage(payload: {
+  contact: string;
+  message: string;
+  locale: "en" | "ru";
+}) {
+  return publicJsonRequest<{ ok: true }>("/contact", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}

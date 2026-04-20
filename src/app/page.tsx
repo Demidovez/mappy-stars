@@ -10,6 +10,7 @@ import {
   ApiRequestError,
   createGuestProject,
   createProject,
+  submitContactMessage,
 } from "@/shared/api";
 import { writeGuestProjectToken } from "@/shared/lib/guest-project-token";
 import { useLocale } from "@/shared/lib/i18n";
@@ -49,8 +50,6 @@ const ASSETS = {
     "https://www.figma.com/api/mcp/asset/c807bc0e-2bf1-4a1d-9e32-a334f0cd0004",
   vector8:
     "https://www.figma.com/api/mcp/asset/6124b8fd-171c-46f5-a55e-093432f3a29d",
-  line1:
-    "https://www.figma.com/api/mcp/asset/ce9f0ef8-e78a-4dd4-b621-6b96bc900016",
   group1:
     "https://www.figma.com/api/mcp/asset/9ceca36e-6238-430a-91de-05ea307e5965",
   arrowRight:
@@ -143,6 +142,7 @@ function PrimaryButton({
   onClick,
   href,
   external = false,
+  type = "button",
 }: {
   children: React.ReactNode;
   className?: string;
@@ -151,6 +151,7 @@ function PrimaryButton({
   href?: string;
   /** When `href` is set, open in a new tab with safe `rel`. */
   external?: boolean;
+  type?: "button" | "submit";
 }) {
   const classNameMerged = `relative inline-flex h-[54px] min-w-[160px] cursor-pointer items-center justify-center rounded-[100px] bg-[#00373e] px-10 text-[20px] font-semibold tracking-[0.5px] text-white transition-colors duration-200 ease-out hover:bg-[#0a4f58] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-60 ${className}`;
 
@@ -170,7 +171,7 @@ function PrimaryButton({
 
   return (
     <button
-      type="button"
+      type={type}
       disabled={disabled}
       onClick={onClick}
       className={classNameMerged}
@@ -374,8 +375,11 @@ const FAQ_CONSTELLATION_MASK =
 const FOOTER_CONSTELLATION_8_MASK =
   "block h-full w-full bg-[#efc01d] [-webkit-mask-image:url(/constellation-8.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/constellation-8.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]";
 
+const CONTACT_STARS_MASK =
+  "block h-full w-full bg-[#00373e] [-webkit-mask-image:url(/stars-1.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/stars-1.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]";
+
 export default function HomePage() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const router = useRouter();
   const { session } = useAuth();
   const [isHeroCreatePending, setIsHeroCreatePending] = useState(false);
@@ -395,6 +399,11 @@ export default function HomePage() {
   const [resourceLightboxSrc, setResourceLightboxSrc] = useState<string | null>(
     null,
   );
+  const [formContact, setFormContact] = useState("");
+  const [formMessage, setFormMessage] = useState("");
+  const [contactSubmitPending, setContactSubmitPending] = useState(false);
+  const contactHeaderRef = useRef<HTMLDivElement>(null);
+  const [contactHeaderInView, setContactHeaderInView] = useState(false);
 
   const closeResourceLightbox = useCallback(() => {
     setResourceLightboxSrc(null);
@@ -518,6 +527,25 @@ export default function HomePage() {
     return () => io.disconnect();
   }, []);
 
+  useEffect(() => {
+    const el = contactHeaderRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setContactHeaderInView(true);
+            io.disconnect();
+            return;
+          }
+        }
+      },
+      { root: null, rootMargin: "0px 0px -8% 0px", threshold: 0.15 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   const handleHeroCreateProject = useCallback(async () => {
     setIsHeroCreatePending(true);
     try {
@@ -552,6 +580,33 @@ export default function HomePage() {
       setIsHeroCreatePending(false);
     }
   }, [router, session, t]);
+
+  const handleContactSubmit = useCallback(
+    async (e: React.FormEvent<HTMLFormElement>) => {
+      e.preventDefault();
+      const contact = formContact.trim();
+      const message = formMessage.trim();
+      if (!contact || !message) return;
+      setContactSubmitPending(true);
+      try {
+        await submitContactMessage({ contact, message, locale });
+        toast.success(t("homeContactSubmitSuccess"));
+        setFormContact("");
+        setFormMessage("");
+      } catch (err) {
+        const description =
+          err instanceof ApiRequestError
+            ? err.message
+            : err instanceof Error
+              ? err.message
+              : undefined;
+        toast.error(t("homeContactSubmitError"), { description });
+      } finally {
+        setContactSubmitPending(false);
+      }
+    },
+    [formContact, formMessage, locale, t],
+  );
 
   return (
     <div
@@ -1227,8 +1282,23 @@ export default function HomePage() {
         </section>
 
         {/* Contact */}
-        <section id="contact" className="space-y-10">
-          <div className="mx-auto max-w-3xl text-center">
+        <section id="contact" className="relative space-y-10 overflow-visible">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute right-4 top-4 z-10 h-14 w-14 sm:right-6 sm:top-6 sm:h-16 sm:w-16 lg:right-8 lg:top-8 lg:h-20 lg:w-20 xl:h-[88px] xl:w-[88px]"
+          >
+            {contactHeaderInView ? (
+              <div className="hero-constellation-float-y h-full w-full">
+                <div
+                  className={`hero-constellation-pop-tl ${HERO_CONSTELLATION_1_MASK}`}
+                />
+              </div>
+            ) : (
+              <div className="h-full w-full" />
+            )}
+          </div>
+
+          <div ref={contactHeaderRef} className="mx-auto max-w-3xl text-center">
             <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
               {t("homeContactEyebrow")}
             </p>
@@ -1236,128 +1306,157 @@ export default function HomePage() {
               {t("homeContactTitle")}
             </h2>
             <p className="mt-4 text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
-              {t("homeContactIntro")}
+              <HeroHandUnderline compact strokeReady={contactHeaderInView}>
+                {t("homeContactIntroEmphasis")}
+              </HeroHandUnderline>
+              {t("homeContactIntroRest")}
             </p>
           </div>
 
-          <div className="grid gap-10 rounded-[50px] bg-white p-8 lg:grid-cols-2 lg:gap-16 lg:rounded-[50px] lg:p-12">
-            <div className="space-y-8">
-              <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
-                {t("homeContactDetailsHeading")}
-              </h3>
-              <div className="space-y-4 text-xl tracking-[0.5px] text-[#00373e]">
-                <p>
-                  <span className="font-bold">{t("homeLabelEmail")}</span>
-                  {": "}
+          <div className="relative mt-16 sm:mt-20 lg:mt-24">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -top-10 left-0 z-10 h-[60px] w-[60px] -translate-y-[80px] rotate-[30deg] sm:-top-12 sm:h-[72px] sm:w-[72px] lg:-top-14 lg:h-[84px] lg:w-[84px]"
+            >
+              {contactHeaderInView ? (
+                <div className="hero-constellation-float-y h-full w-full">
+                  <div
+                    className={`hero-constellation-pop-tl ${CONTACT_STARS_MASK}`}
+                  />
+                </div>
+              ) : (
+                <div className="h-full w-full" />
+              )}
+            </div>
+            <div className="grid gap-10 rounded-[50px] bg-white p-8 lg:grid-cols-2 lg:gap-16 lg:rounded-[50px] lg:p-12">
+              <div className="space-y-8">
+                <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
+                  {t("homeContactDetailsHeading")}
+                </h3>
+                <div className="space-y-4 text-xl tracking-[0.5px] text-[#00373e]">
+                  <p>
+                    <span className="font-bold">{t("homeLabelEmail")}</span>
+                    {": "}
+                    <a
+                      className="hover:underline"
+                      href={`mailto:${t("homeContactEmailValue")}`}
+                    >
+                      {t("homeContactEmailValue")}
+                    </a>
+                  </p>
+                  <p>
+                    <span className="font-bold">{t("homeFooterTelegram")}</span>
+                    {": "}
+                    <a
+                      className="hover:underline"
+                      href={COMMUNITY_TELEGRAM_URL}
+                      rel="noopener noreferrer"
+                      target="_blank"
+                    >
+                      {t("homeContactTelegramDisplay")}
+                    </a>
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-4 pt-2">
                   <a
-                    className="hover:underline"
+                    className="block transition-opacity hover:opacity-80"
                     href={`mailto:${t("homeContactEmailValue")}`}
                   >
-                    {t("homeContactEmailValue")}
+                    <img
+                      alt=""
+                      className="h-9 w-9"
+                      height={36}
+                      src="/gmail.svg"
+                      width={36}
+                    />
                   </a>
-                </p>
-                <p>
-                  <span className="font-bold">{t("homeFooterTelegram")}</span>
-                  {": "}
                   <a
-                    className="hover:underline"
+                    className="block transition-opacity hover:opacity-80"
                     href={COMMUNITY_TELEGRAM_URL}
                     rel="noopener noreferrer"
                     target="_blank"
                   >
-                    {t("homeContactTelegramDisplay")}
+                    <img
+                      alt=""
+                      className="h-9 w-9"
+                      height={36}
+                      src="/telegram.svg"
+                      width={36}
+                    />
                   </a>
+                </div>
+                <p className="text-xl leading-relaxed tracking-[0.5px] text-[#00373e]">
+                  {t("homeContactHours")}
                 </p>
               </div>
-              <div className="flex flex-wrap gap-4 pt-2">
-                <a
-                  className="block transition-opacity hover:opacity-80"
-                  href={`mailto:${t("homeContactEmailValue")}`}
-                >
-                  <img
-                    alt=""
-                    className="h-9 w-9"
-                    height={36}
-                    src="/gmail.svg"
-                    width={36}
-                  />
-                </a>
-                <a
-                  className="block transition-opacity hover:opacity-80"
-                  href={COMMUNITY_TELEGRAM_URL}
-                  rel="noopener noreferrer"
-                  target="_blank"
-                >
-                  <img
-                    alt=""
-                    className="h-9 w-9"
-                    height={36}
-                    src="/telegram.svg"
-                    width={36}
-                  />
-                </a>
-              </div>
-              <p className="text-xl leading-relaxed tracking-[0.5px] text-[#00373e]">
-                {t("homeContactHours")}
-              </p>
-            </div>
 
-            <div
-              className="rounded-[50px] px-2 py-4 lg:px-4"
-              style={{ backgroundColor: FORM_BG }}
-            >
-              <h3 className="mb-8 text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
-                {t("homeFormHeading")}
-              </h3>
-              <form className="space-y-6" action="#" method="post">
-                <div>
-                  <label
-                    className="mb-2 block text-xl tracking-[0.5px] text-[#00373e]"
-                    htmlFor="contact-email"
-                  >
-                    {t("homeFormEmailLabel")}
-                  </label>
-                  <div className="relative">
-                    <input
-                      id="contact-email"
-                      type="email"
-                      placeholder={t("homePlaceholderEmail")}
-                      className="w-full border-0 border-b border-[#00373e]/20 bg-transparent pb-2 text-xl text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none"
-                    />
-                    <img
-                      alt=""
-                      className="pointer-events-none absolute bottom-0 left-0 right-0 h-px w-full"
-                      src={ASSETS.line1}
-                    />
+              <div
+                className="rounded-[50px] p-[40px]"
+                style={{ backgroundColor: FORM_BG }}
+              >
+                <h3 className="mb-8 text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
+                  {t("homeFormHeading")}
+                </h3>
+                <form className="space-y-6" onSubmit={handleContactSubmit}>
+                  <div>
+                    <label
+                      className="mb-2 block text-xl tracking-[0.5px] text-[#00373e]"
+                      htmlFor="contact-field"
+                    >
+                      {t("homeFormContactLabel")}
+                    </label>
+                    <div>
+                      <input
+                        id="contact-field"
+                        name="contact"
+                        type="text"
+                        required
+                        maxLength={100}
+                        autoComplete="on"
+                        value={formContact}
+                        onChange={(e) => setFormContact(e.target.value)}
+                        placeholder={t("homePlaceholderContact")}
+                        disabled={contactSubmitPending}
+                        className="w-full border-0 border-b border-[#00373e]/20 bg-transparent pb-2 text-xl text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none disabled:opacity-60"
+                      />
+                    </div>
                   </div>
-                </div>
-                <div>
-                  <label
-                    className="mb-2 block text-xl tracking-[0.5px] text-[#00373e]"
-                    htmlFor="contact-message"
-                  >
-                    {t("homeFormMessageLabel")}
-                  </label>
-                  <div className="relative">
-                    <textarea
-                      id="contact-message"
-                      rows={4}
-                      placeholder={t("homePlaceholderMessage")}
-                      className="w-full resize-none border-0 border-b border-[#00373e]/20 bg-transparent pb-2 text-xl text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none"
-                    />
-                    <img
-                      alt=""
-                      className="pointer-events-none absolute bottom-0 left-0 right-0 h-px w-full"
-                      src={ASSETS.line1}
-                    />
+                  <div>
+                    <label
+                      className="mb-2 block text-xl tracking-[0.5px] text-[#00373e]"
+                      htmlFor="contact-message"
+                    >
+                      {t("homeFormMessageLabel")}
+                    </label>
+                    <div>
+                      <textarea
+                        id="contact-message"
+                        name="message"
+                        rows={4}
+                        required
+                        maxLength={3000}
+                        value={formMessage}
+                        onChange={(e) => setFormMessage(e.target.value)}
+                        placeholder={t("homePlaceholderMessage")}
+                        disabled={contactSubmitPending}
+                        className="w-full resize-none border-0 border-b border-[#00373e]/20 bg-transparent pb-2 text-xl text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none disabled:opacity-60"
+                      />
+                    </div>
+                    <p className="mt-2 text-sm tracking-[0.5px] text-[#00373e]/60">
+                      {t("homeFormMessageHint")}
+                    </p>
                   </div>
-                </div>
-                <div className="pt-2">
-                  <PrimaryButton className="w-full max-w-none lg:w-full">
-                    {t("homeBtnSend")}
-                  </PrimaryButton>
-                </div>
-              </form>
+                  <div className="pt-2">
+                    <PrimaryButton
+                      className="w-full max-w-none lg:w-full"
+                      disabled={contactSubmitPending}
+                      type="submit"
+                    >
+                      {t("homeBtnSend")}
+                    </PrimaryButton>
+                  </div>
+                </form>
+              </div>
             </div>
           </div>
         </section>

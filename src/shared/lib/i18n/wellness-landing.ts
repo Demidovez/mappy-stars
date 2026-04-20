@@ -119,20 +119,25 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeFaqA6:
       "Your project stays with your account; we don’t publish your personal moments or captions for marketing without your permission. For details on storage and retention, see our Privacy Policy.",
     homeContactEyebrow: "Get in touch",
-    homeContactTitle: "We’re here to support you",
-    homeContactIntro:
-      "Questions, help getting started, or learning more—reach out anytime.",
+    homeContactTitle: "Questions about your star map poster?",
+    homeContactIntroEmphasis: "Ask",
+    homeContactIntroRest:
+      " about the editor, exporting your file, your project, or anything else about Mappy Stars—we’re happy to help.",
     homeContactDetailsHeading: "Contact details",
     homeLabelEmail: "Email",
     homeContactEmailValue: "nikolaydemidovez@gmail.com",
     homeContactTelegramDisplay: "t.me/mappy_stars_official",
     homeContactHours:
       "We typically respond within 12 hours. You can reach out about anything—questions, feedback, or suggestions.",
+    homeContactSubmitSuccess: "Message sent. We’ll get back to you soon.",
+    homeContactSubmitError:
+      "Could not send the message. Please try again or write to us by email.",
     homeFormHeading: "Send us a message",
-    homeFormEmailLabel: "Email",
+    homeFormContactLabel: "Your contact",
     homeFormMessageLabel: "Message",
-    homePlaceholderEmail: "name@example.com",
+    homePlaceholderContact: "How to reach you (email, Telegram)",
     homePlaceholderMessage: "Your message",
+    homeFormMessageHint: "Up to 3000 characters",
     homeFooterAbout: "About",
     homeFooterServices: "Services",
     homeFooterTherapists: "Therapists",
@@ -262,20 +267,25 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeFaqA6:
       "Проект хранится в связке с вашим аккаунтом; мы не публикуем ваши личные моменты и подписи в рекламе без согласия. Подробности о хранении и сроках — в политике конфиденциальности.",
     homeContactEyebrow: "Свяжитесь с нами",
-    homeContactTitle: "Мы рядом, чтобы поддержать вас",
-    homeContactIntro:
-      "Если есть вопросы, нужна помощь со стартом или хочется узнать больше — напишите в любое время.",
+    homeContactTitle: "Вопросы по звёздному постеру или сервису?",
+    homeContactIntroEmphasis: "Напишите",
+    homeContactIntroRest:
+      ", если что-то неясно в редакторе, при экспорте PNG или PDF, по проекту или по самой карте неба — подскажем.",
     homeContactDetailsHeading: "Контакты:",
     homeLabelEmail: "Почта",
     homeContactEmailValue: "nikolaydemidovez@gmail.com",
     homeContactTelegramDisplay: "t.me/mappy_stars_official",
     homeContactHours:
       "Обычно отвечаем в течение 12 часов. Можно писать по любому вопросу или с предложениями и идеями — будем рады помочь.",
+    homeContactSubmitSuccess: "Сообщение отправлено. Скоро ответим.",
+    homeContactSubmitError:
+      "Не удалось отправить сообщение. Попробуйте ещё раз или напишите на почту.",
     homeFormHeading: "Напишите нам",
-    homeFormEmailLabel: "Электронная почта",
+    homeFormContactLabel: "Ваш контакт",
     homeFormMessageLabel: "Сообщение",
-    homePlaceholderEmail: "name@example.com",
+    homePlaceholderContact: "Как с вами связаться (почта, Telegram)",
     homePlaceholderMessage: "Ваше сообщение",
+    homeFormMessageHint: "Не больше 3000 символов",
     homeFooterAbout: "О нас",
     homeFooterServices: "Услуги",
     homeFooterTherapists: "Специалисты",
