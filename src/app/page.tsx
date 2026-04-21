@@ -22,6 +22,7 @@ import { writeGuestProjectToken } from "@/shared/lib/guest-project-token";
 import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
 import { CommunityLottie } from "@/shared/ui/community-lottie";
+import { Button } from "@/shared/ui/shadcn/button";
 
 import { HeaderAuthControl } from "./header-auth-control";
 import { HeaderLocaleMenu } from "./header-locale-menu";
@@ -147,7 +148,7 @@ function PrimaryButton({
   children: React.ReactNode;
   className?: string;
   disabled?: boolean;
-  onClick?: () => void;
+  onClick?: React.MouseEventHandler<HTMLButtonElement>;
   href?: string;
   /** When `href` is set, open in a new tab with safe `rel`. */
   external?: boolean;
@@ -299,6 +300,159 @@ function ResourceExampleLightbox({
   );
 }
 
+/** Same scroll lock as `ResourceExampleLightbox` (body overflow only — no Radix RemoveScroll). */
+function TariffWaitlistModal({
+  plan,
+  onDismiss,
+  closeLabel,
+  waitlistContact,
+  setWaitlistContact,
+  waitlistNote,
+  setWaitlistNote,
+  onSubmit,
+  submitPending,
+}: {
+  plan: "day_pass" | "plus" | null;
+  onDismiss: () => void;
+  closeLabel: string;
+  waitlistContact: string;
+  setWaitlistContact: (value: string) => void;
+  waitlistNote: string;
+  setWaitlistNote: (value: string) => void;
+  onSubmit: (e: React.FormEvent<HTMLFormElement>) => void | Promise<void>;
+  submitPending: boolean;
+}) {
+  const { t } = useLocale();
+
+  useEffect(() => {
+    if (!plan) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onDismiss();
+    };
+    document.addEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [plan, onDismiss]);
+
+  if (!plan) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-100"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tariff-waitlist-title"
+    >
+      <button
+        type="button"
+        className="resource-lightbox-backdrop-in absolute inset-0 cursor-default bg-black/70"
+        aria-label={closeLabel}
+        onClick={onDismiss}
+      />
+      <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-y-auto p-4 pt-16 sm:p-6 sm:pt-20">
+        <div className="resource-lightbox-image-in pointer-events-auto w-full max-w-lg rounded-[32px] bg-white p-8 text-[#00373e] shadow-2xl">
+          <h2
+            id="tariff-waitlist-title"
+            className="text-balance font-semibold tracking-[0.5px] text-[#00373e] sm:text-2xl"
+          >
+            {plan === "day_pass"
+              ? t("homeTariffWaitlistTitleDay")
+              : t("homeTariffWaitlistTitlePlus")}
+          </h2>
+          <p className="mt-3 text-base leading-relaxed tracking-[0.5px] text-[#00373e]/85">
+            {t("homeTariffWaitlistBody")}
+          </p>
+          <form className="mt-6 space-y-5" onSubmit={onSubmit}>
+            <div>
+              <label
+                className="mb-2 block text-sm font-medium tracking-[0.5px] text-[#00373e]"
+                htmlFor="tariff-waitlist-contact"
+              >
+                {t("homeFormContactLabel")}
+              </label>
+              <input
+                id="tariff-waitlist-contact"
+                name="tariffWaitlistContact"
+                type="text"
+                required
+                maxLength={100}
+                autoComplete="on"
+                value={waitlistContact}
+                onChange={(e) => setWaitlistContact(e.target.value)}
+                placeholder={t("homePlaceholderContact")}
+                disabled={submitPending}
+                className="w-full border-0 border-b border-[#00373e]/20 bg-transparent pb-2 text-base text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none disabled:opacity-60"
+              />
+            </div>
+            <div>
+              <label
+                className="mb-2 block text-sm font-medium tracking-[0.5px] text-[#00373e]"
+                htmlFor="tariff-waitlist-note"
+              >
+                {t("homeTariffWaitlistNoteLabel")}
+              </label>
+              <textarea
+                id="tariff-waitlist-note"
+                name="tariffWaitlistNote"
+                rows={3}
+                maxLength={3000}
+                value={waitlistNote}
+                onChange={(e) => setWaitlistNote(e.target.value)}
+                placeholder={t("homeTariffWaitlistNotePlaceholder")}
+                disabled={submitPending}
+                className="w-full resize-none border-0 border-b border-[#00373e]/20 bg-transparent py-2 text-base text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none disabled:opacity-60"
+              />
+            </div>
+            <div className="flex flex-row flex-wrap items-center justify-end gap-4 pt-2">
+              <Button
+                type="button"
+                variant="link"
+                disabled={submitPending}
+                onClick={onDismiss}
+                className="-translate-y-0.5 h-auto min-h-0 shrink-0 p-0 text-base font-medium text-[#00373e] underline decoration-[#00373e] underline-offset-4 hover:text-[#0a4f58] hover:decoration-[#0a4f58]"
+              >
+                {t("homeTariffWaitlistClose")}
+              </Button>
+              <PrimaryButton
+                type="submit"
+                disabled={submitPending}
+                className="!min-w-[140px] !text-[17px]"
+              >
+                {t("homeTariffWaitlistSubmit")}
+              </PrimaryButton>
+            </div>
+          </form>
+        </div>
+      </div>
+      <button
+        type="button"
+        className="resource-lightbox-close-in absolute right-3 top-3 z-1 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:right-5 sm:top-5"
+        aria-label={closeLabel}
+        onClick={onDismiss}
+      >
+        <svg
+          aria-hidden
+          className="h-6 w-6"
+          fill="none"
+          viewBox="0 0 24 24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M6 6l12 12M18 6L6 18"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeWidth="2"
+          />
+        </svg>
+      </button>
+    </div>
+  );
+}
+
 const ABOUT_CONSTELLATION_MASK =
   "block h-full w-full bg-[#00373e] [-webkit-mask-image:url(/constellation-3.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/constellation-3.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]";
 
@@ -322,6 +476,9 @@ const FOOTER_CONSTELLATION_8_MASK =
 
 const CONTACT_STARS_MASK =
   "block h-full w-full bg-[#00373e] [-webkit-mask-image:url(/stars-1.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/stars-1.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]";
+
+const SERVICES_STARS_2_MASK =
+  "block h-full w-full bg-[#00373e] [-webkit-mask-image:url(/stars-2.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/stars-2.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]";
 
 /** Aligns bullet lists across the four `#services` pricing cards (mixed one-line / badge titles). */
 const SERVICE_CARD_HEADING_BAND_CLASS =
@@ -457,6 +614,8 @@ export default function HomePage() {
     useState(false);
   const resourcesTitleRef = useRef<HTMLDivElement>(null);
   const [resourcesTitleVisible, setResourcesTitleVisible] = useState(false);
+  const servicesHeaderRef = useRef<HTMLDivElement>(null);
+  const [servicesHeaderInView, setServicesHeaderInView] = useState(false);
   const communityDecorRef = useRef<HTMLElement>(null);
   const [communityDecorVisible, setCommunityDecorVisible] = useState(false);
   const footerDecorRef = useRef<HTMLDivElement>(null);
@@ -467,6 +626,12 @@ export default function HomePage() {
   const [formContact, setFormContact] = useState("");
   const [formMessage, setFormMessage] = useState("");
   const [contactSubmitPending, setContactSubmitPending] = useState(false);
+  const [tariffWaitlistPlan, setTariffWaitlistPlan] = useState<
+    "day_pass" | "plus" | null
+  >(null);
+  const [waitlistContact, setWaitlistContact] = useState("");
+  const [waitlistNote, setWaitlistNote] = useState("");
+  const [waitlistSubmitPending, setWaitlistSubmitPending] = useState(false);
   const contactHeaderRef = useRef<HTMLDivElement>(null);
   const [contactHeaderInView, setContactHeaderInView] = useState(false);
   const digitalNoticeRef = useRef<HTMLElement>(null);
@@ -596,6 +761,25 @@ export default function HomePage() {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             setResourcesTitleVisible(true);
+            io.disconnect();
+            return;
+          }
+        }
+      },
+      { root: null, rootMargin: "0px 0px -10% 0px", threshold: 0.2 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const el = servicesHeaderRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setServicesHeaderInView(true);
             io.disconnect();
             return;
           }
@@ -762,6 +946,60 @@ export default function HomePage() {
       }
     },
     [formContact, formMessage, locale, t],
+  );
+
+  const handleTariffWaitlistOpenChange = useCallback((open: boolean) => {
+    if (!open) {
+      setTariffWaitlistPlan(null);
+      setWaitlistContact("");
+      setWaitlistNote("");
+    }
+  }, []);
+
+  const dismissTariffWaitlist = useCallback(() => {
+    handleTariffWaitlistOpenChange(false);
+  }, [handleTariffWaitlistOpenChange]);
+
+  const handleTariffWaitlistSubmit = useCallback(
+    async (e: React.FormEvent<HTMLFormElement>) => {
+      e.preventDefault();
+      if (!tariffWaitlistPlan) return;
+      const contact = waitlistContact.trim();
+      if (!contact) return;
+      const planLabel =
+        tariffWaitlistPlan === "day_pass"
+          ? t("homeSvcGroupsTitle")
+          : `${t("homeSvcProgramsPlus")} (${t("homeSvcProgramsBadge")})`;
+      const lines = [
+        t("homeTariffWaitlistMessageSubject"),
+        `${t("homeTariffWaitlistMessagePlanKey")}: ${planLabel}`,
+        `${t("homeTariffWaitlistMessageLocaleKey")}: ${locale}`,
+      ];
+      const note = waitlistNote.trim();
+      if (note) {
+        lines.push("", `${t("homeTariffWaitlistMessageNoteKey")}:`, note);
+      }
+      const message = lines.join("\n");
+      setWaitlistSubmitPending(true);
+      try {
+        await submitContactMessage({ contact, message, locale });
+        toast.success(t("homeContactSubmitSuccess"));
+        setTariffWaitlistPlan(null);
+        setWaitlistContact("");
+        setWaitlistNote("");
+      } catch (err) {
+        const description =
+          err instanceof ApiRequestError
+            ? err.message
+            : err instanceof Error
+              ? err.message
+              : undefined;
+        toast.error(t("homeContactSubmitError"), { description });
+      } finally {
+        setWaitlistSubmitPending(false);
+      }
+    },
+    [locale, t, tariffWaitlistPlan, waitlistContact, waitlistNote],
   );
 
   return (
@@ -1373,13 +1611,13 @@ export default function HomePage() {
             </div>
             <div className="relative mt-8 overflow-hidden rounded-[50px] bg-[#f9e6d0] lg:rounded-[60px]">
               <div className="absolute bottom-0 left-0 right-0 h-[65%] rounded-[60px] bg-[#f9e6d0]" />
-              <div className="relative px-8 pb-0 pt-8">
+              <div className="relative flex h-[380px] flex-col px-8 pb-0 pt-8 sm:h-[440px] lg:h-[512px]">
                 <div
-                  className={`flex justify-center ${faqExplosionDecorVisible ? "hero-poster-pop" : "hero-poster-pop-pending"}`}
+                  className={`flex min-h-0 flex-1 flex-col items-center justify-end ${faqExplosionDecorVisible ? "hero-poster-pop" : "hero-poster-pop-pending"}`}
                 >
                   <img
                     alt=""
-                    className="max-h-[480px] w-full max-w-[380px] object-contain object-bottom"
+                    className="h-auto max-h-full w-full max-w-[380px] object-contain object-bottom"
                     src="/stars-explosion.png"
                     decoding="async"
                   />
@@ -1419,178 +1657,223 @@ export default function HomePage() {
         </section>
 
         {/* Services */}
-        <section id="services" className="space-y-10">
-          <div className="mx-auto max-w-3xl text-center">
-            <p className="text-[12px] font-medium uppercase tracking-[0.5px] text-[#00373e]">
-              {t("homeServicesEyebrow")}
-            </p>
-            <h2 className="mt-4 text-balance text-[31px] font-bold leading-tight tracking-[0.5px] text-[#00373e] lg:text-[44px]">
-              {t("homeServicesTitle")}
-            </h2>
-            <p className="mt-4 text-[15px] leading-[29px] tracking-[0.5px] text-[#00373e] lg:text-[19px] lg:leading-[29px]">
-              {t("homeServicesIntro")}
-            </p>
-          </div>
-
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            <article className="relative flex min-h-[380px] flex-col justify-between rounded-[50px] bg-[#f9e6d0] p-8 sm:min-h-[420px] lg:min-h-[455px] lg:rounded-[60px] lg:p-8 xl:p-10">
-              <div className="flex min-h-0 flex-1 flex-col">
-                <div className={SERVICE_CARD_HEADING_BAND_CLASS}>
-                  <h3 className="max-w-[14ch] text-[20px] font-semibold tracking-[0.5px] text-[#00373e] sm:max-w-[360px] sm:text-[26px] lg:max-w-[12ch] lg:text-[24px] xl:max-w-[360px] xl:text-[34px]">
-                    {t("homeSvcMindTitle")}
-                  </h3>
-                </div>
-                <ul className={SERVICE_CARD_FEATURE_LIST_CLASS}>
-                  <li>{t("homeSvcFreeList1")}</li>
-                  <li>{t("homeSvcFreeList2")}</li>
-                  <li>{t("homeSvcFreeList3")}</li>
-                </ul>
-              </div>
-              <div className="mt-auto flex flex-col items-center gap-2 pt-6 text-center sm:pt-8">
-                <p className="text-[34px] font-semibold leading-tight tracking-[0.5px] text-[#00373e]">
-                  {t("homeSvcPriceFree")}
-                </p>
+        <section id="services" className="relative">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute left-2 top-4 z-0 h-[calc(3.5rem*0.7)] w-[calc(3.5rem*0.7)] sm:left-4 sm:top-6 sm:h-[calc(4rem*0.7)] sm:w-[calc(4rem*0.7)] lg:left-4 lg:top-8 lg:h-14 lg:w-14 xl:left-6 xl:top-10 xl:h-[calc(88px*0.7)] xl:w-[calc(88px*0.7)]"
+          >
+            {servicesHeaderInView ? (
+              <div className="hero-constellation-float-y h-full w-full">
                 <div
-                  className={SERVICE_CARD_FREE_PRICE_NOTE_SPACER_CLASS}
-                  aria-hidden
+                  className={`hero-constellation-pop-tl ${HERO_CONSTELLATION_1_MASK}`}
                 />
-                <PrimaryButton className="!text-[17px]">
-                  {t("homeBtnChoose")}
-                </PrimaryButton>
               </div>
-            </article>
+            ) : (
+              <div className="h-full w-full" />
+            )}
+          </div>
+          <div className="relative z-10 space-y-10">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute right-2 top-2 z-0 h-12 w-12 sm:right-4 sm:top-4 sm:h-14 sm:w-14 lg:right-4 lg:top-6 lg:h-16 lg:w-16 xl:right-6 xl:top-8 xl:h-[72px] xl:w-[72px]"
+            >
+              {servicesHeaderInView ? (
+                <div className="hero-constellation-float-y--opposite hero-constellation-float-y--late h-full w-full">
+                  <div
+                    className={`hero-constellation-pop-plain hero-constellation-pop-plain--late ${SERVICES_STARS_2_MASK}`}
+                  />
+                </div>
+              ) : (
+                <div className="h-full w-full" />
+              )}
+            </div>
+            <div
+              ref={servicesHeaderRef}
+              className="mx-auto max-w-3xl text-center"
+            >
+              <p className="text-[12px] font-medium uppercase tracking-[0.5px] text-[#00373e]">
+                {t("homeServicesEyebrow")}
+              </p>
+              <h2 className="mt-4 text-balance text-[31px] font-bold leading-tight tracking-[0.5px] text-[#00373e] lg:text-[44px]">
+                {t("homeServicesTitle")}
+              </h2>
+              <p className="mt-4 text-[15px] leading-[29px] tracking-[0.5px] text-[#00373e] lg:text-[19px] lg:leading-[29px]">
+                {t("homeServicesIntro")}
+              </p>
+            </div>
 
-            <article className="relative z-20 flex min-h-[380px] flex-col overflow-visible rounded-[50px] bg-white sm:min-h-[420px] lg:min-h-[455px] lg:origin-center lg:scale-110 lg:rounded-[60px]">
-              <div className="flex min-h-0 flex-1 flex-col justify-between px-8 pt-8 pb-1 lg:px-8 lg:pt-8 lg:pb-1 xl:px-10 xl:pt-10 xl:pb-3">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <article className="relative flex min-h-[380px] flex-col justify-between rounded-[50px] bg-white p-8 sm:min-h-[420px] lg:min-h-[455px] lg:rounded-[60px] lg:p-8 xl:p-10">
                 <div className="flex min-h-0 flex-1 flex-col">
                   <div className={SERVICE_CARD_HEADING_BAND_CLASS}>
-                    <h3 className="inline-flex max-w-full flex-row flex-nowrap items-center gap-2 text-[20px] font-semibold tracking-[0.5px] text-[#00373e] sm:max-w-[300px] sm:gap-2.5 sm:text-[26px] lg:text-[24px] xl:max-w-[300px] xl:gap-3 xl:text-[34px]">
-                      <span className="shrink-0 leading-tight">
-                        {t("homeSvcTherapyTitle")}
+                    <h3 className="max-w-[14ch] text-[20px] font-semibold tracking-[0.5px] text-[#00373e] sm:max-w-[360px] sm:text-[26px] lg:max-w-[12ch] lg:text-[24px] xl:max-w-[360px] xl:text-[34px]">
+                      {t("homeSvcMindTitle")}
+                    </h3>
+                  </div>
+                  <ul className={SERVICE_CARD_FEATURE_LIST_CLASS}>
+                    <li>{t("homeSvcFreeList1")}</li>
+                    <li>{t("homeSvcFreeList2")}</li>
+                    <li>{t("homeSvcFreeList3")}</li>
+                  </ul>
+                </div>
+                <div className="mt-auto flex flex-col items-center gap-2 pt-6 text-center sm:pt-8">
+                  <p className="text-[34px] font-semibold leading-tight tracking-[0.5px] text-[#00373e]">
+                    {t("homeSvcPriceFree")}
+                  </p>
+                  <div
+                    className={SERVICE_CARD_FREE_PRICE_NOTE_SPACER_CLASS}
+                    aria-hidden
+                  />
+                  <PrimaryButton className="!text-[17px]">
+                    {t("homeBtnChoose")}
+                  </PrimaryButton>
+                </div>
+              </article>
+
+              <article className="relative z-20 flex min-h-[380px] flex-col overflow-visible rounded-[50px] bg-[#f9e6d0] sm:min-h-[420px] lg:min-h-[455px] lg:origin-center lg:scale-110 lg:rounded-[60px]">
+                <div className="flex min-h-0 flex-1 flex-col justify-between px-8 pt-8 pb-1 lg:px-8 lg:pt-8 lg:pb-1 xl:px-10 xl:pt-10 xl:pb-3">
+                  <div className="flex min-h-0 flex-1 flex-col">
+                    <div className={SERVICE_CARD_HEADING_BAND_CLASS}>
+                      <h3 className="inline-flex max-w-full flex-row flex-nowrap items-center gap-2 text-[20px] font-semibold tracking-[0.5px] text-[#00373e] sm:max-w-[300px] sm:gap-2.5 sm:text-[26px] lg:text-[24px] xl:max-w-[300px] xl:gap-3 xl:text-[34px]">
+                        <span className="shrink-0 leading-tight">
+                          {t("homeSvcTherapyTitle")}
+                        </span>
+                        <span className="inline-flex w-fit shrink-0 items-center rounded-full bg-[#00373e]/12 px-2.5 py-1 text-[0.498em] font-semibold leading-none tracking-[0.35px] text-[#00373e] sm:px-3 sm:py-1.5">
+                          {t("homeSvcTherapyBadge")}
+                        </span>
+                      </h3>
+                    </div>
+                    <ul className={SERVICE_CARD_FEATURE_LIST_CLASS}>
+                      <li>{t("homeSvcTherapyList1")}</li>
+                      <li>{t("homeSvcTherapyList2")}</li>
+                      <li>{t("homeSvcTherapyList3")}</li>
+                    </ul>
+                  </div>
+                  <div className="flex flex-col items-center gap-2 pt-6 text-center sm:pt-0">
+                    <p className={SERVICE_CARD_FREE_PRICE_NOTE_CLASS}>
+                      {t("homeSvcPriceFreeNote")}
+                    </p>
+                    <p className="text-[34px] font-semibold leading-tight tracking-[0.5px] text-[#00373e]">
+                      {t("homeSvcPriceFree")}
+                    </p>
+                    <div className="flex flex-col items-center gap-2 pt-1">
+                      <span className="relative mb-[10px] mt-[30px] inline-flex overflow-visible">
+                        <PrimaryButton className="relative z-0 !text-[17px]">
+                          {t("homeBtnChoose")}
+                        </PrimaryButton>
+                        <img
+                          alt=""
+                          className="home-service-pencil-line-in pointer-events-none absolute left-1/2 top-1/2 z-10 h-auto w-[min(242px,calc((100vw-3rem)*0.968))] max-w-none select-none"
+                          decoding="async"
+                          height={121}
+                          src={ASSETS.aroundLine}
+                          width={242}
+                        />
                       </span>
-                      <span className="inline-flex w-fit shrink-0 items-center rounded-full bg-[#00373e]/12 px-2.5 py-1 text-[0.498em] font-semibold leading-none tracking-[0.35px] text-[#00373e] sm:px-3 sm:py-1.5">
-                        {t("homeSvcTherapyBadge")}
+                      <div className="text-center text-[16px] font-semibold tracking-[0.5px] sm:text-[18px] lg:text-[17px] xl:text-[20px]">
+                        <span className="inline-flex shrink-0 items-center rounded-full bg-[#fe5a14]/12 px-2 py-[6px] text-[0.65em] font-semibold leading-none tracking-[0.35px] text-[#fe5a14] sm:px-2.5 xl:px-3">
+                          {t("homeSvcBestValueBadge")}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <article className="relative flex min-h-[380px] flex-col justify-between rounded-[50px] bg-white p-8 sm:min-h-[420px] lg:min-h-[455px] lg:rounded-[60px] lg:p-8 xl:p-10">
+                <div className="flex min-h-0 flex-1 flex-col">
+                  <div className={SERVICE_CARD_HEADING_BAND_CLASS}>
+                    <h3 className="text-[20px] font-semibold tracking-[0.5px] text-[#00373e] sm:text-[26px] lg:text-[24px] xl:text-[34px]">
+                      {t("homeSvcGroupsTitle")}
+                    </h3>
+                  </div>
+                  <ul className={SERVICE_CARD_FEATURE_LIST_CLASS}>
+                    <li>{t("homeSvcGroupsList1")}</li>
+                    <li>{t("homeSvcGroupsList2")}</li>
+                    <li>{t("homeSvcGroupsList3")}</li>
+                  </ul>
+                </div>
+                <div className="flex flex-col items-center gap-2 pt-6 text-center sm:pt-0">
+                  <p className="flex flex-col items-center gap-1 leading-none">
+                    <span className="text-[34px] font-semibold tracking-[0.5px] text-[#00373e]">
+                      {t("homeSvcPriceDayPassAmount")}
+                    </span>
+                    <span className="mb-[24px] text-[17px] font-medium leading-snug tracking-[0.5px] text-[#00373e]">
+                      {t("homeSvcPriceDayPassPeriod")}
+                    </span>
+                  </p>
+                  <PrimaryButton
+                    className="!text-[17px]"
+                    onClick={() => {
+                      setTariffWaitlistPlan("day_pass");
+                    }}
+                  >
+                    {t("homeBtnChoose")}
+                  </PrimaryButton>
+                </div>
+              </article>
+
+              <article className="relative flex min-h-[380px] flex-col justify-between rounded-[50px] bg-[#f9e6d0] p-8 sm:min-h-[420px] lg:min-h-[455px] lg:rounded-[60px] lg:p-8 xl:p-10">
+                <div className="flex min-h-0 flex-1 flex-col">
+                  <div className={SERVICE_CARD_HEADING_BAND_CLASS}>
+                    <h3 className="inline-flex max-w-full flex-row flex-nowrap items-center gap-2 text-[20px] font-semibold tracking-[0.5px] text-[#00373e] sm:gap-2.5 sm:text-[26px] lg:text-[24px] xl:gap-3 xl:text-[34px]">
+                      <span className="shrink-0">
+                        {t("homeSvcProgramsPlus")}
+                      </span>
+                      <span className="inline-flex shrink-0 items-center rounded-full bg-[#00373e]/12 px-2.5 py-1 text-[0.65em] font-semibold leading-none tracking-[0.35px] text-[#00373e] sm:px-3 sm:py-1.5">
+                        {t("homeSvcProgramsBadge")}
                       </span>
                     </h3>
                   </div>
                   <ul className={SERVICE_CARD_FEATURE_LIST_CLASS}>
-                    <li>{t("homeSvcTherapyList1")}</li>
-                    <li>{t("homeSvcTherapyList2")}</li>
-                    <li>{t("homeSvcTherapyList3")}</li>
+                    <li>{t("homeSvcGroupsList1")}</li>
+                    <li>{t("homeSvcGroupsList2")}</li>
+                    <li>{t("homeSvcGroupsList3")}</li>
                   </ul>
                 </div>
                 <div className="flex flex-col items-center gap-2 pt-6 text-center sm:pt-0">
-                  <p className="text-[34px] font-semibold leading-tight tracking-[0.5px] text-[#00373e]">
-                    {t("homeSvcPriceFree")}
-                  </p>
-                  <p className={SERVICE_CARD_FREE_PRICE_NOTE_CLASS}>
-                    {t("homeSvcPriceFreeNote")}
-                  </p>
-                  <div className="flex flex-col items-center gap-2 pt-1">
-                    <span className="relative mb-[10px] mt-[30px] inline-flex overflow-visible">
-                      <PrimaryButton className="relative z-0 !text-[17px]">
-                        {t("homeBtnChoose")}
-                      </PrimaryButton>
-                      <img
-                        alt=""
-                        className="pointer-events-none absolute left-1/2 top-1/2 z-10 h-auto w-[min(242px,calc((100vw-3rem)*0.968))] max-w-none -translate-x-1/2 -translate-y-[calc(50%+5px)] select-none"
-                        decoding="async"
-                        height={121}
-                        src={ASSETS.aroundLine}
-                        width={242}
-                      />
+                  <p className="flex flex-col items-center gap-1 leading-none">
+                    <span className="text-[34px] font-semibold tracking-[0.5px] text-[#00373e]">
+                      {t("homeSvcPricePlusAmount")}
                     </span>
-                    <div className="text-center text-[16px] font-semibold tracking-[0.5px] sm:text-[18px] lg:text-[17px] xl:text-[20px]">
-                      <span className="inline-flex shrink-0 items-center rounded-full bg-[#fe5a14]/12 px-2 py-[6px] text-[0.65em] font-semibold leading-none tracking-[0.35px] text-[#fe5a14] sm:px-2.5 xl:px-3">
-                        {t("homeSvcBestValueBadge")}
-                      </span>
-                    </div>
-                  </div>
+                    <span className="mb-[24px] text-[17px] font-medium leading-snug tracking-[0.5px] text-[#00373e]">
+                      {t("homeSvcPricePlusPeriod")}
+                    </span>
+                  </p>
+                  <PrimaryButton
+                    className="!text-[17px]"
+                    onClick={() => {
+                      setTariffWaitlistPlan("plus");
+                    }}
+                  >
+                    {t("homeBtnChoose")}
+                  </PrimaryButton>
                 </div>
-              </div>
-            </article>
+              </article>
+            </div>
 
-            <article className="relative flex min-h-[380px] flex-col justify-between rounded-[50px] bg-[#f9e6d0] p-8 sm:min-h-[420px] lg:min-h-[455px] lg:rounded-[60px] lg:p-8 xl:p-10">
-              <div className="flex min-h-0 flex-1 flex-col">
-                <div className={SERVICE_CARD_HEADING_BAND_CLASS}>
-                  <h3 className="text-[20px] font-semibold tracking-[0.5px] text-[#00373e] sm:text-[26px] lg:text-[24px] xl:text-[34px]">
-                    {t("homeSvcGroupsTitle")}
-                  </h3>
+            <article className="overflow-hidden rounded-[50px] bg-white lg:flex lg:min-h-[455px] lg:rounded-[60px]">
+              <div className="flex flex-1 flex-col justify-center gap-6 p-8 lg:p-12">
+                <h3 className="text-[26px] font-semibold tracking-[0.5px] text-[#00373e] lg:text-[34px]">
+                  {t("homeSvcCoachingTitle")}
+                </h3>
+                <div className="max-w-[617px] space-y-4 text-[17px] leading-[22px] tracking-[0.5px] text-[#00373e]">
+                  <p>{t("homeSvcCoachingP1")}</p>
+                  <p>{t("homeSvcCoachingP2")}</p>
                 </div>
-                <ul className={SERVICE_CARD_FEATURE_LIST_CLASS}>
-                  <li>{t("homeSvcGroupsList1")}</li>
-                  <li>{t("homeSvcGroupsList2")}</li>
-                  <li>{t("homeSvcGroupsList3")}</li>
-                </ul>
-              </div>
-              <div className="flex flex-col items-center gap-2 pt-6 text-center sm:pt-0">
-                <p className="flex flex-col items-center gap-1 leading-none">
-                  <span className="text-[34px] font-semibold tracking-[0.5px] text-[#00373e]">
-                    {t("homeSvcPriceDayPassAmount")}
-                  </span>
-                  <span className="mb-[24px] text-[17px] font-medium leading-snug tracking-[0.5px] text-[#00373e]">
-                    {t("homeSvcPriceDayPassPeriod")}
-                  </span>
-                </p>
-                <PrimaryButton className="!text-[17px]">
-                  {t("homeBtnChoose")}
+                <PrimaryButton className="mt-2 w-fit !text-[17px]">
+                  {t("homeBtnLearnMore")}
                 </PrimaryButton>
               </div>
-            </article>
-
-            <article className="relative flex min-h-[380px] flex-col justify-between rounded-[50px] bg-white p-8 sm:min-h-[420px] lg:min-h-[455px] lg:rounded-[60px] lg:p-8 xl:p-10">
-              <div className="flex min-h-0 flex-1 flex-col">
-                <div className={SERVICE_CARD_HEADING_BAND_CLASS}>
-                  <h3 className="inline-flex max-w-full flex-row flex-nowrap items-center gap-2 text-[20px] font-semibold tracking-[0.5px] text-[#00373e] sm:gap-2.5 sm:text-[26px] lg:text-[24px] xl:gap-3 xl:text-[34px]">
-                    <span className="shrink-0">{t("homeSvcProgramsPlus")}</span>
-                    <span className="inline-flex shrink-0 items-center rounded-full bg-[#00373e]/12 px-2.5 py-1 text-[0.65em] font-semibold leading-none tracking-[0.35px] text-[#00373e] sm:px-3 sm:py-1.5">
-                      {t("homeSvcProgramsBadge")}
-                    </span>
-                  </h3>
-                </div>
-                <ul className={SERVICE_CARD_FEATURE_LIST_CLASS}>
-                  <li>{t("homeSvcGroupsList1")}</li>
-                  <li>{t("homeSvcGroupsList2")}</li>
-                  <li>{t("homeSvcGroupsList3")}</li>
-                </ul>
-              </div>
-              <div className="flex flex-col items-center gap-2 pt-6 text-center sm:pt-0">
-                <p className="flex flex-col items-center gap-1 leading-none">
-                  <span className="text-[34px] font-semibold tracking-[0.5px] text-[#00373e]">
-                    {t("homeSvcPricePlusAmount")}
-                  </span>
-                  <span className="mb-[24px] text-[17px] font-medium leading-snug tracking-[0.5px] text-[#00373e]">
-                    {t("homeSvcPricePlusPeriod")}
-                  </span>
-                </p>
-                <PrimaryButton className="!text-[17px]">
-                  {t("homeBtnChoose")}
-                </PrimaryButton>
+              <div className="relative min-h-[280px] flex-1 lg:min-h-[455px] lg:max-w-[510px]">
+                <img
+                  alt=""
+                  className="h-full w-full object-cover object-[70%_30%] lg:absolute lg:inset-0 lg:object-[45%_35%]"
+                  src={ASSETS.illustration6}
+                />
               </div>
             </article>
           </div>
-
-          <article className="overflow-hidden rounded-[50px] bg-white lg:flex lg:min-h-[455px] lg:rounded-[60px]">
-            <div className="flex flex-1 flex-col justify-center gap-6 p-8 lg:p-12">
-              <h3 className="text-[26px] font-semibold tracking-[0.5px] text-[#00373e] lg:text-[34px]">
-                {t("homeSvcCoachingTitle")}
-              </h3>
-              <div className="max-w-[617px] space-y-4 text-[17px] leading-[22px] tracking-[0.5px] text-[#00373e]">
-                <p>{t("homeSvcCoachingP1")}</p>
-                <p>{t("homeSvcCoachingP2")}</p>
-              </div>
-              <PrimaryButton className="mt-2 w-fit !text-[17px]">
-                {t("homeBtnLearnMore")}
-              </PrimaryButton>
-            </div>
-            <div className="relative min-h-[280px] flex-1 lg:min-h-[455px] lg:max-w-[510px]">
-              <img
-                alt=""
-                className="h-full w-full object-cover object-[70%_30%] lg:absolute lg:inset-0 lg:object-[45%_35%]"
-                src={ASSETS.illustration6}
-              />
-            </div>
-          </article>
         </section>
 
         {/* Contact */}
@@ -1878,6 +2161,17 @@ export default function HomePage() {
           </div>
         </footer>
       </main>
+      <TariffWaitlistModal
+        plan={tariffWaitlistPlan}
+        closeLabel={t("homeAriaCloseLightbox")}
+        submitPending={waitlistSubmitPending}
+        waitlistContact={waitlistContact}
+        waitlistNote={waitlistNote}
+        onDismiss={dismissTariffWaitlist}
+        onSubmit={handleTariffWaitlistSubmit}
+        setWaitlistContact={setWaitlistContact}
+        setWaitlistNote={setWaitlistNote}
+      />
       <ResourceExampleLightbox
         closeLabel={t("homeAriaCloseLightbox")}
         onClose={closeResourceLightbox}

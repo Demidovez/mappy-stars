@@ -391,6 +391,24 @@
   }
 }
 
+/** Services CTA: decorative pencil stroke above primary button. */
+@keyframes home-service-pencil-line-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, calc(-50% - 5px), 0) scale(0.5);
+  }
+
+  62% {
+    opacity: 1;
+    transform: translate3d(-50%, calc(-50% - 5px), 0) scale(1.05);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translate3d(-50%, calc(-50% - 5px), 0) scale(1);
+  }
+}
+
 @layer utilities {
   .hero-constellation-pop-tl {
     transform: rotate(45deg) scale(0);
@@ -483,6 +501,12 @@
   .home-reasons-slide-prev > *:nth-child(3) {
     animation-delay: 0.14s;
   }
+
+  .home-service-pencil-line-in {
+    transform-origin: center;
+    animation: home-service-pencil-line-in 0.72s cubic-bezier(0.22, 1, 0.36, 1)
+      both;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -525,5 +549,11 @@
   .home-reasons-slide-next > *,
   .home-reasons-slide-prev > * {
     animation: none;
+  }
+
+  .home-service-pencil-line-in {
+    animation: none;
+    opacity: 1;
+    transform: translate3d(-50%, calc(-50% - 5px), 0) scale(1);
   }
 }
