@@ -34,8 +34,6 @@ const golosText = Golos_Text({
 
 /** Asset URLs from Figma MCP export (node 2003:425); expire after ~7 days on Figma CDN. */
 const ASSETS = {
-  illustration10:
-    "https://www.figma.com/api/mcp/asset/9cc7e660-881d-45e0-9a4b-4f92d300d487",
   illustration6:
     "https://www.figma.com/api/mcp/asset/248c3be6-2f4f-40da-bfd6-3dfc29b060b9",
   vector5:
@@ -183,23 +181,6 @@ function PrimaryButton({
   );
 }
 
-function OutlineButton({
-  children,
-  className = "",
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <button
-      type="button"
-      className={`relative inline-flex h-[54px] min-w-[160px] cursor-pointer items-center justify-center rounded-[100px] border border-[#00373e] bg-transparent px-10 text-[20px] font-semibold tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:bg-[#00373e]/[0.08] ${className}`}
-    >
-      {children}
-    </button>
-  );
-}
-
 function AccentButton({
   children,
   bg,
@@ -339,6 +320,19 @@ const FOOTER_CONSTELLATION_8_MASK =
 
 const CONTACT_STARS_MASK =
   "block h-full w-full bg-[#00373e] [-webkit-mask-image:url(/stars-1.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/stars-1.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]";
+
+/** Aligns bullet lists across the four `#services` pricing cards (mixed one-line / badge titles). */
+const SERVICE_CARD_HEADING_BAND_CLASS =
+  "flex min-h-[4.25rem] shrink-0 items-start sm:min-h-[4.75rem] lg:min-h-[4.5rem] xl:min-h-[4rem]";
+
+const SERVICE_CARD_FEATURE_LIST_CLASS =
+  "mt-1.5 -ml-[5px] w-full list-none space-y-[calc(0.375rem*1.15*1.15)] pl-0 text-[15px] leading-[20px] tracking-[0.5px] text-[#00373e] sm:space-y-[calc(0.5rem*1.15*1.15)] sm:text-[17px] sm:leading-[22px] [&>li]:relative [&>li]:pl-[18px] [&>li]:before:absolute [&>li]:before:left-0 [&>li]:before:top-[0.42em] [&>li]:before:size-[8px] [&>li]:before:rounded-[3px] [&>li]:before:bg-[#055c65] [&>li]:before:content-['']";
+
+const SERVICE_CARD_FREE_PRICE_NOTE_CLASS =
+  "max-w-[280px] text-center text-[13px] leading-snug tracking-[0.4px] text-gray-500 sm:text-[14px]";
+
+/** Same layout band as `SERVICE_CARD_FREE_PRICE_NOTE_CLASS` text (two lines) when the note is omitted. */
+const SERVICE_CARD_FREE_PRICE_NOTE_SPACER_CLASS = `${SERVICE_CARD_FREE_PRICE_NOTE_CLASS} min-h-[2lh] shrink-0`;
 
 const HOME_REASON_CARD_KEYS = [
   ["homeTestimonial1", "homeTestimonial1Author"],
@@ -1425,64 +1419,155 @@ export default function HomePage() {
         {/* Services */}
         <section id="services" className="space-y-10">
           <div className="mx-auto max-w-3xl text-center">
-            <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
+            <p className="text-[12px] font-medium uppercase tracking-[0.5px] text-[#00373e]">
               {t("homeServicesEyebrow")}
             </p>
-            <h2 className="mt-4 text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px]">
+            <h2 className="mt-4 text-balance text-[31px] font-bold leading-tight tracking-[0.5px] text-[#00373e] lg:text-[44px]">
               {t("homeServicesTitle")}
             </h2>
-            <p className="mt-4 text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
+            <p className="mt-4 text-[15px] leading-[29px] tracking-[0.5px] text-[#00373e] lg:text-[19px] lg:leading-[29px]">
               {t("homeServicesIntro")}
             </p>
           </div>
 
-          <div className="grid gap-5 lg:grid-cols-2">
-            <article className="relative flex min-h-[455px] flex-col overflow-hidden rounded-[50px] bg-[#f9e6d0] p-8 pb-24 lg:rounded-[60px] lg:p-10">
-              <h3 className="max-w-[360px] text-3xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[40px]">
-                {t("homeSvcMindTitle")}
-              </h3>
-              <p className="mt-6 max-w-[295px] text-xl leading-[26px] tracking-[0.5px] text-[#00373e]">
-                {t("homeSvcMindDesc")}
-              </p>
-              <div className="pointer-events-none absolute bottom-24 right-4 h-[280px] w-[200px] sm:right-8 lg:bottom-28 lg:h-[322px] lg:w-[229px]">
-                <div className="h-full w-full rotate-180 scale-y-[-1]">
-                  <img
-                    alt=""
-                    className="h-full w-full object-cover"
-                    src={ASSETS.illustration10}
-                  />
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <article className="relative flex min-h-[380px] flex-col justify-between rounded-[50px] bg-[#f9e6d0] p-8 sm:min-h-[420px] lg:min-h-[455px] lg:rounded-[60px] lg:p-8 xl:p-10">
+              <div className="flex min-h-0 flex-1 flex-col">
+                <div className={SERVICE_CARD_HEADING_BAND_CLASS}>
+                  <h3 className="max-w-[14ch] text-[20px] font-semibold tracking-[0.5px] text-[#00373e] sm:max-w-[360px] sm:text-[26px] lg:max-w-[12ch] lg:text-[24px] xl:max-w-[360px] xl:text-[34px]">
+                    {t("homeSvcMindTitle")}
+                  </h3>
                 </div>
+                <ul className={SERVICE_CARD_FEATURE_LIST_CLASS}>
+                  <li>{t("homeSvcFreeList1")}</li>
+                  <li>{t("homeSvcFreeList2")}</li>
+                  <li>{t("homeSvcFreeList3")}</li>
+                </ul>
               </div>
-              <div className="mt-auto pt-8">
-                <OutlineButton>{t("homeBtnLearnMore")}</OutlineButton>
+              <div className="mt-auto flex flex-col items-center gap-2 pt-6 text-center sm:pt-8">
+                <p className="text-[34px] font-semibold leading-tight tracking-[0.5px] text-[#00373e]">
+                  {t("homeSvcPriceFree")}
+                </p>
+                <div
+                  className={SERVICE_CARD_FREE_PRICE_NOTE_SPACER_CLASS}
+                  aria-hidden
+                />
+                <PrimaryButton className="!text-[17px]">
+                  {t("homeBtnChoose")}
+                </PrimaryButton>
               </div>
             </article>
 
-            <article className="relative flex min-h-[455px] flex-col justify-between rounded-[50px] bg-white p-8 lg:rounded-[60px] lg:p-10">
-              <div>
-                <h3 className="max-w-[300px] text-3xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[40px]">
-                  {t("homeSvcTherapyTitle")}
-                </h3>
-                <p className="mt-6 max-w-[312px] text-xl leading-[26px] tracking-[0.5px] text-[#00373e]">
-                  {t("homeSvcTherapyDesc")}
-                </p>
+            <article className="relative z-20 flex min-h-[380px] flex-col overflow-hidden rounded-[50px] bg-white sm:min-h-[420px] lg:min-h-[455px] lg:origin-center lg:scale-110 lg:rounded-[60px]">
+              <div className="flex min-h-0 flex-1 flex-col justify-between px-8 pt-8 pb-3 lg:px-8 lg:pt-8 lg:pb-3 xl:px-10 xl:pt-10 xl:pb-5">
+                <div className="flex min-h-0 flex-1 flex-col">
+                  <div className={SERVICE_CARD_HEADING_BAND_CLASS}>
+                    <h3 className="inline-flex max-w-full flex-row flex-nowrap items-center gap-2 text-[20px] font-semibold tracking-[0.5px] text-[#00373e] sm:max-w-[300px] sm:gap-2.5 sm:text-[26px] lg:text-[24px] xl:max-w-[300px] xl:gap-3 xl:text-[34px]">
+                      <span className="shrink-0 leading-tight">
+                        {t("homeSvcTherapyTitle")}
+                      </span>
+                      <span className="inline-flex w-fit shrink-0 items-center rounded-full bg-[#00373e]/12 px-2.5 py-1 text-[0.498em] font-semibold leading-none tracking-[0.35px] text-[#00373e] sm:px-3 sm:py-1.5">
+                        {t("homeSvcTherapyBadge")}
+                      </span>
+                    </h3>
+                  </div>
+                  <ul className={SERVICE_CARD_FEATURE_LIST_CLASS}>
+                    <li>{t("homeSvcTherapyList1")}</li>
+                    <li>{t("homeSvcTherapyList2")}</li>
+                    <li>{t("homeSvcTherapyList3")}</li>
+                  </ul>
+                </div>
+                <div className="flex flex-col items-center gap-2 pt-6 text-center sm:pt-0">
+                  <p className="text-[34px] font-semibold leading-tight tracking-[0.5px] text-[#00373e]">
+                    {t("homeSvcPriceFree")}
+                  </p>
+                  <p className={SERVICE_CARD_FREE_PRICE_NOTE_CLASS}>
+                    {t("homeSvcPriceFreeNote")}
+                  </p>
+                  <div className="flex flex-col items-center gap-1 pt-1">
+                    <PrimaryButton className="!text-[17px]">
+                      {t("homeBtnChoose")}
+                    </PrimaryButton>
+                    <div className="text-center text-[16px] font-semibold tracking-[0.5px] sm:text-[18px] lg:text-[17px] xl:text-[20px]">
+                      <span className="inline-flex shrink-0 items-center rounded-full bg-[#fe5a14]/12 px-2 py-px text-[0.65em] font-semibold leading-none tracking-[0.35px] text-[#fe5a14] sm:px-2.5 sm:py-0.5 xl:px-3">
+                        {t("homeSvcBestValueBadge")}
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div>
-                <OutlineButton>{t("homeBtnLearnMore")}</OutlineButton>
+            </article>
+
+            <article className="relative flex min-h-[380px] flex-col justify-between rounded-[50px] bg-[#f9e6d0] p-8 sm:min-h-[420px] lg:min-h-[455px] lg:rounded-[60px] lg:p-8 xl:p-10">
+              <div className="flex min-h-0 flex-1 flex-col">
+                <div className={SERVICE_CARD_HEADING_BAND_CLASS}>
+                  <h3 className="text-[20px] font-semibold tracking-[0.5px] text-[#00373e] sm:text-[26px] lg:text-[24px] xl:text-[34px]">
+                    {t("homeSvcGroupsTitle")}
+                  </h3>
+                </div>
+                <ul className={SERVICE_CARD_FEATURE_LIST_CLASS}>
+                  <li>{t("homeSvcGroupsList1")}</li>
+                  <li>{t("homeSvcGroupsList2")}</li>
+                  <li>{t("homeSvcGroupsList3")}</li>
+                </ul>
+              </div>
+              <div className="flex flex-col items-center gap-2 pt-6 text-center sm:pt-0">
+                <p className="flex flex-col items-center gap-1 leading-none">
+                  <span className="text-[34px] font-semibold tracking-[0.5px] text-[#00373e]">
+                    {t("homeSvcPriceDayPassAmount")}
+                  </span>
+                  <span className="mb-[24px] text-[17px] font-medium leading-snug tracking-[0.5px] text-[#00373e]">
+                    {t("homeSvcPriceDayPassPeriod")}
+                  </span>
+                </p>
+                <PrimaryButton className="!text-[17px]">
+                  {t("homeBtnChoose")}
+                </PrimaryButton>
+              </div>
+            </article>
+
+            <article className="relative flex min-h-[380px] flex-col justify-between rounded-[50px] bg-white p-8 sm:min-h-[420px] lg:min-h-[455px] lg:rounded-[60px] lg:p-8 xl:p-10">
+              <div className="flex min-h-0 flex-1 flex-col">
+                <div className={SERVICE_CARD_HEADING_BAND_CLASS}>
+                  <h3 className="inline-flex max-w-full flex-row flex-nowrap items-center gap-2 text-[20px] font-semibold tracking-[0.5px] text-[#00373e] sm:gap-2.5 sm:text-[26px] lg:text-[24px] xl:gap-3 xl:text-[34px]">
+                    <span className="shrink-0">{t("homeSvcProgramsPlus")}</span>
+                    <span className="inline-flex shrink-0 items-center rounded-full bg-[#00373e]/12 px-2.5 py-1 text-[0.65em] font-semibold leading-none tracking-[0.35px] text-[#00373e] sm:px-3 sm:py-1.5">
+                      {t("homeSvcProgramsBadge")}
+                    </span>
+                  </h3>
+                </div>
+                <ul className={SERVICE_CARD_FEATURE_LIST_CLASS}>
+                  <li>{t("homeSvcGroupsList1")}</li>
+                  <li>{t("homeSvcGroupsList2")}</li>
+                  <li>{t("homeSvcGroupsList3")}</li>
+                </ul>
+              </div>
+              <div className="flex flex-col items-center gap-2 pt-6 text-center sm:pt-0">
+                <p className="flex flex-col items-center gap-1 leading-none">
+                  <span className="text-[34px] font-semibold tracking-[0.5px] text-[#00373e]">
+                    {t("homeSvcPricePlusAmount")}
+                  </span>
+                  <span className="mb-[24px] text-[17px] font-medium leading-snug tracking-[0.5px] text-[#00373e]">
+                    {t("homeSvcPricePlusPeriod")}
+                  </span>
+                </p>
+                <PrimaryButton className="!text-[17px]">
+                  {t("homeBtnChoose")}
+                </PrimaryButton>
               </div>
             </article>
           </div>
 
           <article className="overflow-hidden rounded-[50px] bg-white lg:flex lg:min-h-[455px] lg:rounded-[60px]">
             <div className="flex flex-1 flex-col justify-center gap-6 p-8 lg:p-12">
-              <h3 className="text-3xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[40px]">
+              <h3 className="text-[26px] font-semibold tracking-[0.5px] text-[#00373e] lg:text-[34px]">
                 {t("homeSvcCoachingTitle")}
               </h3>
-              <div className="max-w-[617px] space-y-4 text-xl leading-[26px] tracking-[0.5px] text-[#00373e]">
+              <div className="max-w-[617px] space-y-4 text-[17px] leading-[22px] tracking-[0.5px] text-[#00373e]">
                 <p>{t("homeSvcCoachingP1")}</p>
                 <p>{t("homeSvcCoachingP2")}</p>
               </div>
-              <PrimaryButton className="mt-2 w-fit">
+              <PrimaryButton className="mt-2 w-fit !text-[17px]">
                 {t("homeBtnLearnMore")}
               </PrimaryButton>
             </div>
