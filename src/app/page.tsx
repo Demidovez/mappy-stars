@@ -34,6 +34,8 @@ const golosText = Golos_Text({
 
 /** Asset URLs from Figma MCP export (node 2003:425); expire after ~7 days on Figma CDN. */
 const ASSETS = {
+  /** Decorative stroke above the highlighted pricing CTA (`public/pencil-line.svg`). */
+  aroundLine: "/pencil-line.svg",
   illustration6:
     "https://www.figma.com/api/mcp/asset/248c3be6-2f4f-40da-bfd6-3dfc29b060b9",
   vector5:
@@ -1458,8 +1460,8 @@ export default function HomePage() {
               </div>
             </article>
 
-            <article className="relative z-20 flex min-h-[380px] flex-col overflow-hidden rounded-[50px] bg-white sm:min-h-[420px] lg:min-h-[455px] lg:origin-center lg:scale-110 lg:rounded-[60px]">
-              <div className="flex min-h-0 flex-1 flex-col justify-between px-8 pt-8 pb-3 lg:px-8 lg:pt-8 lg:pb-3 xl:px-10 xl:pt-10 xl:pb-5">
+            <article className="relative z-20 flex min-h-[380px] flex-col overflow-visible rounded-[50px] bg-white sm:min-h-[420px] lg:min-h-[455px] lg:origin-center lg:scale-110 lg:rounded-[60px]">
+              <div className="flex min-h-0 flex-1 flex-col justify-between px-8 pt-8 pb-1 lg:px-8 lg:pt-8 lg:pb-1 xl:px-10 xl:pt-10 xl:pb-3">
                 <div className="flex min-h-0 flex-1 flex-col">
                   <div className={SERVICE_CARD_HEADING_BAND_CLASS}>
                     <h3 className="inline-flex max-w-full flex-row flex-nowrap items-center gap-2 text-[20px] font-semibold tracking-[0.5px] text-[#00373e] sm:max-w-[300px] sm:gap-2.5 sm:text-[26px] lg:text-[24px] xl:max-w-[300px] xl:gap-3 xl:text-[34px]">
@@ -1484,12 +1486,22 @@ export default function HomePage() {
                   <p className={SERVICE_CARD_FREE_PRICE_NOTE_CLASS}>
                     {t("homeSvcPriceFreeNote")}
                   </p>
-                  <div className="flex flex-col items-center gap-1 pt-1">
-                    <PrimaryButton className="!text-[17px]">
-                      {t("homeBtnChoose")}
-                    </PrimaryButton>
+                  <div className="flex flex-col items-center gap-2 pt-1">
+                    <span className="relative mb-[10px] mt-[30px] inline-flex overflow-visible">
+                      <PrimaryButton className="relative z-0 !text-[17px]">
+                        {t("homeBtnChoose")}
+                      </PrimaryButton>
+                      <img
+                        alt=""
+                        className="pointer-events-none absolute left-1/2 top-1/2 z-10 h-auto w-[min(242px,calc((100vw-3rem)*0.968))] max-w-none -translate-x-1/2 -translate-y-[calc(50%+5px)] select-none"
+                        decoding="async"
+                        height={121}
+                        src={ASSETS.aroundLine}
+                        width={242}
+                      />
+                    </span>
                     <div className="text-center text-[16px] font-semibold tracking-[0.5px] sm:text-[18px] lg:text-[17px] xl:text-[20px]">
-                      <span className="inline-flex shrink-0 items-center rounded-full bg-[#fe5a14]/12 px-2 py-px text-[0.65em] font-semibold leading-none tracking-[0.35px] text-[#fe5a14] sm:px-2.5 sm:py-0.5 xl:px-3">
+                      <span className="inline-flex shrink-0 items-center rounded-full bg-[#fe5a14]/12 px-2 py-[6px] text-[0.65em] font-semibold leading-none tracking-[0.35px] text-[#fe5a14] sm:px-2.5 xl:px-3">
                         {t("homeSvcBestValueBadge")}
                       </span>
                     </div>
