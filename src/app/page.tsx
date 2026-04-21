@@ -2,7 +2,13 @@
 /* eslint-disable @next/next/no-img-element -- Figma MCP CDN assets; switch to next/image after hosts are configured */
 import { Golos_Text } from "next/font/google";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/entities/user";
@@ -354,7 +360,7 @@ const REASON_CAROUSEL_ARROW_BTN_NEXT_CLASS =
   "relative flex h-[54px] w-[54px] cursor-pointer items-center justify-center overflow-hidden rounded-full after:pointer-events-none after:absolute after:inset-0 after:z-[1] after:rounded-full after:bg-transparent after:transition-colors after:duration-200 after:ease-out after:content-[''] hover:after:bg-white/22 active:after:bg-white/38";
 
 const HOME_REASON_CARD_SHELL_BASE =
-  "flex min-h-[393px] flex-col justify-between rounded-[50px] p-8 lg:rounded-[60px]";
+  "flex min-h-0 w-[250px] shrink-0 flex-col justify-between gap-4 rounded-[50px] p-8 lg:rounded-[60px]";
 
 /** Cycles: cream → dark → white (1-based “3rd card white”, then repeat). */
 function homeReasonCardShellClass(cardIndex: number): string {
@@ -378,6 +384,67 @@ function homeReasonCardAuthorClass(cardIndex: number): string {
   return cardIndex % 3 === 1
     ? "text-xl tracking-[0.5px]"
     : "text-xl tracking-[0.5px] text-[#00373e]";
+}
+
+const HOME_REASONS_ROW_LAYOUT_CLASS =
+  "flex flex-col items-center gap-5 sm:grid sm:grid-cols-[250px_250px_40px] sm:grid-rows-[1fr] sm:items-stretch sm:justify-start";
+
+/** One carousel “page”: three sibling cards (fragment) so slide animations keep `> *` selectors. */
+function HomeReasonCardsRow({ pageIndex }: { pageIndex: number }) {
+  const { t } = useLocale();
+  const reasonsOffset = pageIndex * 2;
+  const cardKeys0 = HOME_REASON_CARD_KEYS[reasonsOffset];
+  const cardKeys1 = HOME_REASON_CARD_KEYS[reasonsOffset + 1];
+  if (!cardKeys0 || !cardKeys1) {
+    throw new Error("Home reasons card index out of range");
+  }
+  const [reasonQuote0, reasonAuthor0] = cardKeys0;
+  const [reasonQuote1, reasonAuthor1] = cardKeys1;
+  const peekCardIndex = (reasonsOffset + 2) % HOME_REASON_CARD_KEYS.length;
+  const peekTuple = HOME_REASON_CARD_KEYS[peekCardIndex];
+  if (!peekTuple) {
+    throw new Error("Home reasons peek index out of range");
+  }
+  const [reasonQuotePeek, reasonAuthorPeek] = peekTuple;
+
+  return (
+    <>
+      <div className={`${homeReasonCardShellClass(reasonsOffset)} sm:h-full`}>
+        <p className={homeReasonCardBodyClass(reasonsOffset)}>
+          {t(reasonQuote0)}
+        </p>
+        <p className={homeReasonCardAuthorClass(reasonsOffset)}>
+          {t(reasonAuthor0)}
+        </p>
+      </div>
+      <div
+        className={`${homeReasonCardShellClass(reasonsOffset + 1)} sm:h-full`}
+      >
+        <p className={homeReasonCardBodyClass(reasonsOffset + 1)}>
+          {t(reasonQuote1)}
+        </p>
+        <p className={homeReasonCardAuthorClass(reasonsOffset + 1)}>
+          {t(reasonAuthor1)}
+        </p>
+      </div>
+      <div className="relative hidden min-h-0 w-[40px] shrink-0 overflow-hidden rounded-[50px] sm:block sm:h-full lg:rounded-[60px]">
+        <div
+          className={`${homeReasonCardShellClass(peekCardIndex)} h-full overflow-hidden`}
+        >
+          <p className={homeReasonCardBodyClass(peekCardIndex)}>
+            {t(reasonQuotePeek)}
+          </p>
+          <p className={homeReasonCardAuthorClass(peekCardIndex)}>
+            {t(reasonAuthorPeek)}
+          </p>
+        </div>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 rounded-[50px] bg-linear-to-r from-transparent via-[#f7f6f4]/45 to-[#f7f6f4] lg:rounded-[60px]"
+        />
+      </div>
+    </>
+  );
 }
 
 export default function HomePage() {
@@ -415,6 +482,38 @@ export default function HomePage() {
   const [reasonsEnterAnim, setReasonsEnterAnim] = useState<
     "none" | "next" | "prev"
   >("none");
+  const reasonsCardsRef = useRef<HTMLDivElement>(null);
+  const reasonsMeasureRowsRef = useRef<HTMLDivElement>(null);
+  const [reasonsRowMinHeight, setReasonsRowMinHeight] = useState(0);
+
+  const recomputeReasonsRowMinHeight = useCallback(() => {
+    const root = reasonsMeasureRowsRef.current;
+    if (!root) return;
+    const rows = root.querySelectorAll<HTMLElement>(
+      "[data-home-reasons-measure-row]",
+    );
+    let max = 0;
+    rows.forEach((row) => {
+      max = Math.max(max, row.offsetHeight);
+    });
+    setReasonsRowMinHeight(max);
+  }, []);
+
+  useLayoutEffect(() => {
+    recomputeReasonsRowMinHeight();
+  }, [locale, recomputeReasonsRowMinHeight]);
+
+  useEffect(() => {
+    const el = reasonsCardsRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      recomputeReasonsRowMinHeight();
+    });
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+    };
+  }, [recomputeReasonsRowMinHeight]);
 
   const showPrevReasons = useCallback(() => {
     setReasonsEnterAnim("prev");
@@ -669,11 +768,6 @@ export default function HomePage() {
     [formContact, formMessage, locale, t],
   );
 
-  const reasonsOffset = reasonsPage * 2;
-  const [reasonQuote0, reasonAuthor0] = HOME_REASON_CARD_KEYS[reasonsOffset]!;
-  const [reasonQuote1, reasonAuthor1] =
-    HOME_REASON_CARD_KEYS[reasonsOffset + 1]!;
-
   return (
     <div
       className={`${golosText.className} min-h-screen text-[#00373e] antialiased`}
@@ -843,80 +937,6 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Services */}
-        <section id="services" className="space-y-10">
-          <div className="mx-auto max-w-3xl text-center">
-            <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
-              {t("homeServicesEyebrow")}
-            </p>
-            <h2 className="mt-4 text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px]">
-              {t("homeServicesTitle")}
-            </h2>
-            <p className="mt-4 text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
-              {t("homeServicesIntro")}
-            </p>
-          </div>
-
-          <div className="grid gap-5 lg:grid-cols-2">
-            <article className="relative flex min-h-[455px] flex-col overflow-hidden rounded-[50px] bg-[#f9e6d0] p-8 pb-24 lg:rounded-[60px] lg:p-10">
-              <h3 className="max-w-[360px] text-3xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[40px]">
-                {t("homeSvcMindTitle")}
-              </h3>
-              <p className="mt-6 max-w-[295px] text-xl leading-[26px] tracking-[0.5px] text-[#00373e]">
-                {t("homeSvcMindDesc")}
-              </p>
-              <div className="pointer-events-none absolute bottom-24 right-4 h-[280px] w-[200px] sm:right-8 lg:bottom-28 lg:h-[322px] lg:w-[229px]">
-                <div className="h-full w-full rotate-180 scale-y-[-1]">
-                  <img
-                    alt=""
-                    className="h-full w-full object-cover"
-                    src={ASSETS.illustration10}
-                  />
-                </div>
-              </div>
-              <div className="mt-auto pt-8">
-                <OutlineButton>{t("homeBtnLearnMore")}</OutlineButton>
-              </div>
-            </article>
-
-            <article className="relative flex min-h-[455px] flex-col justify-between rounded-[50px] bg-white p-8 lg:rounded-[60px] lg:p-10">
-              <div>
-                <h3 className="max-w-[300px] text-3xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[40px]">
-                  {t("homeSvcTherapyTitle")}
-                </h3>
-                <p className="mt-6 max-w-[312px] text-xl leading-[26px] tracking-[0.5px] text-[#00373e]">
-                  {t("homeSvcTherapyDesc")}
-                </p>
-              </div>
-              <div>
-                <OutlineButton>{t("homeBtnLearnMore")}</OutlineButton>
-              </div>
-            </article>
-          </div>
-
-          <article className="overflow-hidden rounded-[50px] bg-white lg:flex lg:min-h-[455px] lg:rounded-[60px]">
-            <div className="flex flex-1 flex-col justify-center gap-6 p-8 lg:p-12">
-              <h3 className="text-3xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[40px]">
-                {t("homeSvcCoachingTitle")}
-              </h3>
-              <div className="max-w-[617px] space-y-4 text-xl leading-[26px] tracking-[0.5px] text-[#00373e]">
-                <p>{t("homeSvcCoachingP1")}</p>
-                <p>{t("homeSvcCoachingP2")}</p>
-              </div>
-              <PrimaryButton className="mt-2 w-fit">
-                {t("homeBtnLearnMore")}
-              </PrimaryButton>
-            </div>
-            <div className="relative min-h-[280px] flex-1 lg:min-h-[455px] lg:max-w-[510px]">
-              <img
-                alt=""
-                className="h-full w-full object-cover object-[70%_30%] lg:absolute lg:inset-0 lg:object-[45%_35%]"
-                src={ASSETS.illustration6}
-              />
-            </div>
-          </article>
-        </section>
-
         {/* Testimonials */}
         <section className="grid gap-12 lg:grid-cols-2 lg:gap-16">
           <div
@@ -979,34 +999,47 @@ export default function HomePage() {
           </div>
           <div
             id="home-reasons-cards"
-            className="min-w-0 overflow-hidden"
+            ref={reasonsCardsRef}
+            className="relative min-w-0 overflow-hidden"
             aria-live="polite"
           >
             <div
-              key={reasonsPage}
-              className={`grid gap-5 sm:grid-cols-2 ${
-                reasonsEnterAnim === "next"
-                  ? "home-reasons-slide-next"
-                  : reasonsEnterAnim === "prev"
-                    ? "home-reasons-slide-prev"
-                    : ""
-              }`}
+              ref={reasonsMeasureRowsRef}
+              aria-hidden
+              className="pointer-events-none invisible absolute -left-[9999px] top-0 w-full"
             >
-              <div className={homeReasonCardShellClass(reasonsOffset)}>
-                <p className={homeReasonCardBodyClass(reasonsOffset)}>
-                  {t(reasonQuote0)}
-                </p>
-                <p className={homeReasonCardAuthorClass(reasonsOffset)}>
-                  {t(reasonAuthor0)}
-                </p>
-              </div>
-              <div className={homeReasonCardShellClass(reasonsOffset + 1)}>
-                <p className={homeReasonCardBodyClass(reasonsOffset + 1)}>
-                  {t(reasonQuote1)}
-                </p>
-                <p className={homeReasonCardAuthorClass(reasonsOffset + 1)}>
-                  {t(reasonAuthor1)}
-                </p>
+              {Array.from(
+                { length: HOME_REASON_PAGE_COUNT },
+                (_, pageIndex) => (
+                  <div
+                    key={pageIndex}
+                    data-home-reasons-measure-row
+                    className={HOME_REASONS_ROW_LAYOUT_CLASS}
+                  >
+                    <HomeReasonCardsRow pageIndex={pageIndex} />
+                  </div>
+                ),
+              )}
+            </div>
+            <div
+              className="flex min-h-0 flex-col"
+              style={
+                reasonsRowMinHeight > 0
+                  ? { minHeight: reasonsRowMinHeight }
+                  : undefined
+              }
+            >
+              <div
+                key={reasonsPage}
+                className={`${HOME_REASONS_ROW_LAYOUT_CLASS} min-h-0 flex-1 ${
+                  reasonsEnterAnim === "next"
+                    ? "home-reasons-slide-next"
+                    : reasonsEnterAnim === "prev"
+                      ? "home-reasons-slide-prev"
+                      : ""
+                }`}
+              >
+                <HomeReasonCardsRow pageIndex={reasonsPage} />
               </div>
             </div>
           </div>
@@ -1387,6 +1420,80 @@ export default function HomePage() {
               </details>
             ))}
           </div>
+        </section>
+
+        {/* Services */}
+        <section id="services" className="space-y-10">
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
+              {t("homeServicesEyebrow")}
+            </p>
+            <h2 className="mt-4 text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px]">
+              {t("homeServicesTitle")}
+            </h2>
+            <p className="mt-4 text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
+              {t("homeServicesIntro")}
+            </p>
+          </div>
+
+          <div className="grid gap-5 lg:grid-cols-2">
+            <article className="relative flex min-h-[455px] flex-col overflow-hidden rounded-[50px] bg-[#f9e6d0] p-8 pb-24 lg:rounded-[60px] lg:p-10">
+              <h3 className="max-w-[360px] text-3xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[40px]">
+                {t("homeSvcMindTitle")}
+              </h3>
+              <p className="mt-6 max-w-[295px] text-xl leading-[26px] tracking-[0.5px] text-[#00373e]">
+                {t("homeSvcMindDesc")}
+              </p>
+              <div className="pointer-events-none absolute bottom-24 right-4 h-[280px] w-[200px] sm:right-8 lg:bottom-28 lg:h-[322px] lg:w-[229px]">
+                <div className="h-full w-full rotate-180 scale-y-[-1]">
+                  <img
+                    alt=""
+                    className="h-full w-full object-cover"
+                    src={ASSETS.illustration10}
+                  />
+                </div>
+              </div>
+              <div className="mt-auto pt-8">
+                <OutlineButton>{t("homeBtnLearnMore")}</OutlineButton>
+              </div>
+            </article>
+
+            <article className="relative flex min-h-[455px] flex-col justify-between rounded-[50px] bg-white p-8 lg:rounded-[60px] lg:p-10">
+              <div>
+                <h3 className="max-w-[300px] text-3xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[40px]">
+                  {t("homeSvcTherapyTitle")}
+                </h3>
+                <p className="mt-6 max-w-[312px] text-xl leading-[26px] tracking-[0.5px] text-[#00373e]">
+                  {t("homeSvcTherapyDesc")}
+                </p>
+              </div>
+              <div>
+                <OutlineButton>{t("homeBtnLearnMore")}</OutlineButton>
+              </div>
+            </article>
+          </div>
+
+          <article className="overflow-hidden rounded-[50px] bg-white lg:flex lg:min-h-[455px] lg:rounded-[60px]">
+            <div className="flex flex-1 flex-col justify-center gap-6 p-8 lg:p-12">
+              <h3 className="text-3xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[40px]">
+                {t("homeSvcCoachingTitle")}
+              </h3>
+              <div className="max-w-[617px] space-y-4 text-xl leading-[26px] tracking-[0.5px] text-[#00373e]">
+                <p>{t("homeSvcCoachingP1")}</p>
+                <p>{t("homeSvcCoachingP2")}</p>
+              </div>
+              <PrimaryButton className="mt-2 w-fit">
+                {t("homeBtnLearnMore")}
+              </PrimaryButton>
+            </div>
+            <div className="relative min-h-[280px] flex-1 lg:min-h-[455px] lg:max-w-[510px]">
+              <img
+                alt=""
+                className="h-full w-full object-cover object-[70%_30%] lg:absolute lg:inset-0 lg:object-[45%_35%]"
+                src={ASSETS.illustration6}
+              />
+            </div>
+          </article>
         </section>
 
         {/* Contact */}
