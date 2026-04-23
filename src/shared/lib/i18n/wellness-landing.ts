@@ -3,9 +3,9 @@ import type { Locale } from "./dictionaries";
 /** Marketing landing (wellness) — merged into `t()` in LocaleProvider. */
 export const wellnessLanding: Record<Locale, Record<string, string>> = {
   en: {
-    homeNavHome: "Home",
     homeNavAbout: "About",
-    homeNavServices: "Services",
+    homeNavServices: "Plans",
+    homeNavExamples: "Examples",
     homeHeroTitle: "Your date\nYour stars\nYour story",
     homeHeroTitleLead: "Your date\nYour stars\nYour ",
     homeHeroTitleEmphasis: "story",
@@ -47,11 +47,11 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeSvcGroupsList3: "Unlimited downloads",
     homeSvcProgramsPlus: "Plus",
     homeSvcProgramsBadge: "subscription",
-    homeSvcCoachingTitle: "Wellness coaching",
+    homeSvcCoachingTitle: "Simple builder & editor",
     homeSvcCoachingP1:
-      "Personalized guidance to build healthier habits, manage stress, and find balance across your life.",
+      "An online editor for star map posters: enter the date, time, and place—and see the stars exactly as they were at your special moment.",
     homeSvcCoachingP2:
-      "Our coaches help you create sustainable routines for mental, emotional, and physical well-being.",
+      "Add captions, layers, and finishing touches, arrange the layout, and download a print-ready file—all in the browser, with no extra apps.",
     homeBtnLearnMore: "Learn more",
     homeBtnChoose: "Choose",
     homeBtnExplore: "Explore",
@@ -149,8 +149,11 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeFaqQ6: "Is my date, location, and caption kept private?",
     homeFaqA6:
       "Your project stays with your account; we don’t publish your personal moments or captions for marketing without your permission. For details on storage and retention, see our Privacy Policy.",
+    homeFaqQ7: "Can I order a printed poster from you?",
+    homeFaqA7:
+      "We don’t offer in-house printing. Mappy Stars focuses on a high-quality digital export (PNG or PDF) you can take to any print shop or print at home—so you choose the paper, size, and timing yourself.",
     homeContactEyebrow: "Get in touch",
-    homeContactTitle: "Questions about your star map poster?",
+    homeContactTitle: "Still have questions about the service?",
     homeContactIntroEmphasis: "Ask",
     homeContactIntroRest:
       " about the editor, exporting your file, your project, or anything else about Mappy Stars—we’re happy to help.",
@@ -170,9 +173,8 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homePlaceholderMessage: "Your message",
     homeFormMessageHint: "Up to 3000 characters",
     homeFooterAbout: "About",
-    homeFooterServices: "Services",
-    homeFooterTherapists: "Therapists",
-    homeFooterResources: "Resources",
+    homeFooterServices: "Plans",
+    homeFooterQuestions: "FAQ",
     homeFooterContact: "Contact",
     homeFooterTerms: "Terms of use",
     homeFooterPrivacy: "Privacy policy",
@@ -196,9 +198,9 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeAriaAccount: "Account",
   },
   ru: {
-    homeNavHome: "Главная",
-    homeNavAbout: "О нас",
-    homeNavServices: "Услуги",
+    homeNavAbout: "О сервисе",
+    homeNavServices: "Тарифы",
+    homeNavExamples: "Примеры",
     homeHeroTitle: "Твоя дата\nТвои звёзды\nТвоя история",
     homeHeroTitleLead: "Твоя дата\nТвои звёзды\nТвоя ",
     homeHeroTitleEmphasis: "история",
@@ -239,11 +241,11 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeSvcGroupsList3: "Любое количество скачиваний",
     homeSvcProgramsPlus: "Plus",
     homeSvcProgramsBadge: "подписка",
-    homeSvcCoachingTitle: "Коучинг здоровья",
+    homeSvcCoachingTitle: "Простой конструктор и редактор",
     homeSvcCoachingP1:
-      "Персональные рекомендации, чтобы выстроить полезные привычки, справляться со стрессом и найти баланс в разных сферах жизни.",
+      "Онлайн-редактор звёздных карт: укажите дату, время и место — и увидите звезды ровно такими, какими они были в ваш особенный момент.",
     homeSvcCoachingP2:
-      "Коучи помогают закрепить устойчивые ритуалы для психического, эмоционального и физического благополучия.",
+      "Добавляйте подписи, слои и детали оформления, собирайте композицию и скачивайте макет для печати — всё в браузере, без отдельных программ.",
     homeBtnLearnMore: "Подробнее",
     homeBtnChoose: "Выбрать",
     homeBtnExplore: "Смотреть",
@@ -342,11 +344,14 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeFaqQ6: "Приватны ли дата, место и моя подпись на постере?",
     homeFaqA6:
       "Проект хранится в связке с вашим аккаунтом; мы не публикуем ваши личные моменты и подписи в рекламе без согласия. Подробности о хранении и сроках — в политике конфиденциальности.",
+    homeFaqQ7: "Можно ли заказать печать постера у вас?",
+    homeFaqA7:
+      "Нет — мы не печатаем постеры сами, сервис даёт цифровой макет и экспорт в высоком качестве (PNG или PDF). Отнесите файл в типографию или распечатайте дома: бумагу, размер и срок вы выбираете сами.",
     homeContactEyebrow: "Свяжитесь с нами",
-    homeContactTitle: "Вопросы по звёздному постеру или сервису?",
+    homeContactTitle: "Остались еще вопросы по сервису?",
     homeContactIntroEmphasis: "Напишите",
     homeContactIntroRest:
-      ", если что-то неясно в редакторе, при экспорте PNG или PDF, по проекту или по самой карте неба — подскажем.",
+      ", если что-то неясно в редакторе, при экспорте PNG или PDF, по проекту или по самой карте звёзд — подскажем.",
     homeContactDetailsHeading: "Контакты:",
     homeLabelEmail: "Почта",
     homeContactEmailValue: "nikolaydemidovez@gmail.com",
@@ -362,10 +367,9 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homePlaceholderContact: "Как с вами связаться (почта, Telegram)",
     homePlaceholderMessage: "Ваше сообщение",
     homeFormMessageHint: "Не больше 3000 символов",
-    homeFooterAbout: "О нас",
-    homeFooterServices: "Услуги",
-    homeFooterTherapists: "Специалисты",
-    homeFooterResources: "Материалы",
+    homeFooterAbout: "О сервисе",
+    homeFooterServices: "Тарифы",
+    homeFooterQuestions: "Вопросы",
     homeFooterContact: "Контакты",
     homeFooterTerms: "Условия использования",
     homeFooterPrivacy: "Политика конфиденциальности",

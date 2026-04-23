@@ -235,8 +235,17 @@
   }
   html {
     @apply font-sans;
-    /* Keeps layout width when the vertical scrollbar hides (e.g. body overflow: hidden on modals). */
-    scrollbar-gutter: stable;
+  }
+
+  /**
+   * App workspace (`/projects/*`) uses `h-dvh` + inner scroll; a stray document scrollbar
+   * can still appear and look like “reserved” space on the right. Lock the root while
+   * the workspace is mounted (`data-workspace-layout` on `ProjectsWorkspaceLayout`).
+   */
+  html:has([data-workspace-layout]),
+  body:has([data-workspace-layout]) {
+    overflow: hidden;
+    height: 100%;
   }
 }
 

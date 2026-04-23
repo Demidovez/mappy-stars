@@ -198,7 +198,7 @@ export default function ProjectsListPage() {
 
   if (authLoading || isLoading) {
     return (
-      <div className="h-full min-h-0 flex-1 overflow-y-auto">
+      <div className="h-full min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
         <div className="mx-auto max-w-4xl space-y-8 p-6">
           <div className="flex items-center justify-between gap-4">
             <Skeleton className="h-10 w-48" />
@@ -216,7 +216,7 @@ export default function ProjectsListPage() {
 
   if (!session) {
     return (
-      <div className="h-full min-h-0 flex-1 overflow-y-auto">
+      <div className="h-full min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
         <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-24 text-center">
           <p className="text-muted-foreground">{t("authHint")}</p>
           <Button onClick={() => router.push("/auth")}>{t("auth")}</Button>
@@ -226,7 +226,7 @@ export default function ProjectsListPage() {
   }
 
   return (
-    <div className="h-full min-h-0 flex-1 overflow-y-auto">
+    <div className="h-full min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
       <div className="mx-auto max-w-4xl space-y-8 p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h1 className="text-3xl font-bold tracking-tight">{t("projects")}</h1>

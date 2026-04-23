@@ -15,6 +15,8 @@ import {
   parseLocalePreferenceValue,
   writeLocalePreferenceCookie,
 } from "./locale-preference";
+import { privacyLegal } from "./privacy-legal";
+import { termsLegal } from "./terms-legal";
 import { wellnessLanding } from "./wellness-landing";
 
 export function LocaleProvider({
@@ -71,7 +73,11 @@ export function LocaleProvider({
         setLocaleState(nextLocale);
       },
       t: (key) =>
-        dictionaries[locale][key] ?? wellnessLanding[locale][key] ?? key,
+        dictionaries[locale][key] ??
+        wellnessLanding[locale][key] ??
+        termsLegal[locale][key] ??
+        privacyLegal[locale][key] ??
+        key,
     }),
     [locale],
   );

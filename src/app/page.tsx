@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Figma MCP CDN assets; switch to next/image after hosts are configured */
 import { Golos_Text } from "next/font/google";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   useCallback,
@@ -37,8 +38,6 @@ const golosText = Golos_Text({
 const ASSETS = {
   /** Decorative stroke above the highlighted pricing CTA (`public/pencil-line.svg`). */
   aroundLine: "/pencil-line.svg",
-  illustration6:
-    "https://www.figma.com/api/mcp/asset/248c3be6-2f4f-40da-bfd6-3dfc29b060b9",
   vector5:
     "https://www.figma.com/api/mcp/asset/85f56426-886e-42b5-a607-034a3042f713",
   vector6:
@@ -235,6 +234,21 @@ function ResourceExampleThumb({
   );
 }
 
+/** Prevents horizontal jump when `overflow: hidden` removes the vertical scrollbar. */
+function lockDocumentScroll(): () => void {
+  const scrollbarGap = window.innerWidth - document.documentElement.clientWidth;
+  const prevOverflow = document.body.style.overflow;
+  const prevPaddingRight = document.body.style.paddingRight;
+  document.body.style.overflow = "hidden";
+  if (scrollbarGap > 0) {
+    document.body.style.paddingRight = `${scrollbarGap}px`;
+  }
+  return () => {
+    document.body.style.overflow = prevOverflow;
+    document.body.style.paddingRight = prevPaddingRight;
+  };
+}
+
 function ResourceExampleLightbox({
   src,
   onClose,
@@ -250,11 +264,10 @@ function ResourceExampleLightbox({
       if (e.key === "Escape") onClose();
     };
     document.addEventListener("keydown", onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlockScroll = lockDocumentScroll();
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
+      unlockScroll();
     };
   }, [src, onClose]);
 
@@ -330,11 +343,10 @@ function TariffWaitlistModal({
       if (e.key === "Escape") onDismiss();
     };
     document.addEventListener("keydown", onKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlockScroll = lockDocumentScroll();
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
+      unlockScroll();
     };
   }, [plan, onDismiss]);
 
@@ -1011,9 +1023,9 @@ export default function HomePage() {
       <header className="relative z-50 mx-auto max-w-[1240px] px-4 pt-6 sm:px-6 lg:px-0">
         <div className="relative flex h-[91px] items-center justify-between gap-4">
           <nav className="hidden flex-1 items-center gap-8 md:flex lg:gap-10">
-            <NavLink href="#home">{t("homeNavHome")}</NavLink>
             <NavLink href="#about">{t("homeNavAbout")}</NavLink>
             <NavLink href="#services">{t("homeNavServices")}</NavLink>
+            <NavLink href="#examples">{t("homeNavExamples")}</NavLink>
           </nav>
           <div className="pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 md:block">
             <p className="text-center text-[40px] font-bold capitalize leading-[91px] tracking-[0.5px] text-[#00373e] lg:text-[50px]">
@@ -1113,7 +1125,7 @@ export default function HomePage() {
         <section
           id="about"
           ref={aboutDecorRef}
-          className="grid gap-12 lg:grid-cols-2 lg:items-center lg:gap-16"
+          className="scroll-mt-28 grid gap-12 lg:grid-cols-2 lg:items-center lg:gap-16"
         >
           <div className="relative mx-auto aspect-[550/564] w-full max-w-[550px] overflow-hidden rounded-[50px] bg-[#00373e] lg:rounded-[60px]">
             <div className="absolute bottom-0 left-1/2 h-[87.5%] -translate-x-1/2">
@@ -1169,6 +1181,24 @@ export default function HomePage() {
               {t("homeAboutCta")}
             </PrimaryButton>
           </div>
+        </section>
+
+        {/* Digital-only notice (export quality; no print service) */}
+        <section
+          ref={digitalNoticeRef}
+          className="overflow-x-auto rounded-[50px] bg-white py-10 lg:rounded-[60px]"
+        >
+          <p className="mx-auto w-max text-center text-[24px] font-medium leading-snug tracking-[0.5px] text-[#00373e] sm:text-[26px] lg:text-[30px] whitespace-nowrap">
+            {t("homePartnersTitleBefore")}
+            <HeroHandUnderline
+              compact
+              strokeReady={digitalNoticeVisible}
+              strokeBottomOffsetPx={5}
+            >
+              {t("homePartnersTitleEmphasis")}
+            </HeroHandUnderline>
+            {t("homePartnersTitleAfter")}
+          </p>
         </section>
 
         {/* Testimonials */}
@@ -1279,26 +1309,8 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Digital-only notice (export quality; no print service) */}
-        <section
-          ref={digitalNoticeRef}
-          className="overflow-x-auto rounded-[50px] bg-white py-10 lg:rounded-[60px]"
-        >
-          <p className="mx-auto w-max text-center text-[24px] font-medium leading-snug tracking-[0.5px] text-[#00373e] sm:text-[26px] lg:text-[30px] whitespace-nowrap">
-            {t("homePartnersTitleBefore")}
-            <HeroHandUnderline
-              compact
-              strokeReady={digitalNoticeVisible}
-              strokeBottomOffsetPx={5}
-            >
-              {t("homePartnersTitleEmphasis")}
-            </HeroHandUnderline>
-            {t("homePartnersTitleAfter")}
-          </p>
-        </section>
-
         {/* Resources */}
-        <section id="resources" className="relative">
+        <section id="resources" className="relative scroll-mt-28">
           <div
             aria-hidden
             className="pointer-events-none absolute left-2 top-6 z-0 h-14 w-14 sm:left-4 sm:top-8 sm:h-16 sm:w-16 lg:left-2 lg:top-12 xl:left-4 xl:h-[88px] xl:w-[88px]"
@@ -1327,7 +1339,43 @@ export default function HomePage() {
               <div className="h-full w-full" />
             )}
           </div>
-          <div className="relative z-10 space-y-10">
+          <article className="relative z-10 mb-10 overflow-hidden rounded-[50px] bg-white lg:flex lg:min-h-[455px] lg:rounded-[60px] lg:mb-12">
+            <div className="flex flex-1 flex-col justify-center gap-6 p-8 lg:p-12">
+              <h3 className="text-[26px] font-semibold tracking-[0.5px] text-[#00373e] lg:text-[34px]">
+                {t("homeSvcCoachingTitle")}
+              </h3>
+              <div className="max-w-[617px] space-y-4 text-[17px] leading-[22px] tracking-[0.5px] text-[#00373e]">
+                <p>{t("homeSvcCoachingP1")}</p>
+                <p>{t("homeSvcCoachingP2")}</p>
+              </div>
+              <PrimaryButton
+                className="mt-2 w-fit !text-[17px]"
+                disabled={isHeroCreatePending}
+                onClick={() => {
+                  void handleHeroCreateProject();
+                }}
+              >
+                {t("homeAboutCta")}
+              </PrimaryButton>
+            </div>
+            <div className="relative flex min-h-[280px] flex-1 items-center justify-center lg:min-h-[455px] lg:max-w-[510px]">
+              <video
+                aria-hidden
+                autoPlay
+                loop
+                muted
+                playsInline
+                preload="auto"
+                className="block h-auto w-full min-w-0 max-w-full"
+              >
+                <source src="/video.webm" type="video/webm" />
+              </video>
+            </div>
+          </article>
+          <div
+            id="examples"
+            className="relative z-10 scroll-mt-28 space-y-10 pt-[30px]"
+          >
             <div
               ref={resourcesTitleRef}
               className="mx-auto max-w-3xl text-center"
@@ -1516,7 +1564,7 @@ export default function HomePage() {
                 </article>
               </div>
             </div>
-            <div className="flex justify-center pt-4">
+            <div className="-mb-[35px] flex justify-center pt-4">
               <button
                 type="button"
                 onClick={() => {}}
@@ -1568,96 +1616,8 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* FAQ */}
-        <section
-          ref={faqExplosionDecorRef}
-          className="grid gap-12 lg:grid-cols-2 lg:gap-16"
-        >
-          <div className="space-y-6">
-            <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
-              {t("homeFaqEyebrow")}
-            </p>
-            <h2 className="text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px] lg:leading-tight">
-              {t("homeFaqTitle")}
-            </h2>
-            <div className="relative max-w-[476px]">
-              <p className="text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
-                <HeroHandUnderline
-                  compact
-                  strokeReady={faqExplosionDecorVisible}
-                >
-                  {t("homeFaqIntroEmphasis")}
-                </HeroHandUnderline>
-                {t("homeFaqIntroRest")}
-              </p>
-              <div
-                aria-hidden
-                className={`pointer-events-none absolute right-0 top-full z-10 mt-3 h-12 w-12 translate-x-[80px] -translate-y-[80px] transition-opacity duration-300 sm:h-14 sm:w-14 lg:mt-4 lg:h-16 lg:w-16 ${faqExplosionDecorVisible ? "opacity-100" : "opacity-0"}`}
-              >
-                {faqExplosionDecorVisible ? (
-                  <div className="faq-constellation-sway-x h-full w-full">
-                    <div className="h-full w-full origin-center rotate-30">
-                      <div className="faq-constellation-float-y h-full w-full">
-                        <div
-                          className={`hero-constellation-pop-tl ${FAQ_CONSTELLATION_MASK}`}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="h-full w-full" />
-                )}
-              </div>
-            </div>
-            <div className="relative mt-8 overflow-hidden rounded-[50px] bg-[#f9e6d0] lg:rounded-[60px]">
-              <div className="absolute bottom-0 left-0 right-0 h-[65%] rounded-[60px] bg-[#f9e6d0]" />
-              <div className="relative flex h-[380px] flex-col px-8 pb-0 pt-8 sm:h-[440px] lg:h-[512px]">
-                <div
-                  className={`flex min-h-0 flex-1 flex-col items-center justify-end ${faqExplosionDecorVisible ? "hero-poster-pop" : "hero-poster-pop-pending"}`}
-                >
-                  <img
-                    alt=""
-                    className="h-auto max-h-full w-full max-w-[380px] object-contain object-bottom"
-                    src="/stars-explosion.png"
-                    decoding="async"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="space-y-4">
-            {(
-              [
-                ["homeFaqQ1", "homeFaqA1"],
-                ["homeFaqQ2", "homeFaqA2"],
-                ["homeFaqQ3", "homeFaqA3"],
-                ["homeFaqQ4", "homeFaqA4"],
-                ["homeFaqQ5", "homeFaqA5"],
-                ["homeFaqQ6", "homeFaqA6"],
-              ] as const
-            ).map(([questionKey, answerKey]) => (
-              <details
-                key={questionKey}
-                className="group rounded-[30px] bg-white px-6 py-5 [&_summary::-webkit-details-marker]:hidden"
-              >
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl text-lg font-medium tracking-[0.5px] text-[#00373e]">
-                  <span>{t(questionKey)}</span>
-                  <img
-                    alt=""
-                    className="h-[42px] w-[42px] shrink-0"
-                    src={ASSETS.group1}
-                  />
-                </summary>
-                <p className="mt-3 text-base leading-relaxed text-[#00373e]/80">
-                  {t(answerKey)}
-                </p>
-              </details>
-            ))}
-          </div>
-        </section>
-
         {/* Services */}
-        <section id="services" className="relative">
+        <section id="services" className="relative scroll-mt-28">
           <div
             aria-hidden
             className="pointer-events-none absolute left-2 top-4 z-0 h-[calc(3.5rem*0.7)] w-[calc(3.5rem*0.7)] sm:left-4 sm:top-6 sm:h-[calc(4rem*0.7)] sm:w-[calc(4rem*0.7)] lg:left-4 lg:top-8 lg:h-14 lg:w-14 xl:left-6 xl:top-10 xl:h-[calc(88px*0.7)] xl:w-[calc(88px*0.7)]"
@@ -1851,33 +1811,104 @@ export default function HomePage() {
                 </div>
               </article>
             </div>
+          </div>
+        </section>
 
-            <article className="overflow-hidden rounded-[50px] bg-white lg:flex lg:min-h-[455px] lg:rounded-[60px]">
-              <div className="flex flex-1 flex-col justify-center gap-6 p-8 lg:p-12">
-                <h3 className="text-[26px] font-semibold tracking-[0.5px] text-[#00373e] lg:text-[34px]">
-                  {t("homeSvcCoachingTitle")}
-                </h3>
-                <div className="max-w-[617px] space-y-4 text-[17px] leading-[22px] tracking-[0.5px] text-[#00373e]">
-                  <p>{t("homeSvcCoachingP1")}</p>
-                  <p>{t("homeSvcCoachingP2")}</p>
+        {/* FAQ */}
+        <section
+          id="faq"
+          ref={faqExplosionDecorRef}
+          className="scroll-mt-28 grid gap-12 lg:grid-cols-2 lg:gap-16"
+        >
+          <div className="space-y-6">
+            <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
+              {t("homeFaqEyebrow")}
+            </p>
+            <h2 className="text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px] lg:leading-tight">
+              {t("homeFaqTitle")}
+            </h2>
+            <div className="relative max-w-[476px]">
+              <p className="text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
+                <HeroHandUnderline
+                  compact
+                  strokeReady={faqExplosionDecorVisible}
+                >
+                  {t("homeFaqIntroEmphasis")}
+                </HeroHandUnderline>
+                {t("homeFaqIntroRest")}
+              </p>
+              <div
+                aria-hidden
+                className={`pointer-events-none absolute right-0 top-full z-10 mt-3 h-12 w-12 translate-x-[80px] -translate-y-[80px] transition-opacity duration-300 sm:h-14 sm:w-14 lg:mt-4 lg:h-16 lg:w-16 ${faqExplosionDecorVisible ? "opacity-100" : "opacity-0"}`}
+              >
+                {faqExplosionDecorVisible ? (
+                  <div className="faq-constellation-sway-x h-full w-full">
+                    <div className="h-full w-full origin-center rotate-30">
+                      <div className="faq-constellation-float-y h-full w-full">
+                        <div
+                          className={`hero-constellation-pop-tl ${FAQ_CONSTELLATION_MASK}`}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="h-full w-full" />
+                )}
+              </div>
+            </div>
+            <div className="relative mt-8 overflow-hidden rounded-[50px] bg-[#f9e6d0] lg:rounded-[60px]">
+              <div className="absolute bottom-0 left-0 right-0 h-[65%] rounded-[60px] bg-[#f9e6d0]" />
+              <div className="relative flex h-[380px] flex-col px-8 pb-0 pt-8 sm:h-[440px] lg:h-[512px]">
+                <div
+                  className={`flex min-h-0 flex-1 flex-col items-center justify-end ${faqExplosionDecorVisible ? "hero-poster-pop" : "hero-poster-pop-pending"}`}
+                >
+                  <img
+                    alt=""
+                    className="h-auto max-h-full w-full max-w-[380px] object-contain object-bottom"
+                    src="/stars-explosion.png"
+                    decoding="async"
+                  />
                 </div>
-                <PrimaryButton className="mt-2 w-fit !text-[17px]">
-                  {t("homeBtnLearnMore")}
-                </PrimaryButton>
               </div>
-              <div className="relative min-h-[280px] flex-1 lg:min-h-[455px] lg:max-w-[510px]">
-                <img
-                  alt=""
-                  className="h-full w-full object-cover object-[70%_30%] lg:absolute lg:inset-0 lg:object-[45%_35%]"
-                  src={ASSETS.illustration6}
-                />
-              </div>
-            </article>
+            </div>
+          </div>
+          <div className="space-y-4 pt-[50px]">
+            {(
+              [
+                ["homeFaqQ1", "homeFaqA1"],
+                ["homeFaqQ2", "homeFaqA2"],
+                ["homeFaqQ3", "homeFaqA3"],
+                ["homeFaqQ4", "homeFaqA4"],
+                ["homeFaqQ5", "homeFaqA5"],
+                ["homeFaqQ6", "homeFaqA6"],
+                ["homeFaqQ7", "homeFaqA7"],
+              ] as const
+            ).map(([questionKey, answerKey]) => (
+              <details
+                key={questionKey}
+                className="group rounded-[30px] bg-white px-6 py-5 [&_summary::-webkit-details-marker]:hidden"
+              >
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl text-lg font-medium tracking-[0.5px] text-[#00373e]">
+                  <span>{t(questionKey)}</span>
+                  <img
+                    alt=""
+                    className="h-[42px] w-[42px] shrink-0"
+                    src={ASSETS.group1}
+                  />
+                </summary>
+                <p className="mt-3 text-base leading-relaxed text-[#00373e]/80">
+                  {t(answerKey)}
+                </p>
+              </details>
+            ))}
           </div>
         </section>
 
         {/* Contact */}
-        <section id="contact" className="relative space-y-10 overflow-visible">
+        <section
+          id="contact"
+          className="relative scroll-mt-28 space-y-10 overflow-visible"
+        >
           <div
             aria-hidden
             className="pointer-events-none absolute right-4 top-4 z-10 h-14 w-14 sm:right-6 sm:top-6 sm:h-16 sm:w-16 lg:right-8 lg:top-8 lg:h-20 lg:w-20 xl:h-[88px] xl:w-[88px]"
@@ -2071,11 +2102,11 @@ export default function HomePage() {
                   <a className="hover:underline" href="#services">
                     {t("homeFooterServices")}
                   </a>
-                  <a className="hover:underline" href="#therapists">
-                    {t("homeFooterTherapists")}
+                  <a className="hover:underline" href="#examples">
+                    {t("homeNavExamples")}
                   </a>
-                  <a className="hover:underline" href="#resources">
-                    {t("homeFooterResources")}
+                  <a className="hover:underline" href="#faq">
+                    {t("homeFooterQuestions")}
                   </a>
                   <a className="hover:underline" href="#contact">
                     {t("homeFooterContact")}
@@ -2090,12 +2121,12 @@ export default function HomePage() {
                   >
                     {t("homeFooterTelegram")}
                   </a>
-                  <a className="hover:underline" href="#">
+                  <Link className="hover:underline" href="/terms">
                     {t("homeFooterTerms")}
-                  </a>
-                  <a className="hover:underline" href="#">
+                  </Link>
+                  <Link className="hover:underline" href="/privacy">
                     {t("homeFooterPrivacy")}
-                  </a>
+                  </Link>
                 </div>
               </div>
             </div>
