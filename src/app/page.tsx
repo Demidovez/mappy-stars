@@ -626,6 +626,8 @@ export default function HomePage() {
     useState(false);
   const resourcesTitleRef = useRef<HTMLDivElement>(null);
   const [resourcesTitleVisible, setResourcesTitleVisible] = useState(false);
+  const coachingTitleRef = useRef<HTMLHeadingElement>(null);
+  const [coachingTitleVisible, setCoachingTitleVisible] = useState(false);
   const servicesHeaderRef = useRef<HTMLDivElement>(null);
   const [servicesHeaderInView, setServicesHeaderInView] = useState(false);
   const communityDecorRef = useRef<HTMLElement>(null);
@@ -773,6 +775,25 @@ export default function HomePage() {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             setResourcesTitleVisible(true);
+            io.disconnect();
+            return;
+          }
+        }
+      },
+      { root: null, rootMargin: "0px 0px -10% 0px", threshold: 0.2 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const el = coachingTitleRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setCoachingTitleVisible(true);
             io.disconnect();
             return;
           }
@@ -1311,38 +1332,21 @@ export default function HomePage() {
 
         {/* Resources */}
         <section id="resources" className="relative scroll-mt-28">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute left-2 top-6 z-0 h-14 w-14 sm:left-4 sm:top-8 sm:h-16 sm:w-16 lg:left-2 lg:top-12 xl:left-4 xl:h-[88px] xl:w-[88px]"
-          >
-            {resourcesTitleVisible ? (
-              <div className="hero-constellation-float-y h-full w-full">
-                <div
-                  className={`hero-constellation-pop-tl ${RESOURCES_CONSTELLATION_LEFT_MASK}`}
-                />
-              </div>
-            ) : (
-              <div className="h-full w-full" />
-            )}
-          </div>
-          <div
-            aria-hidden
-            className="pointer-events-none absolute right-2 top-28 z-0 h-14 w-14 sm:right-4 sm:top-32 sm:h-16 sm:w-16 lg:right-2 xl:right-4 xl:top-40 xl:h-[88px] xl:w-[88px]"
-          >
-            {resourcesTitleVisible ? (
-              <div className="hero-constellation-float-y--opposite hero-constellation-float-y--late h-full w-full">
-                <div
-                  className={`hero-constellation-pop-plain hero-constellation-pop-plain--late ${RESOURCES_CONSTELLATION_RIGHT_MASK}`}
-                />
-              </div>
-            ) : (
-              <div className="h-full w-full" />
-            )}
-          </div>
           <article className="relative z-10 mb-10 overflow-hidden rounded-[50px] bg-white lg:flex lg:min-h-[455px] lg:rounded-[60px] lg:mb-12">
-            <div className="flex flex-1 flex-col justify-center gap-6 p-8 lg:p-12">
-              <h3 className="text-[26px] font-semibold tracking-[0.5px] text-[#00373e] lg:text-[34px]">
-                {t("homeSvcCoachingTitle")}
+            <div className="flex min-w-0 flex-1 flex-col justify-center gap-6 p-8 lg:p-12">
+              <h3
+                ref={coachingTitleRef}
+                className="text-[26px] font-semibold tracking-[0.5px] text-[#00373e] lg:text-[34px]"
+              >
+                {t("homeSvcCoachingTitleBefore")}
+                <HeroHandUnderline
+                  compact
+                  strokeBottomOffsetPx={4}
+                  strokeReady={coachingTitleVisible}
+                >
+                  {t("homeSvcCoachingTitleEmphasis")}
+                </HeroHandUnderline>
+                {t("homeSvcCoachingTitleAfter")}
               </h3>
               <div className="max-w-[617px] space-y-4 text-[17px] leading-[22px] tracking-[0.5px] text-[#00373e]">
                 <p>{t("homeSvcCoachingP1")}</p>
@@ -1358,7 +1362,7 @@ export default function HomePage() {
                 {t("homeAboutCta")}
               </PrimaryButton>
             </div>
-            <div className="relative flex min-h-[280px] flex-1 items-center justify-center lg:min-h-[455px] lg:max-w-[510px]">
+            <div className="relative min-h-[280px] w-full flex-1 overflow-hidden lg:min-h-[455px] lg:flex-[0_1_700px]">
               <video
                 aria-hidden
                 autoPlay
@@ -1366,9 +1370,9 @@ export default function HomePage() {
                 muted
                 playsInline
                 preload="auto"
-                className="block h-auto w-full min-w-0 max-w-full"
+                className="absolute inset-0 block h-full w-full object-cover"
               >
-                <source src="/video.webm" type="video/webm" />
+                <source src="/video-1.mp4" type="video/mp4" />
               </video>
             </div>
           </article>
@@ -1377,8 +1381,36 @@ export default function HomePage() {
             className="relative z-10 scroll-mt-28 space-y-10 pt-[30px]"
           >
             <div
+              aria-hidden
+              className="pointer-events-none absolute left-2 top-4 z-0 h-14 w-14 translate-y-[150px] sm:left-4 sm:top-6 sm:h-16 sm:w-16 lg:left-0 lg:top-8 xl:left-2 xl:h-[88px] xl:w-[88px]"
+            >
+              {resourcesTitleVisible ? (
+                <div className="hero-constellation-float-y h-full w-full">
+                  <div
+                    className={`hero-constellation-pop-tl ${RESOURCES_CONSTELLATION_LEFT_MASK}`}
+                  />
+                </div>
+              ) : (
+                <div className="h-full w-full" />
+              )}
+            </div>
+            <div
+              aria-hidden
+              className="pointer-events-none absolute right-2 top-14 z-0 h-14 w-14 -translate-y-[50px] sm:right-4 sm:top-20 sm:h-16 sm:w-16 lg:right-0 lg:top-24 xl:right-2 xl:h-[88px] xl:w-[88px]"
+            >
+              {resourcesTitleVisible ? (
+                <div className="hero-constellation-float-y--opposite hero-constellation-float-y--late h-full w-full">
+                  <div
+                    className={`hero-constellation-pop-plain hero-constellation-pop-plain--late ${RESOURCES_CONSTELLATION_RIGHT_MASK}`}
+                  />
+                </div>
+              ) : (
+                <div className="h-full w-full" />
+              )}
+            </div>
+            <div
               ref={resourcesTitleRef}
-              className="mx-auto max-w-3xl text-center"
+              className="relative z-10 mx-auto max-w-3xl text-center"
             >
               <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
                 {t("homeResourcesEyebrow")}

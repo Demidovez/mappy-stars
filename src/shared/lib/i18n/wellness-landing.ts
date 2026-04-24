@@ -47,7 +47,9 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeSvcGroupsList3: "Unlimited downloads",
     homeSvcProgramsPlus: "Plus",
     homeSvcProgramsBadge: "subscription",
-    homeSvcCoachingTitle: "Simple builder & editor",
+    homeSvcCoachingTitleBefore: "Simple ",
+    homeSvcCoachingTitleEmphasis: "builder",
+    homeSvcCoachingTitleAfter: " & editor",
     homeSvcCoachingP1:
       "An online editor for star map posters: enter the date, time, and place—and see the stars exactly as they were at your special moment.",
     homeSvcCoachingP2:
@@ -241,7 +243,9 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeSvcGroupsList3: "Любое количество скачиваний",
     homeSvcProgramsPlus: "Plus",
     homeSvcProgramsBadge: "подписка",
-    homeSvcCoachingTitle: "Простой конструктор и редактор",
+    homeSvcCoachingTitleBefore: "Простой ",
+    homeSvcCoachingTitleEmphasis: "конструктор",
+    homeSvcCoachingTitleAfter: " и редактор",
     homeSvcCoachingP1:
       "Онлайн-редактор звёздных карт: укажите дату, время и место — и увидите звезды ровно такими, какими они были в ваш особенный момент.",
     homeSvcCoachingP2:
