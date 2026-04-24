@@ -16,7 +16,7 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeAboutEyebrow: "How it works",
     homeAboutTitle: "Create your star map in a minute",
     homeAboutBodyBefore:
-      "Add your star map, enter the date, time, and place. You’ll see the stars exactly as they were at the best moment of your life. Add a few personal touches—and ",
+      "Add your star map, enter the date, time, and place. You’ll see the stars exactly as they were at the best moment of your life. Add a few personal touches — and ",
     homeAboutBodyEmphasis: "you’re done!",
     homeAboutBodyAfter:
       " All that’s left is to print it and hang it on the wall.",
@@ -51,9 +51,9 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeSvcCoachingTitleEmphasis: "builder",
     homeSvcCoachingTitleAfter: " & editor",
     homeSvcCoachingP1:
-      "An online editor for star map posters: enter the date, time, and place—and see the stars exactly as they were at your special moment.",
+      "An online editor for star map posters: enter the date, time, and place — and see the stars exactly as they were at your special moment.",
     homeSvcCoachingP2:
-      "Add captions, layers, and finishing touches, arrange the layout, and download a print-ready file—all in the browser, with no extra apps.",
+      "Add captions, layers, and finishing touches, arrange the layout, and download a print - ready file — all in the browser, with no extra apps.",
     homeBtnLearnMore: "Learn more",
     homeBtnChoose: "Choose",
     homeBtnExplore: "Explore",
@@ -71,24 +71,24 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeAriaOpenExamplePreview: "View full size",
     homeAriaCloseLightbox: "Close",
     homeTestimonial1:
-      "“A star map poster is a thoughtful birthday gift—the sky on their day, in the place that matters to them.”",
+      "“A star map poster is a thoughtful birthday gift — the sky on their day, in the place that matters to them.”",
     homeTestimonial1Author: "— Birthday gift",
     homeTestimonial2:
-      "“A star map poster is a meaningful wedding gift—the night sky from the ceremony, the first dance, or the place where yes was said.”",
+      "“A star map poster is a meaningful wedding gift — the night sky from the ceremony, the first dance, or the place where yes was said.”",
     homeTestimonial2Author: "— Wedding gift",
     homeTestimonial3:
-      "“New home, new chapter—a star map from the day you got the keys is a housewarming gift with a real story behind it.”",
+      "“New home, new chapter — a star map from the day you got the keys is a housewarming gift with a real story behind it.”",
     homeTestimonial3Author: "— Housewarming",
     homeTestimonial4:
-      "“Celebrate an anniversary with the sky from your wedding, first date, or the night you met—same stars, years later.”",
+      "“Celebrate an anniversary with the sky from your wedding, first date, or the night you met — same stars, years later.”",
     homeTestimonial4Author: "— Anniversary",
     homeTestimonial5:
-      "“For a birth or adoption day, capture the sky the moment they arrived—a keepsake new parents can treasure.”",
+      "“For a birth or adoption day, capture the sky the moment they arrived — a keepsake new parents can treasure.”",
     homeTestimonial5Author: "— New baby",
     homeTestimonial6:
-      "“Valentine’s or any day you want to say ‘I love you’—a star map built around a moment only the two of you share.”",
+      "“Valentine’s or any day you want to say ‘I love you’ — a star map built around a moment only the two of you share.”",
     homeTestimonial6Author: "— For someone special",
-    homePartnersTitleBefore: "Digital poster only: high-quality export — we ",
+    homePartnersTitleBefore: "Digital poster only: high - quality export — we ",
     homePartnersTitleEmphasis: "don't print",
     homePartnersTitleAfter: "!",
     homeResourcesEyebrow: "For inspiration",
@@ -106,16 +106,16 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeResWebinarsDesc: "Dark design for a bright\nmoment in life",
     homeResMinimalTitle: "Minimal",
     homeResMinimalDesc:
-      "Plenty of white space and one short line—your star map stays the hero of the sheet.",
+      "Plenty of white space and one short line — your star map stays the hero of the sheet.",
     homeResFocusTitle: "Focus",
     homeResFocusDesc:
       "An oversized date and a bold constellation outline; everything else quietly steps back.",
     homeResKeepsakeTitle: "Keepsake",
     homeResKeepsakeDesc:
-      "A neat frame and a handwritten-style caption—like a postcard you tuck into a drawer.",
+      "A neat frame and a handwritten - style caption — like a postcard you tuck into a drawer.",
     homeResAtlasTitle: "Atlas",
     homeResAtlasDesc:
-      "A wide layout with a slim legend strip—room for coordinates, a short quote, and tiny constellations along the margin.",
+      "A wide layout with a slim legend strip — room for coordinates, a short quote, and tiny constellations along the margin.",
     homeResMonogramTitle: "Monogram",
     homeResMonogramDesc:
       "Your initials sit in a corner medallion so the sky reads like a personal seal.",
@@ -127,7 +127,7 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeCommunityTitleEmphasis: "updates",
     homeCommunityTitleAfter: "?",
     homeCommunityBody:
-      "Follow new features, news, and updates. You can also ask questions or report issues—someone will always help and get back to you!",
+      "Follow new features, news, and updates. You can also ask questions or report issues — someone will always help and get back to you!",
     homeFaqEyebrow: "Need help?",
     homeFaqTitle: "Frequently asked questions",
     homeFaqIntroEmphasis: "Answers",
@@ -139,32 +139,32 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeFaqQ2: "Can I change the design after I’ve started?",
     homeFaqA2:
       "Yes. You can adjust text, colors, layout, and decorative elements until you export. Nothing is final until you download your file.",
-    homeFaqQ3: "How do I print it—and what can I export?",
+    homeFaqQ3: "How do I print it — and what can I export?",
     homeFaqA3:
-      "From the editor you can export a high-resolution PNG or PDF and send it to any print shop or print at home. Matte or satin paper and larger sizes (for example A3 or A2) help tiny stars stay crisp.",
+      "From the editor you can export a high - resolution PNG or PDF and send it to any print shop or print at home. Matte or satin paper and larger sizes (for example A3 or A2) help tiny stars stay crisp.",
     homeFaqQ4: "Do I need an account to create or download a poster?",
     homeFaqA4:
       "You can start and edit as a guest. Signing in is required to export PNG or PDF and to keep drafts and downloads tied to one account when you switch devices.",
     homeFaqQ5: "What if I don’t know the exact time of the moment?",
     homeFaqA5:
-      "Use your best estimate—many people pick noon local time. The sky shifts slowly over a few hours; for birthdays, proposals, or weddings the difference is often invisible on a poster. If you learn the exact time later, update it and export again.",
+      "Use your best estimate — many people pick noon local time. The sky shifts slowly over a few hours; for birthdays, proposals, or weddings the difference is often invisible on a poster. If you learn the exact time later, update it and export again.",
     homeFaqQ6: "Is my date, location, and caption kept private?",
     homeFaqA6:
       "Your project stays with your account; we don’t publish your personal moments or captions for marketing without your permission. For details on storage and retention, see our Privacy Policy.",
     homeFaqQ7: "Can I order a printed poster from you?",
     homeFaqA7:
-      "We don’t offer in-house printing. Mappy Stars focuses on a high-quality digital export (PNG or PDF) you can take to any print shop or print at home—so you choose the paper, size, and timing yourself.",
+      "We don’t offer in - house printing. Mappy Stars focuses on a high - quality digital export (PNG or PDF) you can take to any print shop or print at home — so you choose the paper, size, and timing yourself.",
     homeContactEyebrow: "Get in touch",
     homeContactTitle: "Still have questions about the service?",
     homeContactIntroEmphasis: "Ask",
     homeContactIntroRest:
-      " about the editor, exporting your file, your project, or anything else about Mappy Stars—we’re happy to help.",
+      " about the editor, exporting your file, your project, or anything else about Mappy Stars — we’re happy to help.",
     homeContactDetailsHeading: "Contact details",
     homeLabelEmail: "Email",
     homeContactEmailValue: "nikolaydemidovez@gmail.com",
     homeContactTelegramDisplay: "t.me/mappy_stars_official",
     homeContactHours:
-      "We typically respond within 12 hours. You can reach out about anything—questions, feedback, or suggestions.",
+      "We typically respond within 12 hours. You can reach out about anything — questions, feedback, or suggestions.",
     homeContactSubmitSuccess: "Message sent. We’ll get back to you soon.",
     homeContactSubmitError:
       "Could not send the message. Please try again or write to us by email.",
@@ -247,7 +247,7 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeSvcCoachingTitleEmphasis: "конструктор",
     homeSvcCoachingTitleAfter: " и редактор",
     homeSvcCoachingP1:
-      "Онлайн-редактор звёздных карт: укажите дату, время и место — и увидите звезды ровно такими, какими они были в ваш особенный момент.",
+      "Онлайн - редактор звёздных карт: укажите дату, время и место — и увидите звезды ровно такими, какими они были в ваш особенный момент.",
     homeSvcCoachingP2:
       "Добавляйте подписи, слои и детали оформления, собирайте композицию и скачивайте макет для печати — всё в браузере, без отдельных программ.",
     homeBtnLearnMore: "Подробнее",
@@ -315,7 +315,7 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
       "Широкий формат и узкая полоса легенды — место для координат, короткой цитаты и мелких созвездий по полю.",
     homeResMonogramTitle: "Монограмма",
     homeResMonogramDesc:
-      "Инициалы в углу-медальоне: небо читается как личная печать.",
+      "Инициалы в углу - медальоне: небо читается как личная печать.",
     homeResHorizonTitle: "Горизонт",
     homeResHorizonDesc:
       "Мягкая линия горизонта опускает карту к земле; заголовок парит чуть над «линией неба».",
@@ -355,7 +355,7 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeContactTitle: "Остались еще вопросы по сервису?",
     homeContactIntroEmphasis: "Напишите",
     homeContactIntroRest:
-      ", если что-то неясно в редакторе, при экспорте PNG или PDF, по проекту или по самой карте звёзд — подскажем.",
+      ", если что - то неясно в редакторе, при экспорте PNG или PDF, по проекту или по самой карте звёзд — подскажем.",
     homeContactDetailsHeading: "Контакты:",
     homeLabelEmail: "Почта",
     homeContactEmailValue: "nikolaydemidovez@gmail.com",

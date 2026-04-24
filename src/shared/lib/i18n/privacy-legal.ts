@@ -19,13 +19,13 @@ export const privacyLegal: Record<Locale, Record<string, string>> = {
       "Where the law requires a “legal basis”, we rely on performance of a contract (providing the Service you asked for), legitimate interests (security, product improvement, and communication proportional to your expectations), consent where we ask for it explicitly, and legal obligation where applicable.",
     privacyS5Title: "5. Retention, storage, and security",
     privacyS5Body:
-      "We keep information only as long as needed for the purposes above, including backups and legal compliance. We use industry-standard safeguards; no method of transmission or storage is completely secure, but we work to protect your data against unauthorized access and loss.",
+      "We keep information only as long as needed for the purposes above, including backups and legal compliance. We use industry - standard safeguards; no method of transmission or storage is completely secure, but we work to protect your data against unauthorized access and loss.",
     privacyS6Title: "6. Sharing and processors",
     privacyS6Body:
       "We do not sell your personal information. We may share data with infrastructure and tooling providers (for example hosting, email delivery, or error monitoring) who process it on our instructions under appropriate agreements. We may disclose information if required by law or to protect rights, safety, and integrity of users and the Service.",
     privacyS7Title: "7. Your rights and choices",
     privacyS7Body:
-      "Depending on where you live, you may have rights to access, correct, delete, or export your personal data, to object to certain processing, or to withdraw consent where processing is consent-based. You can contact us using the details on the main site. You may also lodge a complaint with a supervisory authority. If you are a child below the age at which parental consent is required in your country, you should not register; the Service is not directed at young children.",
+      "Depending on where you live, you may have rights to access, correct, delete, or export your personal data, to object to certain processing, or to withdraw consent where processing is consent - based. You can contact us using the details on the main site. You may also lodge a complaint with a supervisory authority. If you are a child below the age at which parental consent is required in your country, you should not register; the Service is not directed at young children.",
     privacyS8Title: "8. International transfers and updates",
     privacyS8Body:
       "Your data may be processed in countries other than your own where we or our providers operate. When required, we use appropriate safeguards (such as standard contractual clauses). We may update this policy; the effective date will change and, where the law requires, we will notify you or ask for consent again.",
@@ -35,10 +35,10 @@ export const privacyLegal: Record<Locale, Record<string, string>> = {
     privacyPageLastUpdated: "Действует с 23 апреля 2026 года.",
     privacyS1Title: "1. Кто мы и на что распространяется политика",
     privacyS1Body:
-      "Здесь описано, как Mappy Stars («мы») обрабатывает персональные данные при использовании сайта и онлайн-редактора постеров («Сервис»). Политика относится к посетителям, зарегистрированным пользователям и гостевым сессиям, если не указано иное.",
+      "Здесь описано, как Mappy Stars («мы») обрабатывает персональные данные при использовании сайта и онлайн - редактора постеров («Сервис»). Политика относится к посетителям, зарегистрированным пользователям и гостевым сессиям, если не указано иное.",
     privacyS2Title: "2. Какие данные мы собираем",
     privacyS2Body:
-      "Данные учётной записи (например почта и отображаемое имя), данные для входа, сообщения из форм обратной связи. Контент проектов (даты, места, подписи, оформление) хранится, чтобы Сервис работал. Также обрабатываются типовые технические данные: IP-адрес, приблизительное местоположение по IP, тип браузера и устройства, метки времени, файлы cookie и аналоги для сессий, безопасности и обезличенной аналитики.",
+      "Данные учётной записи (например почта и отображаемое имя), данные для входа, сообщения из форм обратной связи. Контент проектов (даты, места, подписи, оформление) хранится, чтобы Сервис работал. Также обрабатываются типовые технические данные: IP - адрес, приблизительное местоположение по IP, тип браузера и устройства, метки времени, файлы cookie и аналоги для сессий, безопасности и обезличенной аналитики.",
     privacyS3Title: "3. Зачем мы используем данные",
     privacyS3Body:
       "Данные нужны для предоставления и улучшения Сервиса, аутентификации, выполнения запрошенных вами экспортов, ответов в поддержке, предотвращения злоупотреблений и мошенничества, соблюдения закона и понимания обобщённой статистики использования (мы не «продаём» ваши личные истории в постерах).",

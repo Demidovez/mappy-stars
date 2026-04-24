@@ -11,10 +11,10 @@ export const LOCALE_NATIVE_NAMES: Record<Locale, string> = {
 
 export const dictionaries: Record<Locale, Record<string, string>> = {
   en: {
-    appTitle: "Mappy-Stars",
+    appTitle: "Mappy - Stars",
     heroTitle: "Turn a meaningful date into a poster written in the stars",
     heroSubtitle:
-      "Mappy-Stars is an online poster builder where you compose a star map, date, divider, and text in a Figma-like editor, then export everything on the server.",
+      "Mappy - Stars is an online poster builder where you compose a star map, date, divider, and text in a Figma - like editor, then export everything on the server.",
     landingHeroEyebrow: "Star map poster builder",
     landingPrimaryCta: "Create your poster",
     landingSecondaryCta: "See how it works",
@@ -25,15 +25,15 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     landingFeaturesTitle: "What you can do",
     landingFeaturesSubtitle:
       "The first MVP is focused on a clear flow: create, customize, save, and export.",
-    landingFeatureEditorTitle: "Figma-like editor",
+    landingFeatureEditorTitle: "Figma - like editor",
     landingFeatureEditorDesc:
       "Manage layers on the left, edit properties on the right, and position elements on the canvas.",
     landingFeatureStarMapTitle: "Meaningful star map",
     landingFeatureStarMapDesc:
       "Build a poster around a specific date and choose the shape, background, and star colors.",
-    landingFeatureExportTitle: "Server-side export",
+    landingFeatureExportTitle: "Server - side export",
     landingFeatureExportDesc:
-      "Generate PNG and PDF on the server so poster creation stays controlled and abuse-resistant.",
+      "Generate PNG and PDF on the server so poster creation stays controlled and abuse - resistant.",
     landingFeatureExperienceTitle: "Themes and languages",
     landingFeatureExperienceDesc:
       "Switch between light and dark mode and use the interface in English or Russian.",
@@ -166,7 +166,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     showConstellationLines: "Constellation lines",
     showConstellationNames: "Constellation names",
     showConstellationBoundaries: "Constellation boundaries",
-    showDSOs: "Deep-sky objects",
+    showDSOs: "Deep - sky objects",
     showDSONames: "DSO names",
     showEquatorialLine: "Celestial equator",
     dateFormat: "Date format",
@@ -278,10 +278,10 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     settingsDialogDescription: "Interface preferences",
   },
   ru: {
-    appTitle: "Mappy-Stars",
+    appTitle: "Mappy - Stars",
     heroTitle: "Превратите важную дату в постер, написанный звездами",
     heroSubtitle:
-      "Mappy-Stars — это онлайн-конструктор постеров, где можно собрать звездную карту, дату, разделитель и текст в редакторе в стиле Figma, а потом экспортировать результат на сервере.",
+      "Mappy - Stars — это онлайн - конструктор постеров, где можно собрать звездную карту, дату, разделитель и текст в редакторе в стиле Figma, а потом экспортировать результат на сервере.",
     landingHeroEyebrow: "Конструктор постеров со звездной картой",
     landingPrimaryCta: "Создать постер",
     landingSecondaryCta: "Как это работает",
@@ -324,7 +324,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
       "Next.js, React, Tailwind CSS, Radix UI, локализация, адаптивная верстка и сам редактор.",
     landingArchitectureBackendTitle: "Backend",
     landingArchitectureBackendDesc:
-      "NestJS-модули для авторизации, проектов, промокодов, тарифов и экспортных задач.",
+      "NestJS - модули для авторизации, проектов, промокодов, тарифов и экспортных задач.",
     landingArchitectureStarMapTitle: "Сервис звёздной карты",
     landingArchitectureStarMapDesc:
       "Отдельный сервис возвращает SVG по контракту звездной карты и позже может получить реальную астрономическую логику.",
