@@ -227,7 +227,7 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeSvcFreeList3: "5 скачиваний",
     homeSvcPriceFree: "0 RUB",
     homeSvcPriceFreeNote: "Временно, пока идёт тестирование сервиса.",
-    homeSvcPriceDayPassAmount: "700 RUB",
+    homeSvcPriceDayPassAmount: "500 RUB",
     homeSvcPriceDayPassPeriod: "на 1 день",
     homeSvcPricePlusAmount: "5000 RUB",
     homeSvcPricePlusPeriod: "в месяц",
