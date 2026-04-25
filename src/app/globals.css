@@ -90,38 +90,43 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Light theme: matches marketing home (`page.tsx` — CREAM #f7f6f4, brand #00373e, surfaces #f4f4f2). */
 :root {
-  --card: oklch(1 0 0);
+  --background: #f7f6f4;
 
-  --card-foreground: oklch(0.145 0 0);
+  --foreground: #00373e;
 
-  --popover: oklch(1 0 0);
+  --card: #ffffff;
 
-  --popover-foreground: oklch(0.145 0 0);
+  --card-foreground: #00373e;
 
-  --primary: oklch(0.205 0 0);
+  --popover: #ffffff;
 
-  --primary-foreground: oklch(0.985 0 0);
+  --popover-foreground: #00373e;
 
-  --secondary: oklch(0.97 0 0);
+  --primary: #00373e;
 
-  --secondary-foreground: oklch(0.205 0 0);
+  --primary-foreground: #ffffff;
 
-  --muted: oklch(0.97 0 0);
+  --secondary: #f4f4f2;
 
-  --muted-foreground: oklch(0.556 0 0);
+  --secondary-foreground: #00373e;
 
-  --accent: oklch(0.97 0 0);
+  --muted: #f4f4f2;
 
-  --accent-foreground: oklch(0.205 0 0);
+  --muted-foreground: color-mix(in oklch, #00373e 68%, #f7f6f4);
+
+  --accent: #f4f4f2;
+
+  --accent-foreground: #00373e;
 
   --destructive: oklch(0.577 0.245 27.325);
 
-  --border: oklch(0.922 0 0);
+  --border: color-mix(in oklch, #00373e 14%, #f7f6f4);
 
-  --input: oklch(0.922 0 0);
+  --input: color-mix(in oklch, #00373e 18%, #f7f6f4);
 
-  --ring: oklch(0.708 0 0);
+  --ring: color-mix(in oklch, #00373e 30%, #f7f6f4);
 
   --chart-1: oklch(0.87 0 0);
 
@@ -135,25 +140,21 @@
 
   --radius: 0.625rem;
 
-  --sidebar: oklch(0.985 0 0);
+  --sidebar: #ffffff;
 
-  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-foreground: #00373e;
 
-  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary: #00373e;
 
-  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-primary-foreground: #ffffff;
 
-  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent: #f4f4f2;
 
-  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-accent-foreground: #00373e;
 
-  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-border: color-mix(in oklch, #00373e 12%, #ffffff);
 
-  --sidebar-ring: oklch(0.708 0 0);
-
-  --background: oklch(1 0 0);
-
-  --foreground: oklch(0.145 0 0);
+  --sidebar-ring: color-mix(in oklch, #00373e 28%, #f7f6f4);
 }
 
 .dark {

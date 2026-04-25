@@ -5,7 +5,7 @@ Single [Next.js](https://nextjs.org/) application: marketing home, authenticatio
 ## Stack
 
 - **Next.js** 16 (Turbopack in dev), **React** 19
-- **Tailwind CSS** v4 (`@tailwindcss/postcss`), theme tokens in `src/shared/ui/theme.css`
+- **Tailwind CSS** v4 (`@tailwindcss/postcss`), theme tokens in `src/app/globals.css` (`:root` / `.dark`, `@theme inline`)
 - **[shadcn/ui](https://ui.shadcn.com/)** (**radix-mira** — компактный стиль для плотных UI, см. [Create → Mira](https://ui.shadcn.com/create?style=mira)): примитивы в `src/shared/ui/shadcn`, настройка CLI в `components.json`
 - **Feature-Sliced Design** under `src/`
 
