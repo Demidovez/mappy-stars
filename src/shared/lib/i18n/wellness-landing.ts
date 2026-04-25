@@ -70,6 +70,8 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeAriaCarouselNext: "Next",
     homeAriaOpenExamplePreview: "View full size",
     homeAriaCloseLightbox: "Close",
+    homeAriaOpenMenu: "Open menu",
+    homeAriaMainNavTitle: "Site navigation",
     homeTestimonial1:
       "“A star map poster is a thoughtful birthday gift — the sky on their day, in the place that matters to them.”",
     homeTestimonial1Author: "— Birthday gift",
@@ -266,6 +268,8 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeAriaCarouselNext: "Вперёд",
     homeAriaOpenExamplePreview: "Открыть в полный размер",
     homeAriaCloseLightbox: "Закрыть",
+    homeAriaOpenMenu: "Открыть меню",
+    homeAriaMainNavTitle: "Навигация по сайту",
     homeTestimonial1:
       "«Постер со звёздной картой — тёплый персональный подарок на день рождения: звёздное небо в тот день и в том месте, которое важно для именинника.»",
     homeTestimonial1Author: "— Подарок на день рождения",

@@ -27,6 +27,7 @@ import { Button } from "@/shared/ui/shadcn/button";
 
 import { HeaderAuthControl } from "./header-auth-control";
 import { HeaderLocaleMenu } from "./header-locale-menu";
+import { HomeMobileNav } from "./home-mobile-nav";
 import { ThemeToggleButton } from "./theme-toggle-button";
 
 const golosText = Golos_Text({
@@ -525,7 +526,7 @@ const REASON_CAROUSEL_ARROW_BTN_NEXT_CLASS =
   "relative flex h-[54px] w-[54px] cursor-pointer items-center justify-center overflow-hidden rounded-full after:pointer-events-none after:absolute after:inset-0 after:z-[1] after:rounded-full after:bg-transparent after:transition-colors after:duration-200 after:ease-out after:content-[''] hover:after:bg-white/22 active:after:bg-white/38";
 
 const HOME_REASON_CARD_SHELL_BASE =
-  "flex min-h-0 w-[250px] shrink-0 flex-col justify-between gap-4 rounded-[50px] p-8 lg:rounded-[60px]";
+  "flex min-h-0 w-full max-w-[250px] shrink-0 flex-col justify-between gap-4 rounded-[50px] p-8 sm:w-[250px] lg:rounded-[60px]";
 
 /** Cycles: cream → dark → white (1-based “3rd card white”, then repeat). */
 function homeReasonCardShellClass(cardIndex: number): string {
@@ -615,7 +616,7 @@ function HomeReasonCardsRow({ pageIndex }: { pageIndex: number }) {
 export default function HomePage() {
   const { locale, t } = useLocale();
   const router = useRouter();
-  const { session } = useAuth();
+  const { session, isLoading: authLoading } = useAuth();
   const [isHeroCreatePending, setIsHeroCreatePending] = useState(false);
   const heroDecorRef = useRef<HTMLDivElement>(null);
   const [heroDecorVisible, setHeroDecorVisible] = useState(false);
@@ -1037,38 +1038,58 @@ export default function HomePage() {
 
   return (
     <div
-      className={`${golosText.className} min-h-screen text-[#00373e] antialiased`}
+      className={`${golosText.className} min-h-screen overflow-x-clip text-[#00373e] antialiased`}
       style={{ backgroundColor: CREAM }}
     >
       {/* Navigation */}
-      <header className="relative z-50 mx-auto max-w-[1240px] px-4 pt-6 sm:px-6 lg:px-0">
+      <header className="relative z-50 mx-auto max-w-[1240px] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-6 lg:px-8">
         <div className="relative flex h-[91px] items-center justify-between gap-4">
-          <nav className="hidden flex-1 items-center gap-8 md:flex lg:gap-10">
+          <nav className="hidden flex-1 items-center gap-8 lg:flex lg:gap-10">
             <NavLink href="#about">{t("homeNavAbout")}</NavLink>
             <NavLink href="#services">{t("homeNavServices")}</NavLink>
             <NavLink href="#examples">{t("homeNavExamples")}</NavLink>
           </nav>
-          <div className="pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 md:block">
+          <div className="flex w-full min-w-0 items-center justify-between lg:hidden">
+            <HomeMobileNav />
+            <p
+              className={`pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 truncate text-center text-[28px] font-bold tracking-[0.5px] text-[#00373e] ${
+                authLoading
+                  ? "max-w-[calc(100%-4rem)]"
+                  : "max-w-[calc(100%-4rem)] sm:max-w-[calc(100%-11.5rem)]"
+              }`}
+            >
+              Mappy Stars
+            </p>
+            {!authLoading ? (
+              <div className="hidden shrink-0 items-center gap-1 sm:flex">
+                <div className="flex size-11 shrink-0 items-center justify-center">
+                  <ThemeToggleButton plain />
+                </div>
+                <HeaderLocaleMenu variant="icon" />
+                <HeaderAuthControl variant="icon" />
+              </div>
+            ) : null}
+          </div>
+          <div className="pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 lg:block">
             <p className="text-center text-[40px] font-bold capitalize leading-[91px] tracking-[0.5px] text-[#00373e] lg:text-[50px]">
               Mappy Stars
             </p>
           </div>
-          <p className="text-[28px] font-bold tracking-[0.5px] text-[#00373e] md:hidden">
-            Mappy Stars
-          </p>
-          <div className="hidden flex-1 items-center justify-end md:flex">
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-5">
-                <ThemeToggleButton />
-                <HeaderLocaleMenu />
+          <div className="hidden flex-1 items-center justify-end lg:flex">
+            {!authLoading ? (
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-5">
+                  <ThemeToggleButton />
+                  <HeaderLocaleMenu />
+                </div>
+                <HeaderAuthControl />
               </div>
-              <HeaderAuthControl />
-            </div>
+            ) : null}
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1240px] space-y-20 px-4 pb-24 pt-4 sm:px-6 lg:space-y-28 lg:px-0 lg:pb-32">
+      <main className="mx-auto max-w-[1240px] space-y-20 px-4 pb-[max(6rem,env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:pb-24 lg:space-y-28 lg:px-8 lg:pb-32">
         {/* Hero */}
         <section
           id="home"
@@ -1076,11 +1097,11 @@ export default function HomePage() {
         >
           <div
             ref={heroDecorRef}
-            className="relative z-10 grid min-h-[520px] grid-cols-1 items-center gap-10 px-6 py-14 sm:px-8 lg:min-h-[668px] lg:grid-cols-2 lg:gap-12 lg:px-14 xl:px-16"
+            className="relative z-10 grid min-h-[min(520px,88dvh)] grid-cols-1 items-center gap-8 px-5 py-10 sm:min-h-[520px] sm:gap-10 sm:px-8 sm:py-14 lg:min-h-[668px] lg:grid-cols-2 lg:gap-12 lg:px-14 xl:px-16"
           >
             <div
               aria-hidden
-              className="pointer-events-none absolute left-4 top-6 z-20 h-14 w-14 sm:left-6 sm:top-4 lg:left-8 lg:h-20 lg:w-20 xl:left-16 xl:h-[88px] xl:w-[88px]"
+              className="pointer-events-none absolute left-3 top-4 z-20 h-12 w-12 max-[410px]:h-[2.1rem] max-[410px]:w-[2.1rem] sm:left-5 sm:top-4 sm:h-14 sm:w-14 lg:left-8 lg:top-4 lg:h-20 lg:w-20 xl:left-16 xl:h-[88px] xl:w-[88px]"
             >
               {heroDecorVisible ? (
                 <div className="hero-constellation-float-y h-full w-full">
@@ -1119,14 +1140,30 @@ export default function HomePage() {
                 {t("homeHeroSubtitle")}
               </p>
               <div className="mt-8 lg:mt-10">
-                <PrimaryButton
-                  disabled={isHeroCreatePending}
-                  onClick={() => {
-                    void handleHeroCreateProject();
-                  }}
-                >
-                  {t("homeHeroCta")}
-                </PrimaryButton>
+                <div className="relative inline-block shrink-0">
+                  <PrimaryButton
+                    disabled={isHeroCreatePending}
+                    onClick={() => {
+                      void handleHeroCreateProject();
+                    }}
+                  >
+                    {t("homeHeroCta")}
+                  </PrimaryButton>
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute top-1/2 left-full z-10 ml-2 -translate-y-1/2 translate-x-[30px] sm:ml-3 lg:hidden h-12 w-12 max-[410px]:h-[2.1rem] max-[410px]:w-[2.1rem] sm:h-14 sm:w-14"
+                  >
+                    {heroDecorVisible ? (
+                      <div className="hero-constellation-float-y--opposite hero-constellation-float-y--late h-full w-full">
+                        <div
+                          className={`hero-constellation-pop-plain hero-constellation-pop-plain--late ${HERO_CONSTELLATION_1_MASK}`}
+                        />
+                      </div>
+                    ) : (
+                      <div className="h-full w-full" />
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
             <div className="flex justify-center lg:justify-end">
@@ -1146,7 +1183,7 @@ export default function HomePage() {
         <section
           id="about"
           ref={aboutDecorRef}
-          className="scroll-mt-28 grid gap-12 lg:grid-cols-2 lg:items-center lg:gap-16"
+          className="scroll-mt-28 grid gap-12 overflow-x-clip lg:grid-cols-2 lg:items-center lg:gap-16"
         >
           <div className="relative mx-auto aspect-[550/564] w-full max-w-[550px] overflow-hidden rounded-[50px] bg-[#00373e] lg:rounded-[60px]">
             <div className="absolute bottom-0 left-1/2 h-[87.5%] -translate-x-1/2">
@@ -1162,7 +1199,10 @@ export default function HomePage() {
               </div>
             </div>
           </div>
-          <div id="therapists" className="max-w-xl scroll-mt-24 space-y-6">
+          <div
+            id="therapists"
+            className="mx-auto max-w-xl scroll-mt-24 space-y-6 text-center lg:mx-0 lg:text-left"
+          >
             <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
               {t("homeAboutEyebrow")}
             </p>
@@ -1179,7 +1219,7 @@ export default function HomePage() {
               </p>
               <div
                 aria-hidden
-                className={`pointer-events-none absolute right-0 top-full z-10 mt-3 h-12 w-12 transition-opacity duration-300 sm:h-14 sm:w-14 lg:mt-4 lg:h-16 lg:w-16 ${aboutDecorVisible ? "opacity-100" : "opacity-0"}`}
+                className={`pointer-events-none absolute right-0 top-full z-10 mt-3 h-10 w-10 max-sm:right-1 transition-opacity duration-300 sm:h-14 sm:w-14 lg:mt-4 lg:h-16 lg:w-16 ${aboutDecorVisible ? "opacity-100" : "opacity-0"}`}
               >
                 {aboutDecorVisible ? (
                   <div className="hero-constellation-float-y h-full w-full">
@@ -1193,7 +1233,7 @@ export default function HomePage() {
               </div>
             </div>
             <PrimaryButton
-              className="mt-2"
+              className="mt-2 mx-auto lg:mx-0"
               disabled={isHeroCreatePending}
               onClick={() => {
                 void handleHeroCreateProject();
@@ -1207,9 +1247,9 @@ export default function HomePage() {
         {/* Digital-only notice (export quality; no print service) */}
         <section
           ref={digitalNoticeRef}
-          className="overflow-x-auto rounded-[50px] bg-white py-10 lg:rounded-[60px]"
+          className="rounded-[50px] bg-white py-8 sm:py-10 lg:rounded-[60px]"
         >
-          <p className="mx-auto w-max text-center text-[24px] font-medium leading-snug tracking-[0.5px] text-[#00373e] sm:text-[26px] lg:text-[30px] whitespace-nowrap">
+          <p className="mx-auto w-full max-w-full px-4 text-center text-pretty text-[20px] font-medium leading-snug tracking-[0.5px] text-[#00373e] sm:max-w-4xl sm:text-[26px] lg:text-[30px] xl:w-max xl:max-w-none xl:whitespace-nowrap">
             {t("homePartnersTitleBefore")}
             <HeroHandUnderline
               compact
@@ -1223,10 +1263,10 @@ export default function HomePage() {
         </section>
 
         {/* Testimonials */}
-        <section className="grid gap-12 lg:grid-cols-2 lg:gap-16">
+        <section className="grid gap-12 overflow-x-clip lg:grid-cols-2 lg:gap-16">
           <div
             ref={reasonsIntroDecorRef}
-            className="relative flex max-w-xl flex-col gap-6"
+            className="relative flex w-full min-w-0 flex-col gap-6 lg:max-w-xl"
           >
             <p className="relative z-10 text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
               {t("homeTestimonialsEyebrow")}
@@ -1269,7 +1309,7 @@ export default function HomePage() {
             </div>
             <div
               aria-hidden
-              className={`pointer-events-none absolute bottom-[30px] right-[30px] z-0 h-14 w-14 rotate-180 transition-opacity duration-300 sm:h-16 sm:w-16 lg:h-[72px] lg:w-[72px] ${reasonsIntroDecorVisible ? "opacity-100" : "opacity-0"}`}
+              className={`pointer-events-none absolute bottom-4 right-3 z-0 h-12 w-12 rotate-180 transition-opacity duration-300 max-sm:bottom-3 max-sm:right-2 sm:bottom-[30px] sm:right-[30px] sm:h-16 sm:w-16 lg:h-[72px] lg:w-[72px] ${reasonsIntroDecorVisible ? "opacity-100" : "opacity-0"}`}
             >
               {reasonsIntroDecorVisible ? (
                 <div className="hero-constellation-float-y h-full w-full">
@@ -1331,7 +1371,10 @@ export default function HomePage() {
         </section>
 
         {/* Resources */}
-        <section id="resources" className="relative scroll-mt-28">
+        <section
+          id="resources"
+          className="relative scroll-mt-28 overflow-x-clip"
+        >
           <article className="relative z-10 mb-10 overflow-hidden rounded-[50px] bg-white lg:flex lg:min-h-[455px] lg:rounded-[60px] lg:mb-12">
             <div className="flex min-w-0 flex-1 flex-col justify-center gap-6 p-8 lg:p-12">
               <h3
@@ -1378,11 +1421,11 @@ export default function HomePage() {
           </article>
           <div
             id="examples"
-            className="relative z-10 scroll-mt-28 space-y-10 pt-[30px]"
+            className="relative z-10 scroll-mt-28 space-y-10 overflow-x-clip pt-[30px]"
           >
             <div
               aria-hidden
-              className="pointer-events-none absolute left-2 top-4 z-0 h-14 w-14 translate-y-[150px] sm:left-4 sm:top-6 sm:h-16 sm:w-16 lg:left-0 lg:top-8 xl:left-2 xl:h-[88px] xl:w-[88px]"
+              className="pointer-events-none absolute left-2 top-4 z-0 hidden h-14 w-14 translate-y-[150px] sm:left-4 sm:top-6 sm:block sm:h-16 sm:w-16 lg:left-0 lg:top-8 xl:left-2 xl:h-[88px] xl:w-[88px]"
             >
               {resourcesTitleVisible ? (
                 <div className="hero-constellation-float-y h-full w-full">
@@ -1396,7 +1439,7 @@ export default function HomePage() {
             </div>
             <div
               aria-hidden
-              className="pointer-events-none absolute right-2 top-14 z-0 h-14 w-14 -translate-y-[50px] sm:right-4 sm:top-20 sm:h-16 sm:w-16 lg:right-0 lg:top-24 xl:right-2 xl:h-[88px] xl:w-[88px]"
+              className="pointer-events-none absolute right-2 top-14 z-0 hidden h-14 w-14 -translate-y-[50px] sm:right-4 sm:top-20 sm:block sm:h-16 sm:w-16 lg:right-0 lg:top-24 xl:right-2 xl:h-[88px] xl:w-[88px]"
             >
               {resourcesTitleVisible ? (
                 <div className="hero-constellation-float-y--opposite hero-constellation-float-y--late h-full w-full">
@@ -1649,7 +1692,10 @@ export default function HomePage() {
         </section>
 
         {/* Services */}
-        <section id="services" className="relative scroll-mt-28">
+        <section
+          id="services"
+          className="relative scroll-mt-28 overflow-x-clip"
+        >
           <div
             aria-hidden
             className="pointer-events-none absolute left-2 top-4 z-0 h-[calc(3.5rem*0.7)] w-[calc(3.5rem*0.7)] sm:left-4 sm:top-6 sm:h-[calc(4rem*0.7)] sm:w-[calc(4rem*0.7)] lg:left-4 lg:top-8 lg:h-14 lg:w-14 xl:left-6 xl:top-10 xl:h-[calc(88px*0.7)] xl:w-[calc(88px*0.7)]"
@@ -1694,7 +1740,7 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:px-1">
               <article className="relative flex min-h-[380px] flex-col justify-between rounded-[50px] bg-white p-8 sm:min-h-[420px] lg:min-h-[455px] lg:rounded-[60px] lg:p-8 xl:p-10">
                 <div className="flex min-h-0 flex-1 flex-col">
                   <div className={SERVICE_CARD_HEADING_BAND_CLASS}>
@@ -1722,7 +1768,7 @@ export default function HomePage() {
                 </div>
               </article>
 
-              <article className="relative z-20 flex min-h-[380px] flex-col overflow-visible rounded-[50px] bg-[#f9e6d0] sm:min-h-[420px] lg:min-h-[455px] lg:origin-center lg:scale-110 lg:rounded-[60px]">
+              <article className="relative z-20 flex min-h-[380px] flex-col overflow-visible rounded-[50px] bg-[#f9e6d0] sm:min-h-[420px] lg:min-h-[455px] lg:origin-center lg:scale-105 lg:rounded-[60px] xl:scale-110">
                 <div className="flex min-h-0 flex-1 flex-col justify-between px-8 pt-8 pb-1 lg:px-8 lg:pt-8 lg:pb-1 xl:px-10 xl:pt-10 xl:pb-3">
                   <div className="flex min-h-0 flex-1 flex-col">
                     <div className={SERVICE_CARD_HEADING_BAND_CLASS}>
@@ -1755,7 +1801,7 @@ export default function HomePage() {
                         </PrimaryButton>
                         <img
                           alt=""
-                          className="home-service-pencil-line-in pointer-events-none absolute left-1/2 top-1/2 z-10 h-auto w-[min(242px,calc((100vw-3rem)*0.968))] max-w-none select-none"
+                          className="home-service-pencil-line-in pointer-events-none absolute left-1/2 top-1/2 z-10 h-auto w-[min(242px,calc(100vw-2.5rem))] max-w-[calc(100vw-2.5rem)] select-none"
                           decoding="async"
                           height={121}
                           src={ASSETS.aroundLine}
@@ -1850,7 +1896,7 @@ export default function HomePage() {
         <section
           id="faq"
           ref={faqExplosionDecorRef}
-          className="scroll-mt-28 grid gap-12 lg:grid-cols-2 lg:gap-16"
+          className="scroll-mt-28 grid gap-12 overflow-x-clip lg:grid-cols-2 lg:gap-16"
         >
           <div className="space-y-6">
             <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
@@ -1871,7 +1917,7 @@ export default function HomePage() {
               </p>
               <div
                 aria-hidden
-                className={`pointer-events-none absolute right-0 top-full z-10 mt-3 h-12 w-12 translate-x-[80px] -translate-y-[80px] transition-opacity duration-300 sm:h-14 sm:w-14 lg:mt-4 lg:h-16 lg:w-16 ${faqExplosionDecorVisible ? "opacity-100" : "opacity-0"}`}
+                className={`pointer-events-none absolute right-0 top-full z-10 mt-3 h-12 w-12 translate-x-6 -translate-y-10 transition-opacity duration-300 max-sm:right-2 max-sm:translate-x-3 max-sm:-translate-y-8 sm:translate-x-10 sm:-translate-y-12 md:translate-x-[80px] md:-translate-y-[80px] sm:h-14 sm:w-14 lg:mt-4 lg:h-16 lg:w-16 ${faqExplosionDecorVisible ? "opacity-100" : "opacity-0"}`}
               >
                 {faqExplosionDecorVisible ? (
                   <div className="faq-constellation-sway-x h-full w-full">
@@ -1939,11 +1985,11 @@ export default function HomePage() {
         {/* Contact */}
         <section
           id="contact"
-          className="relative scroll-mt-28 space-y-10 overflow-visible"
+          className="relative scroll-mt-28 space-y-10 overflow-x-clip"
         >
           <div
             aria-hidden
-            className="pointer-events-none absolute right-4 top-4 z-10 h-14 w-14 sm:right-6 sm:top-6 sm:h-16 sm:w-16 lg:right-8 lg:top-8 lg:h-20 lg:w-20 xl:h-[88px] xl:w-[88px]"
+            className="pointer-events-none absolute right-2 top-3 z-10 h-12 w-12 sm:right-6 sm:top-6 sm:h-16 sm:w-16 lg:right-8 lg:top-8 lg:h-20 lg:w-20 xl:h-[88px] xl:w-[88px]"
           >
             {contactHeaderInView ? (
               <div className="hero-constellation-float-y h-full w-full">
@@ -1974,7 +2020,7 @@ export default function HomePage() {
           <div className="relative mt-16 sm:mt-20 lg:mt-24">
             <div
               aria-hidden
-              className="pointer-events-none absolute -top-10 left-0 z-10 h-[60px] w-[60px] -translate-y-[80px] rotate-[30deg] sm:-top-12 sm:h-[72px] sm:w-[72px] lg:-top-14 lg:h-[84px] lg:w-[84px]"
+              className="pointer-events-none absolute -top-8 left-1 z-10 h-[52px] w-[52px] -translate-y-12 rotate-[30deg] sm:-top-12 sm:left-0 sm:h-[72px] sm:w-[72px] sm:-translate-y-[80px] lg:-top-14 lg:h-[84px] lg:w-[84px]"
             >
               {contactHeaderInView ? (
                 <div className="hero-constellation-float-y h-full w-full">
@@ -1986,7 +2032,7 @@ export default function HomePage() {
                 <div className="h-full w-full" />
               )}
             </div>
-            <div className="grid gap-10 rounded-[50px] bg-white p-8 lg:grid-cols-2 lg:gap-16 lg:rounded-[50px] lg:p-12">
+            <div className="grid gap-10 rounded-[50px] bg-white p-6 sm:p-8 lg:grid-cols-2 lg:gap-16 lg:rounded-[50px] lg:p-12">
               <div className="space-y-8">
                 <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
                   {t("homeContactDetailsHeading")}
@@ -2120,10 +2166,10 @@ export default function HomePage() {
         </section>
 
         {/* Footer */}
-        <footer className="flex flex-col gap-8 lg:flex-row lg:items-stretch lg:gap-6">
-          <div className="flex flex-1 flex-col justify-between rounded-[50px] bg-white p-10 lg:max-w-[570px]">
+        <footer className="flex flex-col gap-8 overflow-x-clip lg:flex-row lg:items-stretch lg:gap-6">
+          <div className="flex flex-1 flex-col justify-between rounded-[50px] bg-white p-6 sm:p-8 lg:max-w-[570px] lg:p-10">
             <div>
-              <p className="text-[40px] font-bold capitalize tracking-[0.5px] text-[#00373e]">
+              <p className="text-[32px] font-bold capitalize tracking-[0.5px] text-[#00373e] sm:text-[36px] lg:text-[40px]">
                 Mappy Stars
               </p>
               <div className="mt-10 flex flex-col gap-8 sm:flex-row sm:gap-x-12">
@@ -2172,7 +2218,7 @@ export default function HomePage() {
 
           <div
             ref={footerDecorRef}
-            className="relative flex flex-1 overflow-hidden rounded-[50px] bg-[#00373e] p-10 lg:min-h-[460px] lg:max-w-[620px] lg:p-12"
+            className="relative flex flex-1 overflow-hidden rounded-[50px] bg-[#00373e] p-6 sm:p-8 lg:min-h-[460px] lg:max-w-[620px] lg:p-12"
           >
             <div className="relative z-10 flex max-w-[260px] flex-col justify-center sm:max-w-[280px]">
               <p className="text-balance text-3xl font-bold leading-tight tracking-[0.5px] text-white lg:text-[44px]">
@@ -2191,7 +2237,7 @@ export default function HomePage() {
             </div>
             <div
               aria-hidden
-              className="pointer-events-none absolute -bottom-4 -right-4 h-[179px] w-[157px] -translate-x-[50px] lg:right-0 lg:top-8 lg:h-[171px] lg:w-[160px]"
+              className="pointer-events-none absolute -bottom-2 -right-2 h-[140px] w-[120px] max-sm:translate-x-0 sm:-bottom-4 sm:-right-4 sm:h-[179px] sm:w-[157px] sm:-translate-x-[50px] lg:right-0 lg:top-8 lg:h-[171px] lg:w-[160px]"
             >
               {footerDecorVisible ? (
                 <div className="hero-constellation-float-y h-full w-full">
@@ -2209,7 +2255,7 @@ export default function HomePage() {
             </div>
             <div
               aria-hidden
-              className="pointer-events-none absolute bottom-6 right-4 z-0 h-20 w-20 -translate-x-5 -translate-y-[30px] sm:bottom-7 sm:right-6 sm:h-24 sm:w-24 lg:bottom-14 lg:right-10 lg:h-[100px] lg:w-[100px]"
+              className="pointer-events-none absolute bottom-4 right-2 z-0 h-16 w-16 -translate-x-2 -translate-y-4 sm:bottom-7 sm:right-6 sm:h-24 sm:w-24 sm:-translate-x-5 sm:-translate-y-[30px] lg:bottom-14 lg:right-10 lg:h-[100px] lg:w-[100px]"
             >
               {footerDecorVisible ? (
                 <div className="hero-constellation-float-y--opposite hero-constellation-float-y--late h-full w-full">

@@ -1,20 +1,35 @@
 "use client";
 
-import { User } from "lucide-react";
+import { LogIn, User } from "lucide-react";
 import Link from "next/link";
 
 import { useAuth } from "@/entities/user";
 import { useLocale } from "@/shared/lib/i18n";
+import { cn } from "@/shared/lib/utils";
+
+const accountChipClass =
+  "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-[#00373e] shadow-sm transition-colors duration-200 ease-out hover:bg-[#f4f4f2]";
+
+const iconPlainClass =
+  "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[#00373e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00373e]/25";
 
 /** Login link or account shortcut (user icon) when session exists. */
-export function HeaderAuthControl() {
+export function HeaderAuthControl({
+  variant = "default",
+}: {
+  /** `icon`: round icon for guests (narrow header); logged-in stays icon-only. */
+  variant?: "default" | "icon";
+} = {}) {
   const { isAuthenticated, isLoading, session } = useAuth();
   const { t } = useLocale();
 
   if (isLoading) {
     return (
       <div
-        className="h-12 w-12 shrink-0 animate-pulse rounded-full bg-white/60 shadow-sm"
+        className={cn(
+          "h-12 w-12 shrink-0 animate-pulse rounded-full",
+          variant === "icon" ? "bg-[#00373e]/10" : "bg-white/60 shadow-sm",
+        )}
         aria-busy="true"
         aria-label={t("homeAriaLoading")}
       />
@@ -28,11 +43,24 @@ export function HeaderAuthControl() {
     return (
       <Link
         href="/projects"
-        className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-[#00373e] shadow-sm transition-colors duration-200 ease-out hover:bg-[#f4f4f2]"
+        className={variant === "icon" ? iconPlainClass : accountChipClass}
         aria-label={`${t("homeAriaAccount")}: ${label}`}
         title={label}
       >
         <User className="size-5 shrink-0" strokeWidth={1.75} aria-hidden />
+      </Link>
+    );
+  }
+
+  if (variant === "icon") {
+    return (
+      <Link
+        href="/auth"
+        className={iconPlainClass}
+        aria-label={t("auth")}
+        title={t("auth")}
+      >
+        <LogIn className="size-5 shrink-0" strokeWidth={1.75} aria-hidden />
       </Link>
     );
   }
