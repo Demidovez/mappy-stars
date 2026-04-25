@@ -34,7 +34,7 @@ export default function PrivacyPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[720px] px-4 pb-20 pt-2 sm:px-6">
+      <main className="mx-auto max-w-[720px] px-4 pb-[max(30px,env(safe-area-inset-bottom))] pt-2 sm:px-6">
         <h1 className="text-balance text-3xl font-bold tracking-[0.5px] text-[#00373e] sm:text-4xl">
           {t("privacyPageTitle")}
         </h1>
@@ -59,6 +59,13 @@ export default function PrivacyPage() {
             </section>
           ))}
         </div>
+
+        <p className="mt-12 text-center text-lg text-[#b8b8b8] sm:mt-16">
+          {t("homeCopyright").replace(
+            "{{year}}",
+            String(new Date().getFullYear()),
+          )}
+        </p>
       </main>
     </div>
   );

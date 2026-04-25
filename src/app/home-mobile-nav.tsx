@@ -82,7 +82,7 @@ export function HomeMobileNav() {
               </a>
             </nav>
             {!authLoading ? (
-              <div className="mt-6 flex shrink-0 flex-wrap items-center gap-4 border-t border-[#00373e]/10 pt-6 sm:hidden">
+              <div className="mt-6 flex shrink-0 flex-wrap items-center gap-4 border-t border-[#00373e]/10 pt-6">
                 <HeaderLocaleMenu variant="icon" listPlacement="up" />
                 <HeaderAuthControl variant="icon" />
               </div>

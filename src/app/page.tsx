@@ -1,5 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Figma MCP CDN assets; switch to next/image after hosts are configured */
+import { ArrowLeft, ArrowRight, Plus } from "lucide-react";
 import { Golos_Text } from "next/font/google";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -46,12 +47,6 @@ const ASSETS = {
     "https://www.figma.com/api/mcp/asset/c807bc0e-2bf1-4a1d-9e32-a334f0cd0004",
   vector8:
     "https://www.figma.com/api/mcp/asset/6124b8fd-171c-46f5-a55e-093432f3a29d",
-  group1:
-    "https://www.figma.com/api/mcp/asset/9ceca36e-6238-430a-91de-05ea307e5965",
-  arrowRight:
-    "https://www.figma.com/api/mcp/asset/f5d894f8-518f-4f20-9ac6-ff8552277602",
-  arrowLeft:
-    "https://www.figma.com/api/mcp/asset/35e63bbe-ac94-4b43-ae44-89a3ad1e46ae",
 } as const;
 
 /** Poster previews in the Resources section (`public/examples/`). */
@@ -521,16 +516,16 @@ const HOME_REASON_CARD_KEYS = [
 
 const HOME_REASON_PAGE_COUNT = HOME_REASON_CARD_KEYS.length / 2;
 
-/** Icon fills the hit area; tint uses ::after above the asset so hover/active is visible. */
+/** Prev: white circle, teal arrow (matches design: left control). */
 const REASON_CAROUSEL_ARROW_BTN_CLASS =
-  "relative flex h-[54px] w-[54px] cursor-pointer items-center justify-center overflow-hidden rounded-full after:pointer-events-none after:absolute after:inset-0 after:z-[1] after:rounded-full after:bg-transparent after:transition-colors after:duration-200 after:ease-out after:content-[''] hover:after:bg-[#00373e]/14 active:after:bg-[#00373e]/28";
+  "relative z-0 flex h-[54px] w-[54px] cursor-pointer items-center justify-center overflow-hidden rounded-full bg-white text-[#00373e] shadow-sm transition-colors duration-200 ease-out hover:bg-[#f4f4f2] active:bg-[#e8e8e6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00373e]/25 lg:h-[65px] lg:w-[65px]";
 
-/** Next control: arrow reads on dark-ish area — lighten on press/hover instead of teal wash. */
+/** Next: teal circle, white arrow (matches design: right control). */
 const REASON_CAROUSEL_ARROW_BTN_NEXT_CLASS =
-  "relative flex h-[54px] w-[54px] cursor-pointer items-center justify-center overflow-hidden rounded-full after:pointer-events-none after:absolute after:inset-0 after:z-[1] after:rounded-full after:bg-transparent after:transition-colors after:duration-200 after:ease-out after:content-[''] hover:after:bg-white/22 active:after:bg-white/38";
+  "relative z-0 flex h-[54px] w-[54px] cursor-pointer items-center justify-center overflow-hidden rounded-full bg-[#00373e] text-white transition-colors duration-200 ease-out hover:bg-[#0a4f58] active:bg-[#084a52] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 lg:h-[65px] lg:w-[65px]";
 
 const HOME_REASON_CARD_SHELL_BASE =
-  "flex min-h-0 w-full max-w-[250px] shrink-0 flex-col justify-between gap-4 rounded-[50px] p-8 sm:min-w-0 sm:max-w-none sm:w-full lg:rounded-[60px]";
+  "flex min-h-0 w-full max-w-full min-w-0 flex-col justify-between gap-4 rounded-[50px] p-8 sm:h-full sm:min-h-0 sm:shrink sm:self-stretch lg:rounded-[60px]";
 
 /** Cycles: cream → dark → white (1-based “3rd card white”, then repeat). */
 function homeReasonCardShellClass(cardIndex: number): string {
@@ -557,7 +552,7 @@ function homeReasonCardAuthorClass(cardIndex: number): string {
 }
 
 const HOME_REASONS_ROW_LAYOUT_CLASS =
-  "w-full flex flex-col items-center gap-5 sm:grid sm:grid-cols-2 sm:grid-rows-[1fr] sm:items-stretch";
+  "flex w-full flex-col items-stretch gap-5 sm:grid sm:grid-cols-2 sm:items-stretch sm:gap-5 sm:justify-items-stretch";
 
 /** One carousel “page”: two full cards (fragment) so slide animations keep `> *` selectors. */
 function HomeReasonCardsRow({ pageIndex }: { pageIndex: number }) {
@@ -573,7 +568,7 @@ function HomeReasonCardsRow({ pageIndex }: { pageIndex: number }) {
 
   return (
     <>
-      <div className={`${homeReasonCardShellClass(reasonsOffset)} sm:h-full`}>
+      <div className={homeReasonCardShellClass(reasonsOffset)}>
         <p className={homeReasonCardBodyClass(reasonsOffset)}>
           {t(reasonQuote0)}
         </p>
@@ -581,9 +576,7 @@ function HomeReasonCardsRow({ pageIndex }: { pageIndex: number }) {
           {t(reasonAuthor0)}
         </p>
       </div>
-      <div
-        className={`${homeReasonCardShellClass(reasonsOffset + 1)} sm:h-full`}
-      >
+      <div className={homeReasonCardShellClass(reasonsOffset + 1)}>
         <p className={homeReasonCardBodyClass(reasonsOffset + 1)}>
           {t(reasonQuote1)}
         </p>
@@ -1043,29 +1036,12 @@ export default function HomePage() {
             <NavLink href="#services">{t("homeNavServices")}</NavLink>
             <NavLink href="#examples">{t("homeNavExamples")}</NavLink>
           </nav>
-          <div className="flex w-full min-w-0 items-center justify-between lg:hidden">
+          <div className="flex shrink-0 items-center lg:hidden">
             <HomeMobileNav />
-            <p
-              className={`pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 truncate text-center text-[28px] font-bold tracking-[0.5px] text-[#00373e] ${
-                authLoading
-                  ? "max-w-[calc(100%-4rem)]"
-                  : "max-w-[calc(100%-4rem)] sm:max-w-[calc(100%-11.5rem)]"
-              }`}
-            >
-              Mappy Stars
-            </p>
-            {!authLoading ? (
-              <div className="hidden shrink-0 items-center gap-1 sm:flex">
-                <HeaderLocaleMenu variant="icon" />
-                <HeaderAuthControl variant="icon" />
-              </div>
-            ) : null}
           </div>
-          <div className="pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 lg:block">
-            <p className="text-center text-[40px] font-bold capitalize leading-[91px] tracking-[0.5px] text-[#00373e] lg:text-[50px]">
-              Mappy Stars
-            </p>
-          </div>
+          <p className="pointer-events-none absolute left-1/2 top-1/2 z-0 max-w-[calc(100%-4rem)] -translate-x-1/2 -translate-y-1/2 truncate text-center text-[28px] font-bold leading-tight tracking-[0.5px] text-[#00373e] lg:max-w-none lg:text-[50px] lg:leading-[91px] lg:capitalize">
+            Mappy Stars
+          </p>
           <div className="hidden flex-1 items-center justify-end lg:flex">
             {!authLoading ? (
               <div className="flex items-center gap-3">
@@ -1077,7 +1053,7 @@ export default function HomePage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1240px] space-y-20 px-4 pb-[max(6rem,env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:pb-24 lg:space-y-28 lg:px-8 lg:pb-32">
+      <main className="mx-auto max-w-[1240px] space-y-20 px-4 pb-[max(30px,env(safe-area-inset-bottom))] pt-4 sm:px-6 lg:space-y-28 lg:px-8">
         {/* Hero */}
         <section
           id="home"
@@ -1089,7 +1065,7 @@ export default function HomePage() {
           >
             <div
               aria-hidden
-              className="pointer-events-none absolute left-3 top-4 z-20 h-12 w-12 max-[410px]:h-[2.1rem] max-[410px]:w-[2.1rem] sm:left-5 sm:top-4 sm:h-14 sm:w-14 lg:left-8 lg:top-4 lg:h-20 lg:w-20 xl:left-16 xl:h-[88px] xl:w-[88px]"
+              className="pointer-events-none absolute left-3 top-4 z-20 h-12 w-12 max-[410px]:h-[2.1rem] max-[410px]:w-[2.1rem] sm:left-5 sm:top-4 sm:h-14 sm:w-14 lg:left-8 lg:top-4 lg:h-20 lg:w-20 xl:left-16 xl:h-[88px] xl:w-[88px] origin-top-left will-change-transform lg:scale-[1.38]"
             >
               {heroDecorVisible ? (
                 <div className="hero-constellation-float-y h-full w-full">
@@ -1115,7 +1091,7 @@ export default function HomePage() {
                 <div className="h-full w-full" />
               )}
             </div>
-            <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
+            <div className="flex w-full flex-col items-start text-left max-lg:items-center max-lg:text-center">
               <h1 className="max-w-[640px] overflow-visible whitespace-pre-line text-balance text-4xl font-bold leading-tight tracking-[0.5px] text-[#00373e] sm:text-5xl lg:max-w-none lg:text-[56px] lg:leading-[1.08] xl:text-[64px]">
                 <>
                   {t("homeHeroTitleLead")}
@@ -1189,7 +1165,7 @@ export default function HomePage() {
           </div>
           <div
             id="therapists"
-            className="mx-auto max-w-xl scroll-mt-24 space-y-6 text-center lg:mx-0 lg:text-left"
+            className="mx-0 max-w-xl scroll-mt-24 space-y-6 text-left max-lg:mx-auto max-lg:text-center"
           >
             <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
               {t("homeAboutEyebrow")}
@@ -1207,7 +1183,7 @@ export default function HomePage() {
               </p>
               <div
                 aria-hidden
-                className={`pointer-events-none absolute right-0 top-full z-10 mt-3 h-10 w-10 max-sm:right-1 transition-opacity duration-300 sm:h-14 sm:w-14 lg:mt-4 lg:h-16 lg:w-16 ${aboutDecorVisible ? "opacity-100" : "opacity-0"}`}
+                className={`pointer-events-none absolute right-0 top-full z-10 mt-3 h-10 w-10 max-sm:right-1 origin-top-right will-change-transform transition-opacity duration-300 sm:h-14 sm:w-14 lg:mt-4 lg:h-16 lg:w-16 lg:scale-[1.38] ${aboutDecorVisible ? "opacity-100" : "opacity-0"}`}
               >
                 {aboutDecorVisible ? (
                   <div className="hero-constellation-float-y h-full w-full">
@@ -1221,7 +1197,7 @@ export default function HomePage() {
               </div>
             </div>
             <PrimaryButton
-              className="mt-2 mx-auto lg:mx-0"
+              className="mt-2 mx-0 max-lg:mx-auto"
               disabled={isHeroCreatePending}
               onClick={() => {
                 void handleHeroCreateProject();
@@ -1273,13 +1249,11 @@ export default function HomePage() {
                 aria-controls="home-reasons-cards"
                 onClick={showPrevReasons}
               >
-                <div className="relative z-0 h-[54px] w-[54px] rotate-180 scale-y-[-1]">
-                  <img
-                    alt=""
-                    className="h-full w-full"
-                    src={ASSETS.arrowLeft}
-                  />
-                </div>
+                <ArrowLeft
+                  aria-hidden
+                  className="relative z-1 size-[17px] shrink-0 lg:size-5"
+                  strokeWidth={1.75}
+                />
               </button>
               <button
                 type="button"
@@ -1288,10 +1262,10 @@ export default function HomePage() {
                 aria-controls="home-reasons-cards"
                 onClick={showNextReasons}
               >
-                <img
-                  alt=""
-                  className="relative z-0 h-full w-full"
-                  src={ASSETS.arrowRight}
+                <ArrowRight
+                  aria-hidden
+                  className="relative z-1 size-[17px] shrink-0 lg:size-5"
+                  strokeWidth={1.75}
                 />
               </button>
             </div>
@@ -1300,10 +1274,12 @@ export default function HomePage() {
               className={`pointer-events-none absolute bottom-4 right-3 z-0 h-12 w-12 rotate-180 transition-opacity duration-300 max-sm:bottom-3 max-sm:right-2 sm:bottom-[30px] sm:right-[30px] sm:h-16 sm:w-16 lg:h-[72px] lg:w-[72px] ${reasonsIntroDecorVisible ? "opacity-100" : "opacity-0"}`}
             >
               {reasonsIntroDecorVisible ? (
-                <div className="hero-constellation-float-y h-full w-full">
-                  <div
-                    className={`hero-constellation-pop-tl ${HERO_CONSTELLATION_2_MASK}`}
-                  />
+                <div className="h-full w-full origin-center will-change-transform lg:scale-[1.38]">
+                  <div className="hero-constellation-float-y h-full w-full">
+                    <div
+                      className={`hero-constellation-pop-tl ${HERO_CONSTELLATION_2_MASK}`}
+                    />
+                  </div>
                 </div>
               ) : (
                 <div className="h-full w-full" />
@@ -1673,7 +1649,7 @@ export default function HomePage() {
                 width={24}
                 height={24}
                 decoding="async"
-                className="size-6 shrink-0 brightness-0 invert"
+                className="size-[17px] shrink-0 brightness-0 invert"
               />
             </PrimaryButton>
           </div>
@@ -1689,7 +1665,7 @@ export default function HomePage() {
         >
           <div
             aria-hidden
-            className="pointer-events-none absolute left-2 top-4 z-0 h-[calc(3.5rem*0.7)] w-[calc(3.5rem*0.7)] max-[1024px]:-translate-y-[55px] sm:left-4 sm:top-6 sm:h-[calc(4rem*0.7)] sm:w-[calc(4rem*0.7)] lg:left-4 lg:top-8 lg:h-14 lg:w-14 xl:left-6 xl:top-10 xl:h-[calc(88px*0.7)] xl:w-[calc(88px*0.7)]"
+            className="pointer-events-none absolute left-2 top-4 z-0 h-[calc(3.5rem*0.7)] w-[calc(3.5rem*0.7)] max-[1024px]:-translate-y-[55px] sm:left-4 sm:top-6 sm:h-[calc(4rem*0.7)] sm:w-[calc(4rem*0.7)] lg:left-4 lg:top-8 lg:h-[67px] lg:w-[67px] xl:left-6 xl:top-10 xl:h-[calc(88px*0.7*1.2)] xl:w-[calc(88px*0.7*1.2)]"
           >
             {servicesHeaderInView ? (
               <div className="hero-constellation-float-y h-full w-full">
@@ -1704,7 +1680,7 @@ export default function HomePage() {
           <div className="relative z-10 space-y-10">
             <div
               aria-hidden
-              className="pointer-events-none absolute right-2 top-2 z-0 h-12 w-12 max-[1024px]:-translate-y-[55px] sm:right-4 sm:top-4 sm:h-14 sm:w-14 lg:right-4 lg:top-6 lg:h-16 lg:w-16 xl:right-6 xl:top-8 xl:h-[72px] xl:w-[72px]"
+              className="pointer-events-none absolute right-2 top-2 z-0 h-12 w-12 max-[1024px]:-translate-y-[55px] sm:right-4 sm:top-4 sm:h-14 sm:w-14 lg:right-4 lg:top-6 lg:h-[77px] lg:w-[77px] xl:right-6 xl:top-8 xl:h-[86px] xl:w-[86px]"
             >
               {servicesHeaderInView ? (
                 <div className="hero-constellation-float-y--opposite hero-constellation-float-y--late h-full w-full">
@@ -1910,15 +1886,17 @@ export default function HomePage() {
               </p>
               <div
                 aria-hidden
-                className={`pointer-events-none absolute right-0 top-full z-10 mt-3 h-12 w-12 translate-x-6 -translate-y-10 transition-opacity duration-300 max-sm:right-2 max-sm:mt-1 max-sm:translate-x-[-8px] max-sm:-translate-y-[264px] sm:translate-x-10 sm:-translate-y-12 md:translate-x-[80px] md:-translate-y-[80px] sm:h-14 sm:w-14 lg:mt-4 lg:h-16 lg:w-16 ${faqExplosionDecorVisible ? "opacity-100" : "opacity-0"}`}
+                className={`pointer-events-none absolute right-0 top-full z-10 mt-3 h-12 w-12 translate-x-6 -translate-y-10 transition-opacity duration-300 max-sm:right-2 max-sm:mt-1 max-sm:translate-x-[-8px] max-sm:-translate-y-[264px] sm:translate-x-10 sm:-translate-y-12 md:translate-x-[80px] md:-translate-y-[80px] sm:h-14 sm:w-14 lg:mt-4 lg:h-[77px] lg:w-[77px] ${faqExplosionDecorVisible ? "opacity-100" : "opacity-0"}`}
               >
                 {faqExplosionDecorVisible ? (
-                  <div className="faq-constellation-sway-x h-full w-full">
-                    <div className="h-full w-full origin-center rotate-30">
-                      <div className="faq-constellation-float-y h-full w-full">
-                        <div
-                          className={`hero-constellation-pop-tl ${FAQ_CONSTELLATION_MASK}`}
-                        />
+                  <div className="h-full w-full origin-top-right will-change-transform lg:scale-[1.38]">
+                    <div className="faq-constellation-sway-x h-full w-full">
+                      <div className="h-full w-full origin-center rotate-30">
+                        <div className="faq-constellation-float-y h-full w-full">
+                          <div
+                            className={`hero-constellation-pop-tl ${FAQ_CONSTELLATION_MASK}`}
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1961,10 +1939,10 @@ export default function HomePage() {
               >
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl text-lg font-medium tracking-[0.5px] text-[#00373e]">
                   <span>{t(questionKey)}</span>
-                  <img
-                    alt=""
-                    className="h-[42px] w-[42px] shrink-0"
-                    src={ASSETS.group1}
+                  <Plus
+                    aria-hidden
+                    className="h-[29px] w-[29px] shrink-0 text-[#00373e] transition-transform duration-200 ease-out group-open:rotate-45"
+                    strokeWidth={1.75}
                   />
                 </summary>
                 <p className="mt-3 text-base leading-relaxed text-[#00373e]/80">
@@ -1982,14 +1960,16 @@ export default function HomePage() {
         >
           <div
             aria-hidden
-            className="pointer-events-none absolute right-2 top-3 z-10 h-12 w-12 sm:right-6 sm:top-6 sm:h-16 sm:w-16 lg:right-8 lg:top-8 lg:h-20 lg:w-20 xl:h-[88px] xl:w-[88px]"
+            className="pointer-events-none absolute right-2 top-3 z-10 h-12 w-12 sm:right-6 sm:top-6 sm:h-16 sm:w-16 lg:right-8 lg:top-8 lg:h-24 lg:w-24 xl:h-[106px] xl:w-[106px]"
           >
             {contactHeaderInView ? (
               <div className="h-full w-full max-lg:origin-top-right max-lg:-translate-y-[30px] max-lg:scale-[0.8]">
-                <div className="hero-constellation-float-y h-full w-full">
-                  <div
-                    className={`hero-constellation-pop-tl ${HERO_CONSTELLATION_1_MASK}`}
-                  />
+                <div className="h-full w-full origin-top-right will-change-transform lg:scale-[1.38]">
+                  <div className="hero-constellation-float-y h-full w-full">
+                    <div
+                      className={`hero-constellation-pop-tl ${HERO_CONSTELLATION_1_MASK}`}
+                    />
+                  </div>
                 </div>
               </div>
             ) : (
@@ -2065,10 +2045,10 @@ export default function HomePage() {
                   >
                     <img
                       alt=""
-                      className="h-9 w-9"
-                      height={36}
+                      className="h-[25px] w-[25px]"
+                      height={25}
                       src="/gmail.svg"
-                      width={36}
+                      width={25}
                     />
                   </a>
                   <a
@@ -2079,10 +2059,10 @@ export default function HomePage() {
                   >
                     <img
                       alt=""
-                      className="h-9 w-9"
-                      height={36}
+                      className="h-[25px] w-[25px]"
+                      height={25}
                       src="/telegram.svg"
-                      width={36}
+                      width={25}
                     />
                   </a>
                 </div>
@@ -2167,14 +2147,14 @@ export default function HomePage() {
         </section>
 
         {/* Footer */}
-        <footer className="flex flex-col gap-8 overflow-x-clip lg:flex-row lg:items-stretch lg:gap-6">
-          <div className="flex flex-1 flex-col justify-between rounded-[50px] bg-white p-6 sm:p-8 lg:max-w-[570px] lg:p-10">
+        <footer className="grid grid-cols-1 gap-8 overflow-x-clip lg:grid-cols-2 lg:items-stretch lg:gap-6">
+          <div className="flex w-full min-w-0 flex-col rounded-[50px] bg-white p-6 sm:p-8 lg:max-w-[570px] lg:p-10">
             <div>
               <p className="text-[32px] font-bold capitalize tracking-[0.5px] text-[#00373e] sm:text-[36px] lg:text-[40px]">
                 Mappy Stars
               </p>
-              <div className="mt-10 flex flex-col gap-8 sm:flex-row sm:gap-x-12">
-                <div className="flex flex-col gap-3 text-lg tracking-[0.5px] text-[#00373e]">
+              <div className="mt-10 flex flex-col gap-y-8 sm:flex-row sm:items-start sm:gap-x-32 sm:gap-y-0">
+                <div className="flex min-w-0 flex-col gap-3 text-lg tracking-[0.5px] text-[#00373e]">
                   <a className="hover:underline" href="#about">
                     {t("homeFooterAbout")}
                   </a>
@@ -2191,7 +2171,7 @@ export default function HomePage() {
                     {t("homeFooterContact")}
                   </a>
                 </div>
-                <div className="flex flex-col gap-3 text-lg tracking-[0.5px] text-[#00373e]">
+                <div className="flex min-w-0 flex-col gap-3 text-lg tracking-[0.5px] text-[#00373e]">
                   <a
                     className="hover:underline"
                     href={COMMUNITY_TELEGRAM_URL}
@@ -2209,17 +2189,11 @@ export default function HomePage() {
                 </div>
               </div>
             </div>
-            <p className="mt-12 text-lg text-[#b8b8b8]">
-              {t("homeCopyright").replace(
-                "{{year}}",
-                String(new Date().getFullYear()),
-              )}
-            </p>
           </div>
 
           <div
             ref={footerDecorRef}
-            className="relative flex flex-1 overflow-hidden rounded-[50px] bg-[#00373e] p-6 sm:p-8 lg:min-h-[460px] lg:max-w-[620px] lg:p-12"
+            className="relative flex w-full min-w-0 overflow-hidden rounded-[50px] bg-[#00373e] p-6 sm:p-8 lg:min-h-[460px] lg:max-w-[620px] lg:p-12"
           >
             <div className="relative z-10 flex max-w-[260px] flex-col justify-center sm:max-w-[280px]">
               <p className="text-balance text-3xl font-bold leading-tight tracking-[0.5px] text-white lg:text-[44px]">
@@ -2259,10 +2233,12 @@ export default function HomePage() {
               className="pointer-events-none absolute bottom-4 right-2 z-0 h-16 w-16 max-lg:origin-bottom-right max-lg:scale-[0.7] -translate-x-2 -translate-y-4 sm:bottom-7 sm:right-6 sm:h-24 sm:w-24 sm:-translate-x-5 sm:-translate-y-[30px] lg:bottom-14 lg:right-10 lg:h-[100px] lg:w-[100px]"
             >
               {footerDecorVisible ? (
-                <div className="hero-constellation-float-y--opposite hero-constellation-float-y--late h-full w-full">
-                  <div
-                    className={`hero-constellation-pop-plain hero-constellation-pop-plain--late h-full w-full ${FOOTER_CONSTELLATION_8_MASK}`}
-                  />
+                <div className="h-full w-full origin-bottom-right will-change-transform lg:scale-[1.38]">
+                  <div className="hero-constellation-float-y--opposite hero-constellation-float-y--late h-full w-full">
+                    <div
+                      className={`hero-constellation-pop-plain hero-constellation-pop-plain--late h-full w-full ${FOOTER_CONSTELLATION_8_MASK}`}
+                    />
+                  </div>
                 </div>
               ) : (
                 <div className="h-full w-full" />
@@ -2270,6 +2246,13 @@ export default function HomePage() {
             </div>
           </div>
         </footer>
+
+        <p className="text-center text-lg text-[#b8b8b8]">
+          {t("homeCopyright").replace(
+            "{{year}}",
+            String(new Date().getFullYear()),
+          )}
+        </p>
       </main>
       <TariffWaitlistModal
         plan={tariffWaitlistPlan}

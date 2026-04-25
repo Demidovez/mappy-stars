@@ -226,22 +226,6 @@
     @apply border-border outline-ring/50;
   }
 
-  ::selection {
-    background-color: #e6c419;
-    color: #00373e;
-  }
-
-  /* Dark theme: use OS/browser selection colors instead of brand yellow. */
-  .dark *::selection {
-    background-color: Highlight;
-    color: HighlightText;
-  }
-
-  .dark *::-moz-selection {
-    background-color: Highlight;
-    color: HighlightText;
-  }
-
   body {
     @apply bg-background text-foreground;
   }
@@ -569,4 +553,26 @@
     opacity: 1;
     transform: translate3d(-50%, calc(-50% - 5px), 0) scale(1);
   }
+}
+
+/**
+ * Text selection (unlayered): rules inside `@layer base` lose to Tailwind preflight.
+ * Do not scope brand yellow to `.dark` — `next-themes` sets `class="dark"` from OS
+ * preference; `.dark *::selection { Highlight }` then shows macOS accent blue instead
+ * of brand yellow on marketing pages.
+ */
+*::selection {
+  background-color: #e6c419;
+  color: #00373e;
+}
+
+*::-moz-selection {
+  background-color: #e6c419;
+  color: #00373e;
+}
+
+[data-workspace-layout] *::selection,
+[data-workspace-layout] *::-moz-selection {
+  background-color: Highlight;
+  color: HighlightText;
 }
