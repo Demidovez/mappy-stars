@@ -26,6 +26,7 @@ import {
   type DividerElement,
   type EditorElement,
   type EditorProject,
+  type ImageElement,
   type StarMapConfig,
   type StarMapElement,
   type TextElement,
@@ -79,6 +80,7 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/ui";
 
+import { ImageFields, ImageFieldsMulti } from "./image-fields-inspector";
 import { InspectorChangelogFooter } from "./inspector-changelog-footer";
 import {
   StarMapRingDetailPanel,
@@ -813,6 +815,12 @@ export function InspectorPanel({
                       )}
                       {primaryElement.type === "text" && (
                         <TextFields
+                          element={primaryElement}
+                          onConfigChange={onConfigChange}
+                        />
+                      )}
+                      {primaryElement.type === "image" && (
+                        <ImageFields
                           element={primaryElement}
                           onConfigChange={onConfigChange}
                         />
@@ -2702,6 +2710,12 @@ function InspectorMultiSelectionBlock({
         {sameType && layerType === "text" ? (
           <TextFieldsMulti
             elements={elements as TextElement[]}
+            onConfigChange={onConfigChange}
+          />
+        ) : null}
+        {sameType && layerType === "image" ? (
+          <ImageFieldsMulti
+            elements={elements as ImageElement[]}
             onConfigChange={onConfigChange}
           />
         ) : null}

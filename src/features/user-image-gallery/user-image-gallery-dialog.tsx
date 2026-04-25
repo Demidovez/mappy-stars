@@ -38,6 +38,8 @@ import type { UserImageSummary } from "@/shared/api/types";
 type UserImageGalleryDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** When set, a left-click on an image picks it and closes the dialog (e.g. editor layer). */
+  onSelectImage?: (imageId: string) => void;
 };
 
 function revokePreviewMap(map: Record<string, string>) {
@@ -49,6 +51,7 @@ function revokePreviewMap(map: Record<string, string>) {
 export function UserImageGalleryDialog({
   open,
   onOpenChange,
+  onSelectImage,
 }: UserImageGalleryDialogProps) {
   const { t } = useLocale();
   const { session } = useAuth();
@@ -238,9 +241,15 @@ export function UserImageGalleryDialog({
           showCloseButton
         >
           <DialogHeader className="shrink-0 border-b border-border px-6 py-4">
-            <DialogTitle>{t("imageGalleryTitle")}</DialogTitle>
+            <DialogTitle>
+              {onSelectImage
+                ? t("imageGalleryPickTitle")
+                : t("imageGalleryTitle")}
+            </DialogTitle>
             <DialogDescription className="sr-only">
-              {t("imageGalleryTitle")}
+              {onSelectImage
+                ? t("imageGalleryPickTitle")
+                : t("imageGalleryTitle")}
             </DialogDescription>
             <div className="flex flex-wrap items-center gap-2 pt-2">
               <input
@@ -291,8 +300,16 @@ export function UserImageGalleryDialog({
                             className={cn(
                               "group relative aspect-square w-full overflow-hidden rounded-lg border border-border bg-muted/40 text-left outline-none",
                               "focus-visible:ring-2 focus-visible:ring-ring",
+                              onSelectImage &&
+                                "cursor-pointer hover:border-primary/60",
                             )}
                             aria-label={img.displayName}
+                            onClick={() => {
+                              if (onSelectImage) {
+                                onSelectImage(img.id);
+                                onOpenChange(false);
+                              }
+                            }}
                           >
                             {previewById[img.id] ? (
                               <div className="relative size-full">

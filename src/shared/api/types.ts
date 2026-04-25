@@ -4,7 +4,8 @@ export type ElementType =
   | "divider"
   | "text"
   | "coordinates"
-  | "canvas-frame";
+  | "canvas-frame"
+  | "image";
 
 export type StarMapRingLineStyle = "solid" | "dashed" | "dotted";
 
@@ -108,6 +109,11 @@ export interface CanvasFrameConfig {
   borderRadius: number;
 }
 
+export interface ImageConfig {
+  userImageId: string;
+  objectFit: "cover" | "contain";
+}
+
 export interface BaseEditorElement<TConfig> {
   id: string;
   type: ElementType;
@@ -148,13 +154,18 @@ export type CanvasFrameElement = BaseEditorElement<CanvasFrameConfig> & {
   type: "canvas-frame";
 };
 
+export type ImageElement = BaseEditorElement<ImageConfig> & {
+  type: "image";
+};
+
 export type EditorElement =
   | StarMapElement
   | DateElement
   | DividerElement
   | TextElement
   | CoordinatesElement
-  | CanvasFrameElement;
+  | CanvasFrameElement
+  | ImageElement;
 
 export interface EditorProject {
   id: string;

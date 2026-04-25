@@ -1,4 +1,5 @@
 import { Fullscreen, Loader2Icon, Redo2, Trash2, Undo2 } from "lucide-react";
+import Image from "next/image";
 import {
   useMemo,
   useRef,
@@ -17,13 +18,16 @@ import {
   type CoordinatesElement,
   type EditorElement,
   type EditorProject,
+  type ImageElement,
   type StarMapElement,
   type TextElement,
 } from "@/entities/project";
 import {
   fetchStarMapPreview,
+  fetchUserImageBlob,
   getStarMapImage,
   normalizeStarMapConfig,
+  patchImageDimensionsForProportionalResize,
   patchStarMapDimensionsForResize,
   starMapGeometryConfigJson,
   starMapPreviewConfigJson,
@@ -322,7 +326,7 @@ interface StarMapResizeGesture {
   startWidth: number;
   startHeight: number;
   rotationDeg: number;
-  isCircle: boolean;
+  resizeMode: "star-map-circle" | "star-map-rect" | "image-aspect";
 }
 
 interface AlignmentGuides {
@@ -1100,7 +1104,7 @@ export function CanvasStage({
         return;
       }
       const el = project.elements.find((e) => e.id === g.elementId);
-      if (!el || el.type !== "star-map") {
+      if (!el) {
         return;
       }
 
@@ -1118,9 +1122,50 @@ export function CanvasStage({
       const minSide = 32;
       const maxDim = Math.max(project.posterWidth, project.posterHeight) * 8;
 
+      if (g.resizeMode === "image-aspect") {
+        if (el.type !== "image") {
+          return;
+        }
+
+        const ratio = g.startHeight > 1e-6 ? g.startWidth / g.startHeight : 1;
+        const delta = (dw + dh) / 2;
+        let nextW = g.startWidth + delta;
+        let nextH = nextW / ratio;
+
+        if (nextH > maxDim) {
+          nextH = maxDim;
+          nextW = nextH * ratio;
+        }
+        if (nextW > maxDim) {
+          nextW = maxDim;
+          nextH = nextW / ratio;
+        }
+        if (nextH < minSide) {
+          nextH = minSide;
+          nextW = nextH * ratio;
+        }
+        if (nextW < minSide) {
+          nextW = minSide;
+          nextH = nextW / ratio;
+        }
+
+        const patch = patchImageDimensionsForProportionalResize(
+          el,
+          nextW,
+          nextH,
+        );
+        onStarMapResize(el.id, patch);
+
+        return;
+      }
+
+      if (el.type !== "star-map") {
+        return;
+      }
+
       let nextW: number;
       let nextH: number;
-      if (g.isCircle) {
+      if (g.resizeMode === "star-map-circle") {
         const side = Math.min(
           maxDim,
           Math.max(minSide, g.startWidth + (dw + dh) / 2),
@@ -1772,7 +1817,42 @@ export function CanvasStage({
       startWidth: element.width,
       startHeight: element.height,
       rotationDeg: element.rotation,
-      isCircle: normalized.shape === "circle",
+      resizeMode:
+        normalized.shape === "circle" ? "star-map-circle" : "star-map-rect",
+    };
+
+    onMoveGestureStart?.();
+    onCanvasElementDragStart?.();
+    elementDragPointerIdRef.current = event.pointerId;
+    try {
+      viewportRef.current.setPointerCapture(event.pointerId);
+    } catch {
+      /* */
+    }
+  };
+
+  const handleImageResizeHandlePointerDown = (
+    element: ImageElement,
+    event: ReactPointerEvent<HTMLButtonElement>,
+  ) => {
+    if (spaceHeld || element.locked || !viewportRef.current) {
+      return;
+    }
+
+    event.stopPropagation();
+    event.preventDefault();
+
+    const rect = viewportRef.current.getBoundingClientRect();
+    const { zoom: z, panX: px, panY: py } = viewRef.current;
+    const p = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
+
+    starMapResizeRef.current = {
+      elementId: element.id,
+      startPointerPoster: { x: p.x, y: p.y },
+      startWidth: element.width,
+      startHeight: element.height,
+      rotationDeg: element.rotation,
+      resizeMode: "image-aspect",
     };
 
     onMoveGestureStart?.();
@@ -2066,7 +2146,8 @@ export function CanvasStage({
                             : { inset: 0 }
                         }
                       >
-                        {element.type === "star-map" &&
+                        {(element.type === "star-map" ||
+                          element.type === "image") &&
                         selectedElementIds.length === 1 &&
                         !element.locked ? (
                           <button
@@ -2077,14 +2158,29 @@ export function CanvasStage({
                                 ? "border-neutral-900"
                                 : "border-[#2198ed]",
                             )}
-                            aria-label={t("editorStarMapResizeHandleAria")}
-                            title={t("editorStarMapResizeHandleAria")}
-                            onPointerDown={(event) =>
-                              handleStarMapResizeHandlePointerDown(
-                                element as StarMapElement,
-                                event,
-                              )
+                            aria-label={
+                              element.type === "star-map"
+                                ? t("editorStarMapResizeHandleAria")
+                                : t("editorImageResizeHandleAria")
                             }
+                            title={
+                              element.type === "star-map"
+                                ? t("editorStarMapResizeHandleAria")
+                                : t("editorImageResizeHandleAria")
+                            }
+                            onPointerDown={(event) => {
+                              if (element.type === "star-map") {
+                                handleStarMapResizeHandlePointerDown(
+                                  element as StarMapElement,
+                                  event,
+                                );
+                              } else {
+                                handleImageResizeHandlePointerDown(
+                                  element as ImageElement,
+                                  event,
+                                );
+                              }
+                            }}
                           />
                         ) : null}
                       </div>
@@ -2272,6 +2368,97 @@ export function CanvasStage({
   );
 }
 
+function ImagePreview({
+  element,
+  isAuthenticated,
+}: {
+  element: ImageElement;
+  isAuthenticated: boolean;
+}) {
+  const id = element.config.userImageId?.trim() ?? "";
+  const objectFit =
+    element.config.objectFit === "contain" ? "contain" : "cover";
+  const [url, setUrl] = useState<string | null>(null);
+  const blobUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!isAuthenticated || !id) {
+      queueMicrotask(() => {
+        if (blobUrlRef.current) {
+          URL.revokeObjectURL(blobUrlRef.current);
+          blobUrlRef.current = null;
+        }
+        setUrl(null);
+      });
+
+      return;
+    }
+
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const blob = await fetchUserImageBlob(id);
+
+        if (cancelled) {
+          return;
+        }
+
+        if (blobUrlRef.current) {
+          URL.revokeObjectURL(blobUrlRef.current);
+        }
+
+        const objectUrl = URL.createObjectURL(blob);
+
+        blobUrlRef.current = objectUrl;
+        setUrl(objectUrl);
+      } catch {
+        if (!cancelled) {
+          if (blobUrlRef.current) {
+            URL.revokeObjectURL(blobUrlRef.current);
+            blobUrlRef.current = null;
+          }
+          setUrl(null);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+
+      if (blobUrlRef.current) {
+        URL.revokeObjectURL(blobUrlRef.current);
+        blobUrlRef.current = null;
+      }
+    };
+  }, [id, isAuthenticated]);
+
+  if (!url) {
+    return (
+      <div className="flex size-full items-center justify-center bg-muted/30">
+        <span className="max-w-full truncate px-1 text-center text-xs text-muted-foreground">
+          {element.name}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative size-full select-none overflow-hidden">
+      <Image
+        src={url}
+        alt=""
+        fill
+        draggable={false}
+        onDragStart={(e) => e.preventDefault()}
+        className={objectFit === "contain" ? "object-contain" : "object-cover"}
+        sizes="512px"
+        unoptimized
+      />
+    </div>
+  );
+}
+
 function renderElementPreview(
   element: EditorElement,
   project: EditorProject,
@@ -2309,6 +2496,10 @@ function renderElementPreview(
       return <TextPreview element={element} layoutZoom={layoutZoom} />;
     case "coordinates":
       return <CoordinatesPreview element={element} layoutZoom={layoutZoom} />;
+    case "image":
+      return (
+        <ImagePreview element={element} isAuthenticated={isAuthenticated} />
+      );
   }
 }
 

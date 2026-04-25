@@ -8,6 +8,7 @@ import { useTheme } from "next-themes";
 import { useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "@/entities/user";
+import { UserImageGalleryDialog } from "@/features/user-image-gallery";
 import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
 import { cn } from "@/shared/lib/utils";
@@ -20,8 +21,6 @@ import {
   TooltipTrigger,
   UserAccountMenu,
 } from "@/shared/ui";
-
-import { UserImageGalleryDialog } from "./user-image-gallery-dialog";
 
 const RAIL_TOOLTIP_DELAY_MS = 1000;
 

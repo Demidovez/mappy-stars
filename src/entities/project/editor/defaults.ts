@@ -80,6 +80,8 @@ function defaultNewLayerName(type: ElementType, locale: Locale): string {
       return row.addCoordinates;
     case "canvas-frame":
       return row.addCanvasFrame;
+    case "image":
+      return row.addImage;
     default: {
       const _exhaustive: never = type;
       return _exhaustive;
@@ -320,6 +322,30 @@ export function createElement(
           align: "center",
         },
       };
+    case "image": {
+      const pw = posterWidth ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterWidth;
+      const ph = posterHeight ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterHeight;
+      const w = Math.round(Math.min(pw, ph) * 0.35);
+      const h = w;
+
+      return {
+        id: createId(),
+        type: "image",
+        name,
+        layerOrder,
+        x: Math.round((pw - w) / 2),
+        y: Math.round((ph - h) / 2),
+        width: w,
+        height: h,
+        rotation: 0,
+        locked: false,
+        visible: true,
+        config: {
+          userImageId: "",
+          objectFit: "cover",
+        },
+      };
+    }
     default: {
       const _exhaustive: never = type;
       return _exhaustive;

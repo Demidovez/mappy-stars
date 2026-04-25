@@ -87,12 +87,14 @@ const ADD_CANVAS_ELEMENT_TYPES: Array<{
     | "addDivider"
     | "addText"
     | "addCoordinates"
-    | "addCanvasFrame";
+    | "addCanvasFrame"
+    | "addImage";
 }> = [
   { type: "star-map", labelKey: "addStarMap" },
   { type: "date", labelKey: "addDate" },
   { type: "divider", labelKey: "addDivider" },
   { type: "text", labelKey: "addText" },
+  { type: "image", labelKey: "addImage" },
   { type: "coordinates", labelKey: "addCoordinates" },
   { type: "canvas-frame", labelKey: "addCanvasFrame" },
 ];
@@ -634,7 +636,12 @@ export function ElementTreePanel({
 
           <TabsContent value="add" className="mt-0 px-4 pt-2 pb-4 outline-none">
             <ul className="flex flex-col gap-2">
-              {ADD_CANVAS_ELEMENT_TYPES.map(({ type, labelKey }) => {
+              {(isAuthenticated
+                ? ADD_CANVAS_ELEMENT_TYPES
+                : ADD_CANVAS_ELEMENT_TYPES.filter(
+                    (entry) => entry.type !== "image",
+                  )
+              ).map(({ type, labelKey }) => {
                 const AddTypeIcon = LAYER_TYPE_ICONS[type];
                 return (
                   <li key={type}>
