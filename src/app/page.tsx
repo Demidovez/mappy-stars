@@ -28,7 +28,6 @@ import { Button } from "@/shared/ui/shadcn/button";
 import { HeaderAuthControl } from "./header-auth-control";
 import { HeaderLocaleMenu } from "./header-locale-menu";
 import { HomeMobileNav } from "./home-mobile-nav";
-import { ThemeToggleButton } from "./theme-toggle-button";
 
 const golosText = Golos_Text({
   subsets: ["latin", "cyrillic"],
@@ -144,6 +143,7 @@ function PrimaryButton({
   href,
   external = false,
   type = "button",
+  ariaLabel,
 }: {
   children: React.ReactNode;
   className?: string;
@@ -153,6 +153,8 @@ function PrimaryButton({
   /** When `href` is set, open in a new tab with safe `rel`. */
   external?: boolean;
   type?: "button" | "submit";
+  /** Optional accessible name (e.g. when visible label is shortened on narrow viewports). */
+  ariaLabel?: string;
 }) {
   const classNameMerged = `relative inline-flex h-[54px] min-w-[160px] cursor-pointer items-center justify-center rounded-[100px] bg-[#00373e] px-10 text-[20px] font-semibold tracking-[0.5px] text-white transition-colors duration-200 ease-out hover:bg-[#0a4f58] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-60 ${className}`;
 
@@ -161,6 +163,7 @@ function PrimaryButton({
       <a
         href={href}
         className={classNameMerged}
+        {...(ariaLabel != null ? { "aria-label": ariaLabel } : {})}
         {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       >
         <span className="inline-flex items-center justify-center gap-2 -translate-y-px">
@@ -176,6 +179,7 @@ function PrimaryButton({
       disabled={disabled}
       onClick={onClick}
       className={classNameMerged}
+      {...(ariaLabel != null ? { "aria-label": ariaLabel } : {})}
     >
       <span className="inline-flex items-center justify-center gap-2 -translate-y-px">
         {children}
@@ -495,7 +499,7 @@ const SERVICES_STARS_2_MASK =
 
 /** Aligns bullet lists across the four `#services` pricing cards (mixed one-line / badge titles). */
 const SERVICE_CARD_HEADING_BAND_CLASS =
-  "flex min-h-[4.25rem] shrink-0 items-start sm:min-h-[4.75rem] lg:min-h-[4.5rem] xl:min-h-[4rem]";
+  "flex min-h-[3rem] shrink-0 items-start sm:min-h-[3.5rem] lg:min-h-[3rem] xl:min-h-[4rem]";
 
 const SERVICE_CARD_FEATURE_LIST_CLASS =
   "mt-1.5 -ml-[5px] w-full list-none space-y-[calc(0.375rem*1.15*1.15)] pl-0 text-[15px] leading-[20px] tracking-[0.5px] text-[#00373e] sm:space-y-[calc(0.5rem*1.15*1.15)] sm:text-[17px] sm:leading-[22px] [&>li]:relative [&>li]:pl-[18px] [&>li]:before:absolute [&>li]:before:left-0 [&>li]:before:top-[0.42em] [&>li]:before:size-[8px] [&>li]:before:rounded-[3px] [&>li]:before:bg-[#055c65] [&>li]:before:content-['']";
@@ -526,7 +530,7 @@ const REASON_CAROUSEL_ARROW_BTN_NEXT_CLASS =
   "relative flex h-[54px] w-[54px] cursor-pointer items-center justify-center overflow-hidden rounded-full after:pointer-events-none after:absolute after:inset-0 after:z-[1] after:rounded-full after:bg-transparent after:transition-colors after:duration-200 after:ease-out after:content-[''] hover:after:bg-white/22 active:after:bg-white/38";
 
 const HOME_REASON_CARD_SHELL_BASE =
-  "flex min-h-0 w-full max-w-[250px] shrink-0 flex-col justify-between gap-4 rounded-[50px] p-8 sm:w-[250px] lg:rounded-[60px]";
+  "flex min-h-0 w-full max-w-[250px] shrink-0 flex-col justify-between gap-4 rounded-[50px] p-8 sm:min-w-0 sm:max-w-none sm:w-full lg:rounded-[60px]";
 
 /** Cycles: cream → dark → white (1-based “3rd card white”, then repeat). */
 function homeReasonCardShellClass(cardIndex: number): string {
@@ -553,9 +557,9 @@ function homeReasonCardAuthorClass(cardIndex: number): string {
 }
 
 const HOME_REASONS_ROW_LAYOUT_CLASS =
-  "flex flex-col items-center gap-5 sm:grid sm:grid-cols-[250px_250px_40px] sm:grid-rows-[1fr] sm:items-stretch sm:justify-start";
+  "w-full flex flex-col items-center gap-5 sm:grid sm:grid-cols-2 sm:grid-rows-[1fr] sm:items-stretch";
 
-/** One carousel “page”: three sibling cards (fragment) so slide animations keep `> *` selectors. */
+/** One carousel “page”: two full cards (fragment) so slide animations keep `> *` selectors. */
 function HomeReasonCardsRow({ pageIndex }: { pageIndex: number }) {
   const { t } = useLocale();
   const reasonsOffset = pageIndex * 2;
@@ -566,12 +570,6 @@ function HomeReasonCardsRow({ pageIndex }: { pageIndex: number }) {
   }
   const [reasonQuote0, reasonAuthor0] = cardKeys0;
   const [reasonQuote1, reasonAuthor1] = cardKeys1;
-  const peekCardIndex = (reasonsOffset + 2) % HOME_REASON_CARD_KEYS.length;
-  const peekTuple = HOME_REASON_CARD_KEYS[peekCardIndex];
-  if (!peekTuple) {
-    throw new Error("Home reasons peek index out of range");
-  }
-  const [reasonQuotePeek, reasonAuthorPeek] = peekTuple;
 
   return (
     <>
@@ -592,22 +590,6 @@ function HomeReasonCardsRow({ pageIndex }: { pageIndex: number }) {
         <p className={homeReasonCardAuthorClass(reasonsOffset + 1)}>
           {t(reasonAuthor1)}
         </p>
-      </div>
-      <div className="relative hidden min-h-0 w-[40px] shrink-0 overflow-hidden rounded-[50px] sm:block sm:h-full lg:rounded-[60px]">
-        <div
-          className={`${homeReasonCardShellClass(peekCardIndex)} h-full overflow-hidden`}
-        >
-          <p className={homeReasonCardBodyClass(peekCardIndex)}>
-            {t(reasonQuotePeek)}
-          </p>
-          <p className={homeReasonCardAuthorClass(peekCardIndex)}>
-            {t(reasonAuthorPeek)}
-          </p>
-        </div>
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 rounded-[50px] bg-linear-to-r from-transparent via-[#f7f6f4]/45 to-[#f7f6f4] lg:rounded-[60px]"
-        />
       </div>
     </>
   );
@@ -649,6 +631,8 @@ export default function HomePage() {
   const [waitlistSubmitPending, setWaitlistSubmitPending] = useState(false);
   const contactHeaderRef = useRef<HTMLDivElement>(null);
   const [contactHeaderInView, setContactHeaderInView] = useState(false);
+  const [contactFieldPlaceholderShort, setContactFieldPlaceholderShort] =
+    useState(false);
   const digitalNoticeRef = useRef<HTMLElement>(null);
   const [digitalNoticeVisible, setDigitalNoticeVisible] = useState(false);
   const reasonsIntroDecorRef = useRef<HTMLDivElement>(null);
@@ -920,6 +904,16 @@ export default function HomePage() {
     return () => io.disconnect();
   }, []);
 
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const sync = () => setContactFieldPlaceholderShort(mq.matches);
+
+    sync();
+    mq.addEventListener("change", sync);
+
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
   const handleHeroCreateProject = useCallback(async () => {
     setIsHeroCreatePending(true);
     try {
@@ -1062,9 +1056,6 @@ export default function HomePage() {
             </p>
             {!authLoading ? (
               <div className="hidden shrink-0 items-center gap-1 sm:flex">
-                <div className="flex size-11 shrink-0 items-center justify-center">
-                  <ThemeToggleButton plain />
-                </div>
                 <HeaderLocaleMenu variant="icon" />
                 <HeaderAuthControl variant="icon" />
               </div>
@@ -1078,10 +1069,7 @@ export default function HomePage() {
           <div className="hidden flex-1 items-center justify-end lg:flex">
             {!authLoading ? (
               <div className="flex items-center gap-3">
-                <div className="flex items-center gap-5">
-                  <ThemeToggleButton />
-                  <HeaderLocaleMenu />
-                </div>
+                <HeaderLocaleMenu />
                 <HeaderAuthControl />
               </div>
             ) : null}
@@ -1376,7 +1364,7 @@ export default function HomePage() {
           className="relative scroll-mt-28 overflow-x-clip"
         >
           <article className="relative z-10 mb-10 overflow-hidden rounded-[50px] bg-white lg:flex lg:min-h-[455px] lg:rounded-[60px] lg:mb-12">
-            <div className="flex min-w-0 flex-1 flex-col justify-center gap-6 p-8 lg:p-12">
+            <div className="flex w-full min-w-0 flex-col justify-center gap-6 p-8 lg:shrink-0 lg:basis-1/2 lg:p-12">
               <h3
                 ref={coachingTitleRef}
                 className="text-[26px] font-semibold tracking-[0.5px] text-[#00373e] lg:text-[34px]"
@@ -1391,7 +1379,7 @@ export default function HomePage() {
                 </HeroHandUnderline>
                 {t("homeSvcCoachingTitleAfter")}
               </h3>
-              <div className="max-w-[617px] space-y-4 text-[17px] leading-[22px] tracking-[0.5px] text-[#00373e]">
+              <div className="w-full max-w-full space-y-4 text-[17px] leading-[22px] tracking-[0.5px] text-[#00373e] lg:max-w-[617px]">
                 <p>{t("homeSvcCoachingP1")}</p>
                 <p>{t("homeSvcCoachingP2")}</p>
               </div>
@@ -1405,18 +1393,20 @@ export default function HomePage() {
                 {t("homeAboutCta")}
               </PrimaryButton>
             </div>
-            <div className="relative min-h-[280px] w-full flex-1 overflow-hidden lg:min-h-[455px] lg:flex-[0_1_700px]">
-              <video
-                aria-hidden
-                autoPlay
-                loop
-                muted
-                playsInline
-                preload="auto"
-                className="absolute inset-0 block h-full w-full object-cover"
-              >
-                <source src="/video-1.mp4" type="video/mp4" />
-              </video>
+            <div className="relative w-full min-w-0 overflow-hidden bg-white lg:min-h-[455px] lg:shrink-0 lg:basis-1/2">
+              <div className="flex w-full items-center justify-center p-[30px] max-lg:relative lg:absolute lg:inset-0">
+                <video
+                  aria-hidden
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  preload="auto"
+                  className="h-auto w-full min-w-0 overflow-hidden object-contain rounded-[32px] max-lg:max-h-none lg:max-h-full lg:rounded-[40px]"
+                >
+                  <source src="/video-1.mp4" type="video/mp4" />
+                </video>
+              </div>
             </div>
           </article>
           <div
@@ -1425,7 +1415,7 @@ export default function HomePage() {
           >
             <div
               aria-hidden
-              className="pointer-events-none absolute left-2 top-4 z-0 hidden h-14 w-14 translate-y-[150px] sm:left-4 sm:top-6 sm:block sm:h-16 sm:w-16 lg:left-0 lg:top-8 xl:left-2 xl:h-[88px] xl:w-[88px]"
+              className="pointer-events-none absolute left-2 z-0 block h-14 w-14 max-[1024px]:top-14 max-[1024px]:-translate-y-[75px] max-[1024px]:origin-top-left max-[1024px]:scale-[0.8] sm:max-[1024px]:top-20 sm:left-4 sm:h-16 sm:w-16 min-[1025px]:top-4 min-[1025px]:translate-y-[125px] min-[1025px]:sm:top-6 lg:left-0 lg:top-8 xl:left-2 xl:h-[88px] xl:w-[88px]"
             >
               {resourcesTitleVisible ? (
                 <div className="hero-constellation-float-y h-full w-full">
@@ -1439,7 +1429,7 @@ export default function HomePage() {
             </div>
             <div
               aria-hidden
-              className="pointer-events-none absolute right-2 top-14 z-0 hidden h-14 w-14 -translate-y-[50px] sm:right-4 sm:top-20 sm:block sm:h-16 sm:w-16 lg:right-0 lg:top-24 xl:right-2 xl:h-[88px] xl:w-[88px]"
+              className="pointer-events-none absolute right-2 top-14 z-0 block h-14 w-14 -translate-y-[75px] max-[1024px]:origin-top-right max-[1024px]:scale-[0.8] sm:right-4 sm:top-20 sm:h-16 sm:w-16 lg:right-0 lg:top-24 xl:right-2 xl:h-[88px] xl:w-[88px]"
             >
               {resourcesTitleVisible ? (
                 <div className="hero-constellation-float-y--opposite hero-constellation-float-y--late h-full w-full">
@@ -1460,7 +1450,10 @@ export default function HomePage() {
               </p>
               <h2 className="mt-4 text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px]">
                 {t("homeResourcesTitleBefore")}
-                <HeroHandUnderline strokeReady={resourcesTitleVisible}>
+                <HeroHandUnderline
+                  strokeBottomOffsetPx={-5}
+                  strokeReady={resourcesTitleVisible}
+                >
                   {t("homeResourcesTitleEmphasis")}
                 </HeroHandUnderline>
                 {t("homeResourcesTitleAfter")}
@@ -1469,175 +1462,169 @@ export default function HomePage() {
                 {t("homeResourcesIntro")}
               </p>
             </div>
-            <div className="space-y-6">
-              <div className="grid gap-6 lg:grid-cols-3">
-                <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
-                  <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
-                    {t("homeResArticlesTitle")}
-                  </h3>
-                  <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
-                    {t("homeResArticlesDesc")}
-                  </p>
-                  <ResourceExampleThumb
-                    openLabel={t("homeAriaOpenExamplePreview")}
-                    src={RESOURCE_EXAMPLE_IMAGES[0]}
-                    onOpen={openResourceLightbox}
-                  />
-                  <div className="mt-8 flex justify-center">
-                    <AccentButton onClick={() => {}} bg="#efc01d">
-                      {t("homeBtnUse")}
-                    </AccentButton>
-                  </div>
-                </article>
-                <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
-                  <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
-                    {t("homeResMeditationTitle")}
-                  </h3>
-                  <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
-                    {t("homeResMeditationDesc")}
-                  </p>
-                  <ResourceExampleThumb
-                    openLabel={t("homeAriaOpenExamplePreview")}
-                    src={RESOURCE_EXAMPLE_IMAGES[1]}
-                    onOpen={openResourceLightbox}
-                  />
-                  <div className="mt-8 flex justify-center">
-                    <AccentButton onClick={() => {}} bg="#efc01d">
-                      {t("homeBtnUse")}
-                    </AccentButton>
-                  </div>
-                </article>
-                <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
-                  <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
-                    {t("homeResWebinarsTitle")}
-                  </h3>
-                  <p className="mt-4 flex-1 whitespace-pre-line text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
-                    {t("homeResWebinarsDesc")}
-                  </p>
-                  <ResourceExampleThumb
-                    openLabel={t("homeAriaOpenExamplePreview")}
-                    src={RESOURCE_EXAMPLE_IMAGES[2]}
-                    onOpen={openResourceLightbox}
-                  />
-                  <div className="mt-8 flex justify-center">
-                    <AccentButton onClick={() => {}} bg="#efc01d">
-                      {t("homeBtnUse")}
-                    </AccentButton>
-                  </div>
-                </article>
-              </div>
-              <div className="grid gap-6 lg:grid-cols-3">
-                <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
-                  <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
-                    {t("homeResMinimalTitle")}
-                  </h3>
-                  <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
-                    {t("homeResMinimalDesc")}
-                  </p>
-                  <ResourceExampleThumb
-                    openLabel={t("homeAriaOpenExamplePreview")}
-                    src={RESOURCE_EXAMPLE_IMAGES[3]}
-                    onOpen={openResourceLightbox}
-                  />
-                  <div className="mt-8 flex justify-center">
-                    <AccentButton onClick={() => {}} bg="#efc01d">
-                      {t("homeBtnUse")}
-                    </AccentButton>
-                  </div>
-                </article>
-                <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
-                  <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
-                    {t("homeResFocusTitle")}
-                  </h3>
-                  <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
-                    {t("homeResFocusDesc")}
-                  </p>
-                  <ResourceExampleThumb
-                    openLabel={t("homeAriaOpenExamplePreview")}
-                    src={RESOURCE_EXAMPLE_IMAGES[4]}
-                    onOpen={openResourceLightbox}
-                  />
-                  <div className="mt-8 flex justify-center">
-                    <AccentButton onClick={() => {}} bg="#efc01d">
-                      {t("homeBtnUse")}
-                    </AccentButton>
-                  </div>
-                </article>
-                <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
-                  <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
-                    {t("homeResKeepsakeTitle")}
-                  </h3>
-                  <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
-                    {t("homeResKeepsakeDesc")}
-                  </p>
-                  <ResourceExampleThumb
-                    openLabel={t("homeAriaOpenExamplePreview")}
-                    src={RESOURCE_EXAMPLE_IMAGES[5]}
-                    onOpen={openResourceLightbox}
-                  />
-                  <div className="mt-8 flex justify-center">
-                    <AccentButton onClick={() => {}} bg="#efc01d">
-                      {t("homeBtnUse")}
-                    </AccentButton>
-                  </div>
-                </article>
-              </div>
-              <div className="grid gap-6 lg:grid-cols-3">
-                <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
-                  <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
-                    {t("homeResAtlasTitle")}
-                  </h3>
-                  <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
-                    {t("homeResAtlasDesc")}
-                  </p>
-                  <ResourceExampleThumb
-                    openLabel={t("homeAriaOpenExamplePreview")}
-                    src={RESOURCE_EXAMPLE_IMAGES[6]}
-                    onOpen={openResourceLightbox}
-                  />
-                  <div className="mt-8 flex justify-center">
-                    <AccentButton onClick={() => {}} bg="#efc01d">
-                      {t("homeBtnUse")}
-                    </AccentButton>
-                  </div>
-                </article>
-                <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
-                  <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
-                    {t("homeResMonogramTitle")}
-                  </h3>
-                  <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
-                    {t("homeResMonogramDesc")}
-                  </p>
-                  <ResourceExampleThumb
-                    openLabel={t("homeAriaOpenExamplePreview")}
-                    src={RESOURCE_EXAMPLE_IMAGES[7]}
-                    onOpen={openResourceLightbox}
-                  />
-                  <div className="mt-8 flex justify-center">
-                    <AccentButton onClick={() => {}} bg="#efc01d">
-                      {t("homeBtnUse")}
-                    </AccentButton>
-                  </div>
-                </article>
-                <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
-                  <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
-                    {t("homeResHorizonTitle")}
-                  </h3>
-                  <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
-                    {t("homeResHorizonDesc")}
-                  </p>
-                  <ResourceExampleThumb
-                    openLabel={t("homeAriaOpenExamplePreview")}
-                    src={RESOURCE_EXAMPLE_IMAGES[8]}
-                    onOpen={openResourceLightbox}
-                  />
-                  <div className="mt-8 flex justify-center">
-                    <AccentButton onClick={() => {}} bg="#efc01d">
-                      {t("homeBtnUse")}
-                    </AccentButton>
-                  </div>
-                </article>
-              </div>
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
+                <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
+                  {t("homeResArticlesTitle")}
+                </h3>
+                <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
+                  {t("homeResArticlesDesc")}
+                </p>
+                <ResourceExampleThumb
+                  openLabel={t("homeAriaOpenExamplePreview")}
+                  src={RESOURCE_EXAMPLE_IMAGES[0]}
+                  onOpen={openResourceLightbox}
+                />
+                <div className="mt-8 flex justify-center">
+                  <AccentButton onClick={() => {}} bg="#efc01d">
+                    {t("homeBtnUse")}
+                  </AccentButton>
+                </div>
+              </article>
+              <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
+                <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
+                  {t("homeResMeditationTitle")}
+                </h3>
+                <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
+                  {t("homeResMeditationDesc")}
+                </p>
+                <ResourceExampleThumb
+                  openLabel={t("homeAriaOpenExamplePreview")}
+                  src={RESOURCE_EXAMPLE_IMAGES[1]}
+                  onOpen={openResourceLightbox}
+                />
+                <div className="mt-8 flex justify-center">
+                  <AccentButton onClick={() => {}} bg="#efc01d">
+                    {t("homeBtnUse")}
+                  </AccentButton>
+                </div>
+              </article>
+              <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
+                <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
+                  {t("homeResWebinarsTitle")}
+                </h3>
+                <p className="mt-4 flex-1 whitespace-pre-line text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
+                  {t("homeResWebinarsDesc")}
+                </p>
+                <ResourceExampleThumb
+                  openLabel={t("homeAriaOpenExamplePreview")}
+                  src={RESOURCE_EXAMPLE_IMAGES[2]}
+                  onOpen={openResourceLightbox}
+                />
+                <div className="mt-8 flex justify-center">
+                  <AccentButton onClick={() => {}} bg="#efc01d">
+                    {t("homeBtnUse")}
+                  </AccentButton>
+                </div>
+              </article>
+              <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
+                <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
+                  {t("homeResMinimalTitle")}
+                </h3>
+                <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
+                  {t("homeResMinimalDesc")}
+                </p>
+                <ResourceExampleThumb
+                  openLabel={t("homeAriaOpenExamplePreview")}
+                  src={RESOURCE_EXAMPLE_IMAGES[3]}
+                  onOpen={openResourceLightbox}
+                />
+                <div className="mt-8 flex justify-center">
+                  <AccentButton onClick={() => {}} bg="#efc01d">
+                    {t("homeBtnUse")}
+                  </AccentButton>
+                </div>
+              </article>
+              <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
+                <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
+                  {t("homeResFocusTitle")}
+                </h3>
+                <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
+                  {t("homeResFocusDesc")}
+                </p>
+                <ResourceExampleThumb
+                  openLabel={t("homeAriaOpenExamplePreview")}
+                  src={RESOURCE_EXAMPLE_IMAGES[4]}
+                  onOpen={openResourceLightbox}
+                />
+                <div className="mt-8 flex justify-center">
+                  <AccentButton onClick={() => {}} bg="#efc01d">
+                    {t("homeBtnUse")}
+                  </AccentButton>
+                </div>
+              </article>
+              <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
+                <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
+                  {t("homeResKeepsakeTitle")}
+                </h3>
+                <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
+                  {t("homeResKeepsakeDesc")}
+                </p>
+                <ResourceExampleThumb
+                  openLabel={t("homeAriaOpenExamplePreview")}
+                  src={RESOURCE_EXAMPLE_IMAGES[5]}
+                  onOpen={openResourceLightbox}
+                />
+                <div className="mt-8 flex justify-center">
+                  <AccentButton onClick={() => {}} bg="#efc01d">
+                    {t("homeBtnUse")}
+                  </AccentButton>
+                </div>
+              </article>
+              <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
+                <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
+                  {t("homeResAtlasTitle")}
+                </h3>
+                <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
+                  {t("homeResAtlasDesc")}
+                </p>
+                <ResourceExampleThumb
+                  openLabel={t("homeAriaOpenExamplePreview")}
+                  src={RESOURCE_EXAMPLE_IMAGES[6]}
+                  onOpen={openResourceLightbox}
+                />
+                <div className="mt-8 flex justify-center">
+                  <AccentButton onClick={() => {}} bg="#efc01d">
+                    {t("homeBtnUse")}
+                  </AccentButton>
+                </div>
+              </article>
+              <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
+                <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
+                  {t("homeResMonogramTitle")}
+                </h3>
+                <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
+                  {t("homeResMonogramDesc")}
+                </p>
+                <ResourceExampleThumb
+                  openLabel={t("homeAriaOpenExamplePreview")}
+                  src={RESOURCE_EXAMPLE_IMAGES[7]}
+                  onOpen={openResourceLightbox}
+                />
+                <div className="mt-8 flex justify-center">
+                  <AccentButton onClick={() => {}} bg="#efc01d">
+                    {t("homeBtnUse")}
+                  </AccentButton>
+                </div>
+              </article>
+              <article className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10">
+                <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
+                  {t("homeResHorizonTitle")}
+                </h3>
+                <p className="mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]">
+                  {t("homeResHorizonDesc")}
+                </p>
+                <ResourceExampleThumb
+                  openLabel={t("homeAriaOpenExamplePreview")}
+                  src={RESOURCE_EXAMPLE_IMAGES[8]}
+                  onOpen={openResourceLightbox}
+                />
+                <div className="mt-8 flex justify-center">
+                  <AccentButton onClick={() => {}} bg="#efc01d">
+                    {t("homeBtnUse")}
+                  </AccentButton>
+                </div>
+              </article>
             </div>
             <div className="-mb-[35px] flex justify-center pt-4">
               <button
@@ -1654,7 +1641,7 @@ export default function HomePage() {
         {/* Community */}
         <section
           ref={communityDecorRef}
-          className="overflow-hidden rounded-[50px] bg-white lg:grid lg:min-h-[587px] lg:grid-cols-2 lg:rounded-[59px]"
+          className="grid grid-cols-1 overflow-hidden rounded-[50px] bg-white lg:min-h-[587px] lg:grid-cols-2 lg:rounded-[59px]"
         >
           <div className="flex flex-col justify-center gap-6 p-8 lg:p-12 xl:p-16">
             <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
@@ -1667,15 +1654,19 @@ export default function HomePage() {
               </HeroHandUnderline>
               {t("homeCommunityTitleAfter")}
             </h2>
-            <p className="max-w-[476px] text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
+            <p className="w-full max-w-full text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:max-w-[476px] lg:text-[22px]">
               {t("homeCommunityBody")}
             </p>
             <PrimaryButton
-              className="mt-2 w-fit"
+              ariaLabel={t("homeBtnJoinCommunity")}
+              className="mt-2 w-fit max-sm:text-[17px]"
               href={COMMUNITY_TELEGRAM_URL}
               external
             >
-              {t("homeBtnJoinCommunity")}
+              <span className="max-[440px]:hidden">
+                {t("homeBtnJoinCommunity")}
+              </span>
+              <span className="hidden max-[440px]:inline">Следить</span>
               <img
                 alt=""
                 src="/telegram.svg"
@@ -1698,7 +1689,7 @@ export default function HomePage() {
         >
           <div
             aria-hidden
-            className="pointer-events-none absolute left-2 top-4 z-0 h-[calc(3.5rem*0.7)] w-[calc(3.5rem*0.7)] sm:left-4 sm:top-6 sm:h-[calc(4rem*0.7)] sm:w-[calc(4rem*0.7)] lg:left-4 lg:top-8 lg:h-14 lg:w-14 xl:left-6 xl:top-10 xl:h-[calc(88px*0.7)] xl:w-[calc(88px*0.7)]"
+            className="pointer-events-none absolute left-2 top-4 z-0 h-[calc(3.5rem*0.7)] w-[calc(3.5rem*0.7)] max-[1024px]:-translate-y-[55px] sm:left-4 sm:top-6 sm:h-[calc(4rem*0.7)] sm:w-[calc(4rem*0.7)] lg:left-4 lg:top-8 lg:h-14 lg:w-14 xl:left-6 xl:top-10 xl:h-[calc(88px*0.7)] xl:w-[calc(88px*0.7)]"
           >
             {servicesHeaderInView ? (
               <div className="hero-constellation-float-y h-full w-full">
@@ -1713,7 +1704,7 @@ export default function HomePage() {
           <div className="relative z-10 space-y-10">
             <div
               aria-hidden
-              className="pointer-events-none absolute right-2 top-2 z-0 h-12 w-12 sm:right-4 sm:top-4 sm:h-14 sm:w-14 lg:right-4 lg:top-6 lg:h-16 lg:w-16 xl:right-6 xl:top-8 xl:h-[72px] xl:w-[72px]"
+              className="pointer-events-none absolute right-2 top-2 z-0 h-12 w-12 max-[1024px]:-translate-y-[55px] sm:right-4 sm:top-4 sm:h-14 sm:w-14 lg:right-4 lg:top-6 lg:h-16 lg:w-16 xl:right-6 xl:top-8 xl:h-[72px] xl:w-[72px]"
             >
               {servicesHeaderInView ? (
                 <div className="hero-constellation-float-y--opposite hero-constellation-float-y--late h-full w-full">
@@ -1732,7 +1723,7 @@ export default function HomePage() {
               <p className="text-[12px] font-medium uppercase tracking-[0.5px] text-[#00373e]">
                 {t("homeServicesEyebrow")}
               </p>
-              <h2 className="mt-4 text-balance text-[31px] font-bold leading-tight tracking-[0.5px] text-[#00373e] lg:text-[44px]">
+              <h2 className="mt-4 text-balance text-[28px] font-bold leading-tight tracking-[0.5px] text-[#00373e] lg:text-[40px]">
                 {t("homeServicesTitle")}
               </h2>
               <p className="mt-4 text-[15px] leading-[29px] tracking-[0.5px] text-[#00373e] lg:text-[19px] lg:leading-[29px]">
@@ -1741,10 +1732,10 @@ export default function HomePage() {
             </div>
 
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:px-1">
-              <article className="relative flex min-h-[380px] flex-col justify-between rounded-[50px] bg-white p-8 sm:min-h-[420px] lg:min-h-[455px] lg:rounded-[60px] lg:p-8 xl:p-10">
+              <article className="relative flex min-h-[380px] flex-col justify-between rounded-[50px] bg-white py-8 px-[32px] sm:min-h-[420px] lg:min-h-[455px] lg:rounded-[60px] lg:py-8 lg:px-[30px] xl:py-10 xl:px-[30px]">
                 <div className="flex min-h-0 flex-1 flex-col">
                   <div className={SERVICE_CARD_HEADING_BAND_CLASS}>
-                    <h3 className="max-w-[14ch] text-[20px] font-semibold tracking-[0.5px] text-[#00373e] sm:max-w-[360px] sm:text-[26px] lg:max-w-[12ch] lg:text-[24px] xl:max-w-[360px] xl:text-[34px]">
+                    <h3 className="max-w-[14ch] text-[28px] font-semibold tracking-[0.5px] text-[#00373e] sm:max-w-[360px] sm:text-[23px] lg:max-w-[12ch] lg:text-[22px] xl:max-w-[360px] xl:text-[31px]">
                       {t("homeSvcMindTitle")}
                     </h3>
                   </div>
@@ -1762,17 +1753,17 @@ export default function HomePage() {
                     className={SERVICE_CARD_FREE_PRICE_NOTE_SPACER_CLASS}
                     aria-hidden
                   />
-                  <PrimaryButton className="!text-[17px]">
+                  <PrimaryButton className="-mt-[10px] !text-[17px]">
                     {t("homeBtnChoose")}
                   </PrimaryButton>
                 </div>
               </article>
 
               <article className="relative z-20 flex min-h-[380px] flex-col overflow-visible rounded-[50px] bg-[#f9e6d0] sm:min-h-[420px] lg:min-h-[455px] lg:origin-center lg:scale-105 lg:rounded-[60px] xl:scale-110">
-                <div className="flex min-h-0 flex-1 flex-col justify-between px-8 pt-8 pb-1 lg:px-8 lg:pt-8 lg:pb-1 xl:px-10 xl:pt-10 xl:pb-3">
+                <div className="flex min-h-0 flex-1 flex-col justify-between px-[32px] pt-8 pb-1 lg:px-[30px] lg:pt-8 lg:pb-1 xl:px-[30px] xl:pt-10 xl:pb-3">
                   <div className="flex min-h-0 flex-1 flex-col">
                     <div className={SERVICE_CARD_HEADING_BAND_CLASS}>
-                      <h3 className="inline-flex max-w-full flex-row flex-nowrap items-center gap-2 text-[20px] font-semibold tracking-[0.5px] text-[#00373e] sm:max-w-[300px] sm:gap-2.5 sm:text-[26px] lg:text-[24px] xl:max-w-[300px] xl:gap-3 xl:text-[34px]">
+                      <h3 className="inline-flex max-w-full flex-row flex-nowrap items-center gap-2 text-[28px] font-semibold tracking-[0.5px] text-[#00373e] sm:max-w-[300px] sm:gap-2.5 sm:text-[23px] lg:text-[22px] xl:max-w-[300px] xl:gap-3 xl:text-[31px]">
                         <span className="shrink-0 leading-tight">
                           {t("homeSvcTherapyTitle")}
                         </span>
@@ -1782,13 +1773,15 @@ export default function HomePage() {
                       </h3>
                     </div>
                     <ul className={SERVICE_CARD_FEATURE_LIST_CLASS}>
-                      <li>{t("homeSvcTherapyList1")}</li>
-                      <li>{t("homeSvcTherapyList2")}</li>
-                      <li>{t("homeSvcTherapyList3")}</li>
+                      <li>{t("homeSvcGroupsList1")}</li>
+                      <li>{t("homeSvcGroupsList2")}</li>
+                      <li>{t("homeSvcGroupsList3")}</li>
                     </ul>
                   </div>
                   <div className="flex flex-col items-center gap-2 pt-6 text-center sm:pt-0">
-                    <p className={SERVICE_CARD_FREE_PRICE_NOTE_CLASS}>
+                    <p
+                      className={`${SERVICE_CARD_FREE_PRICE_NOTE_CLASS} mt-[20px]`}
+                    >
                       {t("homeSvcPriceFreeNote")}
                     </p>
                     <p className="text-[34px] font-semibold leading-tight tracking-[0.5px] text-[#00373e]">
@@ -1818,10 +1811,10 @@ export default function HomePage() {
                 </div>
               </article>
 
-              <article className="relative flex min-h-[380px] flex-col justify-between rounded-[50px] bg-white p-8 sm:min-h-[420px] lg:min-h-[455px] lg:rounded-[60px] lg:p-8 xl:p-10">
+              <article className="relative flex min-h-[380px] flex-col justify-between rounded-[50px] bg-white py-8 px-[32px] sm:min-h-[420px] lg:min-h-[455px] lg:rounded-[60px] lg:py-8 lg:px-[30px] xl:py-10 xl:px-[30px]">
                 <div className="flex min-h-0 flex-1 flex-col">
                   <div className={SERVICE_CARD_HEADING_BAND_CLASS}>
-                    <h3 className="text-[20px] font-semibold tracking-[0.5px] text-[#00373e] sm:text-[26px] lg:text-[24px] xl:text-[34px]">
+                    <h3 className="text-[28px] font-semibold tracking-[0.5px] text-[#00373e] sm:text-[23px] lg:text-[22px] xl:text-[31px]">
                       {t("homeSvcGroupsTitle")}
                     </h3>
                   </div>
@@ -1841,7 +1834,7 @@ export default function HomePage() {
                     </span>
                   </p>
                   <PrimaryButton
-                    className="!text-[17px]"
+                    className="-mt-[10px] !text-[17px]"
                     onClick={() => {
                       setTariffWaitlistPlan("day_pass");
                     }}
@@ -1851,10 +1844,10 @@ export default function HomePage() {
                 </div>
               </article>
 
-              <article className="relative flex min-h-[380px] flex-col justify-between rounded-[50px] bg-[#f9e6d0] p-8 sm:min-h-[420px] lg:min-h-[455px] lg:rounded-[60px] lg:p-8 xl:p-10">
+              <article className="relative flex min-h-[380px] flex-col justify-between rounded-[50px] bg-[#f9e6d0] py-8 px-[32px] sm:min-h-[420px] lg:min-h-[455px] lg:rounded-[60px] lg:py-8 lg:px-[30px] xl:py-10 xl:px-[30px]">
                 <div className="flex min-h-0 flex-1 flex-col">
                   <div className={SERVICE_CARD_HEADING_BAND_CLASS}>
-                    <h3 className="inline-flex max-w-full flex-row flex-nowrap items-center gap-2 text-[20px] font-semibold tracking-[0.5px] text-[#00373e] sm:gap-2.5 sm:text-[26px] lg:text-[24px] xl:gap-3 xl:text-[34px]">
+                    <h3 className="inline-flex max-w-full flex-row flex-nowrap items-center gap-2 text-[28px] font-semibold tracking-[0.5px] text-[#00373e] sm:gap-2.5 sm:text-[23px] lg:text-[22px] xl:gap-3 xl:text-[31px]">
                       <span className="shrink-0">
                         {t("homeSvcProgramsPlus")}
                       </span>
@@ -1879,7 +1872,7 @@ export default function HomePage() {
                     </span>
                   </p>
                   <PrimaryButton
-                    className="!text-[17px]"
+                    className="-mt-[10px] !text-[17px]"
                     onClick={() => {
                       setTariffWaitlistPlan("plus");
                     }}
@@ -1917,7 +1910,7 @@ export default function HomePage() {
               </p>
               <div
                 aria-hidden
-                className={`pointer-events-none absolute right-0 top-full z-10 mt-3 h-12 w-12 translate-x-6 -translate-y-10 transition-opacity duration-300 max-sm:right-2 max-sm:translate-x-3 max-sm:-translate-y-8 sm:translate-x-10 sm:-translate-y-12 md:translate-x-[80px] md:-translate-y-[80px] sm:h-14 sm:w-14 lg:mt-4 lg:h-16 lg:w-16 ${faqExplosionDecorVisible ? "opacity-100" : "opacity-0"}`}
+                className={`pointer-events-none absolute right-0 top-full z-10 mt-3 h-12 w-12 translate-x-6 -translate-y-10 transition-opacity duration-300 max-sm:right-2 max-sm:mt-1 max-sm:translate-x-[-8px] max-sm:-translate-y-[264px] sm:translate-x-10 sm:-translate-y-12 md:translate-x-[80px] md:-translate-y-[80px] sm:h-14 sm:w-14 lg:mt-4 lg:h-16 lg:w-16 ${faqExplosionDecorVisible ? "opacity-100" : "opacity-0"}`}
               >
                 {faqExplosionDecorVisible ? (
                   <div className="faq-constellation-sway-x h-full w-full">
@@ -1950,7 +1943,7 @@ export default function HomePage() {
               </div>
             </div>
           </div>
-          <div className="space-y-4 pt-[50px]">
+          <div className="space-y-4 pt-0 lg:pt-[50px]">
             {(
               [
                 ["homeFaqQ1", "homeFaqA1"],
@@ -1992,10 +1985,12 @@ export default function HomePage() {
             className="pointer-events-none absolute right-2 top-3 z-10 h-12 w-12 sm:right-6 sm:top-6 sm:h-16 sm:w-16 lg:right-8 lg:top-8 lg:h-20 lg:w-20 xl:h-[88px] xl:w-[88px]"
           >
             {contactHeaderInView ? (
-              <div className="hero-constellation-float-y h-full w-full">
-                <div
-                  className={`hero-constellation-pop-tl ${HERO_CONSTELLATION_1_MASK}`}
-                />
+              <div className="h-full w-full max-lg:origin-top-right max-lg:-translate-y-[30px] max-lg:scale-[0.8]">
+                <div className="hero-constellation-float-y h-full w-full">
+                  <div
+                    className={`hero-constellation-pop-tl ${HERO_CONSTELLATION_1_MASK}`}
+                  />
+                </div>
               </div>
             ) : (
               <div className="h-full w-full" />
@@ -2023,10 +2018,12 @@ export default function HomePage() {
               className="pointer-events-none absolute -top-8 left-1 z-10 h-[52px] w-[52px] -translate-y-12 rotate-[30deg] sm:-top-12 sm:left-0 sm:h-[72px] sm:w-[72px] sm:-translate-y-[80px] lg:-top-14 lg:h-[84px] lg:w-[84px]"
             >
               {contactHeaderInView ? (
-                <div className="hero-constellation-float-y h-full w-full">
-                  <div
-                    className={`hero-constellation-pop-tl ${CONTACT_STARS_MASK}`}
-                  />
+                <div className="h-full w-full max-lg:origin-top-left max-lg:translate-x-[20px] max-lg:translate-y-[30px] max-lg:scale-[0.8]">
+                  <div className="hero-constellation-float-y h-full w-full">
+                    <div
+                      className={`hero-constellation-pop-tl ${CONTACT_STARS_MASK}`}
+                    />
+                  </div>
                 </div>
               ) : (
                 <div className="h-full w-full" />
@@ -2119,7 +2116,11 @@ export default function HomePage() {
                         autoComplete="on"
                         value={formContact}
                         onChange={(e) => setFormContact(e.target.value)}
-                        placeholder={t("homePlaceholderContact")}
+                        placeholder={
+                          contactFieldPlaceholderShort
+                            ? t("homePlaceholderContactShort")
+                            : t("homePlaceholderContact")
+                        }
                         disabled={contactSubmitPending}
                         className="w-full border-0 border-b border-[#00373e]/20 bg-transparent pb-2 text-xl text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none disabled:opacity-60"
                       />
@@ -2237,7 +2238,7 @@ export default function HomePage() {
             </div>
             <div
               aria-hidden
-              className="pointer-events-none absolute -bottom-2 -right-2 h-[140px] w-[120px] max-sm:translate-x-0 sm:-bottom-4 sm:-right-4 sm:h-[179px] sm:w-[157px] sm:-translate-x-[50px] lg:right-0 lg:top-8 lg:h-[171px] lg:w-[160px]"
+              className="pointer-events-none absolute -bottom-2 -right-2 h-[140px] w-[120px] max-lg:hidden max-sm:translate-x-0 sm:-bottom-4 sm:-right-4 sm:h-[179px] sm:w-[157px] sm:-translate-x-[50px] lg:right-0 lg:top-8 lg:h-[171px] lg:w-[160px]"
             >
               {footerDecorVisible ? (
                 <div className="hero-constellation-float-y h-full w-full">
@@ -2255,7 +2256,7 @@ export default function HomePage() {
             </div>
             <div
               aria-hidden
-              className="pointer-events-none absolute bottom-4 right-2 z-0 h-16 w-16 -translate-x-2 -translate-y-4 sm:bottom-7 sm:right-6 sm:h-24 sm:w-24 sm:-translate-x-5 sm:-translate-y-[30px] lg:bottom-14 lg:right-10 lg:h-[100px] lg:w-[100px]"
+              className="pointer-events-none absolute bottom-4 right-2 z-0 h-16 w-16 max-lg:origin-bottom-right max-lg:scale-[0.7] -translate-x-2 -translate-y-4 sm:bottom-7 sm:right-6 sm:h-24 sm:w-24 sm:-translate-x-5 sm:-translate-y-[30px] lg:bottom-14 lg:right-10 lg:h-[100px] lg:w-[100px]"
             >
               {footerDecorVisible ? (
                 <div className="hero-constellation-float-y--opposite hero-constellation-float-y--late h-full w-full">

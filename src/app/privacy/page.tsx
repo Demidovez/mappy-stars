@@ -7,8 +7,6 @@ import { useLocale } from "@/shared/lib/i18n";
 import { PRIVACY_SECTION_KEYS } from "@/shared/lib/i18n/privacy-legal";
 
 import { HeaderLocaleMenu } from "../header-locale-menu";
-import { ThemeToggleButton } from "../theme-toggle-button";
-
 const golosText = Golos_Text({
   subsets: ["latin", "cyrillic"],
   weight: ["400", "500", "600", "700"],
@@ -32,7 +30,6 @@ export default function PrivacyPage() {
           {t("termsBackHome")}
         </Link>
         <div className="flex items-center gap-3">
-          <ThemeToggleButton />
           <HeaderLocaleMenu />
         </div>
       </header>
