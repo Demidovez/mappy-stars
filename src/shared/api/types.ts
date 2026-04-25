@@ -219,3 +219,15 @@ export interface ChangelogRelease {
 export interface ChangelogResponse {
   releases: ChangelogRelease[];
 }
+
+/** User-owned image in the gallery (`GET /user-images`). */
+export interface UserImageSummary {
+  id: string;
+  displayName: string;
+  mimeType: string;
+  sizeBytes: number;
+  widthPx: number | null;
+  heightPx: number | null;
+  createdAt: string;
+  updatedAt: string;
+}

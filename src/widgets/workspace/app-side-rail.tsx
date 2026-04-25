@@ -1,6 +1,6 @@
 "use client";
 
-import { LayoutGrid, LogIn, PencilLine } from "lucide-react";
+import { Images, LayoutGrid, LogIn, PencilLine } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -20,6 +20,8 @@ import {
   TooltipTrigger,
   UserAccountMenu,
 } from "@/shared/ui";
+
+import { UserImageGalleryDialog } from "./user-image-gallery-dialog";
 
 const RAIL_TOOLTIP_DELAY_MS = 1000;
 
@@ -80,6 +82,8 @@ export function AppSideRail() {
 
   const projectsActive = pathname === "/projects";
   const editorActive = Boolean(editorProjectIdFromPath);
+
+  const [galleryOpen, setGalleryOpen] = useState(false);
 
   const railIconButtonBase =
     "size-8 shrink-0 p-0 text-muted-foreground hover:text-foreground";
@@ -200,6 +204,31 @@ export function AppSideRail() {
       <div className="min-h-0 flex-1" />
 
       <div className="flex flex-col items-center gap-2 px-1 py-2">
+        {session?.user ? (
+          <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="size-8 shrink-0 p-0"
+                onClick={() => setGalleryOpen(true)}
+                aria-label={t("workspaceRailGalleryAriaLabel")}
+              >
+                <Images className="size-3.5 shrink-0" aria-hidden />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="right">
+              {t("workspaceRailGalleryTooltip")}
+            </TooltipContent>
+          </Tooltip>
+        ) : null}
+
+        <UserImageGalleryDialog
+          open={Boolean(session?.user) && galleryOpen}
+          onOpenChange={setGalleryOpen}
+        />
+
         <LocaleSwitcher
           currentLocale={locale}
           onLocaleChange={setLocale}

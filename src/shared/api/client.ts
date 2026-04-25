@@ -12,6 +12,7 @@ import {
   type ExportJob,
   type ProjectSummary,
   type ApiUser,
+  type UserImageSummary,
 } from "./types";
 
 const API_BASE_URL = getApiBaseUrl();
@@ -440,4 +441,65 @@ export function submitContactMessage(payload: {
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export function listUserImages() {
+  return authorizedJsonRequest<UserImageSummary[]>("/user-images", {
+    method: "GET",
+  });
+}
+
+export async function uploadUserImage(file: File): Promise<UserImageSummary> {
+  const form = new FormData();
+
+  form.append("file", file);
+
+  const response = await authorizedFetch(`${API_BASE_URL}/user-images`, {
+    method: "POST",
+    body: form,
+    cache: "no-store",
+  });
+
+  const body = await parseJsonBody(response);
+
+  if (!response.ok) {
+    throw new ApiRequestError(
+      toErrorMessage(body, response.statusText || "Request failed"),
+      response.status,
+      body,
+    );
+  }
+
+  return body as UserImageSummary;
+}
+
+export function renameUserImage(imageId: string, displayName: string) {
+  return authorizedJsonRequest<UserImageSummary>(`/user-images/${imageId}`, {
+    method: "PATCH",
+    body: JSON.stringify({ displayName }),
+  });
+}
+
+export function deleteUserImage(imageId: string) {
+  return authorizedJsonRequest<{ success: true }>(`/user-images/${imageId}`, {
+    method: "DELETE",
+  });
+}
+
+export async function fetchUserImageBlob(imageId: string): Promise<Blob> {
+  const response = await authorizedFetch(
+    `${API_BASE_URL}/user-images/${imageId}/file`,
+    {
+      method: "GET",
+      cache: "no-store",
+    },
+  );
+
+  if (!response.ok) {
+    const text = await response.text();
+
+    throw new Error(text || response.statusText || "Failed to load image");
+  }
+
+  return response.blob();
 }
