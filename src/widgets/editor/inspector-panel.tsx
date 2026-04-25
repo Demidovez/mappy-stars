@@ -10,7 +10,7 @@ import {
   PencilLine,
   Trash2,
 } from "lucide-react";
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 
 import {
   type CanvasFrameElement,
@@ -24,7 +24,6 @@ import {
   type TextElement,
 } from "@/entities/project";
 import {
-  getAppVersion,
   normalizeStarMapConfig,
   patchStarMapDimensionsForResize,
   type ApiUser,
@@ -40,12 +39,14 @@ import {
   handlePosterRoundedPxArrowKey,
 } from "@/shared/lib/poster-dimension-cm";
 import {
+  POSTER_FORMAT_BASES,
   POSTER_PX_PER_CM,
-  POSTER_PRESETS,
   POSTER_PRESET_CUSTOM_ID,
   cmToPosterPxPair,
-  findMatchingPresetId,
+  findPosterFormatBaseById,
+  matchPosterToFormatBase,
   mmToPosterPxPair,
+  posterMmForFormatBase,
 } from "@/shared/lib/poster-print";
 import { cn } from "@/shared/lib/utils";
 import {
@@ -70,6 +71,7 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/ui";
 
+import { InspectorChangelogFooter } from "./inspector-changelog-footer";
 import {
   StarMapRingDetailPanel,
   StarMapRingsListSection,
@@ -187,10 +189,16 @@ export function InspectorPanel({
   onClearSelection,
 }: InspectorPanelProps) {
   const { t } = useLocale();
-  const derivedPresetId = useMemo(
-    () => findMatchingPresetId(project.posterWidth, project.posterHeight),
+  const formatMatch = useMemo(
+    () => matchPosterToFormatBase(project.posterWidth, project.posterHeight),
     [project.posterWidth, project.posterHeight],
   );
+
+  const derivedFormatSelectId =
+    formatMatch.kind === "format"
+      ? formatMatch.spec.id
+      : POSTER_PRESET_CUSTOM_ID;
+
   /** True while user chose "Custom" from the list but poster may still match a named preset. */
   const [customEditorOpen, setCustomEditorOpen] = useState(false);
   const [customWidthCm, setCustomWidthCm] = useState("");
@@ -198,12 +206,12 @@ export function InspectorPanel({
   const [customError, setCustomError] = useState<string | null>(null);
 
   const selectValue =
-    customEditorOpen && derivedPresetId !== POSTER_PRESET_CUSTOM_ID
+    customEditorOpen && derivedFormatSelectId !== POSTER_PRESET_CUSTOM_ID
       ? POSTER_PRESET_CUSTOM_ID
-      : derivedPresetId;
+      : derivedFormatSelectId;
 
   const showCustomFields =
-    customEditorOpen || derivedPresetId === POSTER_PRESET_CUSTOM_ID;
+    customEditorOpen || derivedFormatSelectId === POSTER_PRESET_CUSTOM_ID;
 
   const posterWidthCmStr = useMemo(
     () =>
@@ -219,33 +227,18 @@ export function InspectorPanel({
 
   const customWidthFieldValue = customEditorOpen
     ? customWidthCm
-    : derivedPresetId === POSTER_PRESET_CUSTOM_ID
+    : derivedFormatSelectId === POSTER_PRESET_CUSTOM_ID
       ? posterWidthCmStr
       : customWidthCm;
 
   const customHeightFieldValue = customEditorOpen
     ? customHeightCm
-    : derivedPresetId === POSTER_PRESET_CUSTOM_ID
+    : derivedFormatSelectId === POSTER_PRESET_CUSTOM_ID
       ? posterHeightCmStr
       : customHeightCm;
 
   const primaryElement = selectedElements[0] ?? null;
   const multiCount = selectedElements.length;
-  const [serverVersion, setServerVersion] = useState<string | null | undefined>(
-    undefined,
-  );
-
-  useEffect(() => {
-    void getAppVersion()
-      .then((res) =>
-        setServerVersion(
-          typeof res.version === "string" && res.version.trim()
-            ? res.version.trim()
-            : null,
-        ),
-      )
-      .catch(() => setServerVersion(null));
-  }, []);
 
   return (
     <div
@@ -339,14 +332,19 @@ export function InspectorPanel({
                     }
 
                     setCustomEditorOpen(false);
-                    const preset = POSTER_PRESETS.find((p) => p.id === id);
-                    if (!preset) {
+                    const spec = findPosterFormatBaseById(id);
+                    if (!spec) {
                       return;
                     }
 
+                    const preservePortrait =
+                      formatMatch.kind === "format"
+                        ? formatMatch.portrait
+                        : project.posterWidth <= project.posterHeight;
+                    const mm = posterMmForFormatBase(spec, preservePortrait);
                     const { posterWidth, posterHeight } = mmToPosterPxPair(
-                      preset.widthMm,
-                      preset.heightMm,
+                      mm.widthMm,
+                      mm.heightMm,
                     );
                     onPosterCanvasSizeChange(posterWidth, posterHeight);
                   }}
@@ -361,9 +359,9 @@ export function InspectorPanel({
                     align="start"
                     avoidCollisions={false}
                   >
-                    {POSTER_PRESETS.map((preset) => (
-                      <SelectItem key={preset.id} value={preset.id}>
-                        {t(preset.i18nKey)}
+                    {POSTER_FORMAT_BASES.map((spec) => (
+                      <SelectItem key={spec.id} value={spec.id}>
+                        {t(spec.i18nKey)}
                       </SelectItem>
                     ))}
                     <SelectItem value={POSTER_PRESET_CUSTOM_ID}>
@@ -373,9 +371,32 @@ export function InspectorPanel({
                 </Select>
               </Field>
 
+              {formatMatch.kind === "format" && !showCustomFields ? (
+                <StarMapBoolCheckbox
+                  label={t("posterPortraitOrientationLabel")}
+                  checked={formatMatch.portrait}
+                  onCheckedChange={(nextPortrait) => {
+                    if (formatMatch.kind !== "format") {
+                      return;
+                    }
+
+                    const mm = posterMmForFormatBase(
+                      formatMatch.spec,
+                      nextPortrait,
+                    );
+                    const { posterWidth, posterHeight } = mmToPosterPxPair(
+                      mm.widthMm,
+                      mm.heightMm,
+                    );
+                    onPosterCanvasSizeChange(posterWidth, posterHeight);
+                  }}
+                />
+              ) : null}
+
               <p className="text-xs text-muted-foreground">
-                {project.posterWidth} × {project.posterHeight}{" "}
-                {t("posterSizePixelSuffix")}
+                {posterWidthCmStr} × {posterHeightCmStr} {t("posterSizeCmUnit")}{" "}
+                <span aria-hidden>·</span> {project.posterWidth} ×{" "}
+                {project.posterHeight} {t("posterSizePxUnit")}
               </p>
 
               {showCustomFields ? (
@@ -448,6 +469,8 @@ export function InspectorPanel({
                   ) : null}
                 </div>
               ) : null}
+
+              <div className="-mx-4 h-px shrink-0 bg-border" aria-hidden />
 
               <Field label={t("backgroundColor")}>
                 <ColorInput
@@ -772,60 +795,10 @@ export function InspectorPanel({
         </div>
       </ScrollArea>
 
-      <footer
-        className={cn(
-          "shrink-0 border-t border-border px-4 pt-2.5 pb-2 text-xs text-muted-foreground",
-        )}
-      >
-        <div className="relative h-6 w-full">
-          <span
-            className={cn(
-              "absolute inset-0 flex items-center gap-2 transition-opacity duration-1000 ease-in-out motion-reduce:transition-none",
-              saveFooterPending
-                ? "opacity-100"
-                : "pointer-events-none opacity-0",
-            )}
-          >
-            <span className="min-w-0 truncate">{t("statusSaving")}</span>
-            <Loader2Icon
-              className="size-3.5 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none"
-              aria-hidden
-            />
-          </span>
-          <span
-            className={cn(
-              "absolute inset-0 flex items-center transition-opacity duration-1000 ease-in-out motion-reduce:transition-none",
-              saveFooterPending
-                ? "pointer-events-none opacity-0"
-                : "opacity-100",
-            )}
-          >
-            <span className="flex min-w-0 max-w-full items-center gap-1.5">
-              {serverVersion === undefined ? (
-                <span className="truncate text-muted-foreground" aria-hidden>
-                  …
-                </span>
-              ) : (
-                <>
-                  {serverVersion ? (
-                    <span className="min-w-0 truncate text-muted-foreground">
-                      {t("appVersionPrefix")} {serverVersion}
-                    </span>
-                  ) : null}
-                  {user ? (
-                    <Badge
-                      variant="outline"
-                      className="h-auto max-w-full truncate border-border/60 bg-transparent px-1.5 py-1 text-[10px] font-normal leading-none text-muted-foreground"
-                    >
-                      {t("plan")}: {user.subscriptionTier}
-                    </Badge>
-                  ) : null}
-                </>
-              )}
-            </span>
-          </span>
-        </div>
-      </footer>
+      <InspectorChangelogFooter
+        saveFooterPending={saveFooterPending}
+        user={user}
+      />
     </div>
   );
 }

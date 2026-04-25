@@ -231,6 +231,17 @@
     color: #00373e;
   }
 
+  /* Dark theme: use OS/browser selection colors instead of brand yellow. */
+  .dark *::selection {
+    background-color: Highlight;
+    color: HighlightText;
+  }
+
+  .dark *::-moz-selection {
+    background-color: Highlight;
+    color: HighlightText;
+  }
+
   body {
     @apply bg-background text-foreground;
   }

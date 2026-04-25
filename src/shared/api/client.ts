@@ -7,6 +7,7 @@ import {
 import { ApiRequestError, toErrorMessage } from "./http-error";
 import {
   type AuthResponse,
+  type ChangelogResponse,
   type EditorProject,
   type ExportJob,
   type ProjectSummary,
@@ -277,6 +278,12 @@ export function getEditorState(projectId: string) {
 
 export function getAppVersion() {
   return publicJsonRequest<{ version: string }>("/health/version", {
+    method: "GET",
+  });
+}
+
+export function getChangelog() {
+  return publicJsonRequest<ChangelogResponse>("/health/changelog", {
     method: "GET",
   });
 }

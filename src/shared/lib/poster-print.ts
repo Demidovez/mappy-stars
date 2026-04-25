@@ -127,6 +127,72 @@ export function mmToPosterPxPair(
 /** Default poster canvas for new projects (ISO A3 portrait @ 300 DPI). */
 export const DEFAULT_NEW_PROJECT_POSTER_PX = mmToPosterPxPair(297, 420);
 
+/**
+ * One ISO row per format in the inspector size list; portrait vs landscape is toggled separately.
+ * `shortEdgeMm` × `longEdgeMm` is the ISO portrait sheet (width × height in mm).
+ */
+export const POSTER_FORMAT_BASES = [
+  { id: "a0", i18nKey: "posterFormatA0", shortEdgeMm: 841, longEdgeMm: 1189 },
+  { id: "a1", i18nKey: "posterFormatA1", shortEdgeMm: 594, longEdgeMm: 841 },
+  { id: "a2", i18nKey: "posterFormatA2", shortEdgeMm: 420, longEdgeMm: 594 },
+  { id: "a3", i18nKey: "posterFormatA3", shortEdgeMm: 297, longEdgeMm: 420 },
+  { id: "a4", i18nKey: "posterFormatA4", shortEdgeMm: 210, longEdgeMm: 297 },
+  { id: "a5", i18nKey: "posterFormatA5", shortEdgeMm: 148, longEdgeMm: 210 },
+] as const;
+
+export type PosterFormatBaseId = (typeof POSTER_FORMAT_BASES)[number]["id"];
+
+export type PosterFormatMatch =
+  | {
+      kind: "format";
+      spec: (typeof POSTER_FORMAT_BASES)[number];
+      portrait: boolean;
+    }
+  | { kind: "custom" };
+
+export function posterMmForFormatBase(
+  spec: { shortEdgeMm: number; longEdgeMm: number },
+  portrait: boolean,
+): { widthMm: number; heightMm: number } {
+  return portrait
+    ? { widthMm: spec.shortEdgeMm, heightMm: spec.longEdgeMm }
+    : { widthMm: spec.longEdgeMm, heightMm: spec.shortEdgeMm };
+}
+
+export function matchPosterToFormatBase(
+  posterWidth: number,
+  posterHeight: number,
+): PosterFormatMatch {
+  const tol = POSTER_DIMENSION_TOLERANCE_PX;
+
+  for (const spec of POSTER_FORMAT_BASES) {
+    const port = mmToPosterPxPair(spec.shortEdgeMm, spec.longEdgeMm);
+    const land = mmToPosterPxPair(spec.longEdgeMm, spec.shortEdgeMm);
+
+    if (
+      Math.abs(posterWidth - port.posterWidth) <= tol &&
+      Math.abs(posterHeight - port.posterHeight) <= tol
+    ) {
+      return { kind: "format", spec, portrait: true };
+    }
+
+    if (
+      Math.abs(posterWidth - land.posterWidth) <= tol &&
+      Math.abs(posterHeight - land.posterHeight) <= tol
+    ) {
+      return { kind: "format", spec, portrait: false };
+    }
+  }
+
+  return { kind: "custom" };
+}
+
+export function findPosterFormatBaseById(
+  id: string,
+): (typeof POSTER_FORMAT_BASES)[number] | undefined {
+  return POSTER_FORMAT_BASES.find((s) => s.id === id);
+}
+
 export function cmToPosterPxPair(
   widthCm: number,
   heightCm: number,

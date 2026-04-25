@@ -206,3 +206,16 @@ export interface AuthResponse {
   accessToken: string;
   user: ApiUser;
 }
+
+/** Per-locale bullet lists in `changelog.json` (extend locales without schema change). */
+export type ChangelogLocalizedLists = Record<string, string[]>;
+
+export interface ChangelogRelease {
+  version: string;
+  fixes: ChangelogLocalizedLists;
+  improvements: ChangelogLocalizedLists;
+}
+
+export interface ChangelogResponse {
+  releases: ChangelogRelease[];
+}

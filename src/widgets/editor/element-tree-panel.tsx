@@ -201,6 +201,10 @@ export function ElementTreePanel({
 
   const layerIds = useMemo(() => elements.map((e) => e.id), [elements]);
 
+  const hasLayers = elements.length > 0;
+
+  const panelTabValue: "layers" | "add" = hasLayers ? panelTab : "add";
+
   const handleLayerDragStart = useCallback(
     (event: DragStartEvent) => {
       const id = String(event.active.id);
@@ -314,15 +318,16 @@ export function ElementTreePanel({
   );
 
   useEffect(() => {
-    if (revealLayerListRequest == null) {
+    if (revealLayerListRequest == null || !hasLayers) {
       return;
     }
     setPanelTab("layers");
-  }, [revealLayerListRequest]);
+  }, [revealLayerListRequest, hasLayers]);
 
   useEffect(() => {
     if (
       revealLayerListRequest == null ||
+      !hasLayers ||
       panelTab !== "layers" ||
       onRevealLayerListRequestHandled == null
     ) {
@@ -357,7 +362,12 @@ export function ElementTreePanel({
         finish();
       }
     };
-  }, [revealLayerListRequest, panelTab, onRevealLayerListRequestHandled]);
+  }, [
+    revealLayerListRequest,
+    panelTab,
+    onRevealLayerListRequestHandled,
+    hasLayers,
+  ]);
 
   const handleRenameSave = async () => {
     const trimmed = renameName.trim();
@@ -554,13 +564,22 @@ export function ElementTreePanel({
       </div>
 
       <Tabs
-        value={panelTab}
-        onValueChange={(value) => setPanelTab(value as "layers" | "add")}
+        value={panelTabValue}
+        onValueChange={(value) => {
+          if (value === "layers" && !hasLayers) {
+            return;
+          }
+          setPanelTab(value as "layers" | "add");
+        }}
         className="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
         <div className="shrink-0 px-4 pt-3 pb-1.5">
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="layers" className="flex-1">
+            <TabsTrigger
+              value="layers"
+              className="flex-1"
+              disabled={!hasLayers}
+            >
               <Layers className="size-4 shrink-0" aria-hidden />
               {t("layersPanel")}
             </TabsTrigger>
