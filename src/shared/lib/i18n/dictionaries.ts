@@ -81,6 +81,9 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     authEmailInvalid: "Enter a valid email address",
     authPasswordRequired: "Enter your password",
     authPasswordTooShort: "Password must be at least 8 characters",
+    authPasswordConfirm: "Confirm password",
+    authPasswordConfirmRequired: "Please confirm your password",
+    authPasswordMismatch: "Passwords do not match",
     authFailed: "Something went wrong. Please try again.",
     loading: "Loading...",
     openProjects: "Open dashboard",
@@ -94,6 +97,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
       "Open any project first so the editor link remembers it for this tab.",
     backToProjects: "Back to projects",
     authHint: "Sign in to save projects and export posters.",
+    authHintRegister: "Create an account to save projects and export posters.",
 
     inspector: "Inspector",
     inspectorCanvasSection: "Poster",
@@ -348,6 +352,9 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     authEmailInvalid: "Введите корректный email",
     authPasswordRequired: "Введите пароль",
     authPasswordTooShort: "Пароль должен содержать минимум 8 символов",
+    authPasswordConfirm: "Повторите пароль",
+    authPasswordConfirmRequired: "Введите пароль ещё раз",
+    authPasswordMismatch: "Пароли не совпадают",
     authFailed: "Не удалось выполнить вход. Попробуйте снова.",
     loading: "Загрузка...",
     openProjects: "Открыть проекты",
@@ -361,6 +368,8 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
       "Сначала откройте любой проект — ссылка на редактор запомнит его для этой вкладки.",
     backToProjects: "К списку проектов",
     authHint: "Войдите, чтобы сохранять проекты и экспортировать постеры.",
+    authHintRegister:
+      "Создайте аккаунт, чтобы сохранять проекты и экспортировать постеры.",
 
     inspector: "Инспектор",
     inspectorCanvasSection: "Постер",

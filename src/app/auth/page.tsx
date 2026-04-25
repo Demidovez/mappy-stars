@@ -1,28 +1,37 @@
 "use client";
 
+import { ArrowLeft } from "lucide-react";
+import { Golos_Text } from "next/font/google";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 
 import { useAuth } from "@/entities/user";
 import { cn, EMAIL_PATTERN } from "@/shared/lib";
 import { useLocale } from "@/shared/lib/i18n";
-import {
-  Alert,
-  AlertDescription,
-  Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  Input,
-  LocaleSwitcher,
-  Skeleton,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/shared/ui";
+import { Input, Skeleton } from "@/shared/ui";
+
+import { HeaderAuthControl } from "../header-auth-control";
+import { HeaderLocaleMenu } from "../header-locale-menu";
+
+const golosText = Golos_Text({
+  subsets: ["latin", "cyrillic"],
+  weight: ["400", "500", "600", "700"],
+});
+
+const CREAM = "#f7f6f4";
+
+const navHomeLinkClass =
+  "cursor-pointer border-b-2 border-transparent pb-0.5 text-[18px] font-normal tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:border-[#00373e] focus-visible:outline-none focus-visible:border-[#00373e]";
+
+const mobileBackClass =
+  "inline-flex size-11 shrink-0 items-center justify-center rounded-full text-[#00373e] transition-colors duration-200 ease-out hover:bg-[#00373e]/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00373e]/25";
+
+const primarySubmitClass =
+  "relative inline-flex h-[54px] w-full min-w-0 cursor-pointer items-center justify-center rounded-[100px] bg-[#00373e] px-10 text-[20px] font-semibold tracking-[0.5px] text-white transition-colors duration-200 ease-out hover:bg-[#0a4f58] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-60";
+
+const inputLandingClass =
+  "h-[52px] rounded-[20px] border-[#00373e]/18 bg-white/90 px-4 text-[17px] font-normal tracking-[0.3px] text-[#00373e] shadow-none placeholder:text-[#00373e]/45 focus-visible:border-[#00373e] focus-visible:ring-2 focus-visible:ring-[#00373e]/20 md:text-[17px]";
 
 function isSafeInternalRedirect(path: string): boolean {
   return (
@@ -37,12 +46,18 @@ function isSafeInternalRedirect(path: string): boolean {
 function AuthPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { register, login, isAuthenticated } = useAuth();
-  const { t, locale, setLocale } = useLocale();
+  const {
+    register,
+    login,
+    isAuthenticated,
+    isLoading: authLoading,
+  } = useAuth();
+  const { t } = useLocale();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [passwordConfirm, setPasswordConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -69,6 +84,18 @@ function AuthPageContent() {
     if (password.length < 8) {
       setError(t("authPasswordTooShort"));
       return;
+    }
+
+    if (mode === "register") {
+      if (!passwordConfirm) {
+        setError(t("authPasswordConfirmRequired"));
+        return;
+      }
+
+      if (password !== passwordConfirm) {
+        setError(t("authPasswordMismatch"));
+        return;
+      }
     }
 
     setIsLoading(true);
@@ -101,47 +128,129 @@ function AuthPageContent() {
 
   return (
     <div
-      className={cn(
-        "min-h-screen bg-background text-foreground transition-colors duration-200",
-      )}
+      className={`${golosText.className} min-h-screen overflow-x-clip text-[#00373e] antialiased`}
+      style={{ backgroundColor: CREAM }}
     >
-      <div className="mx-auto max-w-lg px-4 py-10">
-        <div className="flex flex-col gap-6">
-          <header className="flex items-center justify-between">
-            <h1 className="text-3xl font-bold tracking-tight">{t("auth")}</h1>
-            <div className="flex items-center gap-2">
-              <LocaleSwitcher
-                currentLocale={locale}
-                onLocaleChange={setLocale}
-                triggerAriaLabel={t("localeSwitcherAriaLabel")}
-              />
-            </div>
-          </header>
+      <header className="relative z-50 mx-auto max-w-[1240px] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-6 lg:px-8">
+        <div className="relative flex h-[91px] items-center justify-between gap-4">
+          <div className="hidden flex-1 items-center lg:flex">
+            <Link href="/" className={navHomeLinkClass}>
+              {t("workspaceRailHomeTooltip")}
+            </Link>
+          </div>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("auth")}</CardTitle>
-              <CardDescription>
-                {isAuthenticated ? t("openProjects") : t("authHint")}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <Tabs
-                value={mode}
-                onValueChange={(value) => {
-                  setMode(value as "login" | "register");
+          <div className="flex w-full min-w-0 items-center justify-between lg:hidden">
+            <Link
+              href="/"
+              className={mobileBackClass}
+              aria-label={t("workspaceRailHomeAriaLabel")}
+            >
+              <ArrowLeft className="size-5 shrink-0" strokeWidth={1.75} />
+            </Link>
+            <p className="pointer-events-none absolute left-1/2 top-1/2 max-w-[calc(100%-5rem)] -translate-x-1/2 -translate-y-1/2 truncate text-center text-[28px] font-bold tracking-[0.5px] text-[#00373e]">
+              Mappy Stars
+            </p>
+            {!authLoading ? (
+              <div className="flex shrink-0 items-center gap-1">
+                <HeaderLocaleMenu variant="icon" />
+                {isAuthenticated ? <HeaderAuthControl variant="icon" /> : null}
+              </div>
+            ) : null}
+          </div>
+
+          <div className="pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 lg:block">
+            <p className="text-center text-[40px] font-bold capitalize leading-[91px] tracking-[0.5px] text-[#00373e] lg:text-[50px]">
+              Mappy Stars
+            </p>
+          </div>
+
+          <div className="hidden flex-1 items-center justify-end lg:flex">
+            {!authLoading ? (
+              <div className="flex items-center gap-3">
+                <HeaderLocaleMenu />
+                {isAuthenticated ? <HeaderAuthControl /> : null}
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-[1240px] px-4 pb-[max(3rem,env(safe-area-inset-bottom))] pt-2 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-[480px]">
+          <section
+            className="overflow-hidden rounded-[36px] bg-white px-5 py-10 shadow-[0_24px_60px_-28px_rgba(0,55,62,0.18)] ring-1 ring-[#00373e]/10 sm:rounded-[50px] sm:px-8 sm:py-12"
+            aria-labelledby="auth-form-title"
+          >
+            <div className="flex flex-col gap-2 text-center sm:text-left">
+              <p className="text-[15px] font-medium uppercase tracking-[0.12em] text-[#00373e]/55">
+                {mode === "login" ? t("login") : t("register")}
+              </p>
+              <h1
+                id="auth-form-title"
+                className="text-balance text-3xl font-bold leading-tight tracking-[0.5px] text-[#00373e] sm:text-4xl"
+              >
+                {mode === "login" ? t("login") : t("register")}
+              </h1>
+              <p className="text-balance text-[17px] font-normal leading-snug tracking-[0.3px] text-[#00373e]/85">
+                {isAuthenticated
+                  ? t("openProjects")
+                  : mode === "login"
+                    ? t("authHint")
+                    : t("authHintRegister")}
+              </p>
+            </div>
+
+            <div
+              className="mt-8 flex rounded-full bg-[#f4f4f2] p-1.5 ring-1 ring-[#00373e]/10"
+              role="tablist"
+              aria-label={`${t("login")} / ${t("register")}`}
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === "login"}
+                onClick={() => {
+                  setMode("login");
+                  setPasswordConfirm("");
                   setError(null);
                 }}
+                className={cn(
+                  "relative flex-1 rounded-full py-3 text-center text-[17px] font-semibold tracking-[0.4px] transition-colors duration-200 ease-out",
+                  mode === "login"
+                    ? "bg-[#00373e] text-white shadow-sm"
+                    : "text-[#00373e]/75 hover:text-[#00373e]",
+                )}
               >
-                <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger value="login">{t("login")}</TabsTrigger>
-                  <TabsTrigger value="register">{t("register")}</TabsTrigger>
-                </TabsList>
-                <TabsContent value="login" className="mt-0 outline-none" />
-                <TabsContent value="register" className="mt-0 outline-none" />
-              </Tabs>
+                {t("login")}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === "register"}
+                onClick={() => {
+                  setMode("register");
+                  setPasswordConfirm("");
+                  setError(null);
+                }}
+                className={cn(
+                  "relative flex-1 rounded-full py-3 text-center text-[17px] font-semibold tracking-[0.4px] transition-colors duration-200 ease-out",
+                  mode === "register"
+                    ? "bg-[#00373e] text-white shadow-sm"
+                    : "text-[#00373e]/75 hover:text-[#00373e]",
+                )}
+              >
+                {t("register")}
+              </button>
+            </div>
 
-              {mode === "register" && (
+            <form
+              className="mt-8 flex flex-col gap-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void submit();
+              }}
+            >
+              {mode === "register" ? (
                 <Input
                   autoComplete="name"
                   placeholder={t("displayName")}
@@ -150,8 +259,9 @@ function AuthPageContent() {
                     setDisplayName(event.target.value);
                     setError(null);
                   }}
+                  className={inputLandingClass}
                 />
-              )}
+              ) : null}
 
               <Input
                 type="email"
@@ -162,40 +272,67 @@ function AuthPageContent() {
                   setEmail(event.target.value);
                   setError(null);
                 }}
+                className={inputLandingClass}
               />
+
               <Input
                 type="password"
                 autoComplete={
                   mode === "login" ? "current-password" : "new-password"
                 }
                 minLength={8}
+                name="password"
                 placeholder={t("password")}
                 value={password}
                 onChange={(event) => {
                   setPassword(event.target.value);
                   setError(null);
                 }}
+                className={inputLandingClass}
               />
 
-              {error ? (
-                <Alert variant="destructive">
-                  <AlertDescription className="whitespace-pre-wrap">
-                    {error}
-                  </AlertDescription>
-                </Alert>
+              {mode === "register" ? (
+                <Input
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  name="passwordConfirm"
+                  placeholder={t("authPasswordConfirm")}
+                  value={passwordConfirm}
+                  onChange={(event) => {
+                    setPasswordConfirm(event.target.value);
+                    setError(null);
+                  }}
+                  className={inputLandingClass}
+                />
               ) : null}
 
-              <Button className="w-full" onClick={submit} disabled={isLoading}>
-                {isLoading
-                  ? "..."
-                  : mode === "login"
-                    ? t("login")
-                    : t("register")}
-              </Button>
-            </CardContent>
-          </Card>
+              {error ? (
+                <div
+                  role="alert"
+                  className="rounded-[20px] border border-red-500/25 bg-red-500/10 px-4 py-3 text-[15px] leading-snug tracking-[0.2px] text-red-950/90"
+                >
+                  <span className="whitespace-pre-wrap">{error}</span>
+                </div>
+              ) : null}
+
+              <button
+                type="submit"
+                disabled={isLoading}
+                className={primarySubmitClass}
+              >
+                <span className="inline-flex items-center justify-center gap-2 -translate-y-px">
+                  {isLoading
+                    ? "…"
+                    : mode === "login"
+                      ? t("login")
+                      : t("register")}
+                </span>
+              </button>
+            </form>
+          </section>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
@@ -204,10 +341,13 @@ export default function AuthPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-background px-4 py-10 text-foreground">
-          <div className="mx-auto max-w-lg space-y-4">
-            <Skeleton className="h-10 w-48" />
-            <Skeleton className="h-64 w-full rounded-xl" />
+        <div
+          className={`${golosText.className} min-h-screen overflow-x-clip px-4 py-10 text-[#00373e] antialiased sm:px-6`}
+          style={{ backgroundColor: CREAM }}
+        >
+          <div className="mx-auto max-w-[480px] space-y-6">
+            <Skeleton className="mx-auto h-[91px] w-full max-w-[1240px] rounded-3xl bg-[#00373e]/8" />
+            <Skeleton className="h-[420px] w-full rounded-[50px] bg-white ring-1 ring-[#00373e]/10" />
           </div>
         </div>
       }
