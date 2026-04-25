@@ -10,7 +10,14 @@ import {
   PencilLine,
   Trash2,
 } from "lucide-react";
-import { useId, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useId,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 
 import {
   type CanvasFrameElement,
@@ -54,6 +61,7 @@ import {
   Button,
   CmBackedPosterPxInput,
   ColorInput,
+  type ColorInputProps,
   Input as ShadcnInput,
   Textarea,
   Checkbox,
@@ -76,6 +84,12 @@ import {
   StarMapRingDetailPanel,
   StarMapRingsListSection,
 } from "./star-map-rings-inspector";
+
+/** ISO edge in mm → cm label consistent with poster width/height strings in the inspector. */
+function formatPosterEdgeCmFromMm(edgeMm: number): string {
+  const cm = edgeMm / 10;
+  return String(Math.round(cm * 100) / 100);
+}
 
 function InspectorLayerActionsMenu({
   element,
@@ -141,6 +155,18 @@ function InspectorLayerActionsMenu({
   );
 }
 
+type InspectorColorPickerSession = Pick<
+  ColorInputProps,
+  "onPickerOpen" | "onPickerDismiss"
+>;
+
+const InspectorColorPickerSessionContext =
+  createContext<InspectorColorPickerSession>({});
+
+function useInspectorColorPickerSession() {
+  return useContext(InspectorColorPickerSessionContext);
+}
+
 interface InspectorPanelProps {
   project: EditorProject;
   selectedElements: EditorElement[];
@@ -154,6 +180,10 @@ interface InspectorPanelProps {
     field: "posterWidth" | "posterHeight" | "backgroundColor",
     value: string | number | null,
   ) => void;
+  /** While any floating color picker is open; pause autosave timer resets from live drag. */
+  onColorPickerOpen?: () => void;
+  /** When any floating color picker closes; start persist / autosave countdown. */
+  onColorPickerDismiss?: () => void;
   onPosterCanvasSizeChange: (posterWidth: number, posterHeight: number) => void;
   onElementChange: (elementId: string, patch: Partial<EditorElement>) => void;
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
@@ -177,6 +207,8 @@ export function InspectorPanel({
   onExportPdf,
   isExporting,
   onProjectFieldChange,
+  onColorPickerOpen,
+  onColorPickerDismiss,
   onPosterCanvasSizeChange,
   onElementChange,
   onConfigChange,
@@ -189,6 +221,18 @@ export function InspectorPanel({
   onClearSelection,
 }: InspectorPanelProps) {
   const { t } = useLocale();
+  const colorPickerSessionContextValue =
+    useMemo((): InspectorColorPickerSession => {
+      const next: InspectorColorPickerSession = {};
+      if (onColorPickerOpen != null) {
+        next.onPickerOpen = onColorPickerOpen;
+      }
+      if (onColorPickerDismiss != null) {
+        next.onPickerDismiss = onColorPickerDismiss;
+      }
+      return next;
+    }, [onColorPickerOpen, onColorPickerDismiss]);
+
   const formatMatch = useMemo(
     () => matchPosterToFormatBase(project.posterWidth, project.posterHeight),
     [project.posterWidth, project.posterHeight],
@@ -241,565 +285,574 @@ export function InspectorPanel({
   const multiCount = selectedElements.length;
 
   return (
-    <div
-      className={cn(
-        "flex h-full min-h-0 flex-col border-l border-border transition-colors bg-card text-card-foreground",
-      )}
+    <InspectorColorPickerSessionContext.Provider
+      value={colorPickerSessionContextValue}
     >
-      <div className="flex w-full min-w-0 shrink-0 items-center justify-end gap-2 border-b border-border px-4 py-2.5">
-        <div className="min-w-0 shrink-0">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={isExporting}
-                className="gap-1"
-                aria-label={t("export")}
-              >
-                <DownloadIcon
-                  className="size-4 shrink-0 opacity-70"
-                  aria-hidden
-                />
-                <span className="inline-grid min-w-0 shrink justify-items-stretch">
-                  <span
-                    className="invisible col-start-1 row-start-1 min-w-0 truncate"
+      <div
+        className={cn(
+          "flex h-full min-h-0 flex-col border-l border-border transition-colors bg-card text-card-foreground",
+        )}
+      >
+        <div className="flex w-full min-w-0 shrink-0 items-center justify-end gap-2 border-b border-border px-4 py-2.5">
+          <div className="min-w-0 shrink-0">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isExporting}
+                  className="gap-1"
+                  aria-label={t("export")}
+                >
+                  <DownloadIcon
+                    className="size-4 shrink-0 opacity-70"
                     aria-hidden
-                  >
-                    {t("export")}
-                  </span>
-                  {isExporting ? (
-                    <span className="col-start-1 row-start-1 flex min-h-5 items-center justify-center">
-                      <Loader2Icon
-                        className="size-4 shrink-0 animate-spin opacity-70"
-                        aria-hidden
-                      />
-                    </span>
-                  ) : (
-                    <span className="col-start-1 row-start-1 min-w-0 truncate">
+                  />
+                  <span className="inline-grid min-w-0 shrink justify-items-stretch">
+                    <span
+                      className="invisible col-start-1 row-start-1 min-w-0 truncate"
+                      aria-hidden
+                    >
                       {t("export")}
                     </span>
-                  )}
-                </span>
-                <ChevronDownIcon className="size-4 shrink-0 opacity-70" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-40">
-              <DropdownMenuItem
-                disabled={isExporting}
-                onSelect={() => {
-                  onExportPng();
-                }}
-              >
-                {t("exportPng")}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                disabled={isExporting}
-                onSelect={() => {
-                  onExportPdf();
-                }}
-              >
-                {t("exportPdf")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </div>
-
-      <ScrollArea className="min-h-0 min-w-0 flex-1 overflow-hidden">
-        <div className="flex min-h-0 flex-1 flex-col gap-4 py-4">
-          {multiCount === 0 ? (
-            <div className="flex flex-col gap-4 px-4">
-              <div className="flex min-h-8 min-w-0 items-center gap-2">
-                <h3 className="font-semibold leading-none text-foreground">
-                  {t("inspectorCanvasSection")}
-                </h3>
-              </div>
-
-              <Field label={t("posterSizePresetLabel")}>
-                <Select
-                  value={selectValue}
-                  onValueChange={(id) => {
-                    setCustomError(null);
-
-                    if (id === POSTER_PRESET_CUSTOM_ID) {
-                      setCustomEditorOpen(true);
-                      setCustomWidthCm(posterWidthCmStr);
-                      setCustomHeightCm(posterHeightCmStr);
-
-                      return;
-                    }
-
-                    setCustomEditorOpen(false);
-                    const spec = findPosterFormatBaseById(id);
-                    if (!spec) {
-                      return;
-                    }
-
-                    const preservePortrait =
-                      formatMatch.kind === "format"
-                        ? formatMatch.portrait
-                        : project.posterWidth <= project.posterHeight;
-                    const mm = posterMmForFormatBase(spec, preservePortrait);
-                    const { posterWidth, posterHeight } = mmToPosterPxPair(
-                      mm.widthMm,
-                      mm.heightMm,
-                    );
-                    onPosterCanvasSizeChange(posterWidth, posterHeight);
+                    {isExporting ? (
+                      <span className="col-start-1 row-start-1 flex min-h-5 items-center justify-center">
+                        <Loader2Icon
+                          className="size-4 shrink-0 animate-spin opacity-70"
+                          aria-hidden
+                        />
+                      </span>
+                    ) : (
+                      <span className="col-start-1 row-start-1 min-w-0 truncate">
+                        {t("export")}
+                      </span>
+                    )}
+                  </span>
+                  <ChevronDownIcon className="size-4 shrink-0 opacity-70" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-40">
+                <DropdownMenuItem
+                  disabled={isExporting}
+                  onSelect={() => {
+                    onExportPng();
                   }}
                 >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder={t("posterSizePresetLabel")} />
-                  </SelectTrigger>
-                  <SelectContent
-                    position="popper"
-                    side="bottom"
-                    sideOffset={4}
-                    align="start"
-                    avoidCollisions={false}
-                  >
-                    {POSTER_FORMAT_BASES.map((spec) => (
-                      <SelectItem key={spec.id} value={spec.id}>
-                        {t(spec.i18nKey)}
-                      </SelectItem>
-                    ))}
-                    <SelectItem value={POSTER_PRESET_CUSTOM_ID}>
-                      {t("posterPresetCustom")}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </Field>
-
-              {formatMatch.kind === "format" && !showCustomFields ? (
-                <StarMapBoolCheckbox
-                  label={t("posterPortraitOrientationLabel")}
-                  checked={formatMatch.portrait}
-                  onCheckedChange={(nextPortrait) => {
-                    if (formatMatch.kind !== "format") {
-                      return;
-                    }
-
-                    const mm = posterMmForFormatBase(
-                      formatMatch.spec,
-                      nextPortrait,
-                    );
-                    const { posterWidth, posterHeight } = mmToPosterPxPair(
-                      mm.widthMm,
-                      mm.heightMm,
-                    );
-                    onPosterCanvasSizeChange(posterWidth, posterHeight);
+                  {t("exportPng")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  disabled={isExporting}
+                  onSelect={() => {
+                    onExportPdf();
                   }}
-                />
-              ) : null}
+                >
+                  {t("exportPdf")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </div>
 
-              <p className="text-xs text-muted-foreground">
-                {posterWidthCmStr} × {posterHeightCmStr} {t("posterSizeCmUnit")}{" "}
-                <span aria-hidden>·</span> {project.posterWidth} ×{" "}
-                {project.posterHeight} {t("posterSizePxUnit")}
-              </p>
+        <ScrollArea className="min-h-0 min-w-0 flex-1 overflow-hidden">
+          <div className="flex min-h-0 flex-1 flex-col gap-4 py-4">
+            {multiCount === 0 ? (
+              <div className="flex flex-col gap-4 px-4">
+                <div className="flex min-h-8 min-w-0 items-center gap-2">
+                  <h3 className="font-semibold leading-none text-foreground">
+                    {t("inspectorCanvasSection")}
+                  </h3>
+                </div>
 
-              {showCustomFields ? (
-                <div className="flex flex-col gap-3">
-                  <div className="grid grid-cols-2 gap-4">
-                    <Field label={t("posterCustomWidthCm")}>
-                      <ShadcnInput
-                        type="text"
-                        inputMode="decimal"
-                        value={customWidthFieldValue}
-                        onChange={(e) => {
-                          setCustomEditorOpen(true);
-                          setCustomWidthCm(e.target.value);
-                          setCustomError(null);
-                        }}
-                      />
-                    </Field>
-                    <Field label={t("posterCustomHeightCm")}>
-                      <ShadcnInput
-                        type="text"
-                        inputMode="decimal"
-                        value={customHeightFieldValue}
-                        onChange={(e) => {
-                          setCustomEditorOpen(true);
-                          setCustomHeightCm(e.target.value);
-                          setCustomError(null);
-                        }}
-                      />
-                    </Field>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    className="self-start"
-                    onClick={() => {
-                      const wSrc = customEditorOpen
-                        ? customWidthCm
-                        : posterWidthCmStr;
-                      const hSrc = customEditorOpen
-                        ? customHeightCm
-                        : posterHeightCmStr;
-                      const w = Number.parseFloat(wSrc.replace(",", "."));
-                      const h = Number.parseFloat(hSrc.replace(",", "."));
+                <Field label={t("posterSizePresetLabel")}>
+                  <Select
+                    value={selectValue}
+                    onValueChange={(id) => {
+                      setCustomError(null);
 
-                      if (
-                        !Number.isFinite(w) ||
-                        !Number.isFinite(h) ||
-                        w <= 0 ||
-                        h <= 0
-                      ) {
-                        setCustomError(t("posterCustomCmInvalid"));
+                      if (id === POSTER_PRESET_CUSTOM_ID) {
+                        setCustomEditorOpen(true);
+                        setCustomWidthCm(posterWidthCmStr);
+                        setCustomHeightCm(posterHeightCmStr);
 
                         return;
                       }
 
-                      setCustomError(null);
                       setCustomEditorOpen(false);
-                      const { posterWidth, posterHeight } = cmToPosterPxPair(
-                        w,
-                        h,
+                      const spec = findPosterFormatBaseById(id);
+                      if (!spec) {
+                        return;
+                      }
+
+                      const preservePortrait =
+                        formatMatch.kind === "format"
+                          ? formatMatch.portrait
+                          : project.posterWidth <= project.posterHeight;
+                      const mm = posterMmForFormatBase(spec, preservePortrait);
+                      const { posterWidth, posterHeight } = mmToPosterPxPair(
+                        mm.widthMm,
+                        mm.heightMm,
                       );
                       onPosterCanvasSizeChange(posterWidth, posterHeight);
                     }}
                   >
-                    {t("posterCustomApply")}
-                  </Button>
-                  {customError ? (
-                    <p className="text-xs text-destructive">{customError}</p>
-                  ) : null}
-                </div>
-              ) : null}
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder={t("posterSizePresetLabel")} />
+                    </SelectTrigger>
+                    <SelectContent
+                      position="popper"
+                      side="bottom"
+                      sideOffset={4}
+                      align="start"
+                      avoidCollisions={false}
+                    >
+                      {POSTER_FORMAT_BASES.map((spec) => (
+                        <SelectItem key={spec.id} value={spec.id}>
+                          {`${t(spec.i18nKey)} (${formatPosterEdgeCmFromMm(spec.shortEdgeMm)} × ${formatPosterEdgeCmFromMm(spec.longEdgeMm)} ${t("posterSizeCmUnit")})`}
+                        </SelectItem>
+                      ))}
+                      <SelectItem value={POSTER_PRESET_CUSTOM_ID}>
+                        {t("posterPresetCustom")}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
 
-              <div className="-mx-4 h-px shrink-0 bg-border" aria-hidden />
+                {formatMatch.kind === "format" && !showCustomFields ? (
+                  <StarMapBoolCheckbox
+                    label={t("posterPortraitOrientationLabel")}
+                    checked={formatMatch.portrait}
+                    onCheckedChange={(nextPortrait) => {
+                      if (formatMatch.kind !== "format") {
+                        return;
+                      }
 
-              <Field label={t("backgroundColor")}>
-                <ColorInput
-                  value={project.backgroundColor}
-                  onChange={(next) =>
-                    onProjectFieldChange("backgroundColor", next)
-                  }
-                />
-              </Field>
-            </div>
-          ) : multiCount === 1 && primaryElement != null ? (
-            (() => {
-              const ringDetailFrame =
-                primaryElement.type === "star-map" &&
-                mapRingFrameEditor?.elementId === primaryElement.id
-                  ? normalizeStarMapConfig(
-                      primaryElement.config,
-                    ).mapRingFrames.find(
-                      (f) => f.id === mapRingFrameEditor.frameId,
-                    )
-                  : undefined;
+                      const mm = posterMmForFormatBase(
+                        formatMatch.spec,
+                        nextPortrait,
+                      );
+                      const { posterWidth, posterHeight } = mmToPosterPxPair(
+                        mm.widthMm,
+                        mm.heightMm,
+                      );
+                      onPosterCanvasSizeChange(posterWidth, posterHeight);
+                    }}
+                  />
+                ) : null}
 
-              const primaryIsCircleStarMap =
-                primaryElement.type === "star-map" &&
-                normalizeStarMapConfig(primaryElement.config).shape ===
-                  "circle";
+                <p className="text-xs text-muted-foreground">
+                  {posterWidthCmStr} × {posterHeightCmStr}{" "}
+                  {t("posterSizeCmUnit")}, {project.posterWidth} ×{" "}
+                  {project.posterHeight} {t("posterSizePxUnit")}
+                </p>
 
-              if (ringDetailFrame && primaryElement.type === "star-map") {
-                return (
-                  <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col">
-                    <StarMapRingDetailPanel
-                      element={primaryElement}
-                      frame={ringDetailFrame}
-                      onConfigChange={onConfigChange}
-                      onBack={() => onMapRingFrameEditorChange(null)}
-                    />
+                {showCustomFields ? (
+                  <div className="flex flex-col gap-3">
+                    <div className="grid grid-cols-2 gap-4">
+                      <Field label={t("posterCustomWidthCm")}>
+                        <ShadcnInput
+                          type="number"
+                          inputMode="decimal"
+                          step="any"
+                          min={0}
+                          value={customWidthFieldValue}
+                          onChange={(e) => {
+                            setCustomEditorOpen(true);
+                            setCustomWidthCm(e.target.value);
+                            setCustomError(null);
+                          }}
+                        />
+                      </Field>
+                      <Field label={t("posterCustomHeightCm")}>
+                        <ShadcnInput
+                          type="number"
+                          inputMode="decimal"
+                          step="any"
+                          min={0}
+                          value={customHeightFieldValue}
+                          onChange={(e) => {
+                            setCustomEditorOpen(true);
+                            setCustomHeightCm(e.target.value);
+                            setCustomError(null);
+                          }}
+                        />
+                      </Field>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      className="self-start"
+                      onClick={() => {
+                        const wSrc = customEditorOpen
+                          ? customWidthCm
+                          : posterWidthCmStr;
+                        const hSrc = customEditorOpen
+                          ? customHeightCm
+                          : posterHeightCmStr;
+                        const w = Number.parseFloat(wSrc.replace(",", "."));
+                        const h = Number.parseFloat(hSrc.replace(",", "."));
+
+                        if (
+                          !Number.isFinite(w) ||
+                          !Number.isFinite(h) ||
+                          w <= 0 ||
+                          h <= 0
+                        ) {
+                          setCustomError(t("posterCustomCmInvalid"));
+
+                          return;
+                        }
+
+                        setCustomError(null);
+                        setCustomEditorOpen(false);
+                        const { posterWidth, posterHeight } = cmToPosterPxPair(
+                          w,
+                          h,
+                        );
+                        onPosterCanvasSizeChange(posterWidth, posterHeight);
+                      }}
+                    >
+                      {t("posterCustomApply")}
+                    </Button>
+                    {customError ? (
+                      <p className="text-xs text-destructive">{customError}</p>
+                    ) : null}
                   </div>
-                );
-              }
+                ) : null}
 
-              return (
-                <div className="flex flex-col gap-4">
-                  <div className="flex flex-col gap-4 px-4">
-                    <div className="flex min-h-8 min-w-0 items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="icon"
-                        className="size-8 shrink-0"
-                        aria-label={t("inspectorClearSelectionAria")}
-                        onClick={() => onClearSelection()}
-                      >
-                        <ArrowLeftIcon className="size-4" aria-hidden />
-                      </Button>
-                      <h3 className="min-w-0 flex-1 truncate font-semibold leading-none text-foreground">
-                        {primaryElement.name}
-                      </h3>
-                      <InspectorLayerActionsMenu
+                <div className="-mx-4 h-px shrink-0 bg-border" aria-hidden />
+
+                <Field label={t("backgroundColor")}>
+                  <ColorInput
+                    {...colorPickerSessionContextValue}
+                    value={project.backgroundColor}
+                    onChange={(next) =>
+                      onProjectFieldChange("backgroundColor", next)
+                    }
+                  />
+                </Field>
+              </div>
+            ) : multiCount === 1 && primaryElement != null ? (
+              (() => {
+                const ringDetailFrame =
+                  primaryElement.type === "star-map" &&
+                  mapRingFrameEditor?.elementId === primaryElement.id
+                    ? normalizeStarMapConfig(
+                        primaryElement.config,
+                      ).mapRingFrames.find(
+                        (f) => f.id === mapRingFrameEditor.frameId,
+                      )
+                    : undefined;
+
+                const primaryIsCircleStarMap =
+                  primaryElement.type === "star-map" &&
+                  normalizeStarMapConfig(primaryElement.config).shape ===
+                    "circle";
+
+                if (ringDetailFrame && primaryElement.type === "star-map") {
+                  return (
+                    <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col">
+                      <StarMapRingDetailPanel
                         element={primaryElement}
-                        t={t}
-                        onDuplicateLayer={onDuplicateLayer}
-                        onRemoveLayer={onRemoveLayer}
-                        onToggleLayerVisibility={onToggleLayerVisibility}
-                        onOpenLayerRename={onOpenLayerRename}
+                        frame={ringDetailFrame}
+                        onConfigChange={onConfigChange}
+                        onBack={() => onMapRingFrameEditorChange(null)}
                       />
                     </div>
+                  );
+                }
 
-                    {primaryElement.type !== "canvas-frame" ? (
-                      <>
-                        <div className="grid grid-cols-2 gap-4">
-                          <Field label={t("positionX")}>
-                            <CmBackedPosterPxInput
-                              centerOffsetSnapMaxAbsPx={1}
-                              px={elementCenterOffsetXFromPoster(
-                                primaryElement.x,
-                                primaryElement.width,
-                                project.posterWidth,
-                              )}
-                              onPxChange={(dxPx) =>
-                                onElementChange(primaryElement.id, {
-                                  x: elementLeftFromCenterOffsetX(
-                                    dxPx,
-                                    primaryElement.width,
-                                    project.posterWidth,
-                                  ),
-                                })
-                              }
-                              onKeyDown={(event) =>
-                                handlePosterRoundedPxArrowKey(event, {
-                                  readPx: () =>
-                                    elementCenterOffsetXFromPoster(
-                                      primaryElement.x,
+                return (
+                  <div className="flex flex-col gap-4">
+                    <div className="flex flex-col gap-4 px-4">
+                      <div className="flex min-h-8 min-w-0 items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="icon"
+                          className="size-8 shrink-0"
+                          aria-label={t("inspectorClearSelectionAria")}
+                          onClick={() => onClearSelection()}
+                        >
+                          <ArrowLeftIcon className="size-4" aria-hidden />
+                        </Button>
+                        <h3 className="min-w-0 flex-1 truncate font-semibold leading-none text-foreground">
+                          {primaryElement.name}
+                        </h3>
+                        <InspectorLayerActionsMenu
+                          element={primaryElement}
+                          t={t}
+                          onDuplicateLayer={onDuplicateLayer}
+                          onRemoveLayer={onRemoveLayer}
+                          onToggleLayerVisibility={onToggleLayerVisibility}
+                          onOpenLayerRename={onOpenLayerRename}
+                        />
+                      </div>
+
+                      {primaryElement.type !== "canvas-frame" ? (
+                        <>
+                          <div className="grid grid-cols-2 gap-4">
+                            <Field label={t("positionX")}>
+                              <CmBackedPosterPxInput
+                                centerOffsetSnapMaxAbsPx={1}
+                                px={elementCenterOffsetXFromPoster(
+                                  primaryElement.x,
+                                  primaryElement.width,
+                                  project.posterWidth,
+                                )}
+                                onPxChange={(dxPx) =>
+                                  onElementChange(primaryElement.id, {
+                                    x: elementLeftFromCenterOffsetX(
+                                      dxPx,
                                       primaryElement.width,
                                       project.posterWidth,
                                     ),
-                                  applyPx: (nextDxPx) =>
-                                    onElementChange(primaryElement.id, {
-                                      x: elementLeftFromCenterOffsetX(
-                                        nextDxPx,
+                                  })
+                                }
+                                onKeyDown={(event) =>
+                                  handlePosterRoundedPxArrowKey(event, {
+                                    readPx: () =>
+                                      elementCenterOffsetXFromPoster(
+                                        primaryElement.x,
                                         primaryElement.width,
                                         project.posterWidth,
                                       ),
-                                    }),
-                                })
-                              }
-                            />
-                          </Field>
+                                    applyPx: (nextDxPx) =>
+                                      onElementChange(primaryElement.id, {
+                                        x: elementLeftFromCenterOffsetX(
+                                          nextDxPx,
+                                          primaryElement.width,
+                                          project.posterWidth,
+                                        ),
+                                      }),
+                                  })
+                                }
+                              />
+                            </Field>
 
-                          <Field label={t("positionY")}>
-                            <CmBackedPosterPxInput
-                              centerOffsetSnapMaxAbsPx={1}
-                              px={elementCenterOffsetYFromPoster(
-                                primaryElement.y,
-                                primaryElement.height,
-                                project.posterHeight,
-                              )}
-                              onPxChange={(dyPx) =>
-                                onElementChange(primaryElement.id, {
-                                  y: elementTopFromCenterOffsetY(
-                                    dyPx,
-                                    primaryElement.height,
-                                    project.posterHeight,
-                                  ),
-                                })
-                              }
-                              onKeyDown={(event) =>
-                                handlePosterRoundedPxArrowKey(event, {
-                                  readPx: () =>
-                                    elementCenterOffsetYFromPoster(
-                                      primaryElement.y,
+                            <Field label={t("positionY")}>
+                              <CmBackedPosterPxInput
+                                centerOffsetSnapMaxAbsPx={1}
+                                px={elementCenterOffsetYFromPoster(
+                                  primaryElement.y,
+                                  primaryElement.height,
+                                  project.posterHeight,
+                                )}
+                                onPxChange={(dyPx) =>
+                                  onElementChange(primaryElement.id, {
+                                    y: elementTopFromCenterOffsetY(
+                                      dyPx,
                                       primaryElement.height,
                                       project.posterHeight,
                                     ),
-                                  applyPx: (nextDyPx) =>
-                                    onElementChange(primaryElement.id, {
-                                      y: elementTopFromCenterOffsetY(
-                                        nextDyPx,
+                                  })
+                                }
+                                onKeyDown={(event) =>
+                                  handlePosterRoundedPxArrowKey(event, {
+                                    readPx: () =>
+                                      elementCenterOffsetYFromPoster(
+                                        primaryElement.y,
                                         primaryElement.height,
                                         project.posterHeight,
                                       ),
-                                    }),
-                                })
-                              }
-                            />
-                          </Field>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-4">
-                          <Field label={t("width")}>
-                            <CmBackedPosterPxInput
-                              px={primaryElement.width}
-                              onPxChange={(next) => {
-                                if (primaryElement.type === "star-map") {
-                                  onElementChange(
-                                    primaryElement.id,
-                                    patchStarMapDimensionsForResize(
-                                      primaryElement,
-                                      next,
-                                      primaryIsCircleStarMap
-                                        ? next
-                                        : primaryElement.height,
-                                    ),
-                                  );
-                                } else {
-                                  onElementChange(primaryElement.id, {
-                                    width: next,
-                                  });
-                                }
-                              }}
-                              onKeyDown={(event) =>
-                                handlePosterRoundedPxArrowKey(event, {
-                                  readPx: () => primaryElement.width,
-                                  applyPx: (next) => {
-                                    if (primaryElement.type === "star-map") {
-                                      onElementChange(
-                                        primaryElement.id,
-                                        patchStarMapDimensionsForResize(
-                                          primaryElement,
-                                          next,
-                                          primaryIsCircleStarMap
-                                            ? next
-                                            : primaryElement.height,
-                                        ),
-                                      );
-                                    } else {
+                                    applyPx: (nextDyPx) =>
                                       onElementChange(primaryElement.id, {
-                                        width: next,
-                                      });
-                                    }
-                                  },
-                                })
-                              }
-                            />
-                          </Field>
+                                        y: elementTopFromCenterOffsetY(
+                                          nextDyPx,
+                                          primaryElement.height,
+                                          project.posterHeight,
+                                        ),
+                                      }),
+                                  })
+                                }
+                              />
+                            </Field>
+                          </div>
 
-                          <Field label={t("height")}>
-                            <CmBackedPosterPxInput
-                              px={primaryElement.height}
-                              disabled={primaryIsCircleStarMap}
-                              aria-disabled={primaryIsCircleStarMap}
-                              onPxChange={(nh) => {
-                                if (
-                                  primaryElement.type === "star-map" &&
-                                  !primaryIsCircleStarMap
-                                ) {
-                                  onElementChange(
-                                    primaryElement.id,
-                                    patchStarMapDimensionsForResize(
-                                      primaryElement,
-                                      primaryElement.width,
-                                      nh,
-                                    ),
-                                  );
-                                } else {
-                                  onElementChange(primaryElement.id, {
-                                    height: nh,
-                                  });
-                                }
-                              }}
-                              onKeyDown={(event) => {
-                                if (primaryIsCircleStarMap) {
-                                  return;
-                                }
-                                return handlePosterRoundedPxArrowKey(event, {
-                                  readPx: () => primaryElement.height,
-                                  applyPx: (next) =>
-                                    primaryElement.type === "star-map"
-                                      ? onElementChange(
+                          <div className="grid grid-cols-2 gap-4">
+                            <Field label={t("width")}>
+                              <CmBackedPosterPxInput
+                                px={primaryElement.width}
+                                onPxChange={(next) => {
+                                  if (primaryElement.type === "star-map") {
+                                    onElementChange(
+                                      primaryElement.id,
+                                      patchStarMapDimensionsForResize(
+                                        primaryElement,
+                                        next,
+                                        primaryIsCircleStarMap
+                                          ? next
+                                          : primaryElement.height,
+                                      ),
+                                    );
+                                  } else {
+                                    onElementChange(primaryElement.id, {
+                                      width: next,
+                                    });
+                                  }
+                                }}
+                                onKeyDown={(event) =>
+                                  handlePosterRoundedPxArrowKey(event, {
+                                    readPx: () => primaryElement.width,
+                                    applyPx: (next) => {
+                                      if (primaryElement.type === "star-map") {
+                                        onElementChange(
                                           primaryElement.id,
                                           patchStarMapDimensionsForResize(
                                             primaryElement,
-                                            primaryElement.width,
                                             next,
+                                            primaryIsCircleStarMap
+                                              ? next
+                                              : primaryElement.height,
                                           ),
-                                        )
-                                      : onElementChange(primaryElement.id, {
-                                          height: next,
-                                        }),
-                                });
-                              }}
+                                        );
+                                      } else {
+                                        onElementChange(primaryElement.id, {
+                                          width: next,
+                                        });
+                                      }
+                                    },
+                                  })
+                                }
+                              />
+                            </Field>
+
+                            <Field label={t("height")}>
+                              <CmBackedPosterPxInput
+                                px={primaryElement.height}
+                                disabled={primaryIsCircleStarMap}
+                                aria-disabled={primaryIsCircleStarMap}
+                                onPxChange={(nh) => {
+                                  if (
+                                    primaryElement.type === "star-map" &&
+                                    !primaryIsCircleStarMap
+                                  ) {
+                                    onElementChange(
+                                      primaryElement.id,
+                                      patchStarMapDimensionsForResize(
+                                        primaryElement,
+                                        primaryElement.width,
+                                        nh,
+                                      ),
+                                    );
+                                  } else {
+                                    onElementChange(primaryElement.id, {
+                                      height: nh,
+                                    });
+                                  }
+                                }}
+                                onKeyDown={(event) => {
+                                  if (primaryIsCircleStarMap) {
+                                    return;
+                                  }
+                                  return handlePosterRoundedPxArrowKey(event, {
+                                    readPx: () => primaryElement.height,
+                                    applyPx: (next) =>
+                                      primaryElement.type === "star-map"
+                                        ? onElementChange(
+                                            primaryElement.id,
+                                            patchStarMapDimensionsForResize(
+                                              primaryElement,
+                                              primaryElement.width,
+                                              next,
+                                            ),
+                                          )
+                                        : onElementChange(primaryElement.id, {
+                                            height: next,
+                                          }),
+                                  });
+                                }}
+                              />
+                            </Field>
+                          </div>
+
+                          <Field label={t("rotation")}>
+                            <ShadcnInput
+                              type="number"
+                              value={primaryElement.rotation}
+                              onChange={(event) =>
+                                onElementChange(primaryElement.id, {
+                                  rotation: Number(event.target.value),
+                                })
+                              }
                             />
                           </Field>
-                        </div>
+                        </>
+                      ) : null}
 
-                        <Field label={t("rotation")}>
-                          <ShadcnInput
-                            type="number"
-                            value={primaryElement.rotation}
-                            onChange={(event) =>
-                              onElementChange(primaryElement.id, {
-                                rotation: Number(event.target.value),
+                      {primaryElement.type === "star-map" && (
+                        <>
+                          <StarMapFields
+                            element={primaryElement}
+                            onConfigChange={onConfigChange}
+                          />
+                          <StarMapRingsListSection
+                            element={primaryElement}
+                            onConfigChange={onConfigChange}
+                            onOpenRing={(frameId) =>
+                              onMapRingFrameEditorChange({
+                                elementId: primaryElement.id,
+                                frameId,
                               })
                             }
                           />
-                        </Field>
-                      </>
-                    ) : null}
-
-                    {primaryElement.type === "star-map" && (
-                      <>
-                        <StarMapFields
+                        </>
+                      )}
+                      {primaryElement.type === "date" && (
+                        <DateFields
                           element={primaryElement}
                           onConfigChange={onConfigChange}
                         />
-                        <StarMapRingsListSection
+                      )}
+                      {primaryElement.type === "divider" && (
+                        <DividerFields
                           element={primaryElement}
                           onConfigChange={onConfigChange}
-                          onOpenRing={(frameId) =>
-                            onMapRingFrameEditorChange({
-                              elementId: primaryElement.id,
-                              frameId,
-                            })
-                          }
                         />
-                      </>
-                    )}
-                    {primaryElement.type === "date" && (
-                      <DateFields
-                        element={primaryElement}
-                        onConfigChange={onConfigChange}
-                      />
-                    )}
-                    {primaryElement.type === "divider" && (
-                      <DividerFields
-                        element={primaryElement}
-                        onConfigChange={onConfigChange}
-                      />
-                    )}
-                    {primaryElement.type === "text" && (
-                      <TextFields
-                        element={primaryElement}
-                        onConfigChange={onConfigChange}
-                      />
-                    )}
-                    {primaryElement.type === "coordinates" && (
-                      <CoordinatesFields
-                        element={primaryElement}
-                        onConfigChange={onConfigChange}
-                      />
-                    )}
-                    {primaryElement.type === "canvas-frame" && (
-                      <CanvasFrameFields
-                        element={primaryElement}
-                        onConfigChange={onConfigChange}
-                      />
-                    )}
+                      )}
+                      {primaryElement.type === "text" && (
+                        <TextFields
+                          element={primaryElement}
+                          onConfigChange={onConfigChange}
+                        />
+                      )}
+                      {primaryElement.type === "coordinates" && (
+                        <CoordinatesFields
+                          element={primaryElement}
+                          onConfigChange={onConfigChange}
+                        />
+                      )}
+                      {primaryElement.type === "canvas-frame" && (
+                        <CanvasFrameFields
+                          element={primaryElement}
+                          onConfigChange={onConfigChange}
+                        />
+                      )}
+                    </div>
                   </div>
-                </div>
-              );
-            })()
-          ) : (
-            <InspectorMultiSelectionBlock
-              elements={selectedElements}
-              posterWidth={project.posterWidth}
-              posterHeight={project.posterHeight}
-              t={t}
-              onClearSelection={onClearSelection}
-              onElementChange={onElementChange}
-              onConfigChange={onConfigChange}
-            />
-          )}
-        </div>
-      </ScrollArea>
+                );
+              })()
+            ) : (
+              <InspectorMultiSelectionBlock
+                elements={selectedElements}
+                posterWidth={project.posterWidth}
+                posterHeight={project.posterHeight}
+                t={t}
+                onClearSelection={onClearSelection}
+                onElementChange={onElementChange}
+                onConfigChange={onConfigChange}
+              />
+            )}
+          </div>
+        </ScrollArea>
 
-      <InspectorChangelogFooter
-        saveFooterPending={saveFooterPending}
-        user={user}
-      />
-    </div>
+        <InspectorChangelogFooter
+          saveFooterPending={saveFooterPending}
+          user={user}
+        />
+      </div>
+    </InspectorColorPickerSessionContext.Provider>
   );
 }
 
@@ -884,6 +937,7 @@ function StarMapFields({
   onConfigChange: InspectorPanelProps["onConfigChange"];
 }) {
   const { t } = useLocale();
+  const colorPickerSessionProps = useInspectorColorPickerSession();
   const c = normalizeStarMapConfig(element.config);
 
   return (
@@ -973,6 +1027,7 @@ function StarMapFields({
 
       <Field label={t("starBackground")}>
         <ColorInput
+          {...colorPickerSessionProps}
           value={c.backgroundColor}
           onChange={(next) => {
             const merged = mergeStarMapThemeDefaults({
@@ -989,6 +1044,7 @@ function StarMapFields({
 
       <Field label={t("starColor")}>
         <ColorInput
+          {...colorPickerSessionProps}
           value={c.starColor}
           onChange={(next) => {
             const merged = mergeStarMapThemeDefaults({
@@ -1005,6 +1061,7 @@ function StarMapFields({
 
       <Field label={t("mapThemeGridStroke")}>
         <ColorInput
+          {...colorPickerSessionProps}
           value={c.mapTheme.layers.grid?.stroke ?? c.starColor}
           onChange={(next) => {
             const merged = mergeStarMapThemeDefaults({
@@ -1165,6 +1222,7 @@ function StarMapFieldsMulti({
   onConfigChange: InspectorPanelProps["onConfigChange"];
 }) {
   const { t } = useLocale();
+  const colorPickerSessionProps = useInspectorColorPickerSession();
   const ids = elements.map((e) => e.id);
   const configs = elements.map((e) => normalizeStarMapConfig(e.config));
 
@@ -1301,6 +1359,7 @@ function StarMapFieldsMulti({
 
       <Field label={t("starBackground")}>
         <ColorInput
+          {...colorPickerSessionProps}
           value={backgroundColorU ?? configs[0]?.backgroundColor ?? ""}
           onChange={(next) => {
             for (const el of elements) {
@@ -1320,6 +1379,7 @@ function StarMapFieldsMulti({
 
       <Field label={t("starColor")}>
         <ColorInput
+          {...colorPickerSessionProps}
           value={starColorU ?? configs[0]?.starColor ?? ""}
           onChange={(next) => {
             for (const el of elements) {
@@ -1415,6 +1475,7 @@ function DateFields({
   onConfigChange: InspectorPanelProps["onConfigChange"];
 }) {
   const { t } = useLocale();
+  const colorPickerSessionProps = useInspectorColorPickerSession();
 
   return (
     <div className="flex flex-col gap-3">
@@ -1442,6 +1503,7 @@ function DateFields({
 
       <Field label={t("textColor")}>
         <ColorInput
+          {...colorPickerSessionProps}
           value={element.config.color}
           onChange={(next) => onConfigChange(element.id, { color: next })}
         />
@@ -1529,6 +1591,7 @@ function DividerFields({
   onConfigChange: InspectorPanelProps["onConfigChange"];
 }) {
   const { t } = useLocale();
+  const colorPickerSessionProps = useInspectorColorPickerSession();
 
   return (
     <div className="flex flex-col gap-3">
@@ -1549,6 +1612,7 @@ function DividerFields({
 
       <Field label={t("elementColor")}>
         <ColorInput
+          {...colorPickerSessionProps}
           value={dividerInspectorColorValue(
             element.config.color,
             element.config.opacity ?? 100,
@@ -1570,11 +1634,13 @@ function CanvasFrameFields({
   onConfigChange: InspectorPanelProps["onConfigChange"];
 }) {
   const { t } = useLocale();
+  const colorPickerSessionProps = useInspectorColorPickerSession();
 
   return (
     <div className="flex flex-col gap-3">
       <Field label={t("frameColor")}>
         <ColorInput
+          {...colorPickerSessionProps}
           value={element.config.color}
           onChange={(next) => onConfigChange(element.id, { color: next })}
         />
@@ -1654,6 +1720,7 @@ function CoordinatesFields({
   onConfigChange: InspectorPanelProps["onConfigChange"];
 }) {
   const { t } = useLocale();
+  const colorPickerSessionProps = useInspectorColorPickerSession();
 
   return (
     <div className="flex flex-col gap-3">
@@ -1681,6 +1748,7 @@ function CoordinatesFields({
 
       <Field label={t("textColor")}>
         <ColorInput
+          {...colorPickerSessionProps}
           value={element.config.color}
           onChange={(next) => onConfigChange(element.id, { color: next })}
         />
@@ -1740,6 +1808,7 @@ function TextFields({
   onConfigChange: InspectorPanelProps["onConfigChange"];
 }) {
   const { t } = useLocale();
+  const colorPickerSessionProps = useInspectorColorPickerSession();
 
   return (
     <div className="flex flex-col gap-3">
@@ -1755,6 +1824,7 @@ function TextFields({
 
       <Field label={t("textColor")}>
         <ColorInput
+          {...colorPickerSessionProps}
           value={element.config.color}
           onChange={(next) => onConfigChange(element.id, { color: next })}
         />
@@ -1814,6 +1884,7 @@ function DateFieldsMulti({
   onConfigChange: InspectorPanelProps["onConfigChange"];
 }) {
   const { t } = useLocale();
+  const colorPickerSessionProps = useInspectorColorPickerSession();
   const ids = elements.map((e) => e.id);
   const patchAll = (patch: Record<string, unknown>) => {
     for (const id of ids) {
@@ -1872,6 +1943,7 @@ function DateFieldsMulti({
 
       <Field label={t("textColor")}>
         <ColorInput
+          {...colorPickerSessionProps}
           value={colorU ?? elements[0]?.config.color ?? ""}
           onChange={(next) => patchAll({ color: next })}
         />
@@ -1928,6 +2000,7 @@ function DividerFieldsMulti({
   onConfigChange: InspectorPanelProps["onConfigChange"];
 }) {
   const { t } = useLocale();
+  const colorPickerSessionProps = useInspectorColorPickerSession();
   const ids = elements.map((e) => e.id);
   const patchAll = (patch: Record<string, unknown>) => {
     for (const id of ids) {
@@ -1980,6 +2053,7 @@ function DividerFieldsMulti({
 
       <Field label={t("elementColor")}>
         <ColorInput
+          {...colorPickerSessionProps}
           value={mergedColorValue}
           onChange={(next) => patchAll(dividerInspectorParseColorChange(next))}
         />
@@ -1996,6 +2070,7 @@ function CanvasFrameFieldsMulti({
   onConfigChange: InspectorPanelProps["onConfigChange"];
 }) {
   const { t } = useLocale();
+  const colorPickerSessionProps = useInspectorColorPickerSession();
   const ids = elements.map((e) => e.id);
   const patchAll = (patch: Record<string, unknown>) => {
     for (const id of ids) {
@@ -2030,6 +2105,7 @@ function CanvasFrameFieldsMulti({
     <div className="flex flex-col gap-3">
       <Field label={t("frameColor")}>
         <ColorInput
+          {...colorPickerSessionProps}
           value={colorU ?? elements[0]?.config.color ?? ""}
           onChange={(next) => patchAll({ color: next })}
         />
@@ -2112,6 +2188,7 @@ function CoordinatesFieldsMulti({
   onConfigChange: InspectorPanelProps["onConfigChange"];
 }) {
   const { t } = useLocale();
+  const colorPickerSessionProps = useInspectorColorPickerSession();
   const ids = elements.map((e) => e.id);
   const patchAll = (patch: Record<string, unknown>) => {
     for (const id of ids) {
@@ -2168,6 +2245,7 @@ function CoordinatesFieldsMulti({
 
       <Field label={t("textColor")}>
         <ColorInput
+          {...colorPickerSessionProps}
           value={colorU ?? elements[0]?.config.color ?? ""}
           onChange={(next) => patchAll({ color: next })}
         />
@@ -2226,6 +2304,7 @@ function TextFieldsMulti({
   onConfigChange: InspectorPanelProps["onConfigChange"];
 }) {
   const { t } = useLocale();
+  const colorPickerSessionProps = useInspectorColorPickerSession();
   const ids = elements.map((e) => e.id);
   const patchAll = (patch: Record<string, unknown>) => {
     for (const id of ids) {
@@ -2270,6 +2349,7 @@ function TextFieldsMulti({
 
       <Field label={t("textColor")}>
         <ColorInput
+          {...colorPickerSessionProps}
           value={colorU ?? elements[0]?.config.color ?? ""}
           onChange={(next) => patchAll({ color: next })}
         />

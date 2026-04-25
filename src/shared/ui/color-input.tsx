@@ -1,6 +1,16 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { Pipette } from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { Color, ColorPicker } from "react-beautiful-color";
+import { createPortal } from "react-dom";
 
 import { formatHexColor, parseHexColor } from "../lib/color";
 import { useLocale } from "../lib/i18n";
@@ -11,9 +21,17 @@ import { Slider } from "./shadcn/slider";
 
 const FALLBACK = { r: 0, g: 0, b: 0, a: 1 };
 
+const POPOVER_WIDTH_PX = 288;
+const POPOVER_GAP_PX = 8;
+const VIEWPORT_MARGIN_PX = 8;
+
 export interface ColorInputProps {
   value: string;
   onChange: (next: string) => void;
+  /** Called when the floating picker opens. Host may pause autosave while dragging. */
+  onPickerOpen?: () => void;
+  /** Called when the floating picker closes (outside click, Escape, swatch toggle). Host may start persist / autosave. */
+  onPickerDismiss?: () => void;
   className?: string;
   disabled?: boolean;
 }
@@ -21,12 +39,35 @@ export interface ColorInputProps {
 export function ColorInput({
   value,
   onChange,
+  onPickerOpen,
+  onPickerDismiss,
   className,
   disabled,
 }: ColorInputProps) {
   const { t } = useLocale();
-  const colorPickerRef = useRef<HTMLInputElement>(null);
+  const anchorRowRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const pickerAlphaRef = useRef(1);
+  const onChangeRef = useRef(onChange);
+  const onPickerOpenRef = useRef(onPickerOpen);
+  const onPickerDismissRef = useRef(onPickerDismiss);
+
   const parsed = useMemo(() => parseHexColor(value) ?? FALLBACK, [value]);
+
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [popoverRect, setPopoverRect] = useState<{
+    top: number;
+    left: number;
+    width: number;
+  } | null>(null);
+
+  const [pickerColor, setPickerColor] = useState(
+    () =>
+      new Color({
+        type: "hex",
+        value: `#${rgbToHexDigits(FALLBACK.r, FALLBACK.g, FALLBACK.b)}`,
+      }),
+  );
 
   const [hexFocus, setHexFocus] = useState(false);
   const [hexDraft, setHexDraft] = useState("");
@@ -37,6 +78,103 @@ export function ColorInput({
 
   const opacityPercent = Math.round(parsed.a * 100);
   const rgbaCss = `rgba(${parsed.r},${parsed.g},${parsed.b},${parsed.a})`;
+
+  useLayoutEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
+
+  useLayoutEffect(() => {
+    onPickerOpenRef.current = onPickerOpen;
+  }, [onPickerOpen]);
+
+  useLayoutEffect(() => {
+    onPickerDismissRef.current = onPickerDismiss;
+  }, [onPickerDismiss]);
+
+  useLayoutEffect(() => {
+    pickerAlphaRef.current = parsed.a;
+  }, [parsed.a]);
+
+  const dismissPicker = useCallback(() => {
+    onPickerDismissRef.current?.();
+    setPickerOpen(false);
+  }, []);
+
+  const layoutPopover = useCallback(() => {
+    const row = anchorRowRef.current;
+    if (!row) {
+      return;
+    }
+
+    const r = row.getBoundingClientRect();
+    const width = Math.min(
+      POPOVER_WIDTH_PX,
+      window.innerWidth - VIEWPORT_MARGIN_PX * 2,
+    );
+    const left = Math.min(
+      Math.max(VIEWPORT_MARGIN_PX, r.left),
+      window.innerWidth - width - VIEWPORT_MARGIN_PX,
+    );
+
+    setPopoverRect({
+      top: r.bottom + POPOVER_GAP_PX,
+      left,
+      width,
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (pickerOpen) {
+      layoutPopover();
+    }
+  }, [pickerOpen, layoutPopover]);
+
+  useEffect(() => {
+    if (!pickerOpen) {
+      return;
+    }
+
+    const onResize = () => {
+      layoutPopover();
+    };
+
+    window.addEventListener("resize", onResize);
+
+    return () => {
+      window.removeEventListener("resize", onResize);
+    };
+  }, [pickerOpen, layoutPopover]);
+
+  useEffect(() => {
+    if (!pickerOpen) {
+      return;
+    }
+
+    const onMouseDown = (event: MouseEvent) => {
+      const node = event.target as Node;
+      if (popoverRef.current?.contains(node)) {
+        return;
+      }
+      if (anchorRowRef.current?.contains(node)) {
+        return;
+      }
+      dismissPicker();
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        dismissPicker();
+      }
+    };
+
+    document.addEventListener("mousedown", onMouseDown);
+    document.addEventListener("keydown", onKeyDown, true);
+
+    return () => {
+      document.removeEventListener("mousedown", onMouseDown);
+      document.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, [pickerOpen, dismissPicker]);
 
   const commitHex = (digits: string) => {
     const upper = digits
@@ -49,7 +187,7 @@ export function ColorInput({
     const r = parseInt(upper.slice(0, 2), 16);
     const g = parseInt(upper.slice(2, 4), 16);
     const b = parseInt(upper.slice(4, 6), 16);
-    onChange(formatHexColor(r, g, b, parsed.a));
+    onChangeRef.current(formatHexColor(r, g, b, parsed.a));
   };
 
   const handleHexBlur = () => {
@@ -74,33 +212,80 @@ export function ColorInput({
     setHexDraft("");
   };
 
+  const handlePickerColorChange = useCallback((next: Color) => {
+    setPickerColor(next);
+    const { r, g, b } = next.getRgb();
+    onChangeRef.current(formatHexColor(r, g, b, pickerAlphaRef.current));
+  }, []);
+
+  const openPicker = () => {
+    if (disabled) {
+      return;
+    }
+    onPickerOpenRef.current?.();
+    setPickerColor(
+      new Color({
+        type: "hex",
+        value: `#${rgbToHexDigits(parsed.r, parsed.g, parsed.b)}`,
+      }),
+    );
+    layoutPopover();
+    setPickerOpen(true);
+  };
+
+  const pickerPanel =
+    pickerOpen && popoverRect ? (
+      <div
+        ref={popoverRef}
+        role="dialog"
+        aria-label={t("colorSwatchOpenPicker")}
+        className={cn("touch-none bg-transparent")}
+        style={{
+          position: "fixed",
+          top: popoverRect.top,
+          left: popoverRect.left,
+          width: popoverRect.width,
+          zIndex: 200,
+        }}
+      >
+        <ColorPicker
+          color={pickerColor}
+          onChange={handlePickerColorChange}
+          className={cn(
+            "relative flex h-auto min-h-0 w-full cursor-default flex-col gap-3 rounded-md border border-border bg-popover shadow-none select-none",
+          )}
+        >
+          <ColorPicker.Saturation className="h-36 w-full rounded-md" />
+          <div className="flex items-center gap-2 px-2 pb-2">
+            <ColorPicker.EyeDropper
+              className={cn(
+                "shrink-0 rounded-md border border-input bg-transparent shadow-xs",
+                "text-foreground hover:bg-muted/60",
+              )}
+              title={t("colorSwatchOpenPicker")}
+            >
+              <Pipette className="size-4" aria-hidden />
+            </ColorPicker.EyeDropper>
+            <ColorPicker.Hue className="h-3 min-w-0 flex-1 rounded-full" />
+          </div>
+        </ColorPicker>
+      </div>
+    ) : null;
+
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <div className="flex items-center gap-2">
-        <input
-          ref={colorPickerRef}
-          type="color"
-          tabIndex={-1}
-          className="sr-only"
-          aria-hidden
-          value={`#${rgbToHexDigits(parsed.r, parsed.g, parsed.b)}`}
-          onChange={(event) => {
-            const picked = parseHexColor(event.target.value);
-            if (picked) {
-              onChange(formatHexColor(picked.r, picked.g, picked.b, parsed.a));
-            }
-          }}
-        />
+      <div ref={anchorRowRef} className="flex items-center gap-2">
         <button
           type="button"
           disabled={disabled}
           aria-label={t("colorSwatchOpenPicker")}
+          aria-expanded={pickerOpen}
           className={cn(
             "relative h-9 w-9 shrink-0 cursor-pointer overflow-hidden rounded-md border border-input shadow-xs outline-none transition-opacity",
             "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
             "disabled:pointer-events-none disabled:opacity-50",
           )}
-          onClick={() => colorPickerRef.current?.click()}
+          onClick={() => (pickerOpen ? dismissPicker() : openPicker())}
         >
           <div
             className="absolute inset-0"
@@ -152,6 +337,11 @@ export function ColorInput({
           />
         </div>
       </div>
+
+      {typeof document !== "undefined" && pickerPanel
+        ? createPortal(pickerPanel, document.body)
+        : null}
+
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
           <span>{t("colorOpacityPercent")}</span>
@@ -168,7 +358,9 @@ export function ColorInput({
             if (typeof next !== "number") {
               return;
             }
-            onChange(formatHexColor(parsed.r, parsed.g, parsed.b, next / 100));
+            onChangeRef.current(
+              formatHexColor(parsed.r, parsed.g, parsed.b, next / 100),
+            );
           }}
           aria-label={t("colorOpacityPercent")}
         />

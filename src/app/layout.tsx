@@ -13,6 +13,7 @@ import type { Locale } from "@/shared/lib/i18n/dictionaries";
 import type { Metadata } from "next";
 
 import "./globals.css";
+import "react-beautiful-color/dist/react-beautiful-color.css";
 
 const inter = Inter({
   subsets: ["latin", "cyrillic"],

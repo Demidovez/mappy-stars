@@ -105,6 +105,8 @@ export function EditorShell({
 
   /** While true, autosave debounce is not reset by `moveElements` / project churn. */
   const canvasElementDragActiveRef = useRef(false);
+  /** Incremented while a floating inspector color picker is open (live drag updates project). */
+  const inspectorColorPickerAutosaveHoldRef = useRef(0);
   const [canvasDragCommitSeq, setCanvasDragCommitSeq] = useState(0);
   const autosaveQuietTimerRef = useRef<number | null>(null);
   const autosavePersistTimerRef = useRef<number | null>(null);
@@ -214,6 +216,9 @@ export function EditorShell({
     if (canvasElementDragActiveRef.current) {
       return;
     }
+    if (inspectorColorPickerAutosaveHoldRef.current > 0) {
+      return;
+    }
     clearAutosaveTimers();
 
     autosaveQuietTimerRef.current = window.setTimeout(() => {
@@ -222,6 +227,9 @@ export function EditorShell({
         return;
       }
       if (canvasElementDragActiveRef.current) {
+        return;
+      }
+      if (inspectorColorPickerAutosaveHoldRef.current > 0) {
         return;
       }
 
@@ -466,6 +474,21 @@ export function EditorShell({
     [scheduleAutosaveDebounced],
   );
 
+  const handleInspectorColorPickerOpen = useCallback(() => {
+    clearAutosaveTimers();
+    inspectorColorPickerAutosaveHoldRef.current += 1;
+  }, [clearAutosaveTimers]);
+
+  const handleInspectorColorPickerDismiss = useCallback(() => {
+    inspectorColorPickerAutosaveHoldRef.current = Math.max(
+      0,
+      inspectorColorPickerAutosaveHoldRef.current - 1,
+    );
+    queueMicrotask(() => {
+      scheduleAutosaveDebounced();
+    });
+  }, [scheduleAutosaveDebounced]);
+
   const onStarMapResize = useCallback(
     (elementId: string, patch: Partial<EditorElement>) => {
       dispatchRaw({ type: "resizeElement", elementId, patch });
@@ -631,12 +654,19 @@ export function EditorShell({
       return;
     }
 
+    if (inspectorColorPickerAutosaveHoldRef.current > 0) {
+      return;
+    }
+
     queueMicrotask(() => {
       scheduleAutosaveDebounced();
     });
 
     return () => {
       if (canvasElementDragActiveRef.current) {
+        return;
+      }
+      if (inspectorColorPickerAutosaveHoldRef.current > 0) {
         return;
       }
       queueMicrotask(() => {
@@ -947,6 +977,8 @@ export function EditorShell({
             onProjectFieldChange={(field, value) =>
               dispatchWithHistory({ type: "setProjectField", field, value })
             }
+            onColorPickerOpen={handleInspectorColorPickerOpen}
+            onColorPickerDismiss={handleInspectorColorPickerDismiss}
             onPosterCanvasSizeChange={(posterWidth, posterHeight) =>
               dispatchWithHistory({
                 type: "setPosterCanvasSize",
