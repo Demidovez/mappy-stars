@@ -33,6 +33,20 @@ export function dividerAutoStrokeColorForPosterBackground(
   return l < 0.2 ? "#ffffff" : "#000000";
 }
 
+/**
+ * Star map fill vs poster (same luminance rule as {@link dividerAutoStrokeColorForPosterBackground}),
+ * then star / label / object color contrasting the map interior.
+ */
+export function starMapDefaultColorsFromPosterBackground(
+  posterBackground?: string,
+): { mapBackground: string; starColor: string } {
+  const mapBackground =
+    dividerAutoStrokeColorForPosterBackground(posterBackground);
+  const starColor = dividerAutoStrokeColorForPosterBackground(mapBackground);
+
+  return { mapBackground, starColor };
+}
+
 export function coerceDividerElement(element: DividerElement): DividerElement {
   const raw = element.config as unknown as Record<string, unknown>;
   const lineStyle: DividerLineStyle =
@@ -189,7 +203,13 @@ export function createElement(
   const name = defaultNewLayerName(type, locale);
 
   switch (type) {
-    case "star-map":
+    case "star-map": {
+      const pw = posterWidth ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterWidth;
+      const mapWidth = Math.round(pw * 0.7);
+      const mapHeight = mapWidth;
+      const { mapBackground, starColor } =
+        starMapDefaultColorsFromPosterBackground(posterBackgroundColor);
+
       return {
         id: createId(),
         type,
@@ -197,14 +217,14 @@ export function createElement(
         layerOrder,
         x: 120,
         y: 120,
-        width: 660,
-        height: 480,
+        width: mapWidth,
+        height: mapHeight,
         rotation: 0,
         locked: false,
         visible: true,
         config: {
-          backgroundColor: posterBackgroundColor ?? "#111827",
-          starColor: "#f8fafc",
+          backgroundColor: mapBackground,
+          starColor,
           date: today,
           time: "00:00:00",
           lat: 55.7558,
@@ -225,18 +245,19 @@ export function createElement(
           showConstellationLines: true,
           showConstellationNames: true,
           showConstellationBoundaries: false,
-          width: 660,
+          width: mapWidth,
           shape: "circle",
           useSpectralColors: false,
           timezone: 3,
           mapRingFrames: [],
           mapTheme: mergeStarMapThemeDefaults({
-            starColor: "#f8fafc",
-            backgroundColor: posterBackgroundColor ?? "#111827",
+            starColor,
+            backgroundColor: mapBackground,
             mapTheme: {},
           }),
         },
       };
+    }
     case "date":
       return {
         id: createId(),
