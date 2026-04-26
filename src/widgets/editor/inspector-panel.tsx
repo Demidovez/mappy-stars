@@ -140,11 +140,14 @@ function PosterBackgroundInspectorSwatch({
   canFetch,
   onOpenGallery,
   openGalleryAriaLabel,
+  dimmed,
 }: {
   userImageId: string | null;
   canFetch: boolean;
   onOpenGallery: () => void;
   openGalleryAriaLabel: string;
+  /** True when an image is assigned but hidden on the canvas. */
+  dimmed?: boolean;
 }) {
   const id = userImageId?.trim() ?? "";
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -233,7 +236,10 @@ function PosterBackgroundInspectorSwatch({
 
   if (!canFetch) {
     return (
-      <div className={cn(swatchClass, "bg-muted/30")} aria-hidden>
+      <div
+        className={cn(swatchClass, "bg-muted/30", dimmed && "opacity-50")}
+        aria-hidden
+      >
         {inner}
       </div>
     );
@@ -245,6 +251,7 @@ function PosterBackgroundInspectorSwatch({
       className={cn(
         swatchClass,
         "cursor-pointer bg-muted/30 outline-none transition-opacity",
+        dimmed && "opacity-50",
         "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
       )}
       aria-label={openGalleryAriaLabel}
@@ -577,8 +584,9 @@ interface InspectorPanelProps {
       | "posterBackgroundUserImageId"
       | "posterBackgroundObjectFit"
       | "posterBackgroundObjectPosition"
+      | "posterBackgroundImageVisible"
     >,
-    value: string | number | null,
+    value: string | number | null | boolean,
   ) => void;
   /** While any floating color picker is open; pause autosave timer resets from live drag. */
   onColorPickerOpen?: () => void;
@@ -929,12 +937,48 @@ export function InspectorPanel({
 
                 <div className="-mx-4 h-px shrink-0 bg-border" aria-hidden />
 
-                <Field label={t("posterBackgroundImageLabel")}>
+                <Field
+                  label={t("posterBackgroundImageLabel")}
+                  labelEnd={
+                    hasPosterBackgroundImage ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
+                        aria-pressed={
+                          project.posterBackgroundImageVisible !== false
+                        }
+                        aria-label={
+                          project.posterBackgroundImageVisible !== false
+                            ? t("posterBackgroundImageVisibilityAriaHide")
+                            : t("posterBackgroundImageVisibilityAriaShow")
+                        }
+                        onClick={() =>
+                          onProjectFieldChange(
+                            "posterBackgroundImageVisible",
+                            !(project.posterBackgroundImageVisible !== false),
+                          )
+                        }
+                      >
+                        {project.posterBackgroundImageVisible !== false ? (
+                          <Eye className="size-4" aria-hidden />
+                        ) : (
+                          <EyeOff className="size-4" aria-hidden />
+                        )}
+                      </Button>
+                    ) : null
+                  }
+                >
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center gap-2">
                       <PosterBackgroundInspectorSwatch
                         userImageId={project.posterBackgroundUserImageId}
                         canFetch={Boolean(user)}
+                        dimmed={
+                          hasPosterBackgroundImage &&
+                          project.posterBackgroundImageVisible === false
+                        }
                         onOpenGallery={() =>
                           setPosterBackgroundGalleryOpen(true)
                         }
@@ -959,12 +1003,16 @@ export function InspectorPanel({
                           <PosterBackgroundImageNameBar
                             imageId={project.posterBackgroundUserImageId}
                             canFetch={Boolean(user)}
-                            onRemove={() =>
+                            onRemove={() => {
                               onProjectFieldChange(
                                 "posterBackgroundUserImageId",
                                 null,
-                              )
-                            }
+                              );
+                              onProjectFieldChange(
+                                "posterBackgroundImageVisible",
+                                true,
+                              );
+                            }}
                             t={t}
                           />
                         ) : null}
@@ -1380,6 +1428,7 @@ export function InspectorPanel({
           onOpenChange={setPosterBackgroundGalleryOpen}
           onSelectImage={(imageId) => {
             onProjectFieldChange("posterBackgroundUserImageId", imageId);
+            onProjectFieldChange("posterBackgroundImageVisible", true);
           }}
         />
 
@@ -3270,10 +3319,24 @@ function InspectorMultiSelectionBlock({
   );
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function Field({
+  label,
+  children,
+  labelEnd,
+}: {
+  label: string;
+  children: ReactNode;
+  /** Optional control aligned to the right of the label row (e.g. visibility). */
+  labelEnd?: ReactNode;
+}) {
   return (
     <div className="flex flex-col gap-1.5">
-      <Label className="text-xs text-muted-foreground">{label}</Label>
+      <div className="flex items-center justify-between gap-2">
+        <Label className="min-w-0 flex-1 text-xs text-muted-foreground">
+          {label}
+        </Label>
+        {labelEnd}
+      </div>
       {children}
     </div>
   );

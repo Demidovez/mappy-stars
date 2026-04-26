@@ -34,6 +34,7 @@ import {
   fetchUserImageBlob,
   getStarMapImage,
   normalizeStarMapConfig,
+  patchImageDimensionsForFreeResizeAnchorTopLeft,
   patchImageDimensionsForProportionalResize,
   patchStarMapDimensionsForResize,
   starMapGeometryConfigJson,
@@ -338,7 +339,33 @@ interface StarMapResizeGesture {
   startWidth: number;
   startHeight: number;
   rotationDeg: number;
-  resizeMode: "star-map-circle" | "star-map-rect" | "image-aspect";
+  resizeMode: "star-map-circle" | "star-map-rect" | "image";
+  /** Poster-space top-left at gesture start; used for Cmd/Ctrl free resize. */
+  imageAnchorPosterX?: number;
+  imageAnchorPosterY?: number;
+}
+
+/** Cmd/Ctrl (and OS key) for free width+height while dragging the image corner handle. */
+function pointerEventHasResizeFreeAxes(
+  event: ReactPointerEvent<Element>,
+): boolean {
+  if (event.metaKey || event.ctrlKey) {
+    return true;
+  }
+
+  const native = event.nativeEvent;
+
+  if (native instanceof PointerEvent) {
+    if (typeof native.getModifierState === "function") {
+      return (
+        native.getModifierState("Meta") ||
+        native.getModifierState("Control") ||
+        native.getModifierState("OS")
+      );
+    }
+  }
+
+  return false;
 }
 
 interface AlignmentGuides {
@@ -1134,38 +1161,51 @@ export function CanvasStage({
       const minSide = 32;
       const maxDim = Math.max(project.posterWidth, project.posterHeight) * 8;
 
-      if (g.resizeMode === "image-aspect") {
+      if (g.resizeMode === "image") {
         if (el.type !== "image") {
           return;
         }
 
-        const ratio = g.startHeight > 1e-6 ? g.startWidth / g.startHeight : 1;
-        const delta = (dw + dh) / 2;
-        let nextW = g.startWidth + delta;
-        let nextH = nextW / ratio;
+        const freeAxes = pointerEventHasResizeFreeAxes(event);
 
-        if (nextH > maxDim) {
-          nextH = maxDim;
-          nextW = nextH * ratio;
-        }
-        if (nextW > maxDim) {
-          nextW = maxDim;
+        let nextW: number;
+        let nextH: number;
+
+        if (freeAxes) {
+          nextW = Math.min(maxDim, Math.max(minSide, g.startWidth + dw));
+          nextH = Math.min(maxDim, Math.max(minSide, g.startHeight + dh));
+        } else {
+          const ratio = g.startHeight > 1e-6 ? g.startWidth / g.startHeight : 1;
+          const delta = (dw + dh) / 2;
+          nextW = g.startWidth + delta;
           nextH = nextW / ratio;
-        }
-        if (nextH < minSide) {
-          nextH = minSide;
-          nextW = nextH * ratio;
-        }
-        if (nextW < minSide) {
-          nextW = minSide;
-          nextH = nextW / ratio;
+
+          if (nextH > maxDim) {
+            nextH = maxDim;
+            nextW = nextH * ratio;
+          }
+          if (nextW > maxDim) {
+            nextW = maxDim;
+            nextH = nextW / ratio;
+          }
+          if (nextH < minSide) {
+            nextH = minSide;
+            nextW = nextH * ratio;
+          }
+          if (nextW < minSide) {
+            nextW = minSide;
+            nextH = nextW / ratio;
+          }
         }
 
-        const patch = patchImageDimensionsForProportionalResize(
-          el,
-          nextW,
-          nextH,
-        );
+        const patch = freeAxes
+          ? patchImageDimensionsForFreeResizeAnchorTopLeft(
+              nextW,
+              nextH,
+              g.imageAnchorPosterX ?? el.x,
+              g.imageAnchorPosterY ?? el.y,
+            )
+          : patchImageDimensionsForProportionalResize(el, nextW, nextH);
         onStarMapResize(el.id, patch);
 
         return;
@@ -1864,7 +1904,9 @@ export function CanvasStage({
       startWidth: element.width,
       startHeight: element.height,
       rotationDeg: element.rotation,
-      resizeMode: "image-aspect",
+      resizeMode: "image",
+      imageAnchorPosterX: element.x,
+      imageAnchorPosterY: element.y,
     };
 
     onMoveGestureStart?.();
@@ -1998,7 +2040,11 @@ export function CanvasStage({
           />
           <PosterCanvasBackground
             isAuthenticated={isAuthenticated}
-            userImageId={project.posterBackgroundUserImageId}
+            userImageId={
+              project.posterBackgroundImageVisible === false
+                ? null
+                : project.posterBackgroundUserImageId
+            }
             objectFit={project.posterBackgroundObjectFit}
             objectPosition={project.posterBackgroundObjectPosition}
           />

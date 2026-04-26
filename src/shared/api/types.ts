@@ -182,6 +182,7 @@ export interface EditorProject {
   posterBackgroundUserImageId: string | null;
   posterBackgroundObjectFit: PosterBackgroundObjectFit;
   posterBackgroundObjectPosition: PosterBackgroundObjectPosition;
+  posterBackgroundImageVisible: boolean;
   elements: EditorElement[];
   createdAt?: string;
   updatedAt?: string;

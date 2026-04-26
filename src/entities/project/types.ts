@@ -185,6 +185,8 @@ export interface EditorProject {
   posterBackgroundUserImageId: string | null;
   posterBackgroundObjectFit: PosterBackgroundObjectFit;
   posterBackgroundObjectPosition: PosterBackgroundObjectPosition;
+  /** When false, image id is kept but not drawn on canvas or export. */
+  posterBackgroundImageVisible: boolean;
   elements: EditorElement[];
   createdAt?: string;
   updatedAt?: string;

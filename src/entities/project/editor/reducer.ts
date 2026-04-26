@@ -47,8 +47,9 @@ export type EditorAction =
         | "posterBackgroundUserImageId"
         | "posterBackgroundObjectFit"
         | "posterBackgroundObjectPosition"
+        | "posterBackgroundImageVisible"
       >;
-      value: string | number | null;
+      value: string | number | null | boolean;
     }
   | {
       type: "setPosterCanvasSize";
@@ -98,6 +99,8 @@ function normalizeProjectForState(project: EditorProject): EditorProject {
     posterBackgroundObjectPosition:
       project.posterBackgroundObjectPosition ??
       posterBgDefaults.posterBackgroundObjectPosition,
+    posterBackgroundImageVisible:
+      project.posterBackgroundImageVisible !== false,
     elements: synced.map((element) => {
       const next = {
         ...element,

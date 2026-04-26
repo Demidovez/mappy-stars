@@ -91,6 +91,7 @@ function serializeEditorStateBody(project: EditorProject) {
     posterBackgroundUserImageId: project.posterBackgroundUserImageId,
     posterBackgroundObjectFit: project.posterBackgroundObjectFit,
     posterBackgroundObjectPosition: project.posterBackgroundObjectPosition,
+    posterBackgroundImageVisible: project.posterBackgroundImageVisible,
     elements: project.elements.map((element) => ({
       id: element.id,
       type: element.type,
@@ -254,6 +255,7 @@ export async function duplicateEditorProject(
     posterBackgroundUserImageId: source.posterBackgroundUserImageId,
     posterBackgroundObjectFit: source.posterBackgroundObjectFit,
     posterBackgroundObjectPosition: source.posterBackgroundObjectPosition,
+    posterBackgroundImageVisible: source.posterBackgroundImageVisible,
     elements: cloneElementsWithNewIds(source),
   };
 

@@ -51,10 +51,12 @@ export function defaultPosterBackgroundFields(): {
   posterBackgroundUserImageId: string | null;
   posterBackgroundObjectFit: PosterBackgroundObjectFit;
   posterBackgroundObjectPosition: PosterBackgroundObjectPosition;
+  posterBackgroundImageVisible: boolean;
 } {
   return {
     posterBackgroundUserImageId: null,
     posterBackgroundObjectFit: "cover",
     posterBackgroundObjectPosition: "center",
+    posterBackgroundImageVisible: true,
   };
 }

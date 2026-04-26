@@ -132,7 +132,8 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
       "Select layers of the same type to edit their shared settings here. Layout fields above still apply to every selected layer.",
     editorCanvasDeleteSelectedAria: "Delete selected elements",
     editorStarMapResizeHandleAria: "Resize star map",
-    editorImageResizeHandleAria: "Resize image (proportional)",
+    editorImageResizeHandleAria:
+      "Resize image (proportional; hold ⌘ or Ctrl for free width and height)",
     editorUndoAria: "Undo",
     editorRedoAria: "Redo",
     projectName: "Project name",
@@ -183,6 +184,10 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     posterBackgroundImageNameFallback: "Image",
     posterBackgroundSignInHint:
       "Sign in to pick a background image from your uploaded gallery.",
+    posterBackgroundImageVisibilityAriaShow:
+      "Show background image on the poster",
+    posterBackgroundImageVisibilityAriaHide:
+      "Hide background image from the poster",
     posterBackgroundObjectFitLabel: "Background fit",
     posterBackgroundObjectFitCover: "Cover (crop)",
     posterBackgroundObjectFitContain: "Contain (letterbox)",
@@ -478,7 +483,8 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
       "Чтобы править общие настройки типа, выберите слои одного типа. Поля расположения выше применяются ко всем выбранным слоям.",
     editorCanvasDeleteSelectedAria: "Удалить выбранные элементы",
     editorStarMapResizeHandleAria: "Изменить размер звёздной карты",
-    editorImageResizeHandleAria: "Изменить размер картинки (пропорционально)",
+    editorImageResizeHandleAria:
+      "Изменить размер картинки (пропорционально; удерживайте ⌘ или Ctrl для свободной ширины и высоты)",
     editorUndoAria: "Отменить",
     editorRedoAria: "Вернуть",
     projectName: "Название проекта",
@@ -529,6 +535,10 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     posterBackgroundImageNameFallback: "Изображение",
     posterBackgroundSignInHint:
       "Войдите в аккаунт, чтобы выбрать фон из загруженных вами изображений.",
+    posterBackgroundImageVisibilityAriaShow:
+      "Показать фоновое изображение на постере",
+    posterBackgroundImageVisibilityAriaHide:
+      "Скрыть фоновое изображение на постере",
     posterBackgroundObjectFitLabel: "Вписывание фона",
     posterBackgroundObjectFitCover: "Заполнить (обрезка)",
     posterBackgroundObjectFitContain: "Целиком (поля)",
