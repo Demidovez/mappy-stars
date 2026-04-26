@@ -232,3 +232,23 @@ export function patchImageDimensionsForProportionalResize(
     height: nextH,
   };
 }
+
+/**
+ * Free resize from bottom-right handle: keeps layout top-left (poster x/y) fixed.
+ */
+export function patchImageDimensionsForFreeResizeAnchorTopLeft(
+  width: number,
+  height: number,
+  anchorPosterX: number,
+  anchorPosterY: number,
+): Partial<ImageElement> {
+  const nextW = Math.max(MIN_IMAGE_LAYOUT_SIDE, Math.round(width));
+  const nextH = Math.max(MIN_IMAGE_LAYOUT_SIDE, Math.round(height));
+
+  return {
+    x: anchorPosterX,
+    y: anchorPosterY,
+    width: nextW,
+    height: nextH,
+  };
+}
