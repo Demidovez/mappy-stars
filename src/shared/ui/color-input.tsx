@@ -34,6 +34,8 @@ export interface ColorInputProps {
   onPickerDismiss?: () => void;
   className?: string;
   disabled?: boolean;
+  /** When true, alpha is fixed at 1: no opacity slider (e.g. poster print background). */
+  hideOpacity?: boolean;
 }
 
 export function ColorInput({
@@ -43,6 +45,7 @@ export function ColorInput({
   onPickerDismiss,
   className,
   disabled,
+  hideOpacity = false,
 }: ColorInputProps) {
   const { t } = useLocale();
   const anchorRowRef = useRef<HTMLDivElement>(null);
@@ -76,8 +79,9 @@ export function ColorInput({
     ? hexDraft
     : rgbToHexDigits(parsed.r, parsed.g, parsed.b);
 
-  const opacityPercent = Math.round(parsed.a * 100);
-  const rgbaCss = `rgba(${parsed.r},${parsed.g},${parsed.b},${parsed.a})`;
+  const effectiveAlpha = hideOpacity ? 1 : parsed.a;
+  const opacityPercent = Math.round(effectiveAlpha * 100);
+  const rgbaCss = `rgba(${parsed.r},${parsed.g},${parsed.b},${effectiveAlpha})`;
 
   useLayoutEffect(() => {
     onChangeRef.current = onChange;
@@ -92,8 +96,18 @@ export function ColorInput({
   }, [onPickerDismiss]);
 
   useLayoutEffect(() => {
-    pickerAlphaRef.current = parsed.a;
-  }, [parsed.a]);
+    pickerAlphaRef.current = hideOpacity ? 1 : parsed.a;
+  }, [hideOpacity, parsed.a]);
+
+  useEffect(() => {
+    if (!hideOpacity) {
+      return;
+    }
+    if (parsed.a >= 1 - 1 / 255) {
+      return;
+    }
+    onChangeRef.current(formatHexColor(parsed.r, parsed.g, parsed.b, 1));
+  }, [hideOpacity, parsed.a, parsed.r, parsed.g, parsed.b]);
 
   const dismissPicker = useCallback(() => {
     onPickerDismissRef.current?.();
@@ -187,7 +201,7 @@ export function ColorInput({
     const r = parseInt(upper.slice(0, 2), 16);
     const g = parseInt(upper.slice(2, 4), 16);
     const b = parseInt(upper.slice(4, 6), 16);
-    onChangeRef.current(formatHexColor(r, g, b, parsed.a));
+    onChangeRef.current(formatHexColor(r, g, b, hideOpacity ? 1 : parsed.a));
   };
 
   const handleHexBlur = () => {
@@ -212,11 +226,16 @@ export function ColorInput({
     setHexDraft("");
   };
 
-  const handlePickerColorChange = useCallback((next: Color) => {
-    setPickerColor(next);
-    const { r, g, b } = next.getRgb();
-    onChangeRef.current(formatHexColor(r, g, b, pickerAlphaRef.current));
-  }, []);
+  const handlePickerColorChange = useCallback(
+    (next: Color) => {
+      setPickerColor(next);
+      const { r, g, b } = next.getRgb();
+      onChangeRef.current(
+        formatHexColor(r, g, b, hideOpacity ? 1 : pickerAlphaRef.current),
+      );
+    },
+    [hideOpacity],
+  );
 
   const openPicker = () => {
     if (disabled) {
@@ -342,29 +361,31 @@ export function ColorInput({
         ? createPortal(pickerPanel, document.body)
         : null}
 
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-          <span>{t("colorOpacityPercent")}</span>
-          <span className="tabular-nums">{opacityPercent}%</span>
+      {!hideOpacity ? (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span>{t("colorOpacityPercent")}</span>
+            <span className="tabular-nums">{opacityPercent}%</span>
+          </div>
+          <Slider
+            disabled={disabled}
+            min={0}
+            max={100}
+            step={1}
+            value={[opacityPercent]}
+            onValueChange={(values) => {
+              const next = values[0];
+              if (typeof next !== "number") {
+                return;
+              }
+              onChangeRef.current(
+                formatHexColor(parsed.r, parsed.g, parsed.b, next / 100),
+              );
+            }}
+            aria-label={t("colorOpacityPercent")}
+          />
         </div>
-        <Slider
-          disabled={disabled}
-          min={0}
-          max={100}
-          step={1}
-          value={[opacityPercent]}
-          onValueChange={(values) => {
-            const next = values[0];
-            if (typeof next !== "number") {
-              return;
-            }
-            onChangeRef.current(
-              formatHexColor(parsed.r, parsed.g, parsed.b, next / 100),
-            );
-          }}
-          aria-label={t("colorOpacityPercent")}
-        />
-      </div>
+      ) : null}
     </div>
   );
 }

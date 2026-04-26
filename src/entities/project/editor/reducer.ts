@@ -1,3 +1,5 @@
+import { defaultPosterBackgroundFields } from "@/shared/lib/poster-background";
+
 import {
   type EditorElement,
   type EditorProject,
@@ -39,7 +41,12 @@ export type EditorAction =
       type: "setProjectField";
       field: keyof Pick<
         EditorProject,
-        "posterWidth" | "posterHeight" | "backgroundColor"
+        | "posterWidth"
+        | "posterHeight"
+        | "backgroundColor"
+        | "posterBackgroundUserImageId"
+        | "posterBackgroundObjectFit"
+        | "posterBackgroundObjectPosition"
       >;
       value: string | number | null;
     }
@@ -78,8 +85,19 @@ function normalizeProjectForState(project: EditorProject): EditorProject {
     project.elements,
   );
 
+  const posterBgDefaults = defaultPosterBackgroundFields();
+
   return {
     ...project,
+    posterBackgroundUserImageId:
+      project.posterBackgroundUserImageId ??
+      posterBgDefaults.posterBackgroundUserImageId,
+    posterBackgroundObjectFit:
+      project.posterBackgroundObjectFit ??
+      posterBgDefaults.posterBackgroundObjectFit,
+    posterBackgroundObjectPosition:
+      project.posterBackgroundObjectPosition ??
+      posterBgDefaults.posterBackgroundObjectPosition,
     elements: synced.map((element) => {
       const next = {
         ...element,

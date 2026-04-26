@@ -6,6 +6,7 @@ import {
   EllipsisVerticalIcon,
   Eye,
   EyeOff,
+  ImageIcon,
   Loader2Icon,
   PencilLine,
   Trash2,
@@ -13,8 +14,11 @@ import {
 import {
   createContext,
   useContext,
+  useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -31,7 +35,10 @@ import {
   type StarMapElement,
   type TextElement,
 } from "@/entities/project";
+import { UserImageGalleryDialog } from "@/features/user-image-gallery/user-image-gallery-dialog";
 import {
+  fetchUserImageBlob,
+  listUserImages,
   normalizeStarMapConfig,
   patchStarMapDimensionsForResize,
   type ApiUser,
@@ -39,6 +46,12 @@ import {
 import { formatHexColor, parseHexColor } from "@/shared/lib/color";
 import { useLocale } from "@/shared/lib/i18n";
 import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
+import {
+  POSTER_BACKGROUND_OBJECT_FITS,
+  POSTER_BACKGROUND_OBJECT_POSITIONS,
+  type PosterBackgroundObjectFit,
+  type PosterBackgroundObjectPosition,
+} from "@/shared/lib/poster-background";
 import {
   elementCenterOffsetXFromPoster,
   elementCenterOffsetYFromPoster,
@@ -86,6 +99,383 @@ import {
   StarMapRingDetailPanel,
   StarMapRingsListSection,
 } from "./star-map-rings-inspector";
+
+import type { UserImageSummary } from "@/shared/api/types";
+
+function posterBackgroundFitTranslationKey(
+  fit: PosterBackgroundObjectFit,
+): string {
+  if (fit === "contain") {
+    return "posterBackgroundObjectFitContain";
+  }
+
+  if (fit === "fill") {
+    return "posterBackgroundObjectFitFill";
+  }
+
+  return "posterBackgroundObjectFitCover";
+}
+
+function posterBackgroundPositionTranslationKey(
+  position: PosterBackgroundObjectPosition,
+): string {
+  const keys: Record<PosterBackgroundObjectPosition, string> = {
+    center: "posterBackgroundPositionCenter",
+    top: "posterBackgroundPositionTop",
+    bottom: "posterBackgroundPositionBottom",
+    left: "posterBackgroundPositionLeft",
+    right: "posterBackgroundPositionRight",
+    topLeft: "posterBackgroundPositionTopLeft",
+    topRight: "posterBackgroundPositionTopRight",
+    bottomLeft: "posterBackgroundPositionBottomLeft",
+    bottomRight: "posterBackgroundPositionBottomRight",
+  };
+
+  return keys[position];
+}
+
+/** Swatch-sized preview (same footprint as {@link ColorInput} trigger). */
+function PosterBackgroundInspectorSwatch({
+  userImageId,
+  canFetch,
+  onOpenGallery,
+  openGalleryAriaLabel,
+}: {
+  userImageId: string | null;
+  canFetch: boolean;
+  onOpenGallery: () => void;
+  openGalleryAriaLabel: string;
+}) {
+  const id = userImageId?.trim() ?? "";
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const blobUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!canFetch || !id) {
+      queueMicrotask(() => {
+        if (blobUrlRef.current) {
+          URL.revokeObjectURL(blobUrlRef.current);
+          blobUrlRef.current = null;
+        }
+        setPreviewUrl(null);
+        setLoading(false);
+      });
+
+      return;
+    }
+
+    let cancelled = false;
+
+    setLoading(true);
+
+    void (async () => {
+      try {
+        const blob = await fetchUserImageBlob(id);
+
+        if (cancelled) {
+          return;
+        }
+
+        if (blobUrlRef.current) {
+          URL.revokeObjectURL(blobUrlRef.current);
+        }
+
+        const objectUrl = URL.createObjectURL(blob);
+
+        blobUrlRef.current = objectUrl;
+        setPreviewUrl(objectUrl);
+      } catch {
+        if (!cancelled) {
+          if (blobUrlRef.current) {
+            URL.revokeObjectURL(blobUrlRef.current);
+            blobUrlRef.current = null;
+          }
+          setPreviewUrl(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+
+      if (blobUrlRef.current) {
+        URL.revokeObjectURL(blobUrlRef.current);
+        blobUrlRef.current = null;
+      }
+    };
+  }, [canFetch, id]);
+
+  const swatchClass =
+    "relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-input shadow-xs";
+
+  const inner =
+    !canFetch || !id ? (
+      <ImageIcon className="size-4 text-muted-foreground" aria-hidden />
+    ) : loading && !previewUrl ? (
+      <Loader2Icon
+        className="size-4 animate-spin text-muted-foreground motion-reduce:animate-none"
+        aria-hidden
+      />
+    ) : !previewUrl ? (
+      <ImageIcon className="size-4 text-muted-foreground" aria-hidden />
+    ) : (
+      <img
+        alt=""
+        src={previewUrl}
+        className="absolute inset-0 size-full object-cover"
+      />
+    );
+
+  if (!canFetch) {
+    return (
+      <div className={cn(swatchClass, "bg-muted/30")} aria-hidden>
+        {inner}
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      className={cn(
+        swatchClass,
+        "cursor-pointer bg-muted/30 outline-none transition-opacity",
+        "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+      )}
+      aria-label={openGalleryAriaLabel}
+      onClick={onOpenGallery}
+    >
+      {inner}
+    </button>
+  );
+}
+
+const USER_IMAGE_MIME_TO_EXT: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+
+function extensionFromUserImageMime(mimeType: string): string {
+  const key = mimeType.toLowerCase();
+
+  if (USER_IMAGE_MIME_TO_EXT[key]) {
+    return USER_IMAGE_MIME_TO_EXT[key];
+  }
+
+  const sub = mimeType.includes("/") ? mimeType.split("/").pop() : null;
+
+  if (sub === "jpeg") {
+    return "jpg";
+  }
+
+  return sub && /^[a-z0-9]{2,8}$/i.test(sub) ? sub.toLowerCase() : "jpg";
+}
+
+/** `displayName` is a basename; append extension from `mimeType` (aligned with gallery). */
+function userImageFileNameWithExt(
+  displayName: string | undefined,
+  mimeType: string | undefined,
+  fallbackBase: string,
+): string {
+  const ext = extensionFromUserImageMime(
+    mimeType && mimeType.length > 0 ? mimeType : "image/jpeg",
+  );
+  const raw = (displayName?.trim() || fallbackBase).replace(
+    /\.(jpe?g|png|gif|webp)$/i,
+    "",
+  );
+
+  return `${raw}.${ext}`;
+}
+
+function posterBackgroundFileLabelFromSummary(
+  found: UserImageSummary | undefined,
+  fallbackBase: string,
+): string {
+  return userImageFileNameWithExt(
+    found?.displayName,
+    found?.mimeType,
+    fallbackBase,
+  );
+}
+
+const MIDDLE_ELLIPSIS = "...";
+
+/**
+ * Keeps start of basename and end (before extension) + full extension, e.g.
+ * `VeryLongName...23.jpg`.
+ */
+function middleEllipsisFileName(full: string, maxChars: number): string {
+  if (maxChars < 8 || full.length <= maxChars) {
+    return full;
+  }
+
+  const lastDot = full.lastIndexOf(".");
+  const extPart = lastDot >= 0 ? full.slice(lastDot) : "";
+  const base = lastDot >= 0 ? full.slice(0, lastDot) : full;
+  const maxBaseChars = maxChars - extPart.length - MIDDLE_ELLIPSIS.length;
+
+  if (maxBaseChars < 2) {
+    return `${full.slice(0, Math.max(1, maxChars - MIDDLE_ELLIPSIS.length))}${MIDDLE_ELLIPSIS}`;
+  }
+
+  if (base.length <= maxBaseChars) {
+    return `${base}${extPart}`;
+  }
+
+  const tailLen = Math.max(1, Math.floor(maxBaseChars / 2));
+  let headLen = maxBaseChars - tailLen;
+
+  if (headLen < 1) {
+    headLen = 1;
+  }
+
+  if (headLen + tailLen >= base.length) {
+    return `${base.slice(0, headLen)}${MIDDLE_ELLIPSIS}${extPart}`;
+  }
+
+  return `${base.slice(0, headLen)}${MIDDLE_ELLIPSIS}${base.slice(-tailLen)}${extPart}`;
+}
+
+function PosterBackgroundImageNameBar({
+  imageId,
+  canFetch,
+  onRemove,
+  t,
+}: {
+  imageId: string;
+  canFetch: boolean;
+  onRemove: () => void;
+  t: (key: string) => string;
+}) {
+  const trimmedId = imageId.trim();
+  const fallbackBase = t("posterBackgroundImageNameFallback");
+  const [fileLabel, setFileLabel] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [charBudget, setCharBudget] = useState(36);
+
+  useLayoutEffect(() => {
+    const node = rowRef.current;
+
+    if (!node || typeof ResizeObserver === "undefined") {
+      return;
+    }
+
+    const measure = () => {
+      const width = node.getBoundingClientRect().width;
+      const reservedPx = 40;
+      const textPx = Math.max(0, width - reservedPx);
+      setCharBudget(Math.max(12, Math.floor(textPx / 7)));
+    };
+
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(node);
+
+    return () => {
+      ro.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!trimmedId) {
+      setFileLabel(null);
+      setLoading(false);
+
+      return;
+    }
+
+    if (!canFetch) {
+      setFileLabel(
+        userImageFileNameWithExt(undefined, undefined, fallbackBase),
+      );
+      setLoading(false);
+
+      return;
+    }
+
+    let cancelled = false;
+
+    setLoading(true);
+
+    void (async () => {
+      try {
+        const list = await listUserImages();
+
+        if (cancelled) {
+          return;
+        }
+
+        const found = list.find((item) => item.id === trimmedId);
+
+        setFileLabel(posterBackgroundFileLabelFromSummary(found, fallbackBase));
+      } catch {
+        if (!cancelled) {
+          setFileLabel(
+            userImageFileNameWithExt(undefined, undefined, fallbackBase),
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [canFetch, fallbackBase, trimmedId]);
+
+  const fullLabel =
+    fileLabel ?? userImageFileNameWithExt(undefined, undefined, fallbackBase);
+  const displayLabel =
+    loading || fileLabel == null
+      ? null
+      : middleEllipsisFileName(fullLabel, charBudget);
+
+  return (
+    <div
+      ref={rowRef}
+      className="flex min-h-9 min-w-0 flex-1 items-center gap-1"
+    >
+      <span
+        className="min-w-0 flex-1 truncate whitespace-nowrap text-sm leading-tight text-foreground"
+        title={fullLabel}
+      >
+        {loading ? (
+          <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+            <Loader2Icon
+              className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none"
+              aria-hidden
+            />
+            <span className="sr-only">{t("posterBackgroundImageLoading")}</span>
+          </span>
+        ) : (
+          (displayLabel ?? fullLabel)
+        )}
+      </span>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="size-8 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+        aria-label={t("posterBackgroundRemoveAria")}
+        onClick={onRemove}
+      >
+        <Trash2 className="size-4" aria-hidden />
+      </Button>
+    </div>
+  );
+}
 
 /** ISO edge in mm → cm label consistent with poster width/height strings in the inspector. */
 function formatPosterEdgeCmFromMm(edgeMm: number): string {
@@ -179,7 +569,15 @@ interface InspectorPanelProps {
   onExportPdf: () => void;
   isExporting: boolean;
   onProjectFieldChange: (
-    field: "posterWidth" | "posterHeight" | "backgroundColor",
+    field: keyof Pick<
+      EditorProject,
+      | "posterWidth"
+      | "posterHeight"
+      | "backgroundColor"
+      | "posterBackgroundUserImageId"
+      | "posterBackgroundObjectFit"
+      | "posterBackgroundObjectPosition"
+    >,
     value: string | number | null,
   ) => void;
   /** While any floating color picker is open; pause autosave timer resets from live drag. */
@@ -250,6 +648,8 @@ export function InspectorPanel({
   const [customWidthCm, setCustomWidthCm] = useState("");
   const [customHeightCm, setCustomHeightCm] = useState("");
   const [customError, setCustomError] = useState<string | null>(null);
+  const [posterBackgroundGalleryOpen, setPosterBackgroundGalleryOpen] =
+    useState(false);
 
   const selectValue =
     customEditorOpen && derivedFormatSelectId !== POSTER_PRESET_CUSTOM_ID
@@ -285,6 +685,10 @@ export function InspectorPanel({
 
   const primaryElement = selectedElements[0] ?? null;
   const multiCount = selectedElements.length;
+
+  const hasPosterBackgroundImage = Boolean(
+    project.posterBackgroundUserImageId?.trim(),
+  );
 
   return (
     <InspectorColorPickerSessionContext.Provider
@@ -525,9 +929,125 @@ export function InspectorPanel({
 
                 <div className="-mx-4 h-px shrink-0 bg-border" aria-hidden />
 
+                <Field label={t("posterBackgroundImageLabel")}>
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center gap-2">
+                      <PosterBackgroundInspectorSwatch
+                        userImageId={project.posterBackgroundUserImageId}
+                        canFetch={Boolean(user)}
+                        onOpenGallery={() =>
+                          setPosterBackgroundGalleryOpen(true)
+                        }
+                        openGalleryAriaLabel={t(
+                          "posterBackgroundSwatchOpenGalleryAria",
+                        )}
+                      />
+                      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                        {!hasPosterBackgroundImage ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="min-w-0 flex-1"
+                            disabled={!user}
+                            onClick={() => setPosterBackgroundGalleryOpen(true)}
+                          >
+                            {t("posterBackgroundChooseFromGallery")}
+                          </Button>
+                        ) : null}
+                        {hasPosterBackgroundImage &&
+                        project.posterBackgroundUserImageId ? (
+                          <PosterBackgroundImageNameBar
+                            imageId={project.posterBackgroundUserImageId}
+                            canFetch={Boolean(user)}
+                            onRemove={() =>
+                              onProjectFieldChange(
+                                "posterBackgroundUserImageId",
+                                null,
+                              )
+                            }
+                            t={t}
+                          />
+                        ) : null}
+                      </div>
+                    </div>
+                    {!user ? (
+                      <p className="text-xs text-muted-foreground">
+                        {t("posterBackgroundSignInHint")}
+                      </p>
+                    ) : null}
+                  </div>
+                </Field>
+
+                <Field label={t("posterBackgroundObjectFitLabel")}>
+                  <Select
+                    disabled={!hasPosterBackgroundImage}
+                    value={project.posterBackgroundObjectFit}
+                    onValueChange={(v) =>
+                      onProjectFieldChange(
+                        "posterBackgroundObjectFit",
+                        v as PosterBackgroundObjectFit,
+                      )
+                    }
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent
+                      position="popper"
+                      side="bottom"
+                      sideOffset={4}
+                      align="start"
+                      avoidCollisions={false}
+                    >
+                      {POSTER_BACKGROUND_OBJECT_FITS.map((fit) => (
+                        <SelectItem key={fit} value={fit}>
+                          {t(posterBackgroundFitTranslationKey(fit))}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+
+                {project.posterBackgroundObjectFit !== "fill" ? (
+                  <Field label={t("posterBackgroundPositionLabel")}>
+                    <Select
+                      disabled={!hasPosterBackgroundImage}
+                      value={project.posterBackgroundObjectPosition}
+                      onValueChange={(v) =>
+                        onProjectFieldChange(
+                          "posterBackgroundObjectPosition",
+                          v as PosterBackgroundObjectPosition,
+                        )
+                      }
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent
+                        position="popper"
+                        side="bottom"
+                        sideOffset={4}
+                        align="start"
+                        avoidCollisions={false}
+                      >
+                        {POSTER_BACKGROUND_OBJECT_POSITIONS.map((position) => (
+                          <SelectItem key={position} value={position}>
+                            {t(
+                              posterBackgroundPositionTranslationKey(position),
+                            )}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                ) : null}
+
+                <div className="-mx-4 h-px shrink-0 bg-border" aria-hidden />
+
                 <Field label={t("backgroundColor")}>
                   <ColorInput
                     {...colorPickerSessionContextValue}
+                    hideOpacity
                     value={project.backgroundColor}
                     onChange={(next) =>
                       onProjectFieldChange("backgroundColor", next)
@@ -854,6 +1374,14 @@ export function InspectorPanel({
             )}
           </div>
         </ScrollArea>
+
+        <UserImageGalleryDialog
+          open={posterBackgroundGalleryOpen}
+          onOpenChange={setPosterBackgroundGalleryOpen}
+          onSelectImage={(imageId) => {
+            onProjectFieldChange("posterBackgroundUserImageId", imageId);
+          }}
+        />
 
         <InspectorChangelogFooter
           saveFooterPending={saveFooterPending}

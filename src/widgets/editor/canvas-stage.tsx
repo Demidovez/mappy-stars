@@ -1,4 +1,11 @@
-import { Fullscreen, Loader2Icon, Redo2, Trash2, Undo2 } from "lucide-react";
+import {
+  Fullscreen,
+  ImageIcon,
+  Loader2Icon,
+  Redo2,
+  Trash2,
+  Undo2,
+} from "lucide-react";
 import Image from "next/image";
 import {
   useMemo,
@@ -36,6 +43,11 @@ import {
 import { isPosterBackgroundSimilarToEditorSelectionAccent } from "@/shared/lib/color";
 import { formatCoordinatesLabel } from "@/shared/lib/format-coordinates";
 import { useLocale } from "@/shared/lib/i18n/use-locale";
+import {
+  posterBackgroundCssObjectPosition,
+  type PosterBackgroundObjectFit,
+  type PosterBackgroundObjectPosition,
+} from "@/shared/lib/poster-background";
 import { bakeStarMapSkeleton } from "@/shared/lib/star-map-bake";
 import {
   sortStarMapRingsForDraw,
@@ -1939,7 +1951,6 @@ export function CanvasStage({
           style={{
             width: `${project.posterWidth * zoom}px`,
             height: `${project.posterHeight * zoom}px`,
-            backgroundColor: project.backgroundColor,
             ...(layerOrderDragPreview
               ? {
                   transform: `perspective(${Math.min(
@@ -1980,6 +1991,17 @@ export function CanvasStage({
             }
           }}
         >
+          <div
+            className="pointer-events-none absolute inset-0 z-0"
+            style={{ backgroundColor: project.backgroundColor }}
+            aria-hidden
+          />
+          <PosterCanvasBackground
+            isAuthenticated={isAuthenticated}
+            userImageId={project.posterBackgroundUserImageId}
+            objectFit={project.posterBackgroundObjectFit}
+            objectPosition={project.posterBackgroundObjectPosition}
+          />
           {sortedElements.map((element, stackIndex) => {
             const isSelected = selectedIdSet.has(element.id);
             const isLayerOrderHiddenGhost =
@@ -2368,6 +2390,93 @@ export function CanvasStage({
   );
 }
 
+function PosterCanvasBackground({
+  userImageId,
+  objectFit,
+  objectPosition,
+  isAuthenticated,
+}: {
+  userImageId: string | null;
+  objectFit: PosterBackgroundObjectFit;
+  objectPosition: PosterBackgroundObjectPosition;
+  isAuthenticated: boolean;
+}) {
+  const id = userImageId?.trim() ?? "";
+  const cssObjectPosition = posterBackgroundCssObjectPosition(objectPosition);
+  const cssObjectFit: CSSProperties["objectFit"] =
+    objectFit === "fill" ? "fill" : objectFit;
+  const [url, setUrl] = useState<string | null>(null);
+  const blobUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!isAuthenticated || !id) {
+      queueMicrotask(() => {
+        if (blobUrlRef.current) {
+          URL.revokeObjectURL(blobUrlRef.current);
+          blobUrlRef.current = null;
+        }
+        setUrl(null);
+      });
+
+      return;
+    }
+
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const blob = await fetchUserImageBlob(id);
+
+        if (cancelled) {
+          return;
+        }
+
+        if (blobUrlRef.current) {
+          URL.revokeObjectURL(blobUrlRef.current);
+        }
+
+        const objectUrl = URL.createObjectURL(blob);
+
+        blobUrlRef.current = objectUrl;
+        setUrl(objectUrl);
+      } catch {
+        if (!cancelled) {
+          if (blobUrlRef.current) {
+            URL.revokeObjectURL(blobUrlRef.current);
+            blobUrlRef.current = null;
+          }
+          setUrl(null);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+
+      if (blobUrlRef.current) {
+        URL.revokeObjectURL(blobUrlRef.current);
+        blobUrlRef.current = null;
+      }
+    };
+  }, [id, isAuthenticated]);
+
+  if (!url) {
+    return null;
+  }
+
+  return (
+    <img
+      alt=""
+      src={url}
+      className="pointer-events-none absolute inset-0 z-1 size-full max-h-none max-w-none select-none"
+      style={{
+        objectFit: cssObjectFit,
+        objectPosition: cssObjectPosition,
+      }}
+    />
+  );
+}
+
 function ImagePreview({
   element,
   isAuthenticated,
@@ -2435,10 +2544,15 @@ function ImagePreview({
 
   if (!url) {
     return (
-      <div className="flex size-full items-center justify-center bg-muted/30">
-        <span className="max-w-full truncate px-1 text-center text-xs text-muted-foreground">
-          {element.name}
-        </span>
+      <div
+        className="flex size-full items-center justify-center bg-muted/30"
+        role="img"
+        aria-label={element.name}
+      >
+        <ImageIcon
+          className="size-10 shrink-0 text-muted-foreground/50"
+          aria-hidden
+        />
       </div>
     );
   }

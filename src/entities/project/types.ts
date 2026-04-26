@@ -1,3 +1,8 @@
+import type {
+  PosterBackgroundObjectFit,
+  PosterBackgroundObjectPosition,
+} from "@/shared/lib/poster-background";
+
 export type ElementType =
   | "star-map"
   | "date"
@@ -177,6 +182,9 @@ export interface EditorProject {
   posterWidth: number;
   posterHeight: number;
   backgroundColor: string;
+  posterBackgroundUserImageId: string | null;
+  posterBackgroundObjectFit: PosterBackgroundObjectFit;
+  posterBackgroundObjectPosition: PosterBackgroundObjectPosition;
   elements: EditorElement[];
   createdAt?: string;
   updatedAt?: string;

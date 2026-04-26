@@ -88,6 +88,9 @@ function serializeEditorStateBody(project: EditorProject) {
     posterWidth: project.posterWidth,
     posterHeight: project.posterHeight,
     backgroundColor: project.backgroundColor,
+    posterBackgroundUserImageId: project.posterBackgroundUserImageId,
+    posterBackgroundObjectFit: project.posterBackgroundObjectFit,
+    posterBackgroundObjectPosition: project.posterBackgroundObjectPosition,
     elements: project.elements.map((element) => ({
       id: element.id,
       type: element.type,
@@ -248,6 +251,9 @@ export async function duplicateEditorProject(
     posterWidth: source.posterWidth,
     posterHeight: source.posterHeight,
     backgroundColor: source.backgroundColor,
+    posterBackgroundUserImageId: source.posterBackgroundUserImageId,
+    posterBackgroundObjectFit: source.posterBackgroundObjectFit,
+    posterBackgroundObjectPosition: source.posterBackgroundObjectPosition,
     elements: cloneElementsWithNewIds(source),
   };
 
