@@ -60,3 +60,14 @@ export function defaultPosterBackgroundFields(): {
     posterBackgroundImageVisible: true,
   };
 }
+
+/** Defaults for image-layer raster options (aligned with poster background image). */
+export function defaultImageRasterConfig(): {
+  objectFit: PosterBackgroundObjectFit;
+  objectPosition: PosterBackgroundObjectPosition;
+} {
+  return {
+    objectFit: "cover",
+    objectPosition: "center",
+  };
+}

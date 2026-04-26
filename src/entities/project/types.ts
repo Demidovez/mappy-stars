@@ -118,7 +118,8 @@ export interface CanvasFrameConfig {
 /** User gallery raster; `userImageId` is empty until the user picks an image in the inspector. */
 export interface ImageConfig {
   userImageId: string;
-  objectFit: "cover" | "contain";
+  objectFit: PosterBackgroundObjectFit;
+  objectPosition: PosterBackgroundObjectPosition;
 }
 
 export interface BaseEditorElement<TConfig> {

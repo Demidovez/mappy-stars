@@ -1,6 +1,11 @@
 import { parseHexColor } from "@/shared/lib/color";
 import { dictionaries, type Locale } from "@/shared/lib/i18n/dictionaries";
 import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
+import {
+  POSTER_BACKGROUND_OBJECT_POSITIONS,
+  defaultImageRasterConfig,
+  type PosterBackgroundObjectPosition,
+} from "@/shared/lib/poster-background";
 import { DEFAULT_NEW_PROJECT_POSTER_PX } from "@/shared/lib/poster-print";
 
 import {
@@ -8,6 +13,7 @@ import {
   type DividerLineStyle,
   type EditorElement,
   type ElementType,
+  type ImageElement,
 } from "../types";
 
 function createId() {
@@ -61,6 +67,32 @@ export function coerceDividerElement(element: DividerElement): DividerElement {
       color,
       lineStyle,
       opacity,
+    },
+  };
+}
+
+export function coerceImageElement(element: ImageElement): ImageElement {
+  const raw = element.config as unknown as Record<string, unknown>;
+  const rasterDefaults = defaultImageRasterConfig();
+  const fitRaw = raw.objectFit;
+  const objectFit =
+    fitRaw === "contain" || fitRaw === "fill"
+      ? fitRaw
+      : rasterDefaults.objectFit;
+  const posRaw = raw.objectPosition;
+  const objectPosition: PosterBackgroundObjectPosition =
+    typeof posRaw === "string" &&
+    (POSTER_BACKGROUND_OBJECT_POSITIONS as readonly string[]).includes(posRaw)
+      ? (posRaw as PosterBackgroundObjectPosition)
+      : rasterDefaults.objectPosition;
+
+  return {
+    ...element,
+    config: {
+      userImageId:
+        typeof raw.userImageId === "string" ? raw.userImageId.trim() : "",
+      objectFit,
+      objectPosition,
     },
   };
 }
@@ -229,18 +261,22 @@ export function createElement(
       };
     case "divider": {
       const pw = posterWidth ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterWidth;
-      const jitter = () => Math.floor(Math.random() * 21);
+      const ph = posterHeight ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterHeight;
       const margin = 24;
-      const widthPx = Math.round(pw * 0.25);
-      const heightPx = Math.max(1, Math.round(widthPx / 10));
+
+      const jitterAxis = (axisLen: number) =>
+        Math.floor(axisLen * (0.05 + Math.random() * 0.05));
+
+      const widthPx = Math.round(pw * 0.5);
+      const heightPx = Math.max(1, Math.round(widthPx * 0.02));
 
       return {
         id: createId(),
         type,
         name,
         layerOrder,
-        x: margin + jitter(),
-        y: margin + jitter(),
+        x: margin + jitterAxis(pw),
+        y: margin + jitterAxis(ph),
         width: widthPx,
         height: heightPx,
         rotation: 0,
@@ -258,6 +294,10 @@ export function createElement(
     case "canvas-frame": {
       const pw = posterWidth ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterWidth;
       const ph = posterHeight ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterHeight;
+      const strokeWidth = Math.max(1, Math.round(pw * 0.01));
+      const maxInset = Math.max(0, Math.min(pw, ph) / 2 - strokeWidth / 2);
+      const rawInset = Math.round(pw * 0.04);
+      const inset = Math.min(rawInset, Math.floor(maxInset));
 
       return {
         id: createId(),
@@ -272,9 +312,11 @@ export function createElement(
         locked: false,
         visible: true,
         config: {
-          color: "#cbd5e1",
-          strokeWidth: 4,
-          inset: 48,
+          color: dividerAutoStrokeColorForPosterBackground(
+            posterBackgroundColor,
+          ),
+          strokeWidth,
+          inset,
           borderRadius: 0,
         },
       };
@@ -327,6 +369,7 @@ export function createElement(
       const ph = posterHeight ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterHeight;
       const w = Math.round(Math.min(pw, ph) * 0.35);
       const h = w;
+      const raster = defaultImageRasterConfig();
 
       return {
         id: createId(),
@@ -342,7 +385,8 @@ export function createElement(
         visible: true,
         config: {
           userImageId: "",
-          objectFit: "cover",
+          objectFit: raster.objectFit,
+          objectPosition: raster.objectPosition,
         },
       };
     }

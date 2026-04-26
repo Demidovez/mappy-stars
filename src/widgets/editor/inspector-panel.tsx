@@ -6,7 +6,6 @@ import {
   EllipsisVerticalIcon,
   Eye,
   EyeOff,
-  ImageIcon,
   Loader2Icon,
   PencilLine,
   Trash2,
@@ -37,8 +36,6 @@ import {
 } from "@/entities/project";
 import { UserImageGalleryDialog } from "@/features/user-image-gallery/user-image-gallery-dialog";
 import {
-  fetchUserImageBlob,
-  listUserImages,
   normalizeStarMapConfig,
   patchStarMapDimensionsForResize,
   type ApiUser,
@@ -83,6 +80,7 @@ import {
   ScrollArea,
   Select,
   SelectContent,
+  Separator,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -99,8 +97,10 @@ import {
   StarMapRingDetailPanel,
   StarMapRingsListSection,
 } from "./star-map-rings-inspector";
-
-import type { UserImageSummary } from "@/shared/api/types";
+import {
+  UserImageInspectorNameBar,
+  UserImageInspectorSwatch,
+} from "./user-image-inspector-widgets";
 
 function posterBackgroundFitTranslationKey(
   fit: PosterBackgroundObjectFit,
@@ -132,356 +132,6 @@ function posterBackgroundPositionTranslationKey(
   };
 
   return keys[position];
-}
-
-/** Swatch-sized preview (same footprint as {@link ColorInput} trigger). */
-function PosterBackgroundInspectorSwatch({
-  userImageId,
-  canFetch,
-  onOpenGallery,
-  openGalleryAriaLabel,
-  dimmed,
-}: {
-  userImageId: string | null;
-  canFetch: boolean;
-  onOpenGallery: () => void;
-  openGalleryAriaLabel: string;
-  /** True when an image is assigned but hidden on the canvas. */
-  dimmed?: boolean;
-}) {
-  const id = userImageId?.trim() ?? "";
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const blobUrlRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!canFetch || !id) {
-      queueMicrotask(() => {
-        if (blobUrlRef.current) {
-          URL.revokeObjectURL(blobUrlRef.current);
-          blobUrlRef.current = null;
-        }
-        setPreviewUrl(null);
-        setLoading(false);
-      });
-
-      return;
-    }
-
-    let cancelled = false;
-
-    setLoading(true);
-
-    void (async () => {
-      try {
-        const blob = await fetchUserImageBlob(id);
-
-        if (cancelled) {
-          return;
-        }
-
-        if (blobUrlRef.current) {
-          URL.revokeObjectURL(blobUrlRef.current);
-        }
-
-        const objectUrl = URL.createObjectURL(blob);
-
-        blobUrlRef.current = objectUrl;
-        setPreviewUrl(objectUrl);
-      } catch {
-        if (!cancelled) {
-          if (blobUrlRef.current) {
-            URL.revokeObjectURL(blobUrlRef.current);
-            blobUrlRef.current = null;
-          }
-          setPreviewUrl(null);
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-
-      if (blobUrlRef.current) {
-        URL.revokeObjectURL(blobUrlRef.current);
-        blobUrlRef.current = null;
-      }
-    };
-  }, [canFetch, id]);
-
-  const swatchClass =
-    "relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-input shadow-xs";
-
-  const inner =
-    !canFetch || !id ? (
-      <ImageIcon className="size-4 text-muted-foreground" aria-hidden />
-    ) : loading && !previewUrl ? (
-      <Loader2Icon
-        className="size-4 animate-spin text-muted-foreground motion-reduce:animate-none"
-        aria-hidden
-      />
-    ) : !previewUrl ? (
-      <ImageIcon className="size-4 text-muted-foreground" aria-hidden />
-    ) : (
-      <img
-        alt=""
-        src={previewUrl}
-        className="absolute inset-0 size-full object-cover"
-      />
-    );
-
-  if (!canFetch) {
-    return (
-      <div
-        className={cn(swatchClass, "bg-muted/30", dimmed && "opacity-50")}
-        aria-hidden
-      >
-        {inner}
-      </div>
-    );
-  }
-
-  return (
-    <button
-      type="button"
-      className={cn(
-        swatchClass,
-        "cursor-pointer bg-muted/30 outline-none transition-opacity",
-        dimmed && "opacity-50",
-        "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-      )}
-      aria-label={openGalleryAriaLabel}
-      onClick={onOpenGallery}
-    >
-      {inner}
-    </button>
-  );
-}
-
-const USER_IMAGE_MIME_TO_EXT: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/gif": "gif",
-};
-
-function extensionFromUserImageMime(mimeType: string): string {
-  const key = mimeType.toLowerCase();
-
-  if (USER_IMAGE_MIME_TO_EXT[key]) {
-    return USER_IMAGE_MIME_TO_EXT[key];
-  }
-
-  const sub = mimeType.includes("/") ? mimeType.split("/").pop() : null;
-
-  if (sub === "jpeg") {
-    return "jpg";
-  }
-
-  return sub && /^[a-z0-9]{2,8}$/i.test(sub) ? sub.toLowerCase() : "jpg";
-}
-
-/** `displayName` is a basename; append extension from `mimeType` (aligned with gallery). */
-function userImageFileNameWithExt(
-  displayName: string | undefined,
-  mimeType: string | undefined,
-  fallbackBase: string,
-): string {
-  const ext = extensionFromUserImageMime(
-    mimeType && mimeType.length > 0 ? mimeType : "image/jpeg",
-  );
-  const raw = (displayName?.trim() || fallbackBase).replace(
-    /\.(jpe?g|png|gif|webp)$/i,
-    "",
-  );
-
-  return `${raw}.${ext}`;
-}
-
-function posterBackgroundFileLabelFromSummary(
-  found: UserImageSummary | undefined,
-  fallbackBase: string,
-): string {
-  return userImageFileNameWithExt(
-    found?.displayName,
-    found?.mimeType,
-    fallbackBase,
-  );
-}
-
-const MIDDLE_ELLIPSIS = "...";
-
-/**
- * Keeps start of basename and end (before extension) + full extension, e.g.
- * `VeryLongName...23.jpg`.
- */
-function middleEllipsisFileName(full: string, maxChars: number): string {
-  if (maxChars < 8 || full.length <= maxChars) {
-    return full;
-  }
-
-  const lastDot = full.lastIndexOf(".");
-  const extPart = lastDot >= 0 ? full.slice(lastDot) : "";
-  const base = lastDot >= 0 ? full.slice(0, lastDot) : full;
-  const maxBaseChars = maxChars - extPart.length - MIDDLE_ELLIPSIS.length;
-
-  if (maxBaseChars < 2) {
-    return `${full.slice(0, Math.max(1, maxChars - MIDDLE_ELLIPSIS.length))}${MIDDLE_ELLIPSIS}`;
-  }
-
-  if (base.length <= maxBaseChars) {
-    return `${base}${extPart}`;
-  }
-
-  const tailLen = Math.max(1, Math.floor(maxBaseChars / 2));
-  let headLen = maxBaseChars - tailLen;
-
-  if (headLen < 1) {
-    headLen = 1;
-  }
-
-  if (headLen + tailLen >= base.length) {
-    return `${base.slice(0, headLen)}${MIDDLE_ELLIPSIS}${extPart}`;
-  }
-
-  return `${base.slice(0, headLen)}${MIDDLE_ELLIPSIS}${base.slice(-tailLen)}${extPart}`;
-}
-
-function PosterBackgroundImageNameBar({
-  imageId,
-  canFetch,
-  onRemove,
-  t,
-}: {
-  imageId: string;
-  canFetch: boolean;
-  onRemove: () => void;
-  t: (key: string) => string;
-}) {
-  const trimmedId = imageId.trim();
-  const fallbackBase = t("posterBackgroundImageNameFallback");
-  const [fileLabel, setFileLabel] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const rowRef = useRef<HTMLDivElement>(null);
-  const [charBudget, setCharBudget] = useState(36);
-
-  useLayoutEffect(() => {
-    const node = rowRef.current;
-
-    if (!node || typeof ResizeObserver === "undefined") {
-      return;
-    }
-
-    const measure = () => {
-      const width = node.getBoundingClientRect().width;
-      const reservedPx = 40;
-      const textPx = Math.max(0, width - reservedPx);
-      setCharBudget(Math.max(12, Math.floor(textPx / 7)));
-    };
-
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(node);
-
-    return () => {
-      ro.disconnect();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!trimmedId) {
-      setFileLabel(null);
-      setLoading(false);
-
-      return;
-    }
-
-    if (!canFetch) {
-      setFileLabel(
-        userImageFileNameWithExt(undefined, undefined, fallbackBase),
-      );
-      setLoading(false);
-
-      return;
-    }
-
-    let cancelled = false;
-
-    setLoading(true);
-
-    void (async () => {
-      try {
-        const list = await listUserImages();
-
-        if (cancelled) {
-          return;
-        }
-
-        const found = list.find((item) => item.id === trimmedId);
-
-        setFileLabel(posterBackgroundFileLabelFromSummary(found, fallbackBase));
-      } catch {
-        if (!cancelled) {
-          setFileLabel(
-            userImageFileNameWithExt(undefined, undefined, fallbackBase),
-          );
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [canFetch, fallbackBase, trimmedId]);
-
-  const fullLabel =
-    fileLabel ?? userImageFileNameWithExt(undefined, undefined, fallbackBase);
-  const displayLabel =
-    loading || fileLabel == null
-      ? null
-      : middleEllipsisFileName(fullLabel, charBudget);
-
-  return (
-    <div
-      ref={rowRef}
-      className="flex min-h-9 min-w-0 flex-1 items-center gap-1"
-    >
-      <span
-        className="min-w-0 flex-1 truncate whitespace-nowrap text-sm leading-tight text-foreground"
-        title={fullLabel}
-      >
-        {loading ? (
-          <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-            <Loader2Icon
-              className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none"
-              aria-hidden
-            />
-            <span className="sr-only">{t("posterBackgroundImageLoading")}</span>
-          </span>
-        ) : (
-          (displayLabel ?? fullLabel)
-        )}
-      </span>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="size-8 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-        aria-label={t("posterBackgroundRemoveAria")}
-        onClick={onRemove}
-      >
-        <Trash2 className="size-4" aria-hidden />
-      </Button>
-    </div>
-  );
 }
 
 /** ISO edge in mm → cm label consistent with poster width/height strings in the inspector. */
@@ -972,7 +622,7 @@ export function InspectorPanel({
                 >
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center gap-2">
-                      <PosterBackgroundInspectorSwatch
+                      <UserImageInspectorSwatch
                         userImageId={project.posterBackgroundUserImageId}
                         canFetch={Boolean(user)}
                         dimmed={
@@ -1000,9 +650,13 @@ export function InspectorPanel({
                         ) : null}
                         {hasPosterBackgroundImage &&
                         project.posterBackgroundUserImageId ? (
-                          <PosterBackgroundImageNameBar
+                          <UserImageInspectorNameBar
                             imageId={project.posterBackgroundUserImageId}
                             canFetch={Boolean(user)}
+                            loadingLabelKey="posterBackgroundImageLoading"
+                            removeAriaKey="posterBackgroundRemoveAria"
+                            fallbackNameKey="posterBackgroundImageNameFallback"
+                            t={t}
                             onRemove={() => {
                               onProjectFieldChange(
                                 "posterBackgroundUserImageId",
@@ -1013,7 +667,6 @@ export function InspectorPanel({
                                 true,
                               );
                             }}
-                            t={t}
                           />
                         ) : null}
                       </div>
@@ -1161,85 +814,91 @@ export function InspectorPanel({
                       </div>
 
                       {primaryElement.type !== "canvas-frame" ? (
-                        <>
-                          <div className="grid grid-cols-2 gap-4">
-                            <Field label={t("positionX")}>
-                              <CmBackedPosterPxInput
-                                centerOffsetSnapMaxAbsPx={1}
-                                px={elementCenterOffsetXFromPoster(
-                                  primaryElement.x,
-                                  primaryElement.width,
-                                  project.posterWidth,
-                                )}
-                                onPxChange={(dxPx) =>
-                                  onElementChange(primaryElement.id, {
-                                    x: elementLeftFromCenterOffsetX(
-                                      dxPx,
+                        <div className="grid grid-cols-2 gap-4">
+                          <Field label={t("positionX")}>
+                            <CmBackedPosterPxInput
+                              centerOffsetSnapMaxAbsPx={1}
+                              px={elementCenterOffsetXFromPoster(
+                                primaryElement.x,
+                                primaryElement.width,
+                                project.posterWidth,
+                              )}
+                              onPxChange={(dxPx) =>
+                                onElementChange(primaryElement.id, {
+                                  x: elementLeftFromCenterOffsetX(
+                                    dxPx,
+                                    primaryElement.width,
+                                    project.posterWidth,
+                                  ),
+                                })
+                              }
+                              onKeyDown={(event) =>
+                                handlePosterRoundedPxArrowKey(event, {
+                                  readPx: () =>
+                                    elementCenterOffsetXFromPoster(
+                                      primaryElement.x,
                                       primaryElement.width,
                                       project.posterWidth,
                                     ),
-                                  })
-                                }
-                                onKeyDown={(event) =>
-                                  handlePosterRoundedPxArrowKey(event, {
-                                    readPx: () =>
-                                      elementCenterOffsetXFromPoster(
-                                        primaryElement.x,
+                                  applyPx: (nextDxPx) =>
+                                    onElementChange(primaryElement.id, {
+                                      x: elementLeftFromCenterOffsetX(
+                                        nextDxPx,
                                         primaryElement.width,
                                         project.posterWidth,
                                       ),
-                                    applyPx: (nextDxPx) =>
-                                      onElementChange(primaryElement.id, {
-                                        x: elementLeftFromCenterOffsetX(
-                                          nextDxPx,
-                                          primaryElement.width,
-                                          project.posterWidth,
-                                        ),
-                                      }),
-                                  })
-                                }
-                              />
-                            </Field>
+                                    }),
+                                })
+                              }
+                            />
+                          </Field>
 
-                            <Field label={t("positionY")}>
-                              <CmBackedPosterPxInput
-                                centerOffsetSnapMaxAbsPx={1}
-                                px={elementCenterOffsetYFromPoster(
-                                  primaryElement.y,
-                                  primaryElement.height,
-                                  project.posterHeight,
-                                )}
-                                onPxChange={(dyPx) =>
-                                  onElementChange(primaryElement.id, {
-                                    y: elementTopFromCenterOffsetY(
-                                      dyPx,
+                          <Field label={t("positionY")}>
+                            <CmBackedPosterPxInput
+                              centerOffsetSnapMaxAbsPx={1}
+                              px={elementCenterOffsetYFromPoster(
+                                primaryElement.y,
+                                primaryElement.height,
+                                project.posterHeight,
+                              )}
+                              onPxChange={(dyPx) =>
+                                onElementChange(primaryElement.id, {
+                                  y: elementTopFromCenterOffsetY(
+                                    dyPx,
+                                    primaryElement.height,
+                                    project.posterHeight,
+                                  ),
+                                })
+                              }
+                              onKeyDown={(event) =>
+                                handlePosterRoundedPxArrowKey(event, {
+                                  readPx: () =>
+                                    elementCenterOffsetYFromPoster(
+                                      primaryElement.y,
                                       primaryElement.height,
                                       project.posterHeight,
                                     ),
-                                  })
-                                }
-                                onKeyDown={(event) =>
-                                  handlePosterRoundedPxArrowKey(event, {
-                                    readPx: () =>
-                                      elementCenterOffsetYFromPoster(
-                                        primaryElement.y,
+                                  applyPx: (nextDyPx) =>
+                                    onElementChange(primaryElement.id, {
+                                      y: elementTopFromCenterOffsetY(
+                                        nextDyPx,
                                         primaryElement.height,
                                         project.posterHeight,
                                       ),
-                                    applyPx: (nextDyPx) =>
-                                      onElementChange(primaryElement.id, {
-                                        y: elementTopFromCenterOffsetY(
-                                          nextDyPx,
-                                          primaryElement.height,
-                                          project.posterHeight,
-                                        ),
-                                      }),
-                                  })
-                                }
-                              />
-                            </Field>
-                          </div>
+                                    }),
+                                })
+                              }
+                            />
+                          </Field>
+                        </div>
+                      ) : null}
+                    </div>
 
+                    {primaryElement.type !== "canvas-frame" ? (
+                      <>
+                        <Separator />
+
+                        <div className="flex flex-col gap-4 px-4">
                           <div className="grid grid-cols-2 gap-4">
                             <Field label={t("width")}>
                               <CmBackedPosterPxInput
@@ -1336,7 +995,11 @@ export function InspectorPanel({
                               />
                             </Field>
                           </div>
+                        </div>
 
+                        <Separator />
+
+                        <div className="flex flex-col gap-4 px-4">
                           <Field label={t("rotation")}>
                             <ShadcnInput
                               type="number"
@@ -1348,64 +1011,72 @@ export function InspectorPanel({
                               }
                             />
                           </Field>
-                        </>
-                      ) : null}
 
-                      {primaryElement.type === "star-map" && (
-                        <>
-                          <StarMapFields
-                            element={primaryElement}
-                            onConfigChange={onConfigChange}
-                          />
-                          <StarMapRingsListSection
-                            element={primaryElement}
-                            onConfigChange={onConfigChange}
-                            onOpenRing={(frameId) =>
-                              onMapRingFrameEditorChange({
-                                elementId: primaryElement.id,
-                                frameId,
-                              })
-                            }
-                          />
-                        </>
-                      )}
-                      {primaryElement.type === "date" && (
-                        <DateFields
-                          element={primaryElement}
-                          onConfigChange={onConfigChange}
-                        />
-                      )}
-                      {primaryElement.type === "divider" && (
-                        <DividerFields
-                          element={primaryElement}
-                          onConfigChange={onConfigChange}
-                        />
-                      )}
-                      {primaryElement.type === "text" && (
-                        <TextFields
-                          element={primaryElement}
-                          onConfigChange={onConfigChange}
-                        />
-                      )}
-                      {primaryElement.type === "image" && (
-                        <ImageFields
-                          element={primaryElement}
-                          onConfigChange={onConfigChange}
-                        />
-                      )}
-                      {primaryElement.type === "coordinates" && (
-                        <CoordinatesFields
-                          element={primaryElement}
-                          onConfigChange={onConfigChange}
-                        />
-                      )}
-                      {primaryElement.type === "canvas-frame" && (
+                          {primaryElement.type === "star-map" && (
+                            <>
+                              <StarMapFields
+                                element={primaryElement}
+                                onConfigChange={onConfigChange}
+                              />
+                              <StarMapRingsListSection
+                                element={primaryElement}
+                                onConfigChange={onConfigChange}
+                                onOpenRing={(frameId) =>
+                                  onMapRingFrameEditorChange({
+                                    elementId: primaryElement.id,
+                                    frameId,
+                                  })
+                                }
+                              />
+                            </>
+                          )}
+                          {primaryElement.type === "date" && (
+                            <DateFields
+                              element={primaryElement}
+                              onConfigChange={onConfigChange}
+                            />
+                          )}
+                          {primaryElement.type === "divider" && (
+                            <DividerFields
+                              element={primaryElement}
+                              onConfigChange={onConfigChange}
+                            />
+                          )}
+                          {primaryElement.type === "text" && (
+                            <TextFields
+                              element={primaryElement}
+                              onConfigChange={onConfigChange}
+                            />
+                          )}
+                          {primaryElement.type === "coordinates" && (
+                            <CoordinatesFields
+                              element={primaryElement}
+                              onConfigChange={onConfigChange}
+                            />
+                          )}
+                        </div>
+
+                        {primaryElement.type === "image" ? (
+                          <>
+                            <Separator />
+                            <div className="flex flex-col gap-4 px-4">
+                              <ImageFields
+                                element={primaryElement}
+                                user={user}
+                                onConfigChange={onConfigChange}
+                              />
+                            </div>
+                          </>
+                        ) : null}
+                      </>
+                    ) : (
+                      <div className="flex flex-col gap-4 px-4">
                         <CanvasFrameFields
                           element={primaryElement}
                           onConfigChange={onConfigChange}
                         />
-                      )}
-                    </div>
+                      </div>
+                    )}
                   </div>
                 );
               })()
@@ -1414,6 +1085,7 @@ export function InspectorPanel({
                 elements={selectedElements}
                 posterWidth={project.posterWidth}
                 posterHeight={project.posterHeight}
+                user={user}
                 t={t}
                 onClearSelection={onClearSelection}
                 onElementChange={onElementChange}
@@ -2180,6 +1852,8 @@ function DividerFields({
 
   return (
     <div className="flex flex-col gap-3">
+      <div className="-mx-4 h-px shrink-0 bg-border" aria-hidden />
+
       <Field label={t("dividerShape")}>
         <SelectField
           value={element.config.lineStyle}
@@ -2194,6 +1868,8 @@ function DividerFields({
           ]}
         />
       </Field>
+
+      <div className="-mx-4 h-px shrink-0 bg-border" aria-hidden />
 
       <Field label={t("elementColor")}>
         <ColorInput
@@ -2230,6 +1906,8 @@ function CanvasFrameFields({
           onChange={(next) => onConfigChange(element.id, { color: next })}
         />
       </Field>
+
+      <div className="-mx-4 h-px shrink-0 bg-border" aria-hidden />
 
       <Field label={t("frameStrokeWidth")}>
         <CmBackedPosterPxInput
@@ -2622,6 +2300,8 @@ function DividerFieldsMulti({
 
   return (
     <div className="flex flex-col gap-3">
+      <div className="-mx-4 h-px shrink-0 bg-border" aria-hidden />
+
       <Field label={t("dividerShape")}>
         <SelectFieldMixed
           value={lineStyleU}
@@ -2635,6 +2315,8 @@ function DividerFieldsMulti({
           ]}
         />
       </Field>
+
+      <div className="-mx-4 h-px shrink-0 bg-border" aria-hidden />
 
       <Field label={t("elementColor")}>
         <ColorInput
@@ -2695,6 +2377,8 @@ function CanvasFrameFieldsMulti({
           onChange={(next) => patchAll({ color: next })}
         />
       </Field>
+
+      <div className="-mx-4 h-px shrink-0 bg-border" aria-hidden />
 
       <Field label={t("frameStrokeWidth")}>
         <CmBackedPosterPxInput
@@ -2989,6 +2673,7 @@ function InspectorMultiSelectionBlock({
   elements,
   posterWidth,
   posterHeight,
+  user,
   t,
   onClearSelection,
   onElementChange,
@@ -2997,6 +2682,7 @@ function InspectorMultiSelectionBlock({
   elements: EditorElement[];
   posterWidth: number;
   posterHeight: number;
+  user: InspectorPanelProps["user"];
   t: (key: string) => string;
   onClearSelection: InspectorPanelProps["onClearSelection"];
   onElementChange: InspectorPanelProps["onElementChange"];
@@ -3063,88 +2749,94 @@ function InspectorMultiSelectionBlock({
         </div>
 
         {layerType !== "canvas-frame" ? (
-          <>
-            <div className="grid grid-cols-2 gap-4">
-              <Field label={t("positionX")}>
-                <CmBackedPosterPxInput
-                  centerOffsetSnapMaxAbsPx={1}
-                  px={centerXU}
-                  mixedPlaceholder={
-                    centerXU == null ? t("inspectorMixedValues") : undefined
-                  }
-                  onPxChange={(dxPx) => {
-                    for (const el of elements) {
-                      onElementChange(el.id, {
-                        x: elementLeftFromCenterOffsetX(
-                          dxPx,
-                          el.width,
-                          posterWidth,
-                        ),
-                      });
-                    }
-                  }}
-                  onKeyDown={(event) => {
-                    if (centerXU == null) {
-                      return;
-                    }
-                    return handlePosterRoundedPxArrowKey(event, {
-                      readPx: () => centerXU,
-                      applyPx: (nextDxPx) => {
-                        for (const el of elements) {
-                          onElementChange(el.id, {
-                            x: elementLeftFromCenterOffsetX(
-                              nextDxPx,
-                              el.width,
-                              posterWidth,
-                            ),
-                          });
-                        }
-                      },
+          <div className="grid grid-cols-2 gap-4">
+            <Field label={t("positionX")}>
+              <CmBackedPosterPxInput
+                centerOffsetSnapMaxAbsPx={1}
+                px={centerXU}
+                mixedPlaceholder={
+                  centerXU == null ? t("inspectorMixedValues") : undefined
+                }
+                onPxChange={(dxPx) => {
+                  for (const el of elements) {
+                    onElementChange(el.id, {
+                      x: elementLeftFromCenterOffsetX(
+                        dxPx,
+                        el.width,
+                        posterWidth,
+                      ),
                     });
-                  }}
-                />
-              </Field>
-              <Field label={t("positionY")}>
-                <CmBackedPosterPxInput
-                  centerOffsetSnapMaxAbsPx={1}
-                  px={centerYU}
-                  mixedPlaceholder={
-                    centerYU == null ? t("inspectorMixedValues") : undefined
                   }
-                  onPxChange={(dyPx) => {
-                    for (const el of elements) {
-                      onElementChange(el.id, {
-                        y: elementTopFromCenterOffsetY(
-                          dyPx,
-                          el.height,
-                          posterHeight,
-                        ),
-                      });
-                    }
-                  }}
-                  onKeyDown={(event) => {
-                    if (centerYU == null) {
-                      return;
-                    }
-                    return handlePosterRoundedPxArrowKey(event, {
-                      readPx: () => centerYU,
-                      applyPx: (nextDyPx) => {
-                        for (const el of elements) {
-                          onElementChange(el.id, {
-                            y: elementTopFromCenterOffsetY(
-                              nextDyPx,
-                              el.height,
-                              posterHeight,
-                            ),
-                          });
-                        }
-                      },
+                }}
+                onKeyDown={(event) => {
+                  if (centerXU == null) {
+                    return;
+                  }
+                  return handlePosterRoundedPxArrowKey(event, {
+                    readPx: () => centerXU,
+                    applyPx: (nextDxPx) => {
+                      for (const el of elements) {
+                        onElementChange(el.id, {
+                          x: elementLeftFromCenterOffsetX(
+                            nextDxPx,
+                            el.width,
+                            posterWidth,
+                          ),
+                        });
+                      }
+                    },
+                  });
+                }}
+              />
+            </Field>
+            <Field label={t("positionY")}>
+              <CmBackedPosterPxInput
+                centerOffsetSnapMaxAbsPx={1}
+                px={centerYU}
+                mixedPlaceholder={
+                  centerYU == null ? t("inspectorMixedValues") : undefined
+                }
+                onPxChange={(dyPx) => {
+                  for (const el of elements) {
+                    onElementChange(el.id, {
+                      y: elementTopFromCenterOffsetY(
+                        dyPx,
+                        el.height,
+                        posterHeight,
+                      ),
                     });
-                  }}
-                />
-              </Field>
-            </div>
+                  }
+                }}
+                onKeyDown={(event) => {
+                  if (centerYU == null) {
+                    return;
+                  }
+                  return handlePosterRoundedPxArrowKey(event, {
+                    readPx: () => centerYU,
+                    applyPx: (nextDyPx) => {
+                      for (const el of elements) {
+                        onElementChange(el.id, {
+                          y: elementTopFromCenterOffsetY(
+                            nextDyPx,
+                            el.height,
+                            posterHeight,
+                          ),
+                        });
+                      }
+                    },
+                  });
+                }}
+              />
+            </Field>
+          </div>
+        ) : null}
+      </div>
 
+      {layerType !== "canvas-frame" ? (
+        <>
+          <Separator />
+
+          <div className="flex flex-col gap-4 px-4">
             <div className="grid grid-cols-2 gap-4">
               <Field label={t("width")}>
                 <CmBackedPosterPxInput
@@ -3252,7 +2944,11 @@ function InspectorMultiSelectionBlock({
                 />
               </Field>
             </div>
+          </div>
 
+          <Separator />
+
+          <div className="flex flex-col gap-4 px-4">
             <Field label={t("rotation")}>
               <ShadcnInput
                 type="number"
@@ -3263,58 +2959,74 @@ function InspectorMultiSelectionBlock({
                 }
               />
             </Field>
-          </>
-        ) : null}
 
-        {sameType && layerType === "star-map" ? (
-          <StarMapFieldsMulti
-            elements={elements as StarMapElement[]}
-            onConfigChange={onConfigChange}
-          />
-        ) : null}
-        {sameType && layerType === "date" ? (
-          <DateFieldsMulti
-            elements={elements as DateElement[]}
-            onConfigChange={onConfigChange}
-          />
-        ) : null}
-        {sameType && layerType === "divider" ? (
-          <DividerFieldsMulti
-            elements={elements as DividerElement[]}
-            onConfigChange={onConfigChange}
-          />
-        ) : null}
-        {sameType && layerType === "text" ? (
-          <TextFieldsMulti
-            elements={elements as TextElement[]}
-            onConfigChange={onConfigChange}
-          />
-        ) : null}
-        {sameType && layerType === "image" ? (
-          <ImageFieldsMulti
-            elements={elements as ImageElement[]}
-            onConfigChange={onConfigChange}
-          />
-        ) : null}
-        {sameType && layerType === "coordinates" ? (
-          <CoordinatesFieldsMulti
-            elements={elements as CoordinatesElement[]}
-            onConfigChange={onConfigChange}
-          />
-        ) : null}
-        {sameType && layerType === "canvas-frame" ? (
-          <CanvasFrameFieldsMulti
-            elements={elements as CanvasFrameElement[]}
-            onConfigChange={onConfigChange}
-          />
-        ) : null}
+            {sameType && layerType === "star-map" ? (
+              <StarMapFieldsMulti
+                elements={elements as StarMapElement[]}
+                onConfigChange={onConfigChange}
+              />
+            ) : null}
+            {sameType && layerType === "date" ? (
+              <DateFieldsMulti
+                elements={elements as DateElement[]}
+                onConfigChange={onConfigChange}
+              />
+            ) : null}
+            {sameType && layerType === "divider" ? (
+              <DividerFieldsMulti
+                elements={elements as DividerElement[]}
+                onConfigChange={onConfigChange}
+              />
+            ) : null}
+            {sameType && layerType === "text" ? (
+              <TextFieldsMulti
+                elements={elements as TextElement[]}
+                onConfigChange={onConfigChange}
+              />
+            ) : null}
+            {sameType && layerType === "coordinates" ? (
+              <CoordinatesFieldsMulti
+                elements={elements as CoordinatesElement[]}
+                onConfigChange={onConfigChange}
+              />
+            ) : null}
 
-        {!sameType ? (
-          <p className="text-sm text-muted-foreground">
-            {t("inspectorMultiMixedTypesHint")}
-          </p>
-        ) : null}
-      </div>
+            {!sameType ? (
+              <p className="text-sm text-muted-foreground">
+                {t("inspectorMultiMixedTypesHint")}
+              </p>
+            ) : null}
+          </div>
+
+          {sameType && layerType === "image" ? (
+            <>
+              <Separator />
+              <div className="flex flex-col gap-4 px-4">
+                <ImageFieldsMulti
+                  elements={elements as ImageElement[]}
+                  user={user}
+                  onConfigChange={onConfigChange}
+                />
+              </div>
+            </>
+          ) : null}
+        </>
+      ) : (
+        <div className="flex flex-col gap-4 px-4">
+          {sameType && layerType === "canvas-frame" ? (
+            <CanvasFrameFieldsMulti
+              elements={elements as CanvasFrameElement[]}
+              onConfigChange={onConfigChange}
+            />
+          ) : null}
+
+          {!sameType ? (
+            <p className="text-sm text-muted-foreground">
+              {t("inspectorMultiMixedTypesHint")}
+            </p>
+          ) : null}
+        </div>
+      )}
     </div>
   );
 }

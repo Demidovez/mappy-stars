@@ -116,7 +116,8 @@ export interface CanvasFrameConfig {
 
 export interface ImageConfig {
   userImageId: string;
-  objectFit: "cover" | "contain";
+  objectFit: PosterBackgroundObjectFit;
+  objectPosition: PosterBackgroundObjectPosition;
 }
 
 export interface BaseEditorElement<TConfig> {

@@ -131,9 +131,12 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     inspectorMultiMixedTypesHint:
       "Select layers of the same type to edit their shared settings here. Layout fields above still apply to every selected layer.",
     editorCanvasDeleteSelectedAria: "Delete selected elements",
-    editorStarMapResizeHandleAria: "Resize star map",
+    editorStarMapResizeHandleAria:
+      "Resize star map (free width and height; hold ⌘ or Ctrl to lock aspect ratio)",
     editorImageResizeHandleAria:
-      "Resize image (proportional; hold ⌘ or Ctrl for free width and height)",
+      "Resize image (free width and height; hold ⌘ or Ctrl to lock aspect ratio)",
+    editorDividerResizeHandleAria:
+      "Resize divider (free width and height; hold ⌘ or Ctrl to lock aspect ratio)",
     editorUndoAria: "Undo",
     editorRedoAria: "Redo",
     projectName: "Project name",
@@ -173,6 +176,8 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
       "Show zoom scale slider (0–100 corresponds to minimum–maximum zoom)",
     editorCanvasZoomSliderAria: "Poster zoom scale",
     backgroundColor: "Background color",
+    inspectorImageLayerSectionLabel: "Image",
+    inspectorImageObjectFitLabel: "Fit",
     posterBackgroundImageLabel: "Background image",
     posterBackgroundChooseFromGallery: "Choose from gallery",
     posterBackgroundSwatchOpenGalleryAria:
@@ -188,11 +193,11 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
       "Show background image on the poster",
     posterBackgroundImageVisibilityAriaHide:
       "Hide background image from the poster",
-    posterBackgroundObjectFitLabel: "Background fit",
+    posterBackgroundObjectFitLabel: "Fit",
     posterBackgroundObjectFitCover: "Cover (crop)",
     posterBackgroundObjectFitContain: "Contain (letterbox)",
     posterBackgroundObjectFitFill: "Stretch to fill",
-    posterBackgroundPositionLabel: "Background position",
+    posterBackgroundPositionLabel: "Position",
     posterBackgroundPositionCenter: "Center",
     posterBackgroundPositionTop: "Top",
     posterBackgroundPositionBottom: "Bottom",
@@ -272,7 +277,6 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     inspectorImageSourceLabel: "Gallery image",
     inspectorImageGalleryEmpty:
       "Upload images in My images (sidebar) to use them here.",
-    inspectorImageObjectFitLabel: "Fit inside frame",
     inspectorImageObjectFitCover: "Cover (crop)",
     inspectorImageObjectFitContain: "Contain (letterbox)",
     frameColor: "Frame color",
@@ -482,9 +486,12 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     inspectorMultiMixedTypesHint:
       "Чтобы править общие настройки типа, выберите слои одного типа. Поля расположения выше применяются ко всем выбранным слоям.",
     editorCanvasDeleteSelectedAria: "Удалить выбранные элементы",
-    editorStarMapResizeHandleAria: "Изменить размер звёздной карты",
+    editorStarMapResizeHandleAria:
+      "Изменить размер звёздной карты (свободно по ширине и высоте; удерживайте ⌘ или Ctrl, чтобы зафиксировать пропорции)",
     editorImageResizeHandleAria:
-      "Изменить размер картинки (пропорционально; удерживайте ⌘ или Ctrl для свободной ширины и высоты)",
+      "Изменить размер картинки (свободно по ширине и высоте; удерживайте ⌘ или Ctrl, чтобы зафиксировать пропорции)",
+    editorDividerResizeHandleAria:
+      "Изменить размер разделителя (свободно по ширине и высоте; удерживайте ⌘ или Ctrl, чтобы зафиксировать пропорции)",
     editorUndoAria: "Отменить",
     editorRedoAria: "Вернуть",
     projectName: "Название проекта",
@@ -524,6 +531,8 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
       "Показать шкалу масштаба (0–100: от минимума до максимума)",
     editorCanvasZoomSliderAria: "Масштаб постера",
     backgroundColor: "Цвет фона",
+    inspectorImageLayerSectionLabel: "Изображение",
+    inspectorImageObjectFitLabel: "Заполнение",
     posterBackgroundImageLabel: "Фоновое изображение",
     posterBackgroundChooseFromGallery: "Выбрать из галереи",
     posterBackgroundSwatchOpenGalleryAria:
@@ -539,11 +548,11 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
       "Показать фоновое изображение на постере",
     posterBackgroundImageVisibilityAriaHide:
       "Скрыть фоновое изображение на постере",
-    posterBackgroundObjectFitLabel: "Вписывание фона",
-    posterBackgroundObjectFitCover: "Заполнить (обрезка)",
-    posterBackgroundObjectFitContain: "Целиком (поля)",
-    posterBackgroundObjectFitFill: "Растянуть на весь постер",
-    posterBackgroundPositionLabel: "Позиция фона",
+    posterBackgroundObjectFitLabel: "Заполнение",
+    posterBackgroundObjectFitCover: "Заполнить",
+    posterBackgroundObjectFitContain: "Целиком",
+    posterBackgroundObjectFitFill: "Растянуть",
+    posterBackgroundPositionLabel: "Позиция",
     posterBackgroundPositionCenter: "По центру",
     posterBackgroundPositionTop: "Сверху",
     posterBackgroundPositionBottom: "Снизу",
@@ -619,13 +628,12 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     addText: "Текст",
     addCoordinates: "Координаты",
     addCanvasFrame: "Рамка холста",
-    addImage: "Картинка",
-    inspectorImageSourceLabel: "Картинка из галереи",
+    addImage: "Изображение",
+    inspectorImageSourceLabel: "Изображение из галереи",
     inspectorImageGalleryEmpty:
       "Загрузите изображения в «Мои изображения» (боковая панель), чтобы выбрать их здесь.",
-    inspectorImageObjectFitLabel: "Вписать в рамку",
-    inspectorImageObjectFitCover: "Заполнить (обрезка)",
-    inspectorImageObjectFitContain: "Целиком (поля)",
+    inspectorImageObjectFitCover: "Заполнить",
+    inspectorImageObjectFitContain: "Целиком",
     frameColor: "Цвет рамки",
     frameStrokeWidth: "Толщина линии (см)",
     frameInset: "Отступ от края (см)",

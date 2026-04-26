@@ -9,6 +9,7 @@ import {
 
 import {
   coerceDividerElement,
+  coerceImageElement,
   createElement,
   normalizeElementsOrder,
   syncCanvasFrameLayout,
@@ -109,6 +110,10 @@ function normalizeProjectForState(project: EditorProject): EditorProject {
 
       if (next.type === "divider") {
         return coerceDividerElement(next as DividerElement);
+      }
+
+      if (next.type === "image") {
+        return coerceImageElement(next);
       }
 
       return next;

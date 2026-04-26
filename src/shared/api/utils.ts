@@ -1,6 +1,7 @@
 import { mergeStarMapThemeDefaults } from "../lib/map-theme-merge";
 
 import {
+  type DividerElement,
   type ImageElement,
   type StarMapConfig,
   type StarMapElement,
@@ -169,6 +170,10 @@ export function starMapGeometryConfigJson(normalized: StarMapConfig): string {
 const MIN_STAR_MAP_LAYOUT_SIDE = 32;
 const MIN_IMAGE_LAYOUT_SIDE = 32;
 
+/** Poster-space limits when resizing a divider from the canvas handle. */
+export const DIVIDER_CANVAS_RESIZE_MIN_WIDTH_PX = 8;
+export const DIVIDER_CANVAS_RESIZE_MIN_HEIGHT_PX = 1;
+
 /**
  * Builds a layout patch when resizing a star map on the canvas (circle keeps square + config.width).
  * Keeps the element's geometric center fixed on the poster so inspector "position" offsets stay stable.
@@ -212,6 +217,50 @@ export function patchStarMapDimensionsForResize(
 }
 
 /**
+ * Free resize from bottom-right handle: keeps layout top-left (poster x/y) fixed.
+ * Circle layout stays square (side = min of requested width/height); updates config.width.
+ */
+export function patchStarMapDimensionsForFreeResizeAnchorTopLeft(
+  element: StarMapElement,
+  width: number,
+  height: number,
+  anchorPosterX: number,
+  anchorPosterY: number,
+): Partial<StarMapElement> {
+  const normalized = normalizeStarMapConfig(element.config);
+
+  if (normalized.shape === "circle") {
+    const rw = Math.max(MIN_STAR_MAP_LAYOUT_SIDE, Math.round(width));
+    const rh = Math.max(MIN_STAR_MAP_LAYOUT_SIDE, Math.round(height));
+    const side = Math.max(
+      MIN_STAR_MAP_LAYOUT_SIDE,
+      Math.round(Math.min(rw, rh)),
+    );
+
+    return {
+      x: anchorPosterX,
+      y: anchorPosterY,
+      width: side,
+      height: side,
+      config: {
+        ...element.config,
+        width: side,
+      },
+    };
+  }
+
+  const nextW = Math.max(MIN_STAR_MAP_LAYOUT_SIDE, Math.round(width));
+  const nextH = Math.max(MIN_STAR_MAP_LAYOUT_SIDE, Math.round(height));
+
+  return {
+    x: anchorPosterX,
+    y: anchorPosterY,
+    width: nextW,
+    height: nextH,
+  };
+}
+
+/**
  * Layout patch when resizing an image on the canvas: keeps aspect ratio of the
  * frame and preserves the element center (same center-lock idea as star map resize).
  */
@@ -244,6 +293,54 @@ export function patchImageDimensionsForFreeResizeAnchorTopLeft(
 ): Partial<ImageElement> {
   const nextW = Math.max(MIN_IMAGE_LAYOUT_SIDE, Math.round(width));
   const nextH = Math.max(MIN_IMAGE_LAYOUT_SIDE, Math.round(height));
+
+  return {
+    x: anchorPosterX,
+    y: anchorPosterY,
+    width: nextW,
+    height: nextH,
+  };
+}
+
+/**
+ * Proportional divider resize: keeps the element center fixed on the poster
+ * (same idea as {@link patchImageDimensionsForProportionalResize}).
+ */
+export function patchDividerDimensionsResizeFromCenter(
+  element: DividerElement,
+  width: number,
+  height: number,
+): Partial<DividerElement> {
+  const cx = element.x + element.width / 2;
+  const cy = element.y + element.height / 2;
+  const nextW = Math.max(DIVIDER_CANVAS_RESIZE_MIN_WIDTH_PX, Math.round(width));
+  const nextH = Math.max(
+    DIVIDER_CANVAS_RESIZE_MIN_HEIGHT_PX,
+    Math.round(height),
+  );
+
+  return {
+    x: cx - nextW / 2,
+    y: cy - nextH / 2,
+    width: nextW,
+    height: nextH,
+  };
+}
+
+/**
+ * Free resize from bottom-right handle: keeps layout top-left (poster x/y) fixed.
+ */
+export function patchDividerDimensionsForFreeResizeAnchorTopLeft(
+  width: number,
+  height: number,
+  anchorPosterX: number,
+  anchorPosterY: number,
+): Partial<DividerElement> {
+  const nextW = Math.max(DIVIDER_CANVAS_RESIZE_MIN_WIDTH_PX, Math.round(width));
+  const nextH = Math.max(
+    DIVIDER_CANVAS_RESIZE_MIN_HEIGHT_PX,
+    Math.round(height),
+  );
 
   return {
     x: anchorPosterX,

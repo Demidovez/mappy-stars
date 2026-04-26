@@ -33,9 +33,14 @@ import {
   fetchStarMapPreview,
   fetchUserImageBlob,
   getStarMapImage,
+  DIVIDER_CANVAS_RESIZE_MIN_HEIGHT_PX,
+  DIVIDER_CANVAS_RESIZE_MIN_WIDTH_PX,
   normalizeStarMapConfig,
+  patchDividerDimensionsForFreeResizeAnchorTopLeft,
+  patchDividerDimensionsResizeFromCenter,
   patchImageDimensionsForFreeResizeAnchorTopLeft,
   patchImageDimensionsForProportionalResize,
+  patchStarMapDimensionsForFreeResizeAnchorTopLeft,
   patchStarMapDimensionsForResize,
   starMapGeometryConfigJson,
   starMapPreviewConfigJson,
@@ -339,14 +344,14 @@ interface StarMapResizeGesture {
   startWidth: number;
   startHeight: number;
   rotationDeg: number;
-  resizeMode: "star-map-circle" | "star-map-rect" | "image";
-  /** Poster-space top-left at gesture start; used for Cmd/Ctrl free resize. */
+  resizeMode: "star-map-circle" | "star-map-rect" | "image" | "divider";
+  /** Poster-space layout top-left at gesture start; used for free resize without aspect lock (image or star-map). */
   imageAnchorPosterX?: number;
   imageAnchorPosterY?: number;
 }
 
-/** Cmd/Ctrl (and OS key) for free width+height while dragging the image corner handle. */
-function pointerEventHasResizeFreeAxes(
+/** Hold ⌘/Ctrl (or OS key) to lock aspect ratio while dragging the corner resize handle. */
+function pointerEventResizeLocksAspectRatio(
   event: ReactPointerEvent<Element>,
 ): boolean {
   if (event.metaKey || event.ctrlKey) {
@@ -366,6 +371,39 @@ function pointerEventHasResizeFreeAxes(
   }
 
   return false;
+}
+
+function computeProportionalResizeDimensions(
+  startWidth: number,
+  startHeight: number,
+  dw: number,
+  dh: number,
+  minSide: number,
+  maxDim: number,
+): { nextW: number; nextH: number } {
+  const ratio = startHeight > 1e-6 ? startWidth / startHeight : 1;
+  const delta = (dw + dh) / 2;
+  let nextW = startWidth + delta;
+  let nextH = nextW / ratio;
+
+  if (nextH > maxDim) {
+    nextH = maxDim;
+    nextW = nextH * ratio;
+  }
+  if (nextW > maxDim) {
+    nextW = maxDim;
+    nextH = nextW / ratio;
+  }
+  if (nextH < minSide) {
+    nextH = minSide;
+    nextW = nextH * ratio;
+  }
+  if (nextW < minSide) {
+    nextW = minSide;
+    nextH = nextW / ratio;
+  }
+
+  return { nextW, nextH };
 }
 
 interface AlignmentGuides {
@@ -1161,51 +1199,82 @@ export function CanvasStage({
       const minSide = 32;
       const maxDim = Math.max(project.posterWidth, project.posterHeight) * 8;
 
+      if (g.resizeMode === "divider") {
+        if (el.type !== "divider") {
+          return;
+        }
+
+        const lockAspect = pointerEventResizeLocksAspectRatio(event);
+        const minDividerProportionalSide = DIVIDER_CANVAS_RESIZE_MIN_WIDTH_PX;
+
+        let nextW: number;
+        let nextH: number;
+
+        if (lockAspect) {
+          ({ nextW, nextH } = computeProportionalResizeDimensions(
+            g.startWidth,
+            g.startHeight,
+            dw,
+            dh,
+            minDividerProportionalSide,
+            maxDim,
+          ));
+        } else {
+          nextW = Math.min(
+            maxDim,
+            Math.max(DIVIDER_CANVAS_RESIZE_MIN_WIDTH_PX, g.startWidth + dw),
+          );
+          nextH = Math.min(
+            maxDim,
+            Math.max(DIVIDER_CANVAS_RESIZE_MIN_HEIGHT_PX, g.startHeight + dh),
+          );
+        }
+
+        const patch = lockAspect
+          ? patchDividerDimensionsResizeFromCenter(el, nextW, nextH)
+          : patchDividerDimensionsForFreeResizeAnchorTopLeft(
+              nextW,
+              nextH,
+              g.imageAnchorPosterX ?? el.x,
+              g.imageAnchorPosterY ?? el.y,
+            );
+        onStarMapResize(el.id, patch);
+
+        return;
+      }
+
       if (g.resizeMode === "image") {
         if (el.type !== "image") {
           return;
         }
 
-        const freeAxes = pointerEventHasResizeFreeAxes(event);
+        const lockAspect = pointerEventResizeLocksAspectRatio(event);
 
         let nextW: number;
         let nextH: number;
 
-        if (freeAxes) {
+        if (lockAspect) {
+          ({ nextW, nextH } = computeProportionalResizeDimensions(
+            g.startWidth,
+            g.startHeight,
+            dw,
+            dh,
+            minSide,
+            maxDim,
+          ));
+        } else {
           nextW = Math.min(maxDim, Math.max(minSide, g.startWidth + dw));
           nextH = Math.min(maxDim, Math.max(minSide, g.startHeight + dh));
-        } else {
-          const ratio = g.startHeight > 1e-6 ? g.startWidth / g.startHeight : 1;
-          const delta = (dw + dh) / 2;
-          nextW = g.startWidth + delta;
-          nextH = nextW / ratio;
-
-          if (nextH > maxDim) {
-            nextH = maxDim;
-            nextW = nextH * ratio;
-          }
-          if (nextW > maxDim) {
-            nextW = maxDim;
-            nextH = nextW / ratio;
-          }
-          if (nextH < minSide) {
-            nextH = minSide;
-            nextW = nextH * ratio;
-          }
-          if (nextW < minSide) {
-            nextW = minSide;
-            nextH = nextW / ratio;
-          }
         }
 
-        const patch = freeAxes
-          ? patchImageDimensionsForFreeResizeAnchorTopLeft(
+        const patch = lockAspect
+          ? patchImageDimensionsForProportionalResize(el, nextW, nextH)
+          : patchImageDimensionsForFreeResizeAnchorTopLeft(
               nextW,
               nextH,
               g.imageAnchorPosterX ?? el.x,
               g.imageAnchorPosterY ?? el.y,
-            )
-          : patchImageDimensionsForProportionalResize(el, nextW, nextH);
+            );
         onStarMapResize(el.id, patch);
 
         return;
@@ -1215,20 +1284,44 @@ export function CanvasStage({
         return;
       }
 
+      const aspectLock = pointerEventResizeLocksAspectRatio(event);
+
       let nextW: number;
       let nextH: number;
       if (g.resizeMode === "star-map-circle") {
-        const side = Math.min(
+        if (aspectLock) {
+          const side = Math.min(
+            maxDim,
+            Math.max(minSide, g.startWidth + (dw + dh) / 2),
+          );
+          nextW = nextH = side;
+        } else {
+          nextW = Math.min(maxDim, Math.max(minSide, g.startWidth + dw));
+          nextH = Math.min(maxDim, Math.max(minSide, g.startHeight + dh));
+        }
+      } else if (aspectLock) {
+        ({ nextW, nextH } = computeProportionalResizeDimensions(
+          g.startWidth,
+          g.startHeight,
+          dw,
+          dh,
+          minSide,
           maxDim,
-          Math.max(minSide, g.startWidth + (dw + dh) / 2),
-        );
-        nextW = nextH = side;
+        ));
       } else {
         nextW = Math.min(maxDim, Math.max(minSide, g.startWidth + dw));
         nextH = Math.min(maxDim, Math.max(minSide, g.startHeight + dh));
       }
 
-      const patch = patchStarMapDimensionsForResize(el, nextW, nextH);
+      const patch = aspectLock
+        ? patchStarMapDimensionsForResize(el, nextW, nextH)
+        : patchStarMapDimensionsForFreeResizeAnchorTopLeft(
+            el,
+            nextW,
+            nextH,
+            g.imageAnchorPosterX ?? el.x,
+            g.imageAnchorPosterY ?? el.y,
+          );
       onStarMapResize(el.id, patch);
     },
     [
@@ -1871,6 +1964,8 @@ export function CanvasStage({
       rotationDeg: element.rotation,
       resizeMode:
         normalized.shape === "circle" ? "star-map-circle" : "star-map-rect",
+      imageAnchorPosterX: element.x,
+      imageAnchorPosterY: element.y,
     };
 
     onMoveGestureStart?.();
@@ -1905,6 +2000,42 @@ export function CanvasStage({
       startHeight: element.height,
       rotationDeg: element.rotation,
       resizeMode: "image",
+      imageAnchorPosterX: element.x,
+      imageAnchorPosterY: element.y,
+    };
+
+    onMoveGestureStart?.();
+    onCanvasElementDragStart?.();
+    elementDragPointerIdRef.current = event.pointerId;
+    try {
+      viewportRef.current.setPointerCapture(event.pointerId);
+    } catch {
+      /* */
+    }
+  };
+
+  const handleDividerResizeHandlePointerDown = (
+    element: DividerElement,
+    event: ReactPointerEvent<HTMLButtonElement>,
+  ) => {
+    if (spaceHeld || element.locked || !viewportRef.current) {
+      return;
+    }
+
+    event.stopPropagation();
+    event.preventDefault();
+
+    const rect = viewportRef.current.getBoundingClientRect();
+    const { zoom: z, panX: px, panY: py } = viewRef.current;
+    const p = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
+
+    starMapResizeRef.current = {
+      elementId: element.id,
+      startPointerPoster: { x: p.x, y: p.y },
+      startWidth: element.width,
+      startHeight: element.height,
+      rotationDeg: element.rotation,
+      resizeMode: "divider",
       imageAnchorPosterX: element.x,
       imageAnchorPosterY: element.y,
     };
@@ -2215,7 +2346,8 @@ export function CanvasStage({
                         }
                       >
                         {(element.type === "star-map" ||
-                          element.type === "image") &&
+                          element.type === "image" ||
+                          element.type === "divider") &&
                         selectedElementIds.length === 1 &&
                         !element.locked ? (
                           <button
@@ -2229,12 +2361,16 @@ export function CanvasStage({
                             aria-label={
                               element.type === "star-map"
                                 ? t("editorStarMapResizeHandleAria")
-                                : t("editorImageResizeHandleAria")
+                                : element.type === "image"
+                                  ? t("editorImageResizeHandleAria")
+                                  : t("editorDividerResizeHandleAria")
                             }
                             title={
                               element.type === "star-map"
                                 ? t("editorStarMapResizeHandleAria")
-                                : t("editorImageResizeHandleAria")
+                                : element.type === "image"
+                                  ? t("editorImageResizeHandleAria")
+                                  : t("editorDividerResizeHandleAria")
                             }
                             onPointerDown={(event) => {
                               if (element.type === "star-map") {
@@ -2242,9 +2378,14 @@ export function CanvasStage({
                                   element as StarMapElement,
                                   event,
                                 );
-                              } else {
+                              } else if (element.type === "image") {
                                 handleImageResizeHandlePointerDown(
                                   element as ImageElement,
+                                  event,
+                                );
+                              } else {
+                                handleDividerResizeHandlePointerDown(
+                                  element as DividerElement,
                                   event,
                                 );
                               }
@@ -2531,8 +2672,16 @@ function ImagePreview({
   isAuthenticated: boolean;
 }) {
   const id = element.config.userImageId?.trim() ?? "";
-  const objectFit =
-    element.config.objectFit === "contain" ? "contain" : "cover";
+  const objectFit: PosterBackgroundObjectFit =
+    element.config.objectFit === "contain" ||
+    element.config.objectFit === "fill"
+      ? element.config.objectFit
+      : "cover";
+  const objectPosition: PosterBackgroundObjectPosition =
+    element.config.objectPosition ?? "center";
+  const cssObjectPosition = posterBackgroundCssObjectPosition(objectPosition);
+  const cssObjectFit: CSSProperties["objectFit"] =
+    objectFit === "fill" ? "fill" : objectFit;
   const [url, setUrl] = useState<string | null>(null);
   const blobUrlRef = useRef<string | null>(null);
 
@@ -2611,7 +2760,11 @@ function ImagePreview({
         fill
         draggable={false}
         onDragStart={(e) => e.preventDefault()}
-        className={objectFit === "contain" ? "object-contain" : "object-cover"}
+        className="pointer-events-none max-h-none max-w-none select-none"
+        style={{
+          objectFit: cssObjectFit,
+          objectPosition: cssObjectPosition,
+        }}
         sizes="512px"
         unoptimized
       />
