@@ -1,65 +1,139 @@
-# Mappy-Stars Frontend
+# Mappy Stars
 
-Single [Next.js](https://nextjs.org/) application: marketing home, authentication, project list, and the poster editor (App Router).
+**Mappy Stars** is a web application for creating personalized star‑map posters. The user picks a date, time, and location (for example, a birthday, a wedding, or another meaningful moment), and the app renders the night sky exactly as it looked at that moment over that point on Earth. The map can then be styled into a poster with text, coordinates, frames, and custom images, and exported to **PNG** or **PDF** for printing.
 
-## Stack
+This is one of the "machines" (standalone projects) inside the [hundred-machines](../../README.md) repository and is included as a git submodule.
 
-- **Next.js** 16 (Turbopack in dev), **React** 19
-- **Tailwind CSS** v4 (`@tailwindcss/postcss`), theme tokens in `src/app/globals.css` (`:root` / `.dark`, `@theme inline`)
-- **[shadcn/ui](https://ui.shadcn.com/)** (**radix-mira** — компактный стиль для плотных UI, см. [Create → Mira](https://ui.shadcn.com/create?style=mira)): примитивы в `src/shared/ui/shadcn`, настройка CLI в `components.json`
-- **Feature-Sliced Design** under `src/`
+> 📚 Detailed technical documentation lives in the [`docs/`](docs/) folder — one file per key aspect of the service (auth, data model, the star-map renderer, export, and more).
 
-## Requirements
+---
 
-- Node.js 20+ (LTS recommended)
-- npm
+## Features
 
-## Setup
+- **Poster editor** with a layered structure and an inspector panel:
+  - the `star-map` element with configurable rings, grid, constellations, object labels, etc.;
+  - text, date, coordinates, divider (`divider`), and canvas frame (`canvas-frame`);
+  - custom images (`image`) from the user's personal gallery.
+- **Drag & drop** reordering of layers and elements (`@dnd-kit`).
+- **Autosave** of editor changes with a configurable debounce.
+- **Guest projects** — you can start building a poster without registering and then "claim" the project into your account after signing in.
+- **User image gallery** — upload your own images (stored in a per‑user subdirectory).
+- **Export** of the finished poster to PNG (via `@resvg/resvg-js`) and PDF (via `pdf-lib`) as background tasks (export jobs) with subsequent download of the result.
+- **Authentication** via JWT: a short‑lived access token + an httpOnly refresh cookie; passwords are hashed with `bcrypt`.
+- **Billing and subscriptions**: `FREE` / `PLUS` / `PRO` tiers, plus redeemable promo codes.
+- **Localization** of the UI: English and Russian (`en` / `ru`).
+- **Light and dark themes** (`next-themes`).
+- **Changelog dialog** — fixes and improvements per release, opened from the inspector footer.
+- **Contact form** and notifications.
+
+---
+
+## Tech stack
+
+| Layer | Technologies |
+| --- | --- |
+| Framework | Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript |
+| UI | Tailwind CSS 4, shadcn/ui on top of Radix UI, `lucide-react`, `sonner`, `lottie-react` |
+| State / DnD | `@dnd-kit/*` |
+| Backend | Next.js API Routes (monolith), Drizzle ORM, PostgreSQL (`postgres.js`) |
+| Auth | JWT (`jose`), `bcryptjs`, refresh tokens stored in the DB |
+| Validation | `zod` |
+| Map rendering | Vendored d3‑celestial engine (`star-map-assets`), `jsdom` + `canvas`, "skeleton" SVG generation |
+| Export | `@resvg/resvg-js` (PNG), `pdf-lib` (PDF) |
+| Code quality | ESLint (+ feature‑sliced plugin), Prettier, `tsc --noEmit` |
+
+---
+
+## Architecture
+
+The code follows **Feature‑Sliced Design** principles (the `src/` directory):
+
+- `src/app` — App Router pages (landing, auth, projects, terms/privacy) and all API routes (`src/app/api/**`).
+- `src/widgets` — large UI blocks: the editor (`editor`) and the projects workspace (`workspace`).
+- `src/features` — user scenarios: saving a project, the image gallery.
+- `src/entities` — domain entities: user, project/editor.
+- `src/shared` — reusable UI (shadcn), the client API, utilities, i18n.
+- `src/server` — the monolith's server logic:
+  - `server/modules/*` — business services (auth, projects, editor, export, billing, promocodes, user-images, contact, notifications, users, map-theme) with `zod` schemas;
+  - `server/db` — Drizzle (a lazy Postgres connection pool) and `schema.ts`;
+  - `server/http` — shared route helpers (auth, errors, rate-limit, validation, uuid);
+  - `server/star-map` — star‑map rendering (layer contract, full→skeleton, render);
+  - `server/auth`, `server/config`, `server/common`.
+
+### Data model (PostgreSQL / Drizzle)
+
+Core tables: `users`, `refresh_tokens`, `projects`, `project_elements`, `user_images`, `export_jobs`, `subscriptions`. Enums: project element types (`project_elements_type_enum`) and subscription tiers.
+
+> The schema is mapped 1:1 to the old structure (historically created by TypeORM), so when migrating an existing database there is no need to migrate the data — just point `DATABASE_URL` at the existing Postgres. For a brand‑new database, the schema is created via Drizzle.
+
+### Star‑map engine
+
+The `star-map-assets/` directory contains the vendored engine and data:
+- `data/` — astronomical catalogs (stars, constellations, borders, the Milky Way, DSOs, planets, object names, time zones);
+- `engine/`, `lib/` — ported d3‑celestial and d3 code.
+
+Rendering runs **in‑process** in Node.js: the engine executes inside a `jsdom` environment with a canvas context and produces an SVG with stable layer ids (the contract lives in `src/server/star-map/contract.ts`), which is then rasterized to PNG or embedded into a PDF.
+
+---
+
+## Configuration (environment variables)
+
+The full list is in [`.env.example`](.env.example). Key ones:
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | secrets for signing JWTs |
+| `NEXT_PUBLIC_API_URL` | client‑side API base (empty = relative `/api`) |
+| `NEXT_PUBLIC_EDITOR_AUTOSAVE_DEBOUNCE_SECONDS` | editor autosave debounce |
+| `USER_UPLOADS_DIR` | directory for user‑uploaded images |
+| `EXPORT_MAX_WIDTH`, `EXPORT_MAX_HEIGHT` | export size limits (px) |
+| `REFRESH_COOKIE_*` | httpOnly refresh cookie settings |
+| `STAR_MAP_ASSETS_DIR` | override for the map engine assets path |
+
+---
+
+## Running
+
+### Local (development)
 
 ```bash
-cd frontend
 npm install
-cp .env.example .env
+cp .env.example .env        # fill in DATABASE_URL and the JWT secrets
+npx drizzle-kit generate    # for a new database
+npx drizzle-kit migrate
+npm run start:dev           # dev server at http://localhost:4000
 ```
 
-Edit `.env` if your API is not on the default URL.
+Useful scripts:
 
-## Environment
+```bash
+npm run build      # next build
+npm run start      # production server
+npm run lint       # eslint --max-warnings 0
+npm run typecheck  # tsc --noEmit
+```
 
-| Variable                 | Description |
-| ------------------------ | ----------- |
-| `NEXT_PUBLIC_API_URL`    | Backend base URL (no trailing `/api`). Default in code: `http://localhost:4002`. Used by the API client and by Next **rewrites** (see `next.config.ts`). |
+### Docker
 
-Browser calls to `/api/*` are rewritten to `${NEXT_PUBLIC_API_URL}/api/*` during development and production.
+The project is packaged as a **single‑container monolith + Postgres** ([`docker-compose.yml`](docker-compose.yml)):
 
-## Scripts
+```bash
+JWT_ACCESS_SECRET=... JWT_REFRESH_SECRET=... docker compose up --build
+```
 
-| Command            | Description |
-| ------------------ | ----------- |
-| `npm run start:dev` | Dev server on **http://localhost:4000** |
-| `npm run build`     | Production build |
-| `npm run start`     | Serve production build |
-| `npm run lint`      | ESLint |
-| `npm run typecheck` | `tsc --noEmit` |
+The app comes up on port `3000`; Postgres data and uploaded images are persisted in Docker volumes (`pgdata`, `uploads`).
 
-## Source layout (FSD)
+---
 
-| Folder        | Role |
-| ------------- | ---- |
-| `src/app`     | Next.js routes, layouts, global styles |
-| `src/entities`| Domain models and state (e.g. project, user/auth) |
-| `src/features`| User scenarios (e.g. save project) |
-| `src/widgets` | Composite UI (e.g. editor shell) |
-| `src/shared`  | UI kit, API client, i18n, utilities |
+## API (overview)
 
-Import alias: `@/*` → `src/*` (see `tsconfig.json`).
+All endpoints live under `/api`:
 
-### shadcn/ui CLI
-
-Configuration lives in `components.json` (style: New York, UI path: `src/shared/ui/shadcn`). To add a component: `npx shadcn@latest add <name>` from the `frontend` directory.
-
-Inside `shared/ui/shadcn`, ESLint (FSD) expects **relative** imports to `cn` — use `import { cn } from "../../lib/utils"`. If the CLI generates `@/shared/lib/utils`, switch it to that relative form.
-
-## Production output
-
-`next.config.ts` sets `output: "standalone"` for container-friendly deploys.
+- **Auth**: `auth/register`, `auth/login`, `auth/logout`, `auth/refresh`, `auth/me`
+- **Projects**: `projects`, `projects/[projectId]`, `projects/[projectId]/editor-state`, `projects/[projectId]/star-map` (+ `/preview`)
+- **Guest projects**: `projects/guest`, `projects/guest/[projectId]/editor-state`, `projects/guest/[projectId]/claim`
+- **User images**: `user-images`, `user-images/[id]`, `user-images/[id]/file`
+- **Export**: `exports/projects/[projectId]/jobs`, `exports/jobs/[jobId]` (+ `/download`)
+- **Billing**: `billing/me`, `billing/promo-codes/redeem`
+- **Other**: `contact`, `health`, `health/version`, `health/changelog`
