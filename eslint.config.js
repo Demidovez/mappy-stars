@@ -10,7 +10,12 @@ const nextCoreWebVitals = require("eslint-config-next/core-web-vitals");
 
 export default defineConfig(
   {
-    ignores: ["eslint.config.js"],
+    ignores: [
+      "eslint.config.js",
+      "drizzle.config.ts",
+      "star-map-assets/**",
+      "drizzle/**",
+    ],
   },
   ...nextCoreWebVitals,
   {
@@ -75,6 +80,17 @@ export default defineConfig(
     files: ["src/shared/ui/shadcn/**/*.{ts,tsx}"],
     rules: {
       "feature-sliced/absolute-relative": "off",
+    },
+  },
+  // Server tier (ported backend) and API route handlers are not part of the
+  // Feature-Sliced frontend architecture; they use plain module structure.
+  {
+    files: ["src/server/**/*.ts", "src/app/api/**/*.ts"],
+    rules: {
+      "feature-sliced/layers-slices": "off",
+      "feature-sliced/absolute-relative": "off",
+      "feature-sliced/public-api": "off",
+      "@typescript-eslint/no-non-null-assertion": "off",
     },
   },
   eslintConfigPrettier,
