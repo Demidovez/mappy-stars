@@ -21,9 +21,6 @@ const golosText = Golos_Text({
 
 const CREAM = "#f7f6f4";
 
-const navHomeLinkClass =
-  "cursor-pointer border-b-2 border-transparent pb-0.5 text-[18px] font-normal tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:border-[#00373e] focus-visible:outline-none focus-visible:border-[#00373e]";
-
 const mobileBackClass =
   "inline-flex size-11 shrink-0 items-center justify-center rounded-full text-[#00373e] transition-colors duration-200 ease-out hover:bg-[#00373e]/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00373e]/25";
 
@@ -134,12 +131,16 @@ function AuthPageContent() {
       <header className="relative z-50 mx-auto max-w-[1240px] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-6 lg:px-8">
         <div className="relative flex h-[91px] items-center justify-between gap-4">
           <div className="hidden flex-1 items-center lg:flex">
-            <Link href="/" className={navHomeLinkClass}>
-              {t("workspaceRailHomeTooltip")}
+            <Link
+              href="/"
+              className={mobileBackClass}
+              aria-label={t("workspaceRailHomeAriaLabel")}
+            >
+              <ArrowLeft className="size-5 shrink-0" strokeWidth={1.75} />
             </Link>
           </div>
 
-          <div className="flex w-full min-w-0 items-center justify-between lg:hidden">
+          <div className="hidden w-full min-w-0 items-center justify-between max-lg:flex">
             <Link
               href="/"
               className={mobileBackClass}
@@ -175,16 +176,13 @@ function AuthPageContent() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1240px] px-4 pb-[max(3rem,env(safe-area-inset-bottom))] pt-2 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-[1240px] px-4 pb-[max(3rem,env(safe-area-inset-bottom))] pt-[30px] sm:px-6 lg:px-8">
         <div className="mx-auto w-full max-w-[480px]">
           <section
             className="overflow-hidden rounded-[36px] bg-white px-5 py-10 shadow-[0_24px_60px_-28px_rgba(0,55,62,0.18)] ring-1 ring-[#00373e]/10 sm:rounded-[50px] sm:px-8 sm:py-12"
             aria-labelledby="auth-form-title"
           >
             <div className="flex flex-col gap-2 text-center sm:text-left">
-              <p className="text-[15px] font-medium uppercase tracking-[0.12em] text-[#00373e]/55">
-                {mode === "login" ? t("login") : t("register")}
-              </p>
               <h1
                 id="auth-form-title"
                 className="text-balance text-3xl font-bold leading-tight tracking-[0.5px] text-[#00373e] sm:text-4xl"
@@ -192,11 +190,19 @@ function AuthPageContent() {
                 {mode === "login" ? t("login") : t("register")}
               </h1>
               <p className="text-balance text-[17px] font-normal leading-snug tracking-[0.3px] text-[#00373e]/85">
-                {isAuthenticated
-                  ? t("openProjects")
-                  : mode === "login"
-                    ? t("authHint")
-                    : t("authHintRegister")}
+                {isAuthenticated ? (
+                  t("openProjects")
+                ) : mode === "login" ? (
+                  <>
+                    <span className="block">{t("authLoginHintLine1")}</span>
+                    <span className="block">{t("authLoginHintLine2")}</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="block">{t("authRegisterHintLine1")}</span>
+                    <span className="block">{t("authRegisterHintLine2")}</span>
+                  </>
+                )}
               </p>
             </div>
 

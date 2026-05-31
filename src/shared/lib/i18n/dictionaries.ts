@@ -121,7 +121,11 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     imageGalleryItemMenuAriaLabel: "Open menu",
     backToProjects: "Back to projects",
     authHint: "Sign in to save projects and export posters.",
+    authLoginHintLine1: "Sign in to save projects",
+    authLoginHintLine2: "and export posters.",
     authHintRegister: "Create an account to save projects and export posters.",
+    authRegisterHintLine1: "Create an account to save projects",
+    authRegisterHintLine2: "and export posters.",
 
     inspector: "Inspector",
     inspectorCanvasSection: "Poster",
@@ -475,8 +479,12 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     imageGalleryItemMenuAriaLabel: "Открыть меню",
     backToProjects: "К списку проектов",
     authHint: "Войдите, чтобы сохранять проекты и экспортировать постеры.",
+    authLoginHintLine1: "Войдите, чтобы сохранять проекты",
+    authLoginHintLine2: "и экспортировать постеры.",
     authHintRegister:
       "Создайте аккаунт, чтобы сохранять проекты и экспортировать постеры.",
+    authRegisterHintLine1: "Создайте аккаунт, чтобы сохранять проекты",
+    authRegisterHintLine2: "и экспортировать постеры.",
 
     inspector: "Инспектор",
     inspectorCanvasSection: "Постер",
