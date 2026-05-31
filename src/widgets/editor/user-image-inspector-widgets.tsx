@@ -197,6 +197,7 @@ export function UserImageInspectorSwatch({
     ) : !previewUrl ? (
       <ImageIcon className="size-4 text-muted-foreground" aria-hidden />
     ) : (
+      // eslint-disable-next-line @next/next/no-img-element -- object/data URL from an authorized fetch; next/image can't optimize it
       <img
         alt=""
         src={previewUrl}

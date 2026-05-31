@@ -1,7 +1,7 @@
 import type {
   PosterBackgroundObjectFit,
   PosterBackgroundObjectPosition,
-} from "@/shared/lib/poster-background";
+} from "../lib/poster-background";
 
 export type ElementType =
   | "star-map"

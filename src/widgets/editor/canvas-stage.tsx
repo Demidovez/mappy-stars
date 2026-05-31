@@ -2652,6 +2652,7 @@ function PosterCanvasBackground({
   }
 
   return (
+    // eslint-disable-next-line @next/next/no-img-element -- object/data URL from an authorized fetch; next/image can't optimize it
     <img
       alt=""
       src={url}
