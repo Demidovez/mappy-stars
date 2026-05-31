@@ -65,8 +65,6 @@ const RESOURCE_EXAMPLE_IMAGES = [
 const CREAM = "#f7f6f4";
 const FORM_BG = "#fdf7f1";
 
-const COMMUNITY_TELEGRAM_URL = "https://t.me/mappy_stars_official";
-
 function NavLink({
   href,
   children,
@@ -1636,21 +1634,12 @@ export default function HomePage() {
             <PrimaryButton
               ariaLabel={t("homeBtnJoinCommunity")}
               className="mt-2 w-fit max-sm:text-[17px]"
-              href={COMMUNITY_TELEGRAM_URL}
-              external
+              href="#contact"
             >
               <span className="max-[440px]:hidden">
                 {t("homeBtnJoinCommunity")}
               </span>
               <span className="hidden max-[440px]:inline">Следить</span>
-              <img
-                alt=""
-                src="/telegram.svg"
-                width={24}
-                height={24}
-                decoding="async"
-                className="size-[17px] shrink-0 brightness-0 invert"
-              />
             </PrimaryButton>
           </div>
           <div className="relative min-h-[280px] lg:min-h-0">
@@ -2015,56 +2004,30 @@ export default function HomePage() {
                   {t("homeContactDetailsHeading")}
                 </h3>
                 <div className="space-y-4 text-xl tracking-[0.5px] text-[#00373e]">
-                  <p>
-                    <span className="font-bold">{t("homeLabelEmail")}</span>
-                    {": "}
+                  <p className="flex items-center gap-3">
                     <a
-                      className="hover:underline"
+                      className="block shrink-0 transition-opacity hover:opacity-80"
                       href={`mailto:${t("homeContactEmailValue")}`}
                     >
-                      {t("homeContactEmailValue")}
+                      <img
+                        alt=""
+                        className="h-[25px] w-[25px]"
+                        height={25}
+                        src="/gmail.svg"
+                        width={25}
+                      />
                     </a>
+                    <span>
+                      <span className="font-bold">{t("homeLabelEmail")}</span>
+                      {": "}
+                      <a
+                        className="hover:underline"
+                        href={`mailto:${t("homeContactEmailValue")}`}
+                      >
+                        {t("homeContactEmailValue")}
+                      </a>
+                    </span>
                   </p>
-                  <p>
-                    <span className="font-bold">{t("homeFooterTelegram")}</span>
-                    {": "}
-                    <a
-                      className="hover:underline"
-                      href={COMMUNITY_TELEGRAM_URL}
-                      rel="noopener noreferrer"
-                      target="_blank"
-                    >
-                      {t("homeContactTelegramDisplay")}
-                    </a>
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-4 pt-2">
-                  <a
-                    className="block transition-opacity hover:opacity-80"
-                    href={`mailto:${t("homeContactEmailValue")}`}
-                  >
-                    <img
-                      alt=""
-                      className="h-[25px] w-[25px]"
-                      height={25}
-                      src="/gmail.svg"
-                      width={25}
-                    />
-                  </a>
-                  <a
-                    className="block transition-opacity hover:opacity-80"
-                    href={COMMUNITY_TELEGRAM_URL}
-                    rel="noopener noreferrer"
-                    target="_blank"
-                  >
-                    <img
-                      alt=""
-                      className="h-[25px] w-[25px]"
-                      height={25}
-                      src="/telegram.svg"
-                      width={25}
-                    />
-                  </a>
                 </div>
                 <p className="text-xl leading-relaxed tracking-[0.5px] text-[#00373e]">
                   {t("homeContactHours")}
@@ -2172,14 +2135,6 @@ export default function HomePage() {
                   </a>
                 </div>
                 <div className="flex min-w-0 flex-col gap-3 text-lg tracking-[0.5px] text-[#00373e]">
-                  <a
-                    className="hover:underline"
-                    href={COMMUNITY_TELEGRAM_URL}
-                    rel="noopener noreferrer"
-                    target="_blank"
-                  >
-                    {t("homeFooterTelegram")}
-                  </a>
                   <Link className="hover:underline" href="/terms">
                     {t("homeFooterTerms")}
                   </Link>

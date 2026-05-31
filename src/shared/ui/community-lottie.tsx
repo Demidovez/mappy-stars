@@ -51,7 +51,7 @@ export function CommunityLottie({ className }: CommunityLottieProps) {
 
   useEffect(() => {
     let cancelled = false;
-    void fetch("/telegram-people.json")
+    void fetch("/community-people.json")
       .then((res) => {
         if (!res.ok) throw new Error("Failed to load animation");
         return res.json() as Promise<unknown>;

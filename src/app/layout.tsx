@@ -39,7 +39,7 @@ export default async function RootLayout({
     cookieStore.get(LOCALE_PREFERENCE_KEY)?.value,
   );
   const cookiePresent = fromCookie !== null;
-  const initialLocale: Locale = fromCookie ?? "ru";
+  const initialLocale: Locale = fromCookie ?? "en";
 
   return (
     <html
