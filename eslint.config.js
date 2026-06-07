@@ -2,7 +2,6 @@ import { createRequire } from "node:module";
 
 import { defineConfig } from "eslint/config";
 import eslintConfigPrettier from "eslint-config-prettier";
-import fsd from "@conarti/eslint-plugin-feature-sliced";
 import perfectionist from "eslint-plugin-perfectionist";
 import prettier from "eslint-plugin-prettier";
 import sonarjs from "eslint-plugin-sonarjs";
@@ -43,7 +42,6 @@ export default defineConfig(
     },
     plugins: {
       prettier,
-      "feature-sliced": fsd,
       sonarjs,
       perfectionist,
       "unused-imports": unusedImports,
@@ -273,10 +271,6 @@ export default defineConfig(
       "jsx-a11y/label-has-associated-control": "warn",
       "jsx-a11y/anchor-is-valid": "warn",
       "jsx-a11y/mouse-events-have-key-events": "warn",
-
-      "feature-sliced/layers-slices": "error",
-      "feature-sliced/absolute-relative": "error",
-      "feature-sliced/public-api": "error",
     },
   },
   // Next.js App Router route entrypoints use `export default function` by
@@ -295,12 +289,11 @@ export default defineConfig(
       "react/function-component-definition": "off",
     },
   },
-  // shadcn CLI emits `@/shared/lib/utils`; allow aliases inside generated
-  // primitives and relax style/strictness rules — these files are regenerated.
+  // shadcn CLI emits generated primitives; relax style/strictness rules on them
+  // — these files are regenerated.
   {
     files: ["src/shared/ui/shadcn/**/*.{ts,tsx}"],
     rules: {
-      "feature-sliced/absolute-relative": "off",
       "perfectionist/sort-jsx-props": "off",
       "react/function-component-definition": "off",
       "react/jsx-no-bind": "off",
@@ -312,14 +305,11 @@ export default defineConfig(
       "@typescript-eslint/no-unnecessary-condition": "off",
     },
   },
-  // Server tier (ported backend) and API route handlers are not part of the
-  // Feature-Sliced frontend architecture; they use plain module structure.
+  // Server tier (ported backend) and API route handlers wrap untyped native
+  // libs; relax the type-unsafe rules that would only produce noise here.
   {
     files: ["src/server/**/*.ts", "src/app/api/**/*.ts"],
     rules: {
-      "feature-sliced/layers-slices": "off",
-      "feature-sliced/absolute-relative": "off",
-      "feature-sliced/public-api": "off",
       "@typescript-eslint/no-non-null-assertion": "off",
       // The ported backend wraps untyped native libs (canvas, jsdom, xmldom,
       // resvg, pdf-lib) whose values surface as `any`. Type-unsafe rules here

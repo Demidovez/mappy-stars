@@ -54,8 +54,7 @@ and `uploads` volumes. Provide `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET`; poi
 ## Tooling
 
 - **tsconfig**: ES2022, `bundler` resolution, `strict: true`, path alias `@/* → ./src/*`.
-- **eslint**: Next core-web-vitals + Prettier + `@conarti/eslint-plugin-feature-sliced`
-  (enforces FSD layer/slice boundaries and public-API imports). `src/server/**` and
-  `src/app/api/**` are exempt from FSD rules. Notable rules: `eqeqeq`, no `any`, consistent
+- **eslint**: Next core-web-vitals + Prettier + perfectionist/sonarjs/import/unused-imports
+  and type-aware `@typescript-eslint` rules. Notable rules: `eqeqeq`, no `any`, consistent
   type imports, `T[]` array style, `no-console` (warn/error allowed).
 - **Scripts**: `start:dev` (port 4000), `build`, `start`, `lint`, `typecheck`.

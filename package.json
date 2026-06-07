@@ -55,7 +55,6 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
-    "@conarti/eslint-plugin-feature-sliced": "^1.0.5",
     "@eslint/js": "^9.21.0",
     "@tailwindcss/postcss": "^4.2.2",
     "@types/bcryptjs": "^2.4.6",

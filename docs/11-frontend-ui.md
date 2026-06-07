@@ -1,7 +1,7 @@
 # Frontend UI
 
-The UI is organized by Feature-Sliced Design (`app → widgets → features → entities →
-shared`). The heart of it is the **editor**, a three-pane workspace built around the editor
+The UI source is laid out across `app`, `widgets`, `features`, `entities` and `shared`
+directories. The heart of it is the **editor**, a three-pane workspace built around the editor
 reducer (see `03-editor-state.md`).
 
 ## Pages (App Router)
