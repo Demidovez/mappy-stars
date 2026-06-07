@@ -66,15 +66,10 @@ function normalizeLayerStyle(raw: unknown): MapLayerStyle {
 /**
  * Merges persisted `mapTheme` with legacy flat colors and sane defaults for bake.
  */
-export function mergeStarMapThemeDefaults(
-  config: Record<string, unknown>,
-): MapTheme {
+export function mergeStarMapThemeDefaults(config: Record<string, unknown>): MapTheme {
   const hex6 = /^#[0-9a-f]{6}$/i;
 
-  const bgRaw =
-    typeof config.backgroundColor === "string"
-      ? config.backgroundColor
-      : "#000000";
+  const bgRaw = typeof config.backgroundColor === "string" ? config.backgroundColor : "#000000";
 
   const starRaw =
     typeof config.starColor === "string"
@@ -150,12 +145,7 @@ export function mergeStarMapThemeDefaults(
 
   constBoundaries.strokeWidth ??= 0.4;
 
-  const planes = [
-    "plane-equatorial",
-    "plane-ecliptic",
-    "plane-galactic",
-    "plane-supergalactic",
-  ];
+  const planes = ["plane-equatorial", "plane-ecliptic", "plane-galactic", "plane-supergalactic"];
 
   for (const pid of planes) {
     const p = ensure(pid);

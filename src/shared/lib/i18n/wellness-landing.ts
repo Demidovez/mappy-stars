@@ -9,8 +9,7 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeHeroTitle: "Your date\nYour stars\nYour story",
     homeHeroTitleLead: "Your date\nYour stars\nYour ",
     homeHeroTitleEmphasis: "story",
-    homeHeroSubtitle:
-      "Capture the stars exactly as they shone in your special moment.",
+    homeHeroSubtitle: "Capture the stars exactly as they shone in your special moment.",
     homeHeroCta: "Create",
     homeHeroPosterAlt: "Example personalized star map poster",
     homeAboutEyebrow: "How it works",
@@ -18,8 +17,7 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeAboutBodyBefore:
       "Add your star map, enter the date, time, and place. You’ll see the stars exactly as they were at the best moment of your life. Add a few personal touches — and ",
     homeAboutBodyEmphasis: "you’re done!",
-    homeAboutBodyAfter:
-      " All that’s left is to print it and hang it on the wall.",
+    homeAboutBodyAfter: " All that’s left is to print it and hang it on the wall.",
     homeAboutCta: "Try it",
     homeServicesEyebrow: "Plans",
     homeServicesTitle: "Pick the plan that fits you",
@@ -61,8 +59,7 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeBtnJoinCommunity: "Join the community",
     homeTestimonialsEyebrow: "Cases",
     homeTestimonialsTitle: "Why do you need a poster?",
-    homeTestimonialsIntro:
-      "Here are a few reasons why a star map poster is exactly what you need.",
+    homeTestimonialsIntro: "Here are a few reasons why a star map poster is exactly what you need.",
     homeAriaCarouselPrev: "Previous",
     homeAriaCarouselNext: "Next",
     homeAriaOpenExamplePreview: "View full size",
@@ -104,23 +101,18 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeResWebinarsTitle: "Night",
     homeResWebinarsDesc: "Dark design for a bright\nmoment in life",
     homeResMinimalTitle: "Minimal",
-    homeResMinimalDesc:
-      "Plenty of white space and one short line — your star map stays the hero of the sheet.",
+    homeResMinimalDesc: "Plenty of white space and one short line — your star map stays the hero of the sheet.",
     homeResFocusTitle: "Focus",
-    homeResFocusDesc:
-      "An oversized date and a bold constellation outline; everything else quietly steps back.",
+    homeResFocusDesc: "An oversized date and a bold constellation outline; everything else quietly steps back.",
     homeResKeepsakeTitle: "Keepsake",
-    homeResKeepsakeDesc:
-      "A neat frame and a handwritten - style caption — like a postcard you tuck into a drawer.",
+    homeResKeepsakeDesc: "A neat frame and a handwritten - style caption — like a postcard you tuck into a drawer.",
     homeResAtlasTitle: "Atlas",
     homeResAtlasDesc:
       "A wide layout with a slim legend strip — room for coordinates, a short quote, and tiny constellations along the margin.",
     homeResMonogramTitle: "Monogram",
-    homeResMonogramDesc:
-      "Your initials sit in a corner medallion so the sky reads like a personal seal.",
+    homeResMonogramDesc: "Your initials sit in a corner medallion so the sky reads like a personal seal.",
     homeResHorizonTitle: "Horizon",
-    homeResHorizonDesc:
-      "A soft horizon curve grounds the map; the title floats just above that skyline.",
+    homeResHorizonDesc: "A soft horizon curve grounds the map; the title floats just above that skyline.",
     homeCommunityEyebrow: "Community",
     homeCommunityTitleBefore: "Want to stay in the loop on ",
     homeCommunityTitleEmphasis: "updates",
@@ -164,8 +156,7 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeContactHours:
       "We typically respond within 12 hours. You can reach out about anything — questions, feedback, or suggestions.",
     homeContactSubmitSuccess: "Message sent. We’ll get back to you soon.",
-    homeContactSubmitError:
-      "Could not send the message. Please try again or write to us by email.",
+    homeContactSubmitError: "Could not send the message. Please try again or write to us by email.",
     homeFormHeading: "Send us a message",
     homeFormContactLabel: "Your contact",
     homeFormMessageLabel: "Message",
@@ -203,8 +194,7 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeHeroTitle: "Твоя дата\nТвои звёзды\nТвоя история",
     homeHeroTitleLead: "Твоя дата\nТвои звёзды\nТвоя ",
     homeHeroTitleEmphasis: "история",
-    homeHeroSubtitle:
-      "Запечатлейте звёзды именно такими, какими они сияли в ваш особенный миг.",
+    homeHeroSubtitle: "Запечатлейте звёзды именно такими, какими они сияли в ваш особенный миг.",
     homeHeroCta: "Создать",
     homeHeroPosterAlt: "Пример постера с картой звёздного неба",
     homeAboutEyebrow: "Как это работает",
@@ -254,8 +244,7 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeBtnJoinCommunity: "Вступить в сообщество",
     homeTestimonialsEyebrow: "Кейсы",
     homeTestimonialsTitle: "Зачем нужен постер?",
-    homeTestimonialsIntro:
-      "Вот несколько причин, когда постер со звёздной картой — это то, что нужно.",
+    homeTestimonialsIntro: "Вот несколько причин, когда постер со звёздной картой — это то, что нужно.",
     homeAriaCarouselPrev: "Назад",
     homeAriaCarouselNext: "Вперёд",
     homeAriaOpenExamplePreview: "Открыть в полный размер",
@@ -280,8 +269,7 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeTestimonial6:
       "«Ко Дню святого Валентина или просто близкому человеку — ваше общее небо в день, который дорог только вам двоим.»",
     homeTestimonial6Author: "— Особый человек",
-    homePartnersTitleBefore:
-      "Только цифровой постер: экспорт в высоком качестве, ",
+    homePartnersTitleBefore: "Только цифровой постер: экспорт в высоком качестве, ",
     homePartnersTitleEmphasis: "без печати",
     homePartnersTitleAfter: "!",
     homeResourcesEyebrow: "Для вдохновения",
@@ -298,23 +286,18 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeResWebinarsTitle: "Ночной",
     homeResWebinarsDesc: "Темный дизайн яркого\nмомента жизни",
     homeResMinimalTitle: "Минимализм",
-    homeResMinimalDesc:
-      "Мало текста и много воздуха: одна фраза и звёздная карта на весь лист.",
+    homeResMinimalDesc: "Мало текста и много воздуха: одна фраза и звёздная карта на весь лист.",
     homeResFocusTitle: "Акцент",
-    homeResFocusDesc:
-      "Крупная дата и контур созвездия — остальное не спорит со звёздами.",
+    homeResFocusDesc: "Крупная дата и контур созвездия — остальное не спорит со звёздами.",
     homeResKeepsakeTitle: "Открытка",
-    homeResKeepsakeDesc:
-      "Аккуратная рамка и подпись к моменту — как открытка из семейного архива.",
+    homeResKeepsakeDesc: "Аккуратная рамка и подпись к моменту — как открытка из семейного архива.",
     homeResAtlasTitle: "Атлас",
     homeResAtlasDesc:
       "Широкий формат и узкая полоса легенды — место для координат, короткой цитаты и мелких созвездий по полю.",
     homeResMonogramTitle: "Монограмма",
-    homeResMonogramDesc:
-      "Инициалы в углу - медальоне: небо читается как личная печать.",
+    homeResMonogramDesc: "Инициалы в углу - медальоне: небо читается как личная печать.",
     homeResHorizonTitle: "Горизонт",
-    homeResHorizonDesc:
-      "Мягкая линия горизонта опускает карту к земле; заголовок парит чуть над «линией неба».",
+    homeResHorizonDesc: "Мягкая линия горизонта опускает карту к земле; заголовок парит чуть над «линией неба».",
     homeCommunityEyebrow: "Сообщество",
     homeCommunityTitleBefore: "Хотите быть в курсе ",
     homeCommunityTitleEmphasis: "обновлений",
@@ -358,8 +341,7 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeContactHours:
       "Обычно отвечаем в течение 12 часов. Можно писать по любому вопросу или с предложениями и идеями — будем рады помочь.",
     homeContactSubmitSuccess: "Сообщение отправлено. Скоро ответим.",
-    homeContactSubmitError:
-      "Не удалось отправить сообщение. Попробуйте ещё раз или напишите на почту.",
+    homeContactSubmitError: "Не удалось отправить сообщение. Попробуйте ещё раз или напишите на почту.",
     homeFormHeading: "Напишите нам",
     homeFormContactLabel: "Ваш контакт",
     homeFormMessageLabel: "Сообщение",

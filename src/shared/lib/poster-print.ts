@@ -109,17 +109,11 @@ export function mmToPosterPxPair(
   return {
     posterWidth: Math.max(
       POSTER_MIN_EDGE_PX,
-      Math.min(
-        POSTER_MAX_EDGE_PX,
-        Math.round((widthMm / 10) * POSTER_PX_PER_CM),
-      ),
+      Math.min(POSTER_MAX_EDGE_PX, Math.round((widthMm / 10) * POSTER_PX_PER_CM)),
     ),
     posterHeight: Math.max(
       POSTER_MIN_EDGE_PX,
-      Math.min(
-        POSTER_MAX_EDGE_PX,
-        Math.round((heightMm / 10) * POSTER_PX_PER_CM),
-      ),
+      Math.min(POSTER_MAX_EDGE_PX, Math.round((heightMm / 10) * POSTER_PX_PER_CM)),
     ),
   };
 }
@@ -159,27 +153,18 @@ export function posterMmForFormatBase(
     : { widthMm: spec.longEdgeMm, heightMm: spec.shortEdgeMm };
 }
 
-export function matchPosterToFormatBase(
-  posterWidth: number,
-  posterHeight: number,
-): PosterFormatMatch {
+export function matchPosterToFormatBase(posterWidth: number, posterHeight: number): PosterFormatMatch {
   const tol = POSTER_DIMENSION_TOLERANCE_PX;
 
   for (const spec of POSTER_FORMAT_BASES) {
     const port = mmToPosterPxPair(spec.shortEdgeMm, spec.longEdgeMm);
     const land = mmToPosterPxPair(spec.longEdgeMm, spec.shortEdgeMm);
 
-    if (
-      Math.abs(posterWidth - port.posterWidth) <= tol &&
-      Math.abs(posterHeight - port.posterHeight) <= tol
-    ) {
+    if (Math.abs(posterWidth - port.posterWidth) <= tol && Math.abs(posterHeight - port.posterHeight) <= tol) {
       return { kind: "format", spec, portrait: true };
     }
 
-    if (
-      Math.abs(posterWidth - land.posterWidth) <= tol &&
-      Math.abs(posterHeight - land.posterHeight) <= tol
-    ) {
+    if (Math.abs(posterWidth - land.posterWidth) <= tol && Math.abs(posterHeight - land.posterHeight) <= tol) {
       return { kind: "format", spec, portrait: false };
     }
   }
@@ -187,9 +172,7 @@ export function matchPosterToFormatBase(
   return { kind: "custom" };
 }
 
-export function findPosterFormatBaseById(
-  id: string,
-): (typeof POSTER_FORMAT_BASES)[number] | undefined {
+export function findPosterFormatBaseById(id: string): (typeof POSTER_FORMAT_BASES)[number] | undefined {
   return POSTER_FORMAT_BASES.find((s) => s.id === id);
 }
 
@@ -207,17 +190,11 @@ export function posterPxToCm(edgePx: number): number {
   return edgePx / POSTER_PX_PER_CM;
 }
 
-export function findMatchingPresetId(
-  posterWidth: number,
-  posterHeight: number,
-): string {
+export function findMatchingPresetId(posterWidth: number, posterHeight: number): string {
   const tol = POSTER_DIMENSION_TOLERANCE_PX;
 
   for (const preset of POSTER_PRESETS) {
-    const { posterWidth: w, posterHeight: h } = mmToPosterPxPair(
-      preset.widthMm,
-      preset.heightMm,
-    );
+    const { posterWidth: w, posterHeight: h } = mmToPosterPxPair(preset.widthMm, preset.heightMm);
 
     if (Math.abs(posterWidth - w) <= tol && Math.abs(posterHeight - h) <= tol) {
       return preset.id;

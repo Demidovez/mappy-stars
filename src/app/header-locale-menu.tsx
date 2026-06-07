@@ -3,12 +3,7 @@
 import { ChevronDown, Languages } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
-import {
-  LOCALE_NATIVE_NAMES,
-  SUPPORTED_LOCALES,
-  type Locale,
-  useLocale,
-} from "@/shared/lib/i18n";
+import { LOCALE_NATIVE_NAMES, SUPPORTED_LOCALES, type Locale, useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
 /** Custom locale dropdown; uses global locale from LocaleProvider. */
@@ -51,13 +46,7 @@ export function HeaderLocaleMenu({
   const isIcon = variant === "icon";
 
   return (
-    <div
-      ref={rootRef}
-      className={cn(
-        "relative inline-flex items-end",
-        isIcon ? "translate-y-0" : "translate-y-[2px]",
-      )}
-    >
+    <div ref={rootRef} className={cn("relative inline-flex items-end", isIcon ? "translate-y-0" : "translate-y-[2px]")}>
       <button
         type="button"
         id={`${listboxId}-trigger`}
@@ -71,18 +60,12 @@ export function HeaderLocaleMenu({
           isIcon
             ? "size-11 shrink-0 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-[#00373e]/25"
             : `gap-0.5 border-b-2 pb-0.5 text-left text-[18px] font-normal leading-normal tracking-[0.5px] ${
-                open
-                  ? "border-[#00373e]"
-                  : "border-transparent hover:border-[#00373e] focus-visible:border-[#00373e]"
+                open ? "border-[#00373e]" : "border-transparent hover:border-[#00373e] focus-visible:border-[#00373e]"
               }`,
         )}
       >
         {isIcon ? (
-          <Languages
-            className="size-5 shrink-0"
-            strokeWidth={1.75}
-            aria-hidden
-          />
+          <Languages className="size-5 shrink-0" strokeWidth={1.75} aria-hidden />
         ) : (
           <>
             <span>{selectedLabel}</span>
@@ -121,9 +104,7 @@ export function HeaderLocaleMenu({
                     close();
                   }}
                   className={`flex w-full cursor-pointer px-4 py-2.5 text-left text-[17px] font-normal tracking-[0.5px] text-[#00373e] transition-colors duration-150 ease-out ${
-                    isSelected
-                      ? "bg-[#f9e6d0]/90 font-medium"
-                      : "hover:bg-[#f9e6d0]/50"
+                    isSelected ? "bg-[#f9e6d0]/90 font-medium" : "hover:bg-[#f9e6d0]/50"
                   }`}
                 >
                   {LOCALE_NATIVE_NAMES[code]}

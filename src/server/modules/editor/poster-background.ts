@@ -1,10 +1,5 @@
-export const POSTER_BACKGROUND_OBJECT_FITS = [
-  "cover",
-  "contain",
-  "fill",
-] as const;
-export type PosterBackgroundObjectFit =
-  (typeof POSTER_BACKGROUND_OBJECT_FITS)[number];
+export const POSTER_BACKGROUND_OBJECT_FITS = ["cover", "contain", "fill"] as const;
+export type PosterBackgroundObjectFit = (typeof POSTER_BACKGROUND_OBJECT_FITS)[number];
 
 export const POSTER_BACKGROUND_OBJECT_POSITIONS = [
   "center",
@@ -17,8 +12,7 @@ export const POSTER_BACKGROUND_OBJECT_POSITIONS = [
   "bottomLeft",
   "bottomRight",
 ] as const;
-export type PosterBackgroundObjectPosition =
-  (typeof POSTER_BACKGROUND_OBJECT_POSITIONS)[number];
+export type PosterBackgroundObjectPosition = (typeof POSTER_BACKGROUND_OBJECT_POSITIONS)[number];
 
 const POSITION_TO_SVG_ALIGN: Record<PosterBackgroundObjectPosition, string> = {
   center: "xMidYMid",
@@ -46,9 +40,7 @@ export function posterBackgroundSvgPreserveAspectRatio(
   return `${align} ${meetOrSlice}`;
 }
 
-export function normalizePosterBackgroundUserImageId(
-  value: unknown,
-): string | null {
+export function normalizePosterBackgroundUserImageId(value: unknown): string | null {
   if (value === null || value === undefined) {
     return null;
   }
@@ -63,17 +55,12 @@ export function normalizePosterBackgroundUserImageId(
     return null;
   }
 
-  const uuidOk =
-    /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(
-      trimmed,
-    ) && trimmed.length === 36;
+  const uuidOk = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(trimmed) && trimmed.length === 36;
 
   return uuidOk ? trimmed : null;
 }
 
-export function normalizePosterBackgroundObjectFit(
-  value: unknown,
-): PosterBackgroundObjectFit {
+export function normalizePosterBackgroundObjectFit(value: unknown): PosterBackgroundObjectFit {
   if (value === "contain" || value === "fill") {
     return value;
   }
@@ -81,13 +68,8 @@ export function normalizePosterBackgroundObjectFit(
   return "cover";
 }
 
-export function normalizePosterBackgroundObjectPosition(
-  value: unknown,
-): PosterBackgroundObjectPosition {
-  if (
-    typeof value === "string" &&
-    (POSTER_BACKGROUND_OBJECT_POSITIONS as readonly string[]).includes(value)
-  ) {
+export function normalizePosterBackgroundObjectPosition(value: unknown): PosterBackgroundObjectPosition {
+  if (typeof value === "string" && (POSTER_BACKGROUND_OBJECT_POSITIONS as readonly string[]).includes(value)) {
     return value as PosterBackgroundObjectPosition;
   }
 

@@ -20,13 +20,12 @@ export async function GET() {
   try {
     const raw = await readFile(filePath, "utf8");
     const parsed = JSON.parse(raw) as unknown;
+    const isRecord = typeof parsed === "object" && parsed !== null;
+    const hasReleasesField = isRecord && "releases" in parsed;
+    const releases = hasReleasesField ? (parsed as ChangelogFileShape).releases : null;
+    const hasValidReleases = Array.isArray(releases);
 
-    if (
-      typeof parsed !== "object" ||
-      parsed === null ||
-      !("releases" in parsed) ||
-      !Array.isArray((parsed as ChangelogFileShape).releases)
-    ) {
+    if (!isRecord || !hasReleasesField || !hasValidReleases) {
       console.warn("changelog.json: invalid shape, expected { releases: [] }");
 
       return NextResponse.json({ releases: [] });

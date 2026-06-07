@@ -1,17 +1,11 @@
 import { z } from "zod";
 
-import {
-  POSTER_BACKGROUND_OBJECT_FITS,
-  POSTER_BACKGROUND_OBJECT_POSITIONS,
-} from "./poster-background";
+import { POSTER_BACKGROUND_OBJECT_FITS, POSTER_BACKGROUND_OBJECT_POSITIONS } from "./poster-background";
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** class-validator @IsHexColor accepts #RGB/#RGBA/#RRGGBB/#RRGGBBAA with optional `#`. */
-export const hexColor = z
-  .string()
-  .regex(/^#?([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i);
+export const hexColor = z.string().regex(/^#?([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i);
 
 /** Mirrors ValidateIf + @IsUUID: only enforce uuid when a non-empty string is provided. */
 export const optionalBgImageId = z
@@ -24,15 +18,7 @@ export const optionalBgImageId = z
 export const projectElementInputSchema = z
   .object({
     id: z.string().regex(UUID_RE).optional(),
-    type: z.enum([
-      "star-map",
-      "date",
-      "divider",
-      "text",
-      "coordinates",
-      "canvas-frame",
-      "image",
-    ]),
+    type: z.enum(["star-map", "date", "divider", "text", "coordinates", "canvas-frame", "image"]),
     name: z.string().optional(),
     x: z.number(),
     y: z.number(),
@@ -54,9 +40,7 @@ export const updateEditorStateSchema = z
     backgroundColor: hexColor.optional(),
     posterBackgroundUserImageId: optionalBgImageId,
     posterBackgroundObjectFit: z.enum(POSTER_BACKGROUND_OBJECT_FITS).optional(),
-    posterBackgroundObjectPosition: z
-      .enum(POSTER_BACKGROUND_OBJECT_POSITIONS)
-      .optional(),
+    posterBackgroundObjectPosition: z.enum(POSTER_BACKGROUND_OBJECT_POSITIONS).optional(),
     posterBackgroundImageVisible: z.boolean().optional(),
     elements: z.array(projectElementInputSchema).optional(),
   })

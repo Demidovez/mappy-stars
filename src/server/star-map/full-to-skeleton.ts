@@ -127,12 +127,7 @@ function stripGridPaths(doc: Document): void {
 }
 
 function stripPlanePaths(doc: Document): void {
-  const ids = [
-    "plane-equatorial",
-    "plane-ecliptic",
-    "plane-galactic",
-    "plane-supergalactic",
-  ];
+  const ids = ["plane-equatorial", "plane-ecliptic", "plane-galactic", "plane-supergalactic"];
 
   for (const id of ids) {
     const group = doc.getElementById(id);
@@ -169,11 +164,7 @@ function stripGenericPathsForLayers(doc: Document, layerIds: string[]): void {
   }
 }
 
-function textToLabelPlaceholders(
-  doc: Document,
-  groupId: string,
-  labelKind: string,
-): void {
+function textToLabelPlaceholders(doc: Document, groupId: string, labelKind: string): void {
   const group = doc.getElementById(groupId);
 
   if (!group) {
@@ -260,11 +251,7 @@ export function fullSvgToSkeleton(svgMarkup: string): string {
   ]);
 
   textToLabelPlaceholders(doc, "star-names", LABEL_KINDS.starName);
-  textToLabelPlaceholders(
-    doc,
-    "star-designations",
-    LABEL_KINDS.starDesignation,
-  );
+  textToLabelPlaceholders(doc, "star-designations", LABEL_KINDS.starDesignation);
   textToLabelPlaceholders(doc, "const-names", LABEL_KINDS.constellationName);
   textToLabelPlaceholders(doc, "planet-names", LABEL_KINDS.planetName);
   textToLabelPlaceholders(doc, "dso-names", LABEL_KINDS.dsoName);

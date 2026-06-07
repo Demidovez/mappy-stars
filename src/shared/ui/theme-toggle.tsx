@@ -61,11 +61,7 @@ export function ThemeToggle({
       onClick={handleClick}
       aria-label={isDark ? switchToLightThemeLabel : switchToDarkThemeLabel}
     >
-      {isDark ? (
-        <Sun className="size-3.5" aria-hidden />
-      ) : (
-        <Moon className="size-3.5" aria-hidden />
-      )}
+      {isDark ? <Sun className="size-3.5" aria-hidden /> : <Moon className="size-3.5" aria-hidden />}
     </Button>
   );
 }

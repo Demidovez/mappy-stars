@@ -3,28 +3,12 @@
 import { Loader2Icon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
-import {
-  getChangelog,
-  type ApiUser,
-  type ChangelogRelease,
-  type ChangelogResponse,
-} from "@/shared/api";
+import { getChangelog, type ApiUser, type ChangelogRelease, type ChangelogResponse } from "@/shared/api";
 import { localizedChangelogLines } from "@/shared/lib/changelog-localized";
 import { useLocale } from "@/shared/lib/i18n";
-import {
-  readLastSeenAppVersion,
-  writeLastSeenAppVersion,
-} from "@/shared/lib/last-seen-app-version";
+import { readLastSeenAppVersion, writeLastSeenAppVersion } from "@/shared/lib/last-seen-app-version";
 import { cn } from "@/shared/lib/utils";
-import {
-  Badge,
-  Button,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  ScrollArea,
-} from "@/shared/ui";
+import { Badge, Button, Dialog, DialogContent, DialogHeader, DialogTitle, ScrollArea } from "@/shared/ui";
 
 function pickLatestVersion(data: ChangelogResponse | null): string | null {
   const v = data?.releases[0]?.version;
@@ -32,10 +16,7 @@ function pickLatestVersion(data: ChangelogResponse | null): string | null {
   return typeof v === "string" && v.trim() ? v.trim() : null;
 }
 
-function releaseAt(
-  data: ChangelogResponse | null,
-  index: number,
-): ChangelogRelease | null {
+function releaseAt(data: ChangelogResponse | null, index: number): ChangelogRelease | null {
   const list = data?.releases;
 
   if (!list || index < 0 || index >= list.length) {
@@ -54,9 +35,7 @@ export function InspectorChangelogFooter({
 }) {
   const { t, locale } = useLocale();
 
-  const [footerChangelog, setFooterChangelog] = useState<
-    ChangelogResponse | null | undefined
-  >(undefined);
+  const [footerChangelog, setFooterChangelog] = useState<ChangelogResponse | null | undefined>(undefined);
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogLoading, setDialogLoading] = useState(false);
@@ -126,8 +105,7 @@ export function InspectorChangelogFooter({
 
   const closeChangelogDialog = useCallback(() => {
     const latest =
-      pickLatestVersion(dialogData) ??
-      pickLatestVersion(footerChangelog === undefined ? null : footerChangelog);
+      pickLatestVersion(dialogData) ?? pickLatestVersion(footerChangelog === undefined ? null : footerChangelog);
 
     if (latest) {
       writeLastSeenAppVersion(latest);
@@ -145,9 +123,7 @@ export function InspectorChangelogFooter({
     [closeChangelogDialog],
   );
 
-  const footerLatest = pickLatestVersion(
-    footerChangelog === undefined ? null : footerChangelog,
-  );
+  const footerLatest = pickLatestVersion(footerChangelog === undefined ? null : footerChangelog);
 
   const openChangelogFromClick = useCallback(() => {
     setDialogOpen(true);
@@ -157,31 +133,21 @@ export function InspectorChangelogFooter({
   const currentRelease = releaseAt(dialogData, dialogReleaseIndex);
   const releasesLength = dialogData?.releases?.length ?? 0;
 
-  const hasOlderRelease =
-    releasesLength > 0 && dialogReleaseIndex < releasesLength - 1;
+  const hasOlderRelease = releasesLength > 0 && dialogReleaseIndex < releasesLength - 1;
 
   const hasNewerRelease = dialogReleaseIndex > 0;
   const fixesLines = localizedChangelogLines(currentRelease?.fixes, locale);
 
-  const improvementsLines = localizedChangelogLines(
-    currentRelease?.improvements,
-    locale,
-  );
+  const improvementsLines = localizedChangelogLines(currentRelease?.improvements, locale);
 
   return (
     <>
-      <footer
-        className={cn(
-          "shrink-0 border-t border-border px-4 pt-2.5 pb-2 text-xs text-muted-foreground",
-        )}
-      >
+      <footer className={cn("shrink-0 border-t border-border px-4 pt-2.5 pb-2 text-xs text-muted-foreground")}>
         <div className="relative h-6 w-full">
           <span
             className={cn(
               "absolute inset-0 flex items-center gap-2 transition-opacity duration-1000 ease-in-out motion-reduce:transition-none",
-              saveFooterPending
-                ? "opacity-100"
-                : "pointer-events-none opacity-0",
+              saveFooterPending ? "opacity-100" : "pointer-events-none opacity-0",
             )}
           >
             <span className="min-w-0 truncate">{t("statusSaving")}</span>
@@ -193,9 +159,7 @@ export function InspectorChangelogFooter({
           <span
             className={cn(
               "absolute inset-0 flex items-center transition-opacity duration-1000 ease-in-out motion-reduce:transition-none",
-              saveFooterPending
-                ? "pointer-events-none opacity-0"
-                : "opacity-100",
+              saveFooterPending ? "pointer-events-none opacity-0" : "opacity-100",
             )}
           >
             <span className="flex min-w-0 max-w-full items-center gap-1.5">
@@ -247,10 +211,7 @@ export function InspectorChangelogFooter({
             <ScrollArea className="h-[min(50dvh,20rem)] px-6 py-4">
               {dialogLoading ? (
                 <div className="flex items-center gap-2 py-6 text-muted-foreground">
-                  <Loader2Icon
-                    className="size-4 shrink-0 animate-spin motion-reduce:animate-none"
-                    aria-hidden
-                  />
+                  <Loader2Icon className="size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
                   <span>{t("changelogLoading")}</span>
                 </div>
               ) : dialogError ? (
@@ -268,9 +229,7 @@ export function InspectorChangelogFooter({
                         ))}
                       </ul>
                     ) : (
-                      <p className="text-sm text-muted-foreground">
-                        {t("changelogEmptySection")}
-                      </p>
+                      <p className="text-sm text-muted-foreground">{t("changelogEmptySection")}</p>
                     )}
                   </section>
                   <section className="space-y-2">
@@ -284,16 +243,12 @@ export function InspectorChangelogFooter({
                         ))}
                       </ul>
                     ) : (
-                      <p className="text-sm text-muted-foreground">
-                        {t("changelogEmptySection")}
-                      </p>
+                      <p className="text-sm text-muted-foreground">{t("changelogEmptySection")}</p>
                     )}
                   </section>
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground">
-                  {t("changelogEmptySection")}
-                </p>
+                <p className="text-sm text-muted-foreground">{t("changelogEmptySection")}</p>
               )}
             </ScrollArea>
 

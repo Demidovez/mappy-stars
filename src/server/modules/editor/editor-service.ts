@@ -11,11 +11,7 @@ import {
   type PosterBackgroundObjectFit,
   type PosterBackgroundObjectPosition,
 } from "./poster-background";
-import {
-  DEFAULT_NEW_PROJECT_POSTER_PX,
-  POSTER_MAX_EDGE_PX,
-  POSTER_MIN_EDGE_PX,
-} from "./poster-dimensions";
+import { DEFAULT_NEW_PROJECT_POSTER_PX, POSTER_MAX_EDGE_PX, POSTER_MIN_EDGE_PX } from "./poster-dimensions";
 
 import type { NormalizedElement, ProjectElementInput } from "./types";
 
@@ -31,6 +27,12 @@ export interface NormalizedCanvasSettings {
 
 const STARTER_LAYOUT_BASE_WIDTH = 900;
 const STARTER_LAYOUT_BASE_HEIGHT = 1200;
+
+function isPresentFiniteNumber(value: unknown): boolean {
+  const isPresent = value !== undefined && value !== null && value !== "";
+
+  return isPresent && Number.isFinite(Number(value));
+}
 
 function clamp(value: number, min: number, max: number): number {
   if (Number.isNaN(value)) {
@@ -55,9 +57,7 @@ function normalizeDate(value: unknown): string {
     return new Date().toISOString().slice(0, 10);
   }
 
-  return /^\d{4}-\d{2}-\d{2}$/.test(value)
-    ? value
-    : new Date().toISOString().slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : new Date().toISOString().slice(0, 10);
 }
 
 function dividerStrokeColorForCanvas(backgroundColor: string): string {
@@ -88,9 +88,7 @@ function starMapContrastColorsFromPosterBackground(posterBgInput: unknown): {
   return { mapBackground, starColor };
 }
 
-function normalizeMapRingFrames(
-  value: unknown,
-): Array<Record<string, unknown>> {
+function normalizeMapRingFrames(value: unknown): Array<Record<string, unknown>> {
   if (!Array.isArray(value)) {
     return [];
   }
@@ -109,21 +107,17 @@ function normalizeMapRingFrames(
       continue;
     }
 
-    const name =
-      typeof row.name === "string" && row.name.trim() ? row.name.trim() : id;
+    const name = typeof row.name === "string" && row.name.trim() ? row.name.trim() : id;
 
     const insetNum = Number(row.inset);
     const inset = Number.isFinite(insetNum) ? Math.round(insetNum) : 0;
     const swNum = Number(row.strokeWidth);
 
-    const strokeWidth = Number.isFinite(swNum)
-      ? clamp(Math.round(swNum), 1, 512)
-      : 2;
+    const strokeWidth = Number.isFinite(swNum) ? clamp(Math.round(swNum), 1, 512) : 2;
 
     const ls = row.lineStyle;
 
-    const lineStyle =
-      ls === "dashed" || ls === "dotted" || ls === "solid" ? ls : "solid";
+    const lineStyle = ls === "dashed" || ls === "dotted" || ls === "solid" ? ls : "solid";
 
     out.push({
       id,
@@ -257,10 +251,7 @@ function normalizeConfig(
 
       const starColor = normalizeColor(config.starColor, defaultStarColor);
 
-      const backgroundColor = normalizeColor(
-        config.backgroundColor,
-        defaultMapBg,
-      );
+      const backgroundColor = normalizeColor(config.backgroundColor, defaultMapBg);
 
       const mapTheme = mergeStarMapThemeDefaults({
         ...config,
@@ -288,9 +279,7 @@ function normalizeConfig(
         showDSONames: Boolean(config.showDSONames ?? true),
         showConstellationLines: Boolean(config.showConstellationLines ?? true),
         showConstellationNames: Boolean(config.showConstellationNames ?? true),
-        showConstellationBoundaries: Boolean(
-          config.showConstellationBoundaries ?? false,
-        ),
+        showConstellationBoundaries: Boolean(config.showConstellationBoundaries ?? false),
         shape: config.shape === "rect" ? "rect" : "circle",
         starColor,
         backgroundColor,
@@ -307,8 +296,7 @@ function normalizeConfig(
         date: normalizeDate(config.date),
         format: typeof config.format === "string" ? config.format : "long",
         color: normalizeColor(config.color, "#f8fafc"),
-        fontFamily:
-          typeof config.fontFamily === "string" ? config.fontFamily : "Georgia",
+        fontFamily: typeof config.fontFamily === "string" ? config.fontFamily : "Georgia",
         fontSize: clamp(Number(config.fontSize ?? 34), 12, 400),
         fontWeight: clamp(Number(config.fontWeight ?? 600), 300, 900),
       };
@@ -316,10 +304,7 @@ function normalizeConfig(
     case ProjectElementType.Divider: {
       const lineStyleRaw = config.lineStyle;
 
-      const lineStyle =
-        lineStyleRaw === "dashed" || lineStyleRaw === "solid"
-          ? lineStyleRaw
-          : "solid";
+      const lineStyle = lineStyleRaw === "dashed" || lineStyleRaw === "solid" ? lineStyleRaw : "solid";
 
       const opacity = clamp(Number(config.opacity ?? 100), 0, 100);
 
@@ -331,43 +316,19 @@ function normalizeConfig(
     }
 
     case ProjectElementType.CanvasFrame: {
-      const posterBgHex = normalizeColor(
-        posterBackgroundColor ?? "#ffffff",
-        "#ffffff",
-      );
+      const posterBgHex = normalizeColor(posterBackgroundColor ?? "#ffffff", "#ffffff");
 
       const defaultStroke = Math.max(1, Math.round(posterW * 0.01));
       const rawSw = config.strokeWidth;
 
-      const strokeWidth = clamp(
-        rawSw !== undefined &&
-          rawSw !== null &&
-          rawSw !== "" &&
-          Number.isFinite(Number(rawSw))
-          ? Number(rawSw)
-          : defaultStroke,
-        1,
-        400,
-      );
+      const strokeWidth = clamp(isPresentFiniteNumber(rawSw) ? Number(rawSw) : defaultStroke, 1, 400);
 
-      const maxInset = Math.max(
-        0,
-        Math.min(posterW, posterH) / 2 - strokeWidth / 2,
-      );
+      const maxInset = Math.max(0, Math.min(posterW, posterH) / 2 - strokeWidth / 2);
 
       const defaultInset = Math.round(posterW * 0.04);
       const rawInset = config.inset;
 
-      const inset = clamp(
-        rawInset !== undefined &&
-          rawInset !== null &&
-          rawInset !== "" &&
-          Number.isFinite(Number(rawInset))
-          ? Number(rawInset)
-          : defaultInset,
-        0,
-        maxInset,
-      );
+      const inset = clamp(isPresentFiniteNumber(rawInset) ? Number(rawInset) : defaultInset, 0, maxInset);
 
       const innerW = Math.max(0, posterW - 2 * inset - strokeWidth);
       const innerH = Math.max(0, posterH - 2 * inset - strokeWidth);
@@ -391,47 +352,30 @@ function normalizeConfig(
         lat: Number.isFinite(lat) ? lat : 55.7558,
         lon: Number.isFinite(lon) ? lon : 37.6173,
         color: normalizeColor(config.color, "#e2e8f0"),
-        fontFamily:
-          typeof config.fontFamily === "string" ? config.fontFamily : "Inter",
+        fontFamily: typeof config.fontFamily === "string" ? config.fontFamily : "Inter",
         fontSize: clamp(Number(config.fontSize ?? 28), 12, 400),
-        align:
-          config.align === "left" || config.align === "right"
-            ? config.align
-            : "center",
+        align: config.align === "left" || config.align === "right" ? config.align : "center",
       };
     }
 
     case ProjectElementType.Text:
       return {
-        text:
-          typeof config.text === "string"
-            ? config.text
-            : "A day written in the stars",
+        text: typeof config.text === "string" ? config.text : "A day written in the stars",
         color: normalizeColor(config.color, "#e2e8f0"),
-        fontFamily:
-          typeof config.fontFamily === "string" ? config.fontFamily : "Inter",
+        fontFamily: typeof config.fontFamily === "string" ? config.fontFamily : "Inter",
         fontSize: clamp(Number(config.fontSize ?? 32), 12, 400),
-        align:
-          config.align === "left" || config.align === "right"
-            ? config.align
-            : "center",
+        align: config.align === "left" || config.align === "right" ? config.align : "center",
       };
 
     case ProjectElementType.Image: {
-      const rawId =
-        typeof config.userImageId === "string" ? config.userImageId.trim() : "";
+      const rawId = typeof config.userImageId === "string" ? config.userImageId.trim() : "";
 
-      const uuidOk =
-        /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(
-          rawId,
-        ) && rawId.length === 36;
+      const uuidOk = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(rawId) && rawId.length === 36;
 
       const userImageId = uuidOk ? rawId : "";
       const objectFit = normalizePosterBackgroundObjectFit(config.objectFit);
 
-      const objectPosition = normalizePosterBackgroundObjectPosition(
-        config.objectPosition,
-      );
+      const objectPosition = normalizePosterBackgroundObjectPosition(config.objectPosition);
 
       return {
         userImageId,
@@ -443,24 +387,14 @@ function normalizeConfig(
     default: {
       const _exhaustive: never = type;
 
-      throw new Error(
-        `Unhandled element type in normalizeConfig: ${String(_exhaustive)}`,
-      );
+      throw new Error(`Unhandled element type in normalizeConfig: ${String(_exhaustive)}`);
     }
   }
 }
 
 /** Normalizes star-map element config (including `mapTheme`) for API and persistence. */
-export function normalizeStarMapElementConfig(
-  config: Record<string, unknown>,
-): Record<string, unknown> {
-  return normalizeConfig(
-    ProjectElementType.StarMap,
-    config,
-    1000,
-    1000,
-    undefined,
-  );
+export function normalizeStarMapElementConfig(config: Record<string, unknown>): Record<string, unknown> {
+  return normalizeConfig(ProjectElementType.StarMap, config, 1000, 1000, undefined);
 }
 
 export function normalizeCanvasSettings(input: {
@@ -474,32 +408,20 @@ export function normalizeCanvasSettings(input: {
 }): NormalizedCanvasSettings {
   return {
     posterWidth: clamp(
-      Math.round(
-        input.posterWidth ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterWidth,
-      ),
+      Math.round(input.posterWidth ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterWidth),
       POSTER_MIN_EDGE_PX,
       POSTER_MAX_EDGE_PX,
     ),
     posterHeight: clamp(
-      Math.round(
-        input.posterHeight ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterHeight,
-      ),
+      Math.round(input.posterHeight ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterHeight),
       POSTER_MIN_EDGE_PX,
       POSTER_MAX_EDGE_PX,
     ),
     backgroundColor: normalizeColor(input.backgroundColor, "#0f172a"),
-    posterBackgroundUserImageId: normalizePosterBackgroundUserImageId(
-      input.posterBackgroundUserImageId,
-    ),
-    posterBackgroundObjectFit: normalizePosterBackgroundObjectFit(
-      input.posterBackgroundObjectFit,
-    ),
-    posterBackgroundObjectPosition: normalizePosterBackgroundObjectPosition(
-      input.posterBackgroundObjectPosition,
-    ),
-    posterBackgroundImageVisible: normalizePosterBackgroundImageVisible(
-      input.posterBackgroundImageVisible,
-    ),
+    posterBackgroundUserImageId: normalizePosterBackgroundUserImageId(input.posterBackgroundUserImageId),
+    posterBackgroundObjectFit: normalizePosterBackgroundObjectFit(input.posterBackgroundObjectFit),
+    posterBackgroundObjectPosition: normalizePosterBackgroundObjectPosition(input.posterBackgroundObjectPosition),
+    posterBackgroundImageVisible: normalizePosterBackgroundImageVisible(input.posterBackgroundImageVisible),
   };
 }
 
@@ -520,13 +442,9 @@ export function normalizeElements(
     const rawX = Number(element.x);
     const rawY = Number(element.y);
 
-    const x = Number.isFinite(rawX)
-      ? clamp(rawX, -margin, posterW + margin)
-      : 0;
+    const x = Number.isFinite(rawX) ? clamp(rawX, -margin, posterW + margin) : 0;
 
-    const y = Number.isFinite(rawY)
-      ? clamp(rawY, -margin, posterH + margin)
-      : 0;
+    const y = Number.isFinite(rawY) ? clamp(rawY, -margin, posterH + margin) : 0;
 
     const isDivider = element.type === ProjectElementType.Divider;
     const width = clamp(Number(element.width), isDivider ? 4 : 40, 120_000);
@@ -575,9 +493,7 @@ export function normalizeElements(
   });
 }
 
-export function createStarterElements(
-  canvas: NormalizedCanvasSettings,
-): NormalizedElement[] {
+export function createStarterElements(canvas: NormalizedCanvasSettings): NormalizedElement[] {
   const w0 = STARTER_LAYOUT_BASE_WIDTH;
   const h0 = STARTER_LAYOUT_BASE_HEIGHT;
   const sx = canvas.posterWidth / w0;
@@ -585,8 +501,7 @@ export function createStarterElements(
   const fontScale = Math.sqrt(sx * sy);
   const r = (n: number) => Math.round(n);
 
-  const { mapBackground, starColor } =
-    starMapContrastColorsFromPosterBackground(canvas.backgroundColor);
+  const { mapBackground, starColor } = starMapContrastColorsFromPosterBackground(canvas.backgroundColor);
 
   const mapW = r(canvas.posterWidth * 0.7);
   const mapH = mapW;
@@ -654,12 +569,8 @@ export function createStarterElements(
       {
         type: ProjectElementType.Divider,
         name: "Divider",
-        x: r(
-          24 + Math.floor(canvas.posterWidth * (0.05 + Math.random() * 0.05)),
-        ),
-        y: r(
-          24 + Math.floor(canvas.posterHeight * (0.05 + Math.random() * 0.05)),
-        ),
+        x: r(24 + Math.floor(canvas.posterWidth * (0.05 + Math.random() * 0.05))),
+        y: r(24 + Math.floor(canvas.posterHeight * (0.05 + Math.random() * 0.05))),
         width: r(canvas.posterWidth * 0.5),
         height: Math.max(1, r(canvas.posterWidth * 0.5 * 0.02)),
         config: {

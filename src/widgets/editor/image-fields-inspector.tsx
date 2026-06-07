@@ -10,15 +10,7 @@ import {
   type PosterBackgroundObjectFit,
   type PosterBackgroundObjectPosition,
 } from "@/shared/lib/poster-background";
-import {
-  Button,
-  Label,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/ui";
+import { Button, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
 
 import {
   InspectorImageFieldRow,
@@ -29,9 +21,7 @@ import {
 import type { ImageElement } from "@/entities/project";
 import type { ApiUser } from "@/shared/api/types";
 
-function posterBackgroundFitTranslationKey(
-  fit: PosterBackgroundObjectFit,
-): string {
+function posterBackgroundFitTranslationKey(fit: PosterBackgroundObjectFit): string {
   if (fit === "contain") {
     return "posterBackgroundObjectFitContain";
   }
@@ -43,9 +33,7 @@ function posterBackgroundFitTranslationKey(
   return "posterBackgroundObjectFitCover";
 }
 
-function posterBackgroundPositionTranslationKey(
-  position: PosterBackgroundObjectPosition,
-): string {
+function posterBackgroundPositionTranslationKey(position: PosterBackgroundObjectPosition): string {
   const keys: Record<PosterBackgroundObjectPosition, string> = {
     center: "posterBackgroundPositionCenter",
     top: "posterBackgroundPositionTop",
@@ -117,18 +105,12 @@ export function ImageFields({
               ) : null}
             </div>
           </div>
-          {!user ? (
-            <p className="text-xs text-muted-foreground">
-              {t("posterBackgroundSignInHint")}
-            </p>
-          ) : null}
+          {!user ? <p className="text-xs text-muted-foreground">{t("posterBackgroundSignInHint")}</p> : null}
         </div>
       </InspectorImageFieldRow>
 
       <div className="flex flex-col gap-1.5">
-        <Label className="text-xs text-muted-foreground">
-          {t("inspectorImageObjectFitLabel")}
-        </Label>
+        <Label className="text-xs text-muted-foreground">{t("inspectorImageObjectFitLabel")}</Label>
         <Select
           disabled={!hasImage}
           value={fit}
@@ -141,13 +123,7 @@ export function ImageFields({
           <SelectTrigger className="w-full">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent
-            position="popper"
-            side="bottom"
-            sideOffset={4}
-            align="start"
-            avoidCollisions={false}
-          >
+          <SelectContent position="popper" side="bottom" sideOffset={4} align="start" avoidCollisions={false}>
             {POSTER_BACKGROUND_OBJECT_FITS.map((f) => (
               <SelectItem key={f} value={f}>
                 {t(posterBackgroundFitTranslationKey(f))}
@@ -159,9 +135,7 @@ export function ImageFields({
 
       {fit !== "fill" ? (
         <div className="flex flex-col gap-1.5">
-          <Label className="text-xs text-muted-foreground">
-            {t("posterBackgroundPositionLabel")}
-          </Label>
+          <Label className="text-xs text-muted-foreground">{t("posterBackgroundPositionLabel")}</Label>
           <Select
             disabled={!hasImage}
             value={position}
@@ -174,13 +148,7 @@ export function ImageFields({
             <SelectTrigger className="w-full">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent
-              position="popper"
-              side="bottom"
-              sideOffset={4}
-              align="start"
-              avoidCollisions={false}
-            >
+            <SelectContent position="popper" side="bottom" sideOffset={4} align="start" avoidCollisions={false}>
               {POSTER_BACKGROUND_OBJECT_POSITIONS.map((p) => (
                 <SelectItem key={p} value={p}>
                   {t(posterBackgroundPositionTranslationKey(p))}
@@ -282,18 +250,12 @@ export function ImageFieldsMulti({
               ) : null}
             </div>
           </div>
-          {!user ? (
-            <p className="text-xs text-muted-foreground">
-              {t("posterBackgroundSignInHint")}
-            </p>
-          ) : null}
+          {!user ? <p className="text-xs text-muted-foreground">{t("posterBackgroundSignInHint")}</p> : null}
         </div>
       </InspectorImageFieldRow>
 
       <div className="flex flex-col gap-1.5">
-        <Label className="text-xs text-muted-foreground">
-          {t("inspectorImageObjectFitLabel")}
-        </Label>
+        <Label className="text-xs text-muted-foreground">{t("inspectorImageObjectFitLabel")}</Label>
         <Select
           disabled={!hasImage}
           value={fitU ?? "cover"}
@@ -304,17 +266,9 @@ export function ImageFieldsMulti({
           }
         >
           <SelectTrigger className="w-full">
-            <SelectValue
-              placeholder={fitU == null ? t("inspectorMixedValues") : undefined}
-            />
+            <SelectValue placeholder={fitU == null ? t("inspectorMixedValues") : undefined} />
           </SelectTrigger>
-          <SelectContent
-            position="popper"
-            side="bottom"
-            sideOffset={4}
-            align="start"
-            avoidCollisions={false}
-          >
+          <SelectContent position="popper" side="bottom" sideOffset={4} align="start" avoidCollisions={false}>
             {POSTER_BACKGROUND_OBJECT_FITS.map((f) => (
               <SelectItem key={f} value={f}>
                 {t(posterBackgroundFitTranslationKey(f))}
@@ -326,9 +280,7 @@ export function ImageFieldsMulti({
 
       {(fitU ?? "cover") !== "fill" ? (
         <div className="flex flex-col gap-1.5">
-          <Label className="text-xs text-muted-foreground">
-            {t("posterBackgroundPositionLabel")}
-          </Label>
+          <Label className="text-xs text-muted-foreground">{t("posterBackgroundPositionLabel")}</Label>
           <Select
             disabled={!hasImage}
             value={positionU ?? "center"}
@@ -339,19 +291,9 @@ export function ImageFieldsMulti({
             }
           >
             <SelectTrigger className="w-full">
-              <SelectValue
-                placeholder={
-                  positionU == null ? t("inspectorMixedValues") : undefined
-                }
-              />
+              <SelectValue placeholder={positionU == null ? t("inspectorMixedValues") : undefined} />
             </SelectTrigger>
-            <SelectContent
-              position="popper"
-              side="bottom"
-              sideOffset={4}
-              align="start"
-              avoidCollisions={false}
-            >
+            <SelectContent position="popper" side="bottom" sideOffset={4} align="start" avoidCollisions={false}>
               {POSTER_BACKGROUND_OBJECT_POSITIONS.map((p) => (
                 <SelectItem key={p} value={p}>
                   {t(posterBackgroundPositionTranslationKey(p))}

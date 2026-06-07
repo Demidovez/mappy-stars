@@ -18,33 +18,12 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import {
-  ArrowLeftIcon,
-  Copy,
-  EllipsisVerticalIcon,
-  FileText,
-  Layers,
-  PencilLine,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { ArrowLeftIcon, Copy, EllipsisVerticalIcon, FileText, Layers, PencilLine, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type Dispatch,
-  type SetStateAction,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 
-import {
-  type EditorElement,
-  type ElementType,
-  normalizeElementsOrder,
-} from "@/entities/project";
+import { type EditorElement, type ElementType, normalizeElementsOrder } from "@/entities/project";
 import { deleteProject, updateProject } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
@@ -73,22 +52,12 @@ import {
   Textarea,
 } from "@/shared/ui";
 
-import {
-  LayerRowDragOverlay,
-  SortableLayerRow,
-} from "./element-tree-sortable-layer-row";
+import { LayerRowDragOverlay, SortableLayerRow } from "./element-tree-sortable-layer-row";
 import { LAYER_TYPE_ICONS } from "./layer-type-icons";
 
 const ADD_CANVAS_ELEMENT_TYPES: Array<{
   type: ElementType;
-  labelKey:
-    | "addStarMap"
-    | "addDate"
-    | "addDivider"
-    | "addText"
-    | "addCoordinates"
-    | "addCanvasFrame"
-    | "addImage";
+  labelKey: "addStarMap" | "addDate" | "addDivider" | "addText" | "addCoordinates" | "addCanvasFrame" | "addImage";
 }> = [
   { type: "star-map", labelKey: "addStarMap" },
   { type: "date", labelKey: "addDate" },
@@ -102,11 +71,7 @@ const ADD_CANVAS_ELEMENT_TYPES: Array<{
 interface ElementTreePanelProps {
   projectId: string;
   isAuthenticated: boolean;
-  onProjectMetaPatched: (patch: {
-    name?: string;
-    description?: string | null;
-    updatedAt?: string;
-  }) => void;
+  onProjectMetaPatched: (patch: { name?: string; description?: string | null; updatedAt?: string }) => void;
   projectName: string;
   /** Shown under the title when non-empty after trim */
   projectDescription: string | null;
@@ -120,9 +85,7 @@ interface ElementTreePanelProps {
   onRemove: (elementId: string) => void;
   onDuplicateLayer: (elementId: string) => void;
   layerRename: { elementId: string; draft: string } | null;
-  setLayerRename: Dispatch<
-    SetStateAction<{ elementId: string; draft: string } | null>
-  >;
+  setLayerRename: Dispatch<SetStateAction<{ elementId: string; draft: string } | null>>;
   onRenameLayer: (elementId: string, name: string) => void;
   onToggleLayerVisibility: (elementId: string) => void;
   /** When set after a canvas selection, switches to the Layers tab and scrolls the row into view. */
@@ -174,17 +137,13 @@ export function ElementTreePanel({
   const [descriptionDraft, setDescriptionDraft] = useState("");
   const [descriptionSaving, setDescriptionSaving] = useState(false);
 
-  const [projectDialogError, setProjectDialogError] = useState<string | null>(
-    null,
-  );
+  const [projectDialogError, setProjectDialogError] = useState<string | null>(null);
 
   const [duplicateProjectPending, setDuplicateProjectPending] = useState(false);
   const [deleteProjectDialogOpen, setDeleteProjectDialogOpen] = useState(false);
   const [deleteProjectSaving, setDeleteProjectSaving] = useState(false);
 
-  const [deleteProjectError, setDeleteProjectError] = useState<string | null>(
-    null,
-  );
+  const [deleteProjectError, setDeleteProjectError] = useState<string | null>(null);
 
   const [panelTab, setPanelTab] = useState<"layers" | "add">("layers");
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
@@ -213,12 +172,7 @@ export function ElementTreePanel({
       onLayerOrderDragActiveIdChange?.(id);
       onLayerOrderPreviewChange?.(null);
     },
-    [
-      onSelect,
-      onLayerOrderDragChange,
-      onLayerOrderDragActiveIdChange,
-      onLayerOrderPreviewChange,
-    ],
+    [onSelect, onLayerOrderDragChange, onLayerOrderDragActiveIdChange, onLayerOrderPreviewChange],
   );
 
   const handleLayerDragOver = useCallback(
@@ -229,10 +183,7 @@ export function ElementTreePanel({
 
       const activeId = String(event.active.id);
 
-      const overId =
-        event.over != null && event.over.id != null
-          ? String(event.over.id)
-          : null;
+      const overId = event.over != null && event.over.id != null ? String(event.over.id) : null;
 
       if (overId == null || activeId === overId) {
         onLayerOrderPreviewChange(null);
@@ -249,9 +200,7 @@ export function ElementTreePanel({
         return;
       }
 
-      const preview = normalizeElementsOrder(
-        arrayMove([...elements], oldIndex, newIndex),
-      );
+      const preview = normalizeElementsOrder(arrayMove([...elements], oldIndex, newIndex));
 
       onLayerOrderPreviewChange(preview);
     },
@@ -280,13 +229,7 @@ export function ElementTreePanel({
 
       onMoveLayerOrder(oldIndex, newIndex);
     },
-    [
-      elements,
-      onMoveLayerOrder,
-      onLayerOrderDragChange,
-      onLayerOrderDragActiveIdChange,
-      onLayerOrderPreviewChange,
-    ],
+    [elements, onMoveLayerOrder, onLayerOrderDragChange, onLayerOrderDragActiveIdChange, onLayerOrderPreviewChange],
   );
 
   const handleLayerDragCancel = useCallback(() => {
@@ -294,11 +237,7 @@ export function ElementTreePanel({
     onLayerOrderDragChange?.(false);
     onLayerOrderDragActiveIdChange?.(null);
     onLayerOrderPreviewChange?.(null);
-  }, [
-    onLayerOrderDragChange,
-    onLayerOrderDragActiveIdChange,
-    onLayerOrderPreviewChange,
-  ]);
+  }, [onLayerOrderDragChange, onLayerOrderDragActiveIdChange, onLayerOrderPreviewChange]);
 
   useEffect(() => {
     if (activeDragId == null) {
@@ -315,23 +254,17 @@ export function ElementTreePanel({
   }, [activeDragId]);
 
   const activeDragElement = useMemo(
-    () =>
-      activeDragId == null
-        ? null
-        : (elements.find((e) => e.id === activeDragId) ?? null),
+    () => (activeDragId == null ? null : (elements.find((e) => e.id === activeDragId) ?? null)),
     [activeDragId, elements],
   );
 
-  const registerLayerRowRef = useCallback(
-    (elementId: string, node: HTMLDivElement | null) => {
-      if (node) {
-        layerRowRefs.current.set(elementId, node);
-      } else {
-        layerRowRefs.current.delete(elementId);
-      }
-    },
-    [],
-  );
+  const registerLayerRowRef = useCallback((elementId: string, node: HTMLDivElement | null) => {
+    if (node) {
+      layerRowRefs.current.set(elementId, node);
+    } else {
+      layerRowRefs.current.delete(elementId);
+    }
+  }, []);
 
   useEffect(() => {
     if (revealLayerListRequest == null || !hasLayers) {
@@ -389,12 +322,7 @@ export function ElementTreePanel({
         finish();
       }
     };
-  }, [
-    revealLayerListRequest,
-    panelTab,
-    onRevealLayerListRequestHandled,
-    hasLayers,
-  ]);
+  }, [revealLayerListRequest, panelTab, onRevealLayerListRequestHandled, hasLayers]);
 
   const handleRenameSave = async () => {
     const trimmed = renameName.trim();
@@ -418,9 +346,7 @@ export function ElementTreePanel({
       });
       setRenameOpen(false);
     } catch (err) {
-      setProjectDialogError(
-        err instanceof Error ? err.message : t("projectUpdateFailed"),
-      );
+      setProjectDialogError(err instanceof Error ? err.message : t("projectUpdateFailed"));
     } finally {
       setRenameSaving(false);
     }
@@ -446,9 +372,7 @@ export function ElementTreePanel({
       });
       setDescriptionOpen(false);
     } catch (err) {
-      setProjectDialogError(
-        err instanceof Error ? err.message : t("projectUpdateFailed"),
-      );
+      setProjectDialogError(err instanceof Error ? err.message : t("projectUpdateFailed"));
     } finally {
       setDescriptionSaving(false);
     }
@@ -467,9 +391,7 @@ export function ElementTreePanel({
       setDeleteProjectDialogOpen(false);
       router.push("/projects");
     } catch (err) {
-      setDeleteProjectError(
-        err instanceof Error ? err.message : t("deleteProjectFailed"),
-      );
+      setDeleteProjectError(err instanceof Error ? err.message : t("deleteProjectFailed"));
     } finally {
       setDeleteProjectSaving(false);
     }
@@ -482,12 +404,7 @@ export function ElementTreePanel({
       )}
     >
       <div className="flex shrink-0 flex-col gap-2 border-b border-border px-4 py-2.5">
-        <div
-          className={cn(
-            "flex min-w-0 gap-2",
-            hasDescription ? "items-start" : "min-h-11 items-center",
-          )}
-        >
+        <div className={cn("flex min-w-0 gap-2", hasDescription ? "items-start" : "min-h-11 items-center")}>
           <Button
             variant="ghost"
             size="icon"
@@ -499,9 +416,7 @@ export function ElementTreePanel({
             </Link>
           </Button>
           <div className="min-w-0 flex-1 flex flex-col gap-0.5">
-            <h1 className="truncate text-base font-semibold leading-tight tracking-tight">
-              {projectName}
-            </h1>
+            <h1 className="truncate text-base font-semibold leading-tight tracking-tight">{projectName}</h1>
             {hasDescription ? (
               <p className="line-clamp-3 text-xs leading-snug text-muted-foreground whitespace-pre-wrap wrap-break-word">
                 {descriptionText}
@@ -514,10 +429,7 @@ export function ElementTreePanel({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className={cn(
-                  "size-8 shrink-0",
-                  hasDescription ? "mt-0.5" : null,
-                )}
+                className={cn("size-8 shrink-0", hasDescription ? "mt-0.5" : null)}
                 disabled={!isAuthenticated}
                 aria-label={t("projectMenuAriaLabel")}
               >
@@ -526,12 +438,7 @@ export function ElementTreePanel({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-48">
               <DropdownMenuItem
-                disabled={
-                  !isAuthenticated ||
-                  !onDuplicateProject ||
-                  duplicateProjectPending ||
-                  deleteProjectSaving
-                }
+                disabled={!isAuthenticated || !onDuplicateProject || duplicateProjectPending || deleteProjectSaving}
                 onSelect={() => {
                   if (!onDuplicateProject) {
                     return;
@@ -614,11 +521,7 @@ export function ElementTreePanel({
       >
         <div className="shrink-0 px-4 pt-3 pb-1.5">
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger
-              value="layers"
-              className="flex-1"
-              disabled={!hasLayers}
-            >
+            <TabsTrigger value="layers" className="flex-1" disabled={!hasLayers}>
               <Layers className="size-4 shrink-0" aria-hidden />
               {t("layersPanel")}
             </TabsTrigger>
@@ -630,10 +533,7 @@ export function ElementTreePanel({
         </div>
 
         <ScrollArea className="min-h-0 flex-1 overflow-hidden">
-          <TabsContent
-            value="layers"
-            className="mt-0 px-4 pt-2 pb-4 outline-none"
-          >
+          <TabsContent value="layers" className="mt-0 px-4 pt-2 pb-4 outline-none">
             <DndContext
               sensors={sensors}
               collisionDetection={closestCenter}
@@ -642,10 +542,7 @@ export function ElementTreePanel({
               onDragEnd={handleLayerDragEnd}
               onDragCancel={handleLayerDragCancel}
             >
-              <SortableContext
-                items={layerIds}
-                strategy={verticalListSortingStrategy}
-              >
+              <SortableContext items={layerIds} strategy={verticalListSortingStrategy}>
                 <div className="flex flex-col gap-2">
                   {elements.map((element) => (
                     <SortableLayerRow
@@ -664,9 +561,7 @@ export function ElementTreePanel({
                 </div>
               </SortableContext>
               <DragOverlay dropAnimation={null}>
-                {activeDragElement ? (
-                  <LayerRowDragOverlay element={activeDragElement} />
-                ) : null}
+                {activeDragElement ? <LayerRowDragOverlay element={activeDragElement} /> : null}
               </DragOverlay>
             </DndContext>
           </TabsContent>
@@ -675,9 +570,7 @@ export function ElementTreePanel({
             <ul className="flex flex-col gap-2">
               {(isAuthenticated
                 ? ADD_CANVAS_ELEMENT_TYPES
-                : ADD_CANVAS_ELEMENT_TYPES.filter(
-                    (entry) => entry.type !== "image",
-                  )
+                : ADD_CANVAS_ELEMENT_TYPES.filter((entry) => entry.type !== "image")
               ).map(({ type, labelKey }) => {
                 const AddTypeIcon = LAYER_TYPE_ICONS[type];
 
@@ -689,19 +582,9 @@ export function ElementTreePanel({
                       className="flex h-auto w-full items-center gap-3 px-4 py-3 font-medium"
                       onClick={() => onAdd(type)}
                     >
-                      <AddTypeIcon
-                        className="size-5 shrink-0 text-primary"
-                        aria-hidden
-                        strokeWidth={2}
-                      />
-                      <span className="min-w-0 flex-1 text-left">
-                        {t(labelKey)}
-                      </span>
-                      <Plus
-                        className="size-5 shrink-0 text-primary"
-                        aria-hidden
-                        strokeWidth={2}
-                      />
+                      <AddTypeIcon className="size-5 shrink-0 text-primary" aria-hidden strokeWidth={2} />
+                      <span className="min-w-0 flex-1 text-left">{t(labelKey)}</span>
+                      <Plus className="size-5 shrink-0 text-primary" aria-hidden strokeWidth={2} />
                     </Button>
                   </li>
                 );
@@ -728,11 +611,7 @@ export function ElementTreePanel({
             <Input
               id="editor-layer-rename-input"
               value={layerRename?.draft ?? ""}
-              onChange={(event) =>
-                setLayerRename((prev) =>
-                  prev ? { ...prev, draft: event.target.value } : prev,
-                )
-              }
+              onChange={(event) => setLayerRename((prev) => (prev ? { ...prev, draft: event.target.value } : prev))}
               maxLength={120}
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
@@ -749,11 +628,7 @@ export function ElementTreePanel({
             />
           </div>
           <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setLayerRename(null)}
-            >
+            <Button type="button" variant="outline" onClick={() => setLayerRename(null)}>
               {t("cancel")}
             </Button>
             <Button
@@ -790,9 +665,7 @@ export function ElementTreePanel({
             <DialogTitle>{t("renameProject")}</DialogTitle>
           </DialogHeader>
           <div className="grid gap-2">
-            <Label htmlFor="editor-project-rename-input">
-              {t("projectName")}
-            </Label>
+            <Label htmlFor="editor-project-rename-input">{t("projectName")}</Label>
             <Input
               id="editor-project-rename-input"
               value={renameName}
@@ -801,23 +674,12 @@ export function ElementTreePanel({
               disabled={renameSaving}
             />
           </div>
-          {projectDialogError ? (
-            <p className="text-sm text-destructive">{projectDialogError}</p>
-          ) : null}
+          {projectDialogError ? <p className="text-sm text-destructive">{projectDialogError}</p> : null}
           <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={renameSaving}
-              onClick={() => setRenameOpen(false)}
-            >
+            <Button type="button" variant="outline" disabled={renameSaving} onClick={() => setRenameOpen(false)}>
               {t("cancel")}
             </Button>
-            <Button
-              type="button"
-              disabled={!renameName.trim() || renameSaving}
-              onClick={() => void handleRenameSave()}
-            >
+            <Button type="button" disabled={!renameName.trim() || renameSaving} onClick={() => void handleRenameSave()}>
               {renameSaving ? "…" : t("save")}
             </Button>
           </DialogFooter>
@@ -838,9 +700,7 @@ export function ElementTreePanel({
             <DialogTitle>{t("editProjectDescription")}</DialogTitle>
           </DialogHeader>
           <div className="grid gap-2">
-            <Label htmlFor="editor-project-description-input">
-              {t("projectDescription")}
-            </Label>
+            <Label htmlFor="editor-project-description-input">{t("projectDescription")}</Label>
             <Textarea
               id="editor-project-description-input"
               rows={4}
@@ -850,9 +710,7 @@ export function ElementTreePanel({
               disabled={descriptionSaving}
             />
           </div>
-          {projectDialogError ? (
-            <p className="text-sm text-destructive">{projectDialogError}</p>
-          ) : null}
+          {projectDialogError ? <p className="text-sm text-destructive">{projectDialogError}</p> : null}
           <DialogFooter>
             <Button
               type="button"
@@ -862,11 +720,7 @@ export function ElementTreePanel({
             >
               {t("cancel")}
             </Button>
-            <Button
-              type="button"
-              disabled={descriptionSaving}
-              onClick={() => void handleDescriptionSave()}
-            >
+            <Button type="button" disabled={descriptionSaving} onClick={() => void handleDescriptionSave()}>
               {descriptionSaving ? "…" : t("save")}
             </Button>
           </DialogFooter>
@@ -885,13 +739,9 @@ export function ElementTreePanel({
         <DialogContent showCloseButton={!deleteProjectSaving}>
           <DialogHeader>
             <DialogTitle>{t("deleteProjectConfirmTitle")}</DialogTitle>
-            <DialogDescription>
-              {t("deleteProjectConfirmDescription")}
-            </DialogDescription>
+            <DialogDescription>{t("deleteProjectConfirmDescription")}</DialogDescription>
           </DialogHeader>
-          {deleteProjectError ? (
-            <p className="text-sm text-destructive">{deleteProjectError}</p>
-          ) : null}
+          {deleteProjectError ? <p className="text-sm text-destructive">{deleteProjectError}</p> : null}
           <DialogFooter>
             <Button
               type="button"

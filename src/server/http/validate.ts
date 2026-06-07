@@ -15,10 +15,7 @@ function flattenZodError(error: z.ZodError): string[] {
   });
 }
 
-export async function parseJson<T>(
-  req: Request,
-  schema: ZodType<T>,
-): Promise<T> {
+export async function parseJson<T>(req: Request, schema: ZodType<T>): Promise<T> {
   let raw: unknown;
 
   try {

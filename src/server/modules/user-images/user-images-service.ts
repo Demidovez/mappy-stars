@@ -9,11 +9,7 @@ import { db } from "@/server/db";
 import { userImages, type UserImageRow } from "@/server/db/schema";
 import { BadRequestError, NotFoundError } from "@/server/http/errors";
 
-import {
-  extensionForMime,
-  USER_IMAGE_ALLOWED_MIME_TYPES,
-  USER_IMAGE_MAX_BYTES,
-} from "./user-images.constants";
+import { extensionForMime, USER_IMAGE_ALLOWED_MIME_TYPES, USER_IMAGE_MAX_BYTES } from "./user-images.constants";
 
 import type { Readable } from "node:stream";
 
@@ -50,10 +46,7 @@ function sanitizeDisplayName(originalName: string): string {
 function getUploadsRoot(): string {
   const raw = getEnv("USER_UPLOADS_DIR")?.trim();
 
-  const root =
-    raw && raw.length > 0
-      ? raw
-      : path.join(process.cwd(), "data", "user-uploads");
+  const root = raw && raw.length > 0 ? raw : path.join(process.cwd(), "data", "user-uploads");
 
   return path.resolve(root);
 }
@@ -77,10 +70,7 @@ export async function listForUser(userId: string): Promise<UserImageRow[]> {
   });
 }
 
-export async function createFromUpload(
-  userId: string,
-  file: UploadFile,
-): Promise<UserImageRow> {
+export async function createFromUpload(userId: string, file: UploadFile): Promise<UserImageRow> {
   const mime = file.mimetype?.toLowerCase() ?? "";
 
   if (!USER_IMAGE_ALLOWED_MIME_TYPES.has(mime)) {
@@ -94,9 +84,7 @@ export async function createFromUpload(
   }
 
   if (file.size > USER_IMAGE_MAX_BYTES) {
-    throw new BadRequestError(
-      `Image must be at most ${USER_IMAGE_MAX_BYTES / (1024 * 1024)} MB`,
-    );
+    throw new BadRequestError(`Image must be at most ${USER_IMAGE_MAX_BYTES / (1024 * 1024)} MB`);
   }
 
   const storageFileName = `${randomUUID()}.${ext}`;
@@ -130,11 +118,7 @@ export async function createFromUpload(
   return row!;
 }
 
-export async function updateDisplayName(
-  userId: string,
-  imageId: string,
-  displayName: string,
-): Promise<UserImageRow> {
+export async function updateDisplayName(userId: string, imageId: string, displayName: string): Promise<UserImageRow> {
   const row = await db.query.userImages.findFirst({
     where: and(eq(userImages.id, imageId), eq(userImages.userId, userId)),
   });
@@ -174,15 +158,10 @@ export async function remove(userId: string, imageId: string): Promise<void> {
   try {
     await fs.unlink(absolutePath);
   } catch (err: unknown) {
-    const code =
-      err && typeof err === "object" && "code" in err
-        ? (err as { code: string }).code
-        : "";
+    const code = err && typeof err === "object" && "code" in err ? (err as { code: string }).code : "";
 
     if (code !== "ENOENT") {
-      console.warn(
-        `[user-images] Failed to delete file ${absolutePath}: ${String(err)}`,
-      );
+      console.warn(`[user-images] Failed to delete file ${absolutePath}: ${String(err)}`);
     }
   }
 }
@@ -239,10 +218,7 @@ export async function readFileBufferForOwner(
 
     return { buffer, mimeType: row.mimeType };
   } catch (err: unknown) {
-    const code =
-      err && typeof err === "object" && "code" in err
-        ? (err as { code: string }).code
-        : "";
+    const code = err && typeof err === "object" && "code" in err ? (err as { code: string }).code : "";
 
     if (code === "ENOENT") {
       console.warn(`[user-images] file missing for export: ${absolutePath}`);

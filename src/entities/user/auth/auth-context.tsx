@@ -39,11 +39,7 @@ interface AuthContextValue {
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (payload: { email: string; password: string }) => Promise<void>;
-  register: (payload: {
-    email: string;
-    password: string;
-    displayName?: string;
-  }) => Promise<void>;
+  register: (payload: { email: string; password: string; displayName?: string }) => Promise<void>;
   logout: () => void;
   redeemPromoCode: (code: string) => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -124,8 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
           const rt = (parsed as { refreshToken?: string }).refreshToken;
 
-          legacyRefresh =
-            typeof rt === "string" && rt.trim() ? rt.trim() : undefined;
+          legacyRefresh = typeof rt === "string" && rt.trim() ? rt.trim() : undefined;
         } catch {
           persistSession(null);
           setIsLoading(false);
@@ -140,11 +135,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           refreshed = await refreshSession();
         } catch (e) {
-          if (
-            legacyRefresh &&
-            e instanceof ApiRequestError &&
-            e.status === 401
-          ) {
+          if (legacyRefresh && e instanceof ApiRequestError && e.status === 401) {
             refreshed = await refreshSessionWithLegacyToken(legacyRefresh);
           } else {
             throw e;
@@ -234,11 +225,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const register = useCallback(
-    async (payload: {
-      email: string;
-      password: string;
-      displayName?: string;
-    }) => {
+    async (payload: { email: string; password: string; displayName?: string }) => {
       const response = await registerRequest(payload);
 
       updateSession(toSession(response));
@@ -307,15 +294,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       redeemPromoCode,
       refreshProfile,
     }),
-    [
-      session,
-      isLoading,
-      login,
-      register,
-      logout,
-      redeemPromoCode,
-      refreshProfile,
-    ],
+    [session, isLoading, login, register, logout, redeemPromoCode, refreshProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

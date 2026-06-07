@@ -3,11 +3,7 @@
 import { ArrowLeftIcon, MoreVerticalIcon, PlusIcon } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 
-import {
-  type StarMapElement,
-  type StarMapRingFrame,
-  type StarMapRingLineStyle,
-} from "@/entities/project";
+import { type StarMapElement, type StarMapRingFrame, type StarMapRingLineStyle } from "@/entities/project";
 import { normalizeStarMapConfig } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
@@ -96,9 +92,7 @@ export function StarMapRingsListSection({
       </div>
 
       {c.mapRingFrames.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
-          {t("starMapRingsEmpty")}
-        </p>
+        <p className="text-xs text-muted-foreground">{t("starMapRingsEmpty")}</p>
       ) : (
         <ul className="flex flex-col gap-1">
           {c.mapRingFrames.map((ring) => (
@@ -144,9 +138,7 @@ export function StarMapRingDetailPanel({
   const patchFrame = (patch: Partial<StarMapRingFrame>) => {
     const c = normalizeStarMapConfig(element.config);
 
-    const next = c.mapRingFrames.map((f) =>
-      f.id === frame.id ? { ...f, ...patch } : f,
-    );
+    const next = c.mapRingFrames.map((f) => (f.id === frame.id ? { ...f, ...patch } : f));
 
     onConfigChange(element.id, { mapRingFrames: next });
   };
@@ -195,9 +187,7 @@ export function StarMapRingDetailPanel({
         >
           <ArrowLeftIcon className="size-4" aria-hidden />
         </Button>
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold">
-          {frame.name}
-        </span>
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold">{frame.name}</span>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -219,9 +209,7 @@ export function StarMapRingDetailPanel({
             >
               {t("starMapRingRename")}
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={duplicate}>
-              {t("starMapRingDuplicate")}
-            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={duplicate}>{t("starMapRingDuplicate")}</DropdownMenuItem>
             <DropdownMenuItem variant="destructive" onSelect={remove}>
               {t("starMapRingDelete")}
             </DropdownMenuItem>
@@ -231,10 +219,7 @@ export function StarMapRingDetailPanel({
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-y-contain px-4 py-2 pr-3 [scrollbar-gutter:stable]">
         <Field label={t("frameColor")}>
-          <ColorInput
-            value={frame.color}
-            onChange={(next) => patchFrame({ color: next })}
-          />
+          <ColorInput value={frame.color} onChange={(next) => patchFrame({ color: next })} />
         </Field>
 
         <Field label={t("starMapRingInset")}>
@@ -256,12 +241,7 @@ export function StarMapRingDetailPanel({
         </Field>
 
         <Field label={t("starMapRingLineStyle")}>
-          <Select
-            value={frame.lineStyle}
-            onValueChange={(v) =>
-              patchFrame({ lineStyle: v as StarMapRingLineStyle })
-            }
-          >
+          <Select value={frame.lineStyle} onValueChange={(v) => patchFrame({ lineStyle: v as StarMapRingLineStyle })}>
             <SelectTrigger className="w-full">
               <SelectValue />
             </SelectTrigger>
@@ -320,11 +300,7 @@ export function StarMapRingDetailPanel({
             }}
           />
           <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setRenameOpen(false)}
-            >
+            <Button type="button" variant="outline" onClick={() => setRenameOpen(false)}>
               {t("closeNotification")}
             </Button>
             <Button

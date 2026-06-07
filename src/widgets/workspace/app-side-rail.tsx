@@ -45,8 +45,7 @@ export function AppSideRail() {
   const { session, logout, isLoading: authLoading } = useAuth();
   const { t, locale, setLocale } = useLocale();
 
-  const homeLogoSrc =
-    resolvedTheme === "light" ? "/logo-light.svg" : "/logo.svg";
+  const homeLogoSrc = resolvedTheme === "light" ? "/logo-light.svg" : "/logo.svg";
 
   const editorProjectIdFromPath = useMemo(() => {
     if (!pathname?.startsWith("/projects/")) {
@@ -60,8 +59,7 @@ export function AppSideRail() {
   }, [pathname]);
 
   /** Session storage is unavailable on the server; reading it on first paint causes SSR/client markup mismatch. */
-  const [lastEditorProjectIdFromStorage, setLastEditorProjectIdFromStorage] =
-    useState<string | null>(null);
+  const [lastEditorProjectIdFromStorage, setLastEditorProjectIdFromStorage] = useState<string | null>(null);
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -74,17 +72,14 @@ export function AppSideRail() {
       return `/projects/${editorProjectIdFromPath}`;
     }
 
-    return lastEditorProjectIdFromStorage
-      ? `/projects/${lastEditorProjectIdFromStorage}`
-      : null;
+    return lastEditorProjectIdFromStorage ? `/projects/${lastEditorProjectIdFromStorage}` : null;
   }, [editorProjectIdFromPath, lastEditorProjectIdFromStorage]);
 
   const projectsActive = pathname === "/projects";
   const editorActive = Boolean(editorProjectIdFromPath);
   const [galleryOpen, setGalleryOpen] = useState(false);
 
-  const railIconButtonBase =
-    "size-8 shrink-0 p-0 text-muted-foreground hover:text-foreground";
+  const railIconButtonBase = "size-8 shrink-0 p-0 text-muted-foreground hover:text-foreground";
 
   const navIconClass = cn(railIconButtonBase, "rounded-md");
 
@@ -95,21 +90,13 @@ export function AppSideRail() {
 
   return (
     <aside
-      className={cn(
-        "flex w-[52px] shrink-0 flex-col border-r border-border bg-card text-card-foreground",
-      )}
+      className={cn("flex w-[52px] shrink-0 flex-col border-r border-border bg-card text-card-foreground")}
       aria-label={t("workspaceRailAriaLabel")}
     >
       <div className="flex flex-col items-center gap-1.5 px-1 pt-2">
         <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
           <TooltipTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className={homeLogoButtonClass}
-              asChild
-            >
+            <Button type="button" variant="ghost" size="icon" className={homeLogoButtonClass} asChild>
               <Link href="/" aria-label={t("workspaceRailHomeAriaLabel")}>
                 <Image
                   src={homeLogoSrc}
@@ -123,9 +110,7 @@ export function AppSideRail() {
               </Link>
             </Button>
           </TooltipTrigger>
-          <TooltipContent side="right">
-            {t("workspaceRailHomeTooltip")}
-          </TooltipContent>
+          <TooltipContent side="right">{t("workspaceRailHomeTooltip")}</TooltipContent>
         </Tooltip>
 
         <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
@@ -134,10 +119,7 @@ export function AppSideRail() {
               type="button"
               variant="ghost"
               size="icon"
-              className={cn(
-                navIconClass,
-                projectsActive && "bg-muted text-foreground",
-              )}
+              className={cn(navIconClass, projectsActive && "bg-muted text-foreground")}
               asChild
             >
               <Link
@@ -159,10 +141,7 @@ export function AppSideRail() {
                 type="button"
                 variant="ghost"
                 size="icon"
-                className={cn(
-                  navIconClass,
-                  editorActive && "bg-muted text-foreground",
-                )}
+                className={cn(navIconClass, editorActive && "bg-muted text-foreground")}
                 asChild
               >
                 <Link
@@ -192,9 +171,7 @@ export function AppSideRail() {
                 </Button>
               </span>
             </TooltipTrigger>
-            <TooltipContent side="right">
-              {t("workspaceRailEditorDisabledTooltip")}
-            </TooltipContent>
+            <TooltipContent side="right">{t("workspaceRailEditorDisabledTooltip")}</TooltipContent>
           </Tooltip>
         )}
       </div>
@@ -216,16 +193,11 @@ export function AppSideRail() {
                 <Images className="size-3.5 shrink-0" aria-hidden />
               </Button>
             </TooltipTrigger>
-            <TooltipContent side="right">
-              {t("workspaceRailGalleryTooltip")}
-            </TooltipContent>
+            <TooltipContent side="right">{t("workspaceRailGalleryTooltip")}</TooltipContent>
           </Tooltip>
         ) : null}
 
-        <UserImageGalleryDialog
-          open={Boolean(session?.user) && galleryOpen}
-          onOpenChange={setGalleryOpen}
-        />
+        <UserImageGalleryDialog open={Boolean(session?.user) && galleryOpen} onOpenChange={setGalleryOpen} />
 
         <LocaleSwitcher
           currentLocale={locale}
@@ -243,12 +215,7 @@ export function AppSideRail() {
         {authLoading ? (
           <div className="size-9 shrink-0 rounded-full border border-border bg-muted/40" />
         ) : session?.user ? (
-          <UserAccountMenu
-            user={session.user}
-            onLogout={logout}
-            menuSide="right"
-            menuAlign="start"
-          />
+          <UserAccountMenu user={session.user} onLogout={logout} menuSide="right" menuAlign="start" />
         ) : (
           <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
             <TooltipTrigger asChild>

@@ -11,24 +11,14 @@ import { escapeHtml, getTelegramConfig, sendTelegramMessage } from "./telegram";
  * TODO: подключить реальную доставку email позже.
  */
 
-export function sendWelcomeEmail(
-  email: string,
-  displayName?: string | null,
-): Promise<void> {
-  console.warn(
-    `[notifications] welcome email scheduled for ${email} (${displayName ?? "anonymous user"})`,
-  );
+export function sendWelcomeEmail(email: string, displayName?: string | null): Promise<void> {
+  console.warn(`[notifications] welcome email scheduled for ${email} (${displayName ?? "anonymous user"})`);
 
   return Promise.resolve();
 }
 
-export function sendExportReadyEmail(
-  email: string,
-  fileName: string,
-): Promise<void> {
-  console.warn(
-    `[notifications] export ready email scheduled for ${email}: ${fileName}`,
-  );
+export function sendExportReadyEmail(email: string, fileName: string): Promise<void> {
+  console.warn(`[notifications] export ready email scheduled for ${email}: ${fileName}`);
 
   return Promise.resolve();
 }
@@ -41,10 +31,7 @@ export async function sendContactForm(payload: {
   const config = getTelegramConfig();
 
   if (!config) {
-    console.warn(
-      "[notifications] contact form (no Telegram config, not delivered):",
-      payload,
-    );
+    console.warn("[notifications] contact form (no Telegram config, not delivered):", payload);
 
     return;
   }
@@ -65,12 +52,7 @@ export async function sendContactForm(payload: {
   } catch (err) {
     // Surface the failure so the sender can retry instead of silently losing
     // the message; keep the Telegram details server-side only.
-    console.error(
-      "[notifications] contact form Telegram delivery failed:",
-      err,
-    );
-    throw new ServiceUnavailableError(
-      "Could not deliver your message right now. Please try again later.",
-    );
+    console.error("[notifications] contact form Telegram delivery failed:", err);
+    throw new ServiceUnavailableError("Could not deliver your message right now. Please try again later.");
   }
 }

@@ -31,25 +31,19 @@ const inputLandingClass =
   "h-[52px] rounded-[20px] border-[#00373e]/18 bg-white/90 px-4 text-[17px] font-normal tracking-[0.3px] text-[#00373e] shadow-none placeholder:text-[#00373e]/45 focus-visible:border-[#00373e] focus-visible:ring-2 focus-visible:ring-[#00373e]/20 md:text-[17px]";
 
 function isSafeInternalRedirect(path: string): boolean {
-  return (
-    path.startsWith("/") &&
-    !path.startsWith("//") &&
-    !path.includes("://") &&
-    !path.includes("\n") &&
-    !path.includes("\r")
-  );
+  const isRootRelative = path.startsWith("/");
+  const isProtocolRelative = path.startsWith("//");
+  const hasProtocol = path.includes("://");
+  const hasNewlines = path.includes("\n") || path.includes("\r");
+
+  return isRootRelative && !isProtocolRelative && !hasProtocol && !hasNewlines;
 }
 
 function AuthPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const {
-    register,
-    login,
-    isAuthenticated,
-    isLoading: authLoading,
-  } = useAuth();
+  const { register, login, isAuthenticated, isLoading: authLoading } = useAuth();
 
   const { t } = useLocale();
   const [mode, setMode] = useState<"login" | "register">("login");
@@ -119,16 +113,11 @@ function AuthPageContent() {
 
       const rawRedirect = searchParams.get("redirect");
 
-      const nextPath =
-        rawRedirect && isSafeInternalRedirect(rawRedirect)
-          ? rawRedirect
-          : "/projects";
+      const nextPath = rawRedirect && isSafeInternalRedirect(rawRedirect) ? rawRedirect : "/projects";
 
       router.push(nextPath);
     } catch (authError) {
-      setError(
-        authError instanceof Error ? authError.message : t("authFailed"),
-      );
+      setError(authError instanceof Error ? authError.message : t("authFailed"));
     } finally {
       setIsLoading(false);
     }
@@ -142,21 +131,13 @@ function AuthPageContent() {
       <header className="relative z-50 mx-auto max-w-[1240px] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-6 lg:px-8">
         <div className="relative flex h-[91px] items-center justify-between gap-4">
           <div className="hidden flex-1 items-center lg:flex">
-            <Link
-              href="/"
-              className={mobileBackClass}
-              aria-label={t("workspaceRailHomeAriaLabel")}
-            >
+            <Link href="/" className={mobileBackClass} aria-label={t("workspaceRailHomeAriaLabel")}>
               <ArrowLeft className="size-5 shrink-0" strokeWidth={1.75} />
             </Link>
           </div>
 
           <div className="hidden w-full min-w-0 items-center justify-between max-lg:flex">
-            <Link
-              href="/"
-              className={mobileBackClass}
-              aria-label={t("workspaceRailHomeAriaLabel")}
-            >
+            <Link href="/" className={mobileBackClass} aria-label={t("workspaceRailHomeAriaLabel")}>
               <ArrowLeft className="size-5 shrink-0" strokeWidth={1.75} />
             </Link>
             <p className="pointer-events-none absolute left-1/2 top-1/2 max-w-[calc(100%-5rem)] -translate-x-1/2 -translate-y-1/2 truncate text-center text-[28px] font-bold tracking-[0.5px] text-[#00373e]">
@@ -233,9 +214,7 @@ function AuthPageContent() {
                 }}
                 className={cn(
                   "relative flex-1 rounded-full py-3 text-center text-[17px] font-semibold tracking-[0.4px] transition-colors duration-200 ease-out",
-                  mode === "login"
-                    ? "bg-[#00373e] text-white shadow-sm"
-                    : "text-[#00373e]/75 hover:text-[#00373e]",
+                  mode === "login" ? "bg-[#00373e] text-white shadow-sm" : "text-[#00373e]/75 hover:text-[#00373e]",
                 )}
               >
                 {t("login")}
@@ -251,9 +230,7 @@ function AuthPageContent() {
                 }}
                 className={cn(
                   "relative flex-1 rounded-full py-3 text-center text-[17px] font-semibold tracking-[0.4px] transition-colors duration-200 ease-out",
-                  mode === "register"
-                    ? "bg-[#00373e] text-white shadow-sm"
-                    : "text-[#00373e]/75 hover:text-[#00373e]",
+                  mode === "register" ? "bg-[#00373e] text-white shadow-sm" : "text-[#00373e]/75 hover:text-[#00373e]",
                 )}
               >
                 {t("register")}
@@ -294,9 +271,7 @@ function AuthPageContent() {
 
               <Input
                 type="password"
-                autoComplete={
-                  mode === "login" ? "current-password" : "new-password"
-                }
+                autoComplete={mode === "login" ? "current-password" : "new-password"}
                 minLength={8}
                 name="password"
                 placeholder={t("password")}
@@ -333,17 +308,9 @@ function AuthPageContent() {
                 </div>
               ) : null}
 
-              <button
-                type="submit"
-                disabled={isLoading}
-                className={primarySubmitClass}
-              >
+              <button type="submit" disabled={isLoading} className={primarySubmitClass}>
                 <span className="inline-flex items-center justify-center gap-2 -translate-y-px">
-                  {isLoading
-                    ? "…"
-                    : mode === "login"
-                      ? t("login")
-                      : t("register")}
+                  {isLoading ? "…" : mode === "login" ? t("login") : t("register")}
                 </span>
               </button>
             </form>

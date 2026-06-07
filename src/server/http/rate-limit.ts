@@ -17,17 +17,10 @@ export function clientIp(req: Request): string {
 
   if (fwd) return fwd.split(",")[0]!.trim();
 
-  return (
-    req.headers.get("x-real-ip") ??
-    req.headers.get("cf-connecting-ip") ??
-    "unknown"
-  );
+  return req.headers.get("x-real-ip") ?? req.headers.get("cf-connecting-ip") ?? "unknown";
 }
 
-export function rateLimit(
-  req: Request,
-  opts: { bucket: string; limit: number; windowMs: number },
-): void {
+export function rateLimit(req: Request, opts: { bucket: string; limit: number; windowMs: number }): void {
   const key = `${opts.bucket}:${clientIp(req)}`;
   const now = Date.now();
   const existing = store.get(key);

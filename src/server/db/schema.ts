@@ -30,16 +30,9 @@ export const projectElementsTypeEnum = pgEnum("project_elements_type_enum", [
   "image",
 ]);
 
-export const subscriptionsTierEnum = pgEnum("subscriptions_tier_enum", [
-  "FREE",
-  "PLUS",
-  "PRO",
-]);
+export const subscriptionsTierEnum = pgEnum("subscriptions_tier_enum", ["FREE", "PLUS", "PRO"]);
 
-export const usersSubscriptionTierEnum = pgEnum(
-  "users_subscription_tier_enum",
-  ["FREE", "PLUS", "PRO"],
-);
+export const usersSubscriptionTierEnum = pgEnum("users_subscription_tier_enum", ["FREE", "PLUS", "PRO"]);
 
 const uuidPk = () =>
   uuid("id")
@@ -51,18 +44,12 @@ export const users = pgTable("users", {
   email: varchar("email").notNull().unique(),
   passwordHash: varchar("password_hash").notNull(),
   displayName: varchar("display_name"),
-  subscriptionTier: usersSubscriptionTierEnum("subscription_tier")
-    .notNull()
-    .default("FREE"),
+  subscriptionTier: usersSubscriptionTierEnum("subscription_tier").notNull().default("FREE"),
   promoCodeActivatedAt: timestamp("promo_code_activated_at", {
     withTimezone: true,
   }),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const refreshTokens = pgTable("refresh_tokens", {
@@ -90,9 +77,7 @@ export const projects = pgTable("projects", {
   })
     .notNull()
     .default("center"),
-  posterBackgroundImageVisible: boolean("poster_background_image_visible")
-    .notNull()
-    .default(true),
+  posterBackgroundImageVisible: boolean("poster_background_image_visible").notNull().default(true),
   ownerId: uuid("owner_id").references(() => users.id, {
     onDelete: "cascade",
   }),
@@ -100,12 +85,8 @@ export const projects = pgTable("projects", {
   guestTokenExpiresAt: timestamp("guest_token_expires_at", {
     withTimezone: true,
   }),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const projectElements = pgTable("project_elements", {
@@ -123,10 +104,7 @@ export const projectElements = pgTable("project_elements", {
   rotation: doublePrecision("rotation").notNull().default(0),
   locked: boolean("locked").notNull().default(false),
   visible: boolean("visible").notNull().default(true),
-  config: jsonb("config")
-    .$type<Record<string, unknown>>()
-    .notNull()
-    .default({}),
+  config: jsonb("config").$type<Record<string, unknown>>().notNull().default({}),
 });
 
 export const userImages = pgTable("user_images", {
@@ -140,12 +118,8 @@ export const userImages = pgTable("user_images", {
   sizeBytes: integer("size_bytes").notNull(),
   widthPx: integer("width_px"),
   heightPx: integer("height_px"),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const exportJobs = pgTable("export_jobs", {
@@ -162,12 +136,8 @@ export const exportJobs = pgTable("export_jobs", {
   mimeType: varchar("mime_type"),
   payloadBase64: text("payload_base64"),
   errorMessage: text("error_message"),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const subscriptions = pgTable("subscriptions", {
@@ -179,13 +149,9 @@ export const subscriptions = pgTable("subscriptions", {
   status: varchar("status").notNull().default("active"),
   source: varchar("source").notNull().default("promo_code"),
   promoCode: varchar("promo_code"),
-  startedAt: timestamp("started_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
   endedAt: timestamp("ended_at", { withTimezone: true }),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 // Relations — let the projects service load elements eagerly (replaces TypeORM eager).
@@ -194,15 +160,12 @@ export const projectsRelations = relations(projects, ({ many, one }) => ({
   owner: one(users, { fields: [projects.ownerId], references: [users.id] }),
 }));
 
-export const projectElementsRelations = relations(
-  projectElements,
-  ({ one }) => ({
-    project: one(projects, {
-      fields: [projectElements.projectId],
-      references: [projects.id],
-    }),
+export const projectElementsRelations = relations(projectElements, ({ one }) => ({
+  project: one(projects, {
+    fields: [projectElements.projectId],
+    references: [projects.id],
   }),
-);
+}));
 
 export type UserRow = typeof users.$inferSelect;
 export type RefreshTokenRow = typeof refreshTokens.$inferSelect;

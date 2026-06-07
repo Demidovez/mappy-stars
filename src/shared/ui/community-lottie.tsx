@@ -3,10 +3,7 @@
 import Lottie, { type LottieRefCurrentProps } from "lottie-react";
 import { useEffect, useRef, useState } from "react";
 
-import {
-  recolorLottieSvgPurplesToBrand,
-  remapLottiePurplesToBrand,
-} from "../lib/lottie-purple-to-brand";
+import { recolorLottieSvgPurplesToBrand, remapLottiePurplesToBrand } from "../lib/lottie-purple-to-brand";
 
 type CommunityLottieProps = {
   className?: string;
@@ -19,9 +16,7 @@ export function CommunityLottie({ className }: CommunityLottieProps) {
   const [inView, setInView] = useState(false);
 
   const [reduceMotion, setReduceMotion] = useState(() =>
-    typeof window !== "undefined"
-      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      : false,
+    typeof window !== "undefined" ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : false,
   );
 
   useEffect(() => {
@@ -115,9 +110,7 @@ export function CommunityLottie({ className }: CommunityLottieProps) {
     if (!animationData) return;
 
     const id = window.requestAnimationFrame(() => {
-      recolorLottieSvgPurplesToBrand(
-        lottieRef.current?.animationContainerRef?.current ?? null,
-      );
+      recolorLottieSvgPurplesToBrand(lottieRef.current?.animationContainerRef?.current ?? null);
     });
 
     return () => window.cancelAnimationFrame(id);
@@ -137,9 +130,7 @@ export function CommunityLottie({ className }: CommunityLottieProps) {
           className="h-full w-full min-h-0"
           aria-hidden
           onDOMLoaded={() => {
-            recolorLottieSvgPurplesToBrand(
-              lottieRef.current?.animationContainerRef?.current ?? null,
-            );
+            recolorLottieSvgPurplesToBrand(lottieRef.current?.animationContainerRef?.current ?? null);
           }}
         />
       ) : (

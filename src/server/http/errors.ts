@@ -57,9 +57,7 @@ export class ConflictError extends AppError {
   }
 }
 export class TooManyRequestsError extends AppError {
-  constructor(
-    message: string | string[] = "ThrottlerException: Too Many Requests",
-  ) {
+  constructor(message: string | string[] = "ThrottlerException: Too Many Requests") {
     super(429, message, "Too Many Requests");
   }
 }

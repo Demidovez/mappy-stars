@@ -5,11 +5,7 @@ import { withErrorHandling } from "@/server/http/errors";
 import { parseUuidParam } from "@/server/http/uuid";
 import { parseJson } from "@/server/http/validate";
 import { updateUserImageSchema } from "@/server/modules/user-images/schemas";
-import {
-  remove,
-  serializeUserImage,
-  updateDisplayName,
-} from "@/server/modules/user-images/user-images-service";
+import { remove, serializeUserImage, updateDisplayName } from "@/server/modules/user-images/user-images-service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

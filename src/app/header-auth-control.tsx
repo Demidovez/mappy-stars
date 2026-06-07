@@ -54,12 +54,7 @@ export function HeaderAuthControl({
 
   if (variant === "icon") {
     return (
-      <Link
-        href="/auth"
-        className={iconPlainClass}
-        aria-label={t("auth")}
-        title={t("auth")}
-      >
+      <Link href="/auth" className={iconPlainClass} aria-label={t("auth")} title={t("auth")}>
         <LogIn className="size-5 shrink-0" strokeWidth={1.75} aria-hidden />
       </Link>
     );

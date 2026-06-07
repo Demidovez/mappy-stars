@@ -11,6 +11,8 @@ import type { MapLayerStyle } from "@/server/modules/map-theme/merge-defaults";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
+const STROKEABLE_SHAPE_TAGS = new Set(["path", "line", "polyline", "polygon", "circle", "ellipse"]);
+
 const LABEL_KIND_TO_LAYER: Record<string, string> = {
   "star-name": "star-names",
   "star-designation": "star-designations",
@@ -21,10 +23,7 @@ const LABEL_KIND_TO_LAYER: Record<string, string> = {
   "grid-label-lat": "grid-values-lat",
 };
 
-function walkElements(
-  node: XmldomElement,
-  visit: (el: XmldomElement) => void,
-): void {
+function walkElements(node: XmldomElement, visit: (el: XmldomElement) => void): void {
   visit(node);
 
   const children = node.childNodes;
@@ -38,10 +37,7 @@ function walkElements(
   }
 }
 
-function paintStrokeShapes(
-  group: XmldomElement | null,
-  style: MapLayerStyle,
-): void {
+function paintStrokeShapes(group: XmldomElement | null, style: MapLayerStyle): void {
   if (!group) {
     return;
   }
@@ -52,14 +48,7 @@ function paintStrokeShapes(
   walkElements(group, (el) => {
     const tag = el.tagName;
 
-    if (
-      tag === "path" ||
-      tag === "line" ||
-      tag === "polyline" ||
-      tag === "polygon" ||
-      tag === "circle" ||
-      tag === "ellipse"
-    ) {
+    if (STROKEABLE_SHAPE_TAGS.has(tag)) {
       el.setAttribute("stroke", stroke);
       el.setAttribute("stroke-width", String(width));
       el.setAttribute("fill", "none");
@@ -67,10 +56,7 @@ function paintStrokeShapes(
   });
 }
 
-function paintFillShapes(
-  group: XmldomElement | null,
-  style: MapLayerStyle,
-): void {
+function paintFillShapes(group: XmldomElement | null, style: MapLayerStyle): void {
   if (!group) {
     return;
   }
@@ -80,12 +66,7 @@ function paintFillShapes(
   walkElements(group, (el) => {
     const tag = el.tagName;
 
-    if (
-      tag === "path" ||
-      tag === "polygon" ||
-      tag === "circle" ||
-      tag === "ellipse"
-    ) {
+    if (tag === "path" || tag === "polygon" || tag === "circle" || tag === "ellipse") {
       el.setAttribute("fill", fill);
 
       if (style.fillOpacity !== undefined) {
@@ -97,20 +78,14 @@ function paintFillShapes(
   });
 }
 
-function bakeLabels(
-  doc: XmldomDocument,
-  layers: Record<string, MapLayerStyle>,
-): void {
+function bakeLabels(doc: XmldomDocument, layers: Record<string, MapLayerStyle>): void {
   const roots = doc.getElementsByTagName("g");
   const toProcess: XmldomElement[] = [];
 
   for (let i = 0; i < roots.length; i++) {
     const g = roots[i];
 
-    if (
-      g.getAttribute("data-label-kind") &&
-      g.getAttribute("data-text") !== null
-    ) {
+    if (g.getAttribute("data-label-kind") && g.getAttribute("data-text") !== null) {
       toProcess.push(g);
     }
   }
@@ -151,11 +126,7 @@ function bakeLabels(
   }
 }
 
-function cfgBool(
-  config: Record<string, unknown>,
-  key: string,
-  defaultValue: boolean,
-): boolean {
+function cfgBool(config: Record<string, unknown>, key: string, defaultValue: boolean): boolean {
   const value = config[key];
 
   return typeof value === "boolean" ? value : defaultValue;
@@ -164,10 +135,7 @@ function cfgBool(
 /**
  * Shows/hides layer groups from user toggles. Skeleton from the renderer contains all layers; visibility is cosmetic only.
  */
-export function applyStarMapLayerVisibility(
-  doc: XmldomDocument,
-  config: Record<string, unknown>,
-): void {
+export function applyStarMapLayerVisibility(doc: XmldomDocument, config: Record<string, unknown>): void {
   const vis = (id: string, show: boolean) => {
     const el = doc.getElementById(id);
 
@@ -197,10 +165,7 @@ export function applyStarMapLayerVisibility(
 
   vis("const-lines", cfgBool(config, "showConstellationLines", true));
   vis("const-names", cfgBool(config, "showConstellationNames", true));
-  vis(
-    "const-boundaries",
-    cfgBool(config, "showConstellationBoundaries", false),
-  );
+  vis("const-boundaries", cfgBool(config, "showConstellationBoundaries", false));
 
   vis("dsos", cfgBool(config, "showDSOs", true));
   vis("dso-names", cfgBool(config, "showDSONames", true));
@@ -217,10 +182,7 @@ export function applyStarMapLayerVisibility(
 /**
  * Applies `mapTheme` from config to a skeleton SVG (`renderMode: skeleton`).
  */
-export function bakeStarMapSkeleton(
-  svgMarkup: string,
-  config: Record<string, unknown>,
-): string {
+export function bakeStarMapSkeleton(svgMarkup: string, config: Record<string, unknown>): string {
   const theme = mergeStarMapThemeDefaults(config);
   const { layers } = theme;
   const parser = new DOMParser();
@@ -258,48 +220,24 @@ export function bakeStarMapSkeleton(
     }
   });
 
-  paintFillShapes(
-    doc.getElementById("milky-way"),
-    layers["milky-way"] ?? { fill: "#ffffff" },
-  );
+  paintFillShapes(doc.getElementById("milky-way"), layers["milky-way"] ?? { fill: "#ffffff" });
   paintFillShapes(
     doc.getElementById("milky-way-bg"),
     layers["milky-way-bg"] ?? layers.background ?? { fill: "#000000" },
   );
 
-  paintStrokeShapes(
-    doc.getElementById("const-lines"),
-    layers["const-lines"] ?? {},
-  );
-  paintStrokeShapes(
-    doc.getElementById("const-boundaries"),
-    layers["const-boundaries"] ?? {},
-  );
+  paintStrokeShapes(doc.getElementById("const-lines"), layers["const-lines"] ?? {});
+  paintStrokeShapes(doc.getElementById("const-boundaries"), layers["const-boundaries"] ?? {});
 
-  paintStrokeShapes(
-    doc.getElementById("plane-equatorial"),
-    layers["plane-equatorial"] ?? {},
-  );
-  paintStrokeShapes(
-    doc.getElementById("plane-ecliptic"),
-    layers["plane-ecliptic"] ?? {},
-  );
-  paintStrokeShapes(
-    doc.getElementById("plane-galactic"),
-    layers["plane-galactic"] ?? {},
-  );
-  paintStrokeShapes(
-    doc.getElementById("plane-supergalactic"),
-    layers["plane-supergalactic"] ?? {},
-  );
+  paintStrokeShapes(doc.getElementById("plane-equatorial"), layers["plane-equatorial"] ?? {});
+  paintStrokeShapes(doc.getElementById("plane-ecliptic"), layers["plane-ecliptic"] ?? {});
+  paintStrokeShapes(doc.getElementById("plane-galactic"), layers["plane-galactic"] ?? {});
+  paintStrokeShapes(doc.getElementById("plane-supergalactic"), layers["plane-supergalactic"] ?? {});
 
   paintFillShapes(doc.getElementById("dsos"), layers.dsos ?? {});
   paintFillShapes(doc.getElementById("planets"), layers.planets ?? {});
 
-  paintStrokeShapes(
-    doc.getElementById("map-border"),
-    layers["map-border"] ?? {},
-  );
+  paintStrokeShapes(doc.getElementById("map-border"), layers["map-border"] ?? {});
 
   bakeLabels(doc, layers);
 

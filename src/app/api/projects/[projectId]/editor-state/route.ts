@@ -4,10 +4,7 @@ import { getAuthUser } from "@/server/http/auth";
 import { withErrorHandling } from "@/server/http/errors";
 import { parseJson } from "@/server/http/validate";
 import { updateEditorStateSchema } from "@/server/modules/editor/schemas";
-import {
-  getEditorState,
-  updateEditorState,
-} from "@/server/modules/projects/projects-service";
+import { getEditorState, updateEditorState } from "@/server/modules/projects/projects-service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,7 +23,5 @@ export const PUT = withErrorHandling(async (req: Request, ctx: Ctx) => {
   const { projectId } = await ctx.params;
   const dto = await parseJson(req, updateEditorStateSchema);
 
-  return NextResponse.json(
-    await updateEditorState(projectId, user.userId, dto),
-  );
+  return NextResponse.json(await updateEditorState(projectId, user.userId, dto));
 });

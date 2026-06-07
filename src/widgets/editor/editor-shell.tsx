@@ -1,13 +1,5 @@
 import { useRouter } from "next/navigation";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useReducer,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import {
@@ -23,15 +15,8 @@ import {
 } from "@/entities/project";
 import { useAuth } from "@/entities/user";
 import { useSaveProject, useExportPoster } from "@/features/save-project";
-import {
-  duplicateEditorProject,
-  normalizeStarMapConfig,
-  refreshProjectStarMapImage,
-} from "@/shared/api";
-import {
-  EDITOR_AUTOSAVE_QUIET_MS,
-  getEditorAutosavePersistDelayMs,
-} from "@/shared/lib/editor-autosave";
+import { duplicateEditorProject, normalizeStarMapConfig, refreshProjectStarMapImage } from "@/shared/api";
+import { EDITOR_AUTOSAVE_QUIET_MS, getEditorAutosavePersistDelayMs } from "@/shared/lib/editor-autosave";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
@@ -48,20 +33,29 @@ interface EditorShellProps {
 const MERGE_HISTORY_MS = 450;
 const STAR_MAP_CIRCLE_SIZE_DEBOUNCE_MS = 300;
 
+const HISTORY_RECORDING_ACTION_TYPES = new Set<EditorAction["type"]>([
+  "setProjectField",
+  "setPosterCanvasSize",
+  "addElement",
+  "duplicateElement",
+  "removeElement",
+  "removeElements",
+  "updateElement",
+  "updateConfig",
+  "moveElement",
+  "moveElements",
+  "moveElementLayerOrder",
+  "patchProjectMeta",
+]);
+
 interface HistorySnapshot {
   project: EditorProject;
   selectedElementIds: string[];
 }
 
-type FlushSaveFn = (
-  project: EditorProject,
-  silent: boolean,
-) => Promise<EditorProject>;
+type FlushSaveFn = (project: EditorProject, silent: boolean) => Promise<EditorProject>;
 
-export function EditorShell({
-  initialProject,
-  guestToken = null,
-}: EditorShellProps) {
+export function EditorShell({ initialProject, guestToken = null }: EditorShellProps) {
   const router = useRouter();
   const { session } = useAuth();
   const sessionRef = useRef(session);
@@ -77,10 +71,7 @@ export function EditorShell({
   const saveRef = useRef(save);
   const { exportPoster, isExporting } = useExportPoster();
 
-  const [state, dispatchRaw] = useReducer(
-    editorReducer,
-    createInitialEditorState(initialProject),
-  );
+  const [state, dispatchRaw] = useReducer(editorReducer, createInitialEditorState(initialProject));
 
   const pastRef = useRef<HistorySnapshot[]>([]);
   const futureRef = useRef<HistorySnapshot[]>([]);
@@ -115,13 +106,9 @@ export function EditorShell({
   const [autosaveFooterVisible, setAutosaveFooterVisible] = useState(false);
   const [layerOrderDragPreview, setLayerOrderDragPreview] = useState(false);
 
-  const [layerOrderPreviewElements, setLayerOrderPreviewElements] = useState<
-    EditorElement[] | null
-  >(null);
+  const [layerOrderPreviewElements, setLayerOrderPreviewElements] = useState<EditorElement[] | null>(null);
 
-  const [layerOrderDragActiveId, setLayerOrderDragActiveId] = useState<
-    string | null
-  >(null);
+  const [layerOrderDragActiveId, setLayerOrderDragActiveId] = useState<string | null>(null);
 
   const [mapRingFrameEditor, setMapRingFrameEditor] = useState<{
     elementId: string;
@@ -156,9 +143,7 @@ export function EditorShell({
       return;
     }
 
-    const el = state.project.elements.find(
-      (e) => e.id === mapRingFrameEditor.elementId,
-    );
+    const el = state.project.elements.find((e) => e.id === mapRingFrameEditor.elementId);
 
     if (!el || el.type !== "star-map") {
       queueMicrotask(() => {
@@ -192,10 +177,7 @@ export function EditorShell({
     }
   }, []);
 
-  const autosavePersistDelayMs = useMemo(
-    () => getEditorAutosavePersistDelayMs(),
-    [],
-  );
+  const autosavePersistDelayMs = useMemo(() => getEditorAutosavePersistDelayMs(), []);
 
   const clearAutosaveTimers = useCallback(() => {
     if (autosaveQuietTimerRef.current != null) {
@@ -299,11 +281,7 @@ export function EditorShell({
 
   const circleStarMapLayoutSig = useMemo(() => {
     return state.project.elements
-      .filter(
-        (e): e is StarMapElement =>
-          e.type === "star-map" &&
-          normalizeStarMapConfig(e.config).shape === "circle",
-      )
+      .filter((e): e is StarMapElement => e.type === "star-map" && normalizeStarMapConfig(e.config).shape === "circle")
       .map((e) => `${e.id}:${Math.round(e.width)}x${Math.round(e.height)}`)
       .sort()
       .join("|");
@@ -334,9 +312,7 @@ export function EditorShell({
       }
 
       const hasCircleStarMap = proj.elements.some(
-        (e) =>
-          e.type === "star-map" &&
-          normalizeStarMapConfig(e.config).shape === "circle",
+        (e) => e.type === "star-map" && normalizeStarMapConfig(e.config).shape === "circle",
       );
 
       if (!hasCircleStarMap) {
@@ -362,10 +338,7 @@ export function EditorShell({
 
   const dispatchWithHistory = useCallback(
     (action: EditorAction) => {
-      if (
-        action.type === "restoreSnapshot" ||
-        action.type === "syncProjectFromServer"
-      ) {
+      if (action.type === "restoreSnapshot" || action.type === "syncProjectFromServer") {
         dispatchRaw(action);
 
         return;
@@ -386,19 +359,7 @@ export function EditorShell({
         return;
       }
 
-      const recordsHistory =
-        action.type === "setProjectField" ||
-        action.type === "setPosterCanvasSize" ||
-        action.type === "addElement" ||
-        action.type === "duplicateElement" ||
-        action.type === "removeElement" ||
-        action.type === "removeElements" ||
-        action.type === "updateElement" ||
-        action.type === "updateConfig" ||
-        action.type === "moveElement" ||
-        action.type === "moveElements" ||
-        action.type === "moveElementLayerOrder" ||
-        action.type === "patchProjectMeta";
+      const recordsHistory = HISTORY_RECORDING_ACTION_TYPES.has(action.type);
 
       if (recordsHistory) {
         let shouldPush = true;
@@ -526,21 +487,15 @@ export function EditorShell({
   }, [clearAutosaveTimers]);
 
   const handleInspectorColorPickerDismiss = useCallback(() => {
-    inspectorColorPickerAutosaveHoldRef.current = Math.max(
-      0,
-      inspectorColorPickerAutosaveHoldRef.current - 1,
-    );
+    inspectorColorPickerAutosaveHoldRef.current = Math.max(0, inspectorColorPickerAutosaveHoldRef.current - 1);
     queueMicrotask(() => {
       scheduleAutosaveDebounced();
     });
   }, [scheduleAutosaveDebounced]);
 
-  const onStarMapResize = useCallback(
-    (elementId: string, patch: Partial<EditorElement>) => {
-      dispatchRaw({ type: "resizeElement", elementId, patch });
-    },
-    [],
-  );
+  const onStarMapResize = useCallback((elementId: string, patch: Partial<EditorElement>) => {
+    dispatchRaw({ type: "resizeElement", elementId, patch });
+  }, []);
 
   const onStarMapResizeGestureEnd = useCallback(() => {
     pendingStarMapRasterRefreshRef.current = true;
@@ -590,8 +545,7 @@ export function EditorShell({
 
       return saved;
     } catch (saveError) {
-      const message =
-        saveError instanceof Error ? saveError.message : "Save failed";
+      const message = saveError instanceof Error ? saveError.message : "Save failed";
 
       dismissSaveErrorToast();
 
@@ -646,11 +600,7 @@ export function EditorShell({
         return;
       }
 
-      if (
-        target.closest(
-          "input, textarea, select, [contenteditable='true'], [role='dialog']",
-        )
-      ) {
+      if (target.closest("input, textarea, select, [contenteditable='true'], [role='dialog']")) {
         return;
       }
 
@@ -821,18 +771,11 @@ export function EditorShell({
   );
 
   const handleMarqueeSelect = useCallback(
-    (
-      elementIds: readonly string[],
-      additive: boolean,
-      additiveMergeBase?: readonly string[] | null,
-    ) => {
+    (elementIds: readonly string[], additive: boolean, additiveMergeBase?: readonly string[] | null) => {
       const ids = [...elementIds];
 
       if (additive) {
-        const base =
-          additiveMergeBase != null
-            ? additiveMergeBase
-            : stateRef.current.selectedElementIds;
+        const base = additiveMergeBase != null ? additiveMergeBase : stateRef.current.selectedElementIds;
 
         const next = new Set(base);
 
@@ -856,9 +799,7 @@ export function EditorShell({
 
   const handleDuplicateLayer = useCallback(
     (elementId: string) => {
-      const el = stateRef.current.project.elements.find(
-        (e) => e.id === elementId,
-      );
+      const el = stateRef.current.project.elements.find((e) => e.id === elementId);
 
       if (!el) {
         return;
@@ -882,9 +823,7 @@ export function EditorShell({
 
   const handleToggleLayerVisibility = useCallback(
     (elementId: string) => {
-      const el = stateRef.current.project.elements.find(
-        (e) => e.id === elementId,
-      );
+      const el = stateRef.current.project.elements.find((e) => e.id === elementId);
 
       if (!el) {
         return;
@@ -898,15 +837,10 @@ export function EditorShell({
         patch: { visible: !currentlyVisible },
       });
 
-      if (
-        currentlyVisible &&
-        stateRef.current.selectedElementIds.includes(elementId)
-      ) {
+      if (currentlyVisible && stateRef.current.selectedElementIds.includes(elementId)) {
         dispatchWithHistory({
           type: "setSelection",
-          elementIds: stateRef.current.selectedElementIds.filter(
-            (id) => id !== elementId,
-          ),
+          elementIds: stateRef.current.selectedElementIds.filter((id) => id !== elementId),
         });
       }
     },
@@ -928,17 +862,13 @@ export function EditorShell({
         source = await flushSaveHolderRef.current.fn(source, true);
       }
 
-      const copyLabel =
-        locale === "ru" ? `Копия: ${source.name}` : `Copy of ${source.name}`;
+      const copyLabel = locale === "ru" ? `Копия: ${source.name}` : `Copy of ${source.name}`;
 
       const duplicated = await duplicateEditorProject(source, copyLabel);
 
       router.push(`/projects/${duplicated.id}`);
     } catch (duplicateError) {
-      const msg =
-        duplicateError instanceof Error
-          ? duplicateError.message
-          : t("duplicateProjectFailed");
+      const msg = duplicateError instanceof Error ? duplicateError.message : t("duplicateProjectFailed");
 
       setError(msg);
     }
@@ -965,8 +895,7 @@ export function EditorShell({
 
       await exportPoster(activeProject.id, format);
     } catch (exportError) {
-      const msg =
-        exportError instanceof Error ? exportError.message : "Export failed";
+      const msg = exportError instanceof Error ? exportError.message : "Export failed";
 
       if (!state.isDirty) {
         setError(msg);
@@ -981,17 +910,13 @@ export function EditorShell({
       )}
     >
       <div
-        className={cn(
-          "grid min-h-0 flex-1 grid-cols-1 gap-0 xl:grid-cols-[300px_minmax(0,1fr)_320px] xl:grid-rows-1",
-        )}
+        className={cn("grid min-h-0 flex-1 grid-cols-1 gap-0 xl:grid-cols-[300px_minmax(0,1fr)_320px] xl:grid-rows-1")}
       >
         <div className="min-h-0 xl:h-full">
           <ElementTreePanel
             projectId={state.project.id}
             isAuthenticated={Boolean(session)}
-            onProjectMetaPatched={(patch) =>
-              dispatchWithHistory({ type: "patchProjectMeta", patch })
-            }
+            onProjectMetaPatched={(patch) => dispatchWithHistory({ type: "patchProjectMeta", patch })}
             projectName={state.project.name}
             projectDescription={state.project.description}
             feedback={feedback}
@@ -1026,9 +951,7 @@ export function EditorShell({
             }
             onToggleLayerVisibility={handleToggleLayerVisibility}
             revealLayerListRequest={revealLayerListRequest}
-            onRevealLayerListRequestHandled={
-              handleRevealLayerListRequestHandled
-            }
+            onRevealLayerListRequestHandled={handleRevealLayerListRequestHandled}
             onDuplicateProject={handleDuplicateProject}
             onLayerOrderDragChange={setLayerOrderDragPreview}
             onLayerOrderPreviewChange={setLayerOrderPreviewElements}
@@ -1050,9 +973,7 @@ export function EditorShell({
               onMoveGestureStart={onMoveGestureStart}
               onCanvasElementDragStart={onCanvasElementDragStart}
               onCanvasElementDragEnd={onCanvasElementDragEnd}
-              onMoveElements={(moves) =>
-                dispatchWithHistory({ type: "moveElements", moves })
-              }
+              onMoveElements={(moves) => dispatchWithHistory({ type: "moveElements", moves })}
               onStarMapResize={onStarMapResize}
               onStarMapResizeGestureEnd={onStarMapResizeGestureEnd}
               onRemoveSelected={() =>
@@ -1080,9 +1001,7 @@ export function EditorShell({
             onExportPng={() => handleExport("png")}
             onExportPdf={() => handleExport("pdf")}
             isExporting={isExporting}
-            onProjectFieldChange={(field, value) =>
-              dispatchWithHistory({ type: "setProjectField", field, value })
-            }
+            onProjectFieldChange={(field, value) => dispatchWithHistory({ type: "setProjectField", field, value })}
             onColorPickerOpen={handleInspectorColorPickerOpen}
             onColorPickerDismiss={handleInspectorColorPickerDismiss}
             onPosterCanvasSizeChange={(posterWidth, posterHeight) =>
@@ -1092,12 +1011,8 @@ export function EditorShell({
                 posterHeight,
               })
             }
-            onElementChange={(elementId, patch) =>
-              dispatchWithHistory({ type: "updateElement", elementId, patch })
-            }
-            onConfigChange={(elementId, patch) =>
-              dispatchWithHistory({ type: "updateConfig", elementId, patch })
-            }
+            onElementChange={(elementId, patch) => dispatchWithHistory({ type: "updateElement", elementId, patch })}
+            onConfigChange={(elementId, patch) => dispatchWithHistory({ type: "updateConfig", elementId, patch })}
             mapRingFrameEditor={mapRingFrameEditor}
             onMapRingFrameEditorChange={setMapRingFrameEditor}
             onDuplicateLayer={handleDuplicateLayer}

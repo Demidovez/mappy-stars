@@ -14,9 +14,7 @@ function cookieName(): string {
 function resolveSecure(sameSite: SameSite): boolean {
   const explicit = process.env.REFRESH_COOKIE_SECURE;
 
-  const secure =
-    explicit === "true" ||
-    (explicit !== "false" && process.env.NODE_ENV === "production");
+  const secure = explicit === "true" || (explicit !== "false" && process.env.NODE_ENV === "production");
 
   return sameSite === "none" ? true : secure;
 }
@@ -52,10 +50,7 @@ export function clearRefreshTokenCookie(res: NextResponse): void {
   });
 }
 
-export function readRefreshTokenFromRequest(
-  req: Request,
-  bodyToken?: string,
-): string | undefined {
+export function readRefreshTokenFromRequest(req: Request, bodyToken?: string): string | undefined {
   const name = cookieName();
   const header = req.headers.get("cookie") ?? "";
 

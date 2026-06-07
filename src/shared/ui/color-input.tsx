@@ -1,14 +1,7 @@
 "use client";
 
 import { Pipette } from "lucide-react";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Color, ColorPicker } from "react-beautiful-color";
 import { createPortal } from "react-dom";
 
@@ -73,9 +66,7 @@ export function ColorInput({
   const [hexFocus, setHexFocus] = useState(false);
   const [hexDraft, setHexDraft] = useState("");
 
-  const hexDisplay = hexFocus
-    ? hexDraft
-    : rgbToHexDigits(parsed.r, parsed.g, parsed.b);
+  const hexDisplay = hexFocus ? hexDraft : rgbToHexDigits(parsed.r, parsed.g, parsed.b);
 
   const effectiveAlpha = hideOpacity ? 1 : parsed.a;
   const opacityPercent = Math.round(effectiveAlpha * 100);
@@ -123,15 +114,9 @@ export function ColorInput({
 
     const r = row.getBoundingClientRect();
 
-    const width = Math.min(
-      POPOVER_WIDTH_PX,
-      window.innerWidth - VIEWPORT_MARGIN_PX * 2,
-    );
+    const width = Math.min(POPOVER_WIDTH_PX, window.innerWidth - VIEWPORT_MARGIN_PX * 2);
 
-    const left = Math.min(
-      Math.max(VIEWPORT_MARGIN_PX, r.left),
-      window.innerWidth - width - VIEWPORT_MARGIN_PX,
-    );
+    const left = Math.min(Math.max(VIEWPORT_MARGIN_PX, r.left), window.innerWidth - width - VIEWPORT_MARGIN_PX);
 
     setPopoverRect({
       top: r.bottom + POPOVER_GAP_PX,
@@ -248,9 +233,7 @@ export function ColorInput({
 
       const { r, g, b } = next.getRgb();
 
-      onChangeRef.current(
-        formatHexColor(r, g, b, hideOpacity ? 1 : pickerAlphaRef.current),
-      );
+      onChangeRef.current(formatHexColor(r, g, b, hideOpacity ? 1 : pickerAlphaRef.current));
     },
     [hideOpacity],
   );
@@ -328,15 +311,11 @@ export function ColorInput({
           <div
             className="absolute inset-0"
             style={{
-              backgroundImage:
-                "repeating-conic-gradient(hsl(var(--muted)) 0% 25%, hsl(var(--background)) 0% 50%)",
+              backgroundImage: "repeating-conic-gradient(hsl(var(--muted)) 0% 25%, hsl(var(--background)) 0% 50%)",
               backgroundSize: "8px 8px",
             }}
           />
-          <div
-            className="absolute inset-0"
-            style={{ backgroundColor: rgbaCss }}
-          />
+          <div className="absolute inset-0" style={{ backgroundColor: rgbaCss }} />
         </button>
         <div
           className={cn(
@@ -378,9 +357,7 @@ export function ColorInput({
         </div>
       </div>
 
-      {typeof document !== "undefined" && pickerPanel
-        ? createPortal(pickerPanel, document.body)
-        : null}
+      {typeof document !== "undefined" && pickerPanel ? createPortal(pickerPanel, document.body) : null}
 
       {!hideOpacity ? (
         <div className="flex flex-col gap-1.5">
@@ -401,9 +378,7 @@ export function ColorInput({
                 return;
               }
 
-              onChangeRef.current(
-                formatHexColor(parsed.r, parsed.g, parsed.b, next / 100),
-              );
+              onChangeRef.current(formatHexColor(parsed.r, parsed.g, parsed.b, next / 100));
             }}
             aria-label={t("colorOpacityPercent")}
           />
@@ -414,7 +389,5 @@ export function ColorInput({
 }
 
 function rgbToHexDigits(r: number, g: number, b: number): string {
-  return [r, g, b]
-    .map((channel) => channel.toString(16).padStart(2, "0").toUpperCase())
-    .join("");
+  return [r, g, b].map((channel) => channel.toString(16).padStart(2, "0").toUpperCase()).join("");
 }

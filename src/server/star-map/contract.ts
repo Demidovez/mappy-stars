@@ -23,8 +23,7 @@ export const SKELETON_LAYER_IDS = {
   mapBorder: "map-border",
 } as const;
 
-export type SkeletonLayerId =
-  (typeof SKELETON_LAYER_IDS)[keyof typeof SKELETON_LAYER_IDS];
+export type SkeletonLayerId = (typeof SKELETON_LAYER_IDS)[keyof typeof SKELETON_LAYER_IDS];
 
 export const LABEL_KINDS = {
   starName: "star-name",

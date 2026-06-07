@@ -7,9 +7,7 @@ const encoder = new TextEncoder();
  * verify side, so sign and verify always agree even if the env is unset in dev.
  */
 export function accessSecret(): Uint8Array {
-  return encoder.encode(
-    process.env.JWT_ACCESS_SECRET ?? "change-me-access-secret",
-  );
+  return encoder.encode(process.env.JWT_ACCESS_SECRET ?? "change-me-access-secret");
 }
 
 export function refreshSecret(): Uint8Array {

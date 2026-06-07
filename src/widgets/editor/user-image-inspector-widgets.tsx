@@ -1,13 +1,7 @@
 "use client";
 
 import { Loader2Icon, Trash2, ImageIcon } from "lucide-react";
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { fetchUserImageBlob, listUserImages } from "@/shared/api";
 import { cn } from "@/shared/lib/utils";
@@ -44,27 +38,15 @@ export function userImageFileNameWithExt(
   mimeType: string | undefined,
   fallbackBase: string,
 ): string {
-  const ext = extensionFromUserImageMime(
-    mimeType && mimeType.length > 0 ? mimeType : "image/jpeg",
-  );
+  const ext = extensionFromUserImageMime(mimeType && mimeType.length > 0 ? mimeType : "image/jpeg");
 
-  const raw = (displayName?.trim() || fallbackBase).replace(
-    /\.(jpe?g|png|gif|webp)$/i,
-    "",
-  );
+  const raw = (displayName?.trim() || fallbackBase).replace(/\.(jpe?g|png|gif|webp)$/i, "");
 
   return `${raw}.${ext}`;
 }
 
-function userImageDisplayFileLabelFromSummary(
-  found: UserImageSummary | undefined,
-  fallbackBase: string,
-): string {
-  return userImageFileNameWithExt(
-    found?.displayName,
-    found?.mimeType,
-    fallbackBase,
-  );
+function userImageDisplayFileLabelFromSummary(found: UserImageSummary | undefined, fallbackBase: string): string {
+  return userImageFileNameWithExt(found?.displayName, found?.mimeType, fallbackBase);
 }
 
 const MIDDLE_ELLIPSIS = "...";
@@ -190,31 +172,28 @@ export function UserImageInspectorSwatch({
   const swatchClass =
     "relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-input shadow-xs";
 
-  const inner =
-    !canFetch || !id ? (
-      <ImageIcon className="size-4 text-muted-foreground" aria-hidden />
-    ) : loading && !previewUrl ? (
-      <Loader2Icon
-        className="size-4 animate-spin text-muted-foreground motion-reduce:animate-none"
-        aria-hidden
-      />
-    ) : !previewUrl ? (
-      <ImageIcon className="size-4 text-muted-foreground" aria-hidden />
-    ) : (
-      // eslint-disable-next-line @next/next/no-img-element -- object/data URL from an authorized fetch; next/image can't optimize it
-      <img
-        alt=""
-        src={previewUrl}
-        className="absolute inset-0 size-full object-cover"
-      />
+  const skipPreviewFetch = !canFetch || !id;
+
+  let inner;
+
+  if (skipPreviewFetch) {
+    inner = <ImageIcon className="size-4 text-muted-foreground" aria-hidden />;
+  } else if (loading && !previewUrl) {
+    inner = (
+      <Loader2Icon className="size-4 animate-spin text-muted-foreground motion-reduce:animate-none" aria-hidden />
     );
+  } else if (!previewUrl) {
+    inner = <ImageIcon className="size-4 text-muted-foreground" aria-hidden />;
+  } else {
+    inner = (
+      // eslint-disable-next-line @next/next/no-img-element -- object/data URL from an authorized fetch; next/image can't optimize it
+      <img alt="" src={previewUrl} className="absolute inset-0 size-full object-cover" />
+    );
+  }
 
   if (!canFetch) {
     return (
-      <div
-        className={cn(swatchClass, "bg-muted/30", dimmed && "opacity-50")}
-        aria-hidden
-      >
+      <div className={cn(swatchClass, "bg-muted/30", dimmed && "opacity-50")} aria-hidden>
         {inner}
       </div>
     );
@@ -296,9 +275,7 @@ export function UserImageInspectorNameBar({
     }
 
     if (!canFetch) {
-      setFileLabel(
-        userImageFileNameWithExt(undefined, undefined, fallbackBase),
-      );
+      setFileLabel(userImageFileNameWithExt(undefined, undefined, fallbackBase));
       setLoading(false);
 
       return;
@@ -321,9 +298,7 @@ export function UserImageInspectorNameBar({
         setFileLabel(userImageDisplayFileLabelFromSummary(found, fallbackBase));
       } catch {
         if (!cancelled) {
-          setFileLabel(
-            userImageFileNameWithExt(undefined, undefined, fallbackBase),
-          );
+          setFileLabel(userImageFileNameWithExt(undefined, undefined, fallbackBase));
         }
       } finally {
         if (!cancelled) {
@@ -337,29 +312,19 @@ export function UserImageInspectorNameBar({
     };
   }, [canFetch, fallbackBase, trimmedId]);
 
-  const fullLabel =
-    fileLabel ?? userImageFileNameWithExt(undefined, undefined, fallbackBase);
+  const fullLabel = fileLabel ?? userImageFileNameWithExt(undefined, undefined, fallbackBase);
 
-  const displayLabel =
-    loading || fileLabel == null
-      ? null
-      : middleEllipsisFileName(fullLabel, charBudget);
+  const displayLabel = loading || fileLabel == null ? null : middleEllipsisFileName(fullLabel, charBudget);
 
   return (
-    <div
-      ref={rowRef}
-      className="flex min-h-9 min-w-0 flex-1 items-center gap-1"
-    >
+    <div ref={rowRef} className="flex min-h-9 min-w-0 flex-1 items-center gap-1">
       <span
         className="min-w-0 flex-1 truncate whitespace-nowrap text-sm leading-tight text-foreground"
         title={fullLabel}
       >
         {loading ? (
           <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-            <Loader2Icon
-              className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none"
-              aria-hidden
-            />
+            <Loader2Icon className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
             <span className="sr-only">{t(loadingLabelKey)}</span>
           </span>
         ) : (
@@ -392,12 +357,8 @@ export function InspectorImageFieldRow({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex min-h-6 items-center justify-between gap-2">
-        <span className="text-xs font-medium text-muted-foreground">
-          {label}
-        </span>
-        {labelEnd != null ? (
-          <div className="flex shrink-0 items-center">{labelEnd}</div>
-        ) : null}
+        <span className="text-xs font-medium text-muted-foreground">{label}</span>
+        {labelEnd != null ? <div className="flex shrink-0 items-center">{labelEnd}</div> : null}
       </div>
       {children}
     </div>

@@ -3,10 +3,7 @@ import { NextResponse } from "next/server";
 import { getAuthUser } from "@/server/http/auth";
 import { withErrorHandling } from "@/server/http/errors";
 import { parseJson } from "@/server/http/validate";
-import {
-  createForUser,
-  listForUser,
-} from "@/server/modules/projects/projects-service";
+import { createForUser, listForUser } from "@/server/modules/projects/projects-service";
 import { createProjectSchema } from "@/server/modules/projects/schemas";
 
 export const runtime = "nodejs";

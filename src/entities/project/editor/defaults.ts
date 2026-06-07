@@ -20,9 +20,7 @@ function createId() {
   return crypto.randomUUID();
 }
 
-export function dividerAutoStrokeColorForPosterBackground(
-  posterBackground?: string,
-): string {
+export function dividerAutoStrokeColorForPosterBackground(posterBackground?: string): string {
   const parsed = parseHexColor(posterBackground ?? "#ffffff");
 
   if (!parsed) {
@@ -38,11 +36,11 @@ export function dividerAutoStrokeColorForPosterBackground(
  * Star map fill vs poster (same luminance rule as {@link dividerAutoStrokeColorForPosterBackground}),
  * then star / label / object color contrasting the map interior.
  */
-export function starMapDefaultColorsFromPosterBackground(
-  posterBackground?: string,
-): { mapBackground: string; starColor: string } {
-  const mapBackground =
-    dividerAutoStrokeColorForPosterBackground(posterBackground);
+export function starMapDefaultColorsFromPosterBackground(posterBackground?: string): {
+  mapBackground: string;
+  starColor: string;
+} {
+  const mapBackground = dividerAutoStrokeColorForPosterBackground(posterBackground);
 
   const starColor = dividerAutoStrokeColorForPosterBackground(mapBackground);
 
@@ -52,8 +50,7 @@ export function starMapDefaultColorsFromPosterBackground(
 export function coerceDividerElement(element: DividerElement): DividerElement {
   const raw = element.config as unknown as Record<string, unknown>;
 
-  const lineStyle: DividerLineStyle =
-    raw.lineStyle === "dashed" ? "dashed" : "solid";
+  const lineStyle: DividerLineStyle = raw.lineStyle === "dashed" ? "dashed" : "solid";
 
   let opacity = 100;
 
@@ -61,15 +58,9 @@ export function coerceDividerElement(element: DividerElement): DividerElement {
     opacity = Math.min(100, Math.max(0, Math.round(raw.opacity)));
   }
 
-  const color =
-    typeof raw.color === "string" && raw.color.trim()
-      ? raw.color.trim()
-      : "#000000";
+  const color = typeof raw.color === "string" && raw.color.trim() ? raw.color.trim() : "#000000";
 
-  const thickness =
-    typeof raw.thickness === "number" && Number.isFinite(raw.thickness)
-      ? raw.thickness
-      : undefined;
+  const thickness = typeof raw.thickness === "number" && Number.isFinite(raw.thickness) ? raw.thickness : undefined;
 
   const height =
     element.height >= 2
@@ -94,24 +85,19 @@ export function coerceImageElement(element: ImageElement): ImageElement {
   const rasterDefaults = defaultImageRasterConfig();
   const fitRaw = raw.objectFit;
 
-  const objectFit =
-    fitRaw === "contain" || fitRaw === "fill"
-      ? fitRaw
-      : rasterDefaults.objectFit;
+  const objectFit = fitRaw === "contain" || fitRaw === "fill" ? fitRaw : rasterDefaults.objectFit;
 
   const posRaw = raw.objectPosition;
 
   const objectPosition: PosterBackgroundObjectPosition =
-    typeof posRaw === "string" &&
-    (POSTER_BACKGROUND_OBJECT_POSITIONS as readonly string[]).includes(posRaw)
+    typeof posRaw === "string" && (POSTER_BACKGROUND_OBJECT_POSITIONS as readonly string[]).includes(posRaw)
       ? (posRaw as PosterBackgroundObjectPosition)
       : rasterDefaults.objectPosition;
 
   return {
     ...element,
     config: {
-      userImageId:
-        typeof raw.userImageId === "string" ? raw.userImageId.trim() : "",
+      userImageId: typeof raw.userImageId === "string" ? raw.userImageId.trim() : "",
       objectFit,
       objectPosition,
     },
@@ -192,13 +178,7 @@ export function syncCanvasFrameLayout(
   posterHeight: number,
   elements: EditorElement[],
 ): EditorElement[] {
-  return syncElementsForPosterSizeChange(
-    posterWidth,
-    posterHeight,
-    posterWidth,
-    posterHeight,
-    elements,
-  );
+  return syncElementsForPosterSizeChange(posterWidth, posterHeight, posterWidth, posterHeight, elements);
 }
 
 export function createElement(
@@ -218,8 +198,7 @@ export function createElement(
       const mapWidth = Math.round(pw * 0.7);
       const mapHeight = mapWidth;
 
-      const { mapBackground, starColor } =
-        starMapDefaultColorsFromPosterBackground(posterBackgroundColor);
+      const { mapBackground, starColor } = starMapDefaultColorsFromPosterBackground(posterBackgroundColor);
 
       return {
         id: createId(),
@@ -298,8 +277,7 @@ export function createElement(
       const ph = posterHeight ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterHeight;
       const margin = 24;
 
-      const jitterAxis = (axisLen: number) =>
-        Math.floor(axisLen * (0.05 + Math.random() * 0.05));
+      const jitterAxis = (axisLen: number) => Math.floor(axisLen * (0.05 + Math.random() * 0.05));
 
       const widthPx = Math.round(pw * 0.5);
       const heightPx = Math.max(1, Math.round(widthPx * 0.02));
@@ -317,9 +295,7 @@ export function createElement(
         locked: false,
         visible: true,
         config: {
-          color: dividerAutoStrokeColorForPosterBackground(
-            posterBackgroundColor,
-          ),
+          color: dividerAutoStrokeColorForPosterBackground(posterBackgroundColor),
           lineStyle: "solid",
           opacity: 100,
         },
@@ -347,9 +323,7 @@ export function createElement(
         locked: false,
         visible: true,
         config: {
-          color: dividerAutoStrokeColorForPosterBackground(
-            posterBackgroundColor,
-          ),
+          color: dividerAutoStrokeColorForPosterBackground(posterBackgroundColor),
           strokeWidth,
           inset,
           borderRadius: 0,
@@ -436,9 +410,7 @@ export function createElement(
   }
 }
 
-export function normalizeElementsOrder(
-  elements: EditorElement[],
-): EditorElement[] {
+export function normalizeElementsOrder(elements: EditorElement[]): EditorElement[] {
   return elements.map((element, index) => ({
     ...element,
     layerOrder: index,

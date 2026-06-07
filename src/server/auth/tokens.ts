@@ -36,9 +36,7 @@ export async function verifyAccessToken(token: string): Promise<AccessClaims> {
   return { sub: String(payload.sub), email: String(payload.email ?? "") };
 }
 
-export async function verifyRefreshToken(
-  token: string,
-): Promise<RefreshClaims> {
+export async function verifyRefreshToken(token: string): Promise<RefreshClaims> {
   const { payload } = await jwtVerify(token, refreshSecret());
 
   return {

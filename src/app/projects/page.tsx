@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  Copy,
-  EllipsisVerticalIcon,
-  FileText,
-  PencilLine,
-  Trash2,
-} from "lucide-react";
+import { Copy, EllipsisVerticalIcon, FileText, PencilLine, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -57,19 +51,14 @@ export default function ProjectsListPage() {
   const [renameName, setRenameName] = useState("");
   const [renameSaving, setRenameSaving] = useState(false);
 
-  const [descriptionTarget, setDescriptionTarget] =
-    useState<ProjectSummary | null>(null);
+  const [descriptionTarget, setDescriptionTarget] = useState<ProjectSummary | null>(null);
 
   const [descriptionDraft, setDescriptionDraft] = useState("");
   const [descriptionSaving, setDescriptionSaving] = useState(false);
 
-  const [projectDialogError, setProjectDialogError] = useState<string | null>(
-    null,
-  );
+  const [projectDialogError, setProjectDialogError] = useState<string | null>(null);
 
-  const [duplicatingProjectId, setDuplicatingProjectId] = useState<
-    string | null
-  >(null);
+  const [duplicatingProjectId, setDuplicatingProjectId] = useState<string | null>(null);
 
   const [deleteTarget, setDeleteTarget] = useState<ProjectSummary | null>(null);
   const [deleteSaving, setDeleteSaving] = useState(false);
@@ -132,14 +121,10 @@ export default function ProjectsListPage() {
     try {
       const updated = await updateProject(renameTarget.id, { name: trimmed });
 
-      setProjects((prev) =>
-        prev.map((p) => (p.id === updated.id ? updated : p)),
-      );
+      setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
       setRenameTarget(null);
     } catch (err) {
-      setProjectDialogError(
-        err instanceof Error ? err.message : t("projectUpdateFailed"),
-      );
+      setProjectDialogError(err instanceof Error ? err.message : t("projectUpdateFailed"));
     } finally {
       setRenameSaving(false);
     }
@@ -158,14 +143,10 @@ export default function ProjectsListPage() {
         description: descriptionDraft.trim() || "",
       });
 
-      setProjects((prev) =>
-        prev.map((p) => (p.id === updated.id ? updated : p)),
-      );
+      setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
       setDescriptionTarget(null);
     } catch (err) {
-      setProjectDialogError(
-        err instanceof Error ? err.message : t("projectUpdateFailed"),
-      );
+      setProjectDialogError(err instanceof Error ? err.message : t("projectUpdateFailed"));
     } finally {
       setDescriptionSaving(false);
     }
@@ -177,15 +158,13 @@ export default function ProjectsListPage() {
     try {
       const source = await getEditorState(project.id);
 
-      const copyLabel =
-        locale === "ru" ? `Копия: ${source.name}` : `Copy of ${source.name}`;
+      const copyLabel = locale === "ru" ? `Копия: ${source.name}` : `Copy of ${source.name}`;
 
       const duplicated = await duplicateEditorProject(source, copyLabel);
 
       router.push(`/projects/${duplicated.id}`);
     } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : t("duplicateProjectFailed");
+      const msg = err instanceof Error ? err.message : t("duplicateProjectFailed");
 
       toast.error(t("duplicateProjectFailed"), { description: msg });
     } finally {
@@ -263,10 +242,7 @@ export default function ProjectsListPage() {
         ) : (
           <div className="grid gap-4">
             {projects.map((project) => (
-              <Card
-                key={project.id}
-                className="transition-colors hover:border-primary/40 hover:shadow-md"
-              >
+              <Card key={project.id} className="transition-colors hover:border-primary/40 hover:shadow-md">
                 <CardHeader className="space-y-4 pb-4">
                   <div className="flex items-start gap-2">
                     <Link
@@ -275,13 +251,10 @@ export default function ProjectsListPage() {
                     >
                       <CardTitle>{project.name}</CardTitle>
                       {project.description ? (
-                        <p className="line-clamp-2 text-sm text-muted-foreground">
-                          {project.description}
-                        </p>
+                        <p className="line-clamp-2 text-sm text-muted-foreground">{project.description}</p>
                       ) : null}
                       <CardDescription>
-                        {t("lastSaved")}:{" "}
-                        {new Date(project.updatedAt).toLocaleDateString()}
+                        {t("lastSaved")}: {new Date(project.updatedAt).toLocaleDateString()}
                       </CardDescription>
                     </Link>
                     <DropdownMenu>
@@ -298,9 +271,7 @@ export default function ProjectsListPage() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="min-w-48">
                         <DropdownMenuItem
-                          disabled={
-                            duplicatingProjectId !== null || deleteSaving
-                          }
+                          disabled={duplicatingProjectId !== null || deleteSaving}
                           onSelect={() => {
                             void handleDuplicateProject(project);
                           }}
@@ -309,26 +280,18 @@ export default function ProjectsListPage() {
                           {t("duplicateProject")}
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          disabled={deleteSaving}
-                          onSelect={() => setRenameTarget(project)}
-                        >
+                        <DropdownMenuItem disabled={deleteSaving} onSelect={() => setRenameTarget(project)}>
                           <PencilLine className="size-4" aria-hidden />
                           {t("renameProject")}
                         </DropdownMenuItem>
-                        <DropdownMenuItem
-                          disabled={deleteSaving}
-                          onSelect={() => setDescriptionTarget(project)}
-                        >
+                        <DropdownMenuItem disabled={deleteSaving} onSelect={() => setDescriptionTarget(project)}>
                           <FileText className="size-4" aria-hidden />
                           {t("editProjectDescription")}
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
                           variant="destructive"
-                          disabled={
-                            duplicatingProjectId !== null || deleteSaving
-                          }
+                          disabled={duplicatingProjectId !== null || deleteSaving}
                           onSelect={() => setDeleteTarget(project)}
                         >
                           <Trash2 className="size-4" aria-hidden />
@@ -342,9 +305,7 @@ export default function ProjectsListPage() {
                       {project.elementCount} {t("layerCountUnit")}
                     </Badge>
                     <Button variant="ghost" size="sm" asChild>
-                      <Link href={`/projects/${project.id}`}>
-                        {t("editor")}
-                      </Link>
+                      <Link href={`/projects/${project.id}`}>{t("editor")}</Link>
                     </Button>
                   </div>
                 </CardHeader>
@@ -376,16 +337,9 @@ export default function ProjectsListPage() {
                 disabled={renameSaving}
               />
             </div>
-            {projectDialogError ? (
-              <p className="text-sm text-destructive">{projectDialogError}</p>
-            ) : null}
+            {projectDialogError ? <p className="text-sm text-destructive">{projectDialogError}</p> : null}
             <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={renameSaving}
-                onClick={() => setRenameTarget(null)}
-              >
+              <Button type="button" variant="outline" disabled={renameSaving} onClick={() => setRenameTarget(null)}>
                 {t("cancel")}
               </Button>
               <Button
@@ -413,9 +367,7 @@ export default function ProjectsListPage() {
               <DialogTitle>{t("editProjectDescription")}</DialogTitle>
             </DialogHeader>
             <div className="grid gap-2">
-              <Label htmlFor="project-description-input">
-                {t("projectDescription")}
-              </Label>
+              <Label htmlFor="project-description-input">{t("projectDescription")}</Label>
               <Textarea
                 id="project-description-input"
                 rows={4}
@@ -425,9 +377,7 @@ export default function ProjectsListPage() {
                 disabled={descriptionSaving}
               />
             </div>
-            {projectDialogError ? (
-              <p className="text-sm text-destructive">{projectDialogError}</p>
-            ) : null}
+            {projectDialogError ? <p className="text-sm text-destructive">{projectDialogError}</p> : null}
             <DialogFooter>
               <Button
                 type="button"
@@ -437,11 +387,7 @@ export default function ProjectsListPage() {
               >
                 {t("cancel")}
               </Button>
-              <Button
-                type="button"
-                disabled={descriptionSaving}
-                onClick={() => void handleDescriptionSave()}
-              >
+              <Button type="button" disabled={descriptionSaving} onClick={() => void handleDescriptionSave()}>
                 {descriptionSaving ? "…" : t("save")}
               </Button>
             </DialogFooter>
@@ -459,17 +405,10 @@ export default function ProjectsListPage() {
           <DialogContent showCloseButton={!deleteSaving}>
             <DialogHeader>
               <DialogTitle>{t("deleteProjectConfirmTitle")}</DialogTitle>
-              <DialogDescription>
-                {t("deleteProjectConfirmDescription")}
-              </DialogDescription>
+              <DialogDescription>{t("deleteProjectConfirmDescription")}</DialogDescription>
             </DialogHeader>
             <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={deleteSaving}
-                onClick={() => setDeleteTarget(null)}
-              >
+              <Button type="button" variant="outline" disabled={deleteSaving} onClick={() => setDeleteTarget(null)}>
                 {t("cancel")}
               </Button>
               <Button

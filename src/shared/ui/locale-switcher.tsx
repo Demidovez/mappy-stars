@@ -2,19 +2,10 @@
 
 import { Check, Languages } from "lucide-react";
 
-import {
-  LOCALE_NATIVE_NAMES,
-  SUPPORTED_LOCALES,
-  type Locale,
-} from "../lib/i18n";
+import { LOCALE_NATIVE_NAMES, SUPPORTED_LOCALES, type Locale } from "../lib/i18n";
 
 import { Button } from "./shadcn/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "./shadcn/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./shadcn/dropdown-menu";
 
 interface LocaleSwitcherProps {
   currentLocale: Locale;
@@ -45,17 +36,9 @@ export function LocaleSwitcher({
           <Languages className="size-3.5" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent
-        side={menuSide}
-        align={menuAlign}
-        className="min-w-36"
-      >
+      <DropdownMenuContent side={menuSide} align={menuAlign} className="min-w-36">
         {SUPPORTED_LOCALES.map((code) => (
-          <DropdownMenuItem
-            key={code}
-            className="justify-between gap-2"
-            onSelect={() => onLocaleChange(code)}
-          >
+          <DropdownMenuItem key={code} className="justify-between gap-2" onSelect={() => onLocaleChange(code)}>
             <span>{LOCALE_NATIVE_NAMES[code]}</span>
             {code === currentLocale ? (
               <Check className="h-4 w-4 shrink-0" aria-hidden />

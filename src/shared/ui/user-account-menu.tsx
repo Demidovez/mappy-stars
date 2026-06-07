@@ -7,14 +7,7 @@ import { useLocale } from "../lib/i18n";
 import { cn } from "../lib/utils";
 
 import { Button } from "./shadcn/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "./shadcn/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./shadcn/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,12 +27,7 @@ interface UserAccountMenuProps {
   menuAlign?: "start" | "center" | "end";
 }
 
-export function UserAccountMenu({
-  user,
-  onLogout,
-  menuSide = "bottom",
-  menuAlign = "end",
-}: UserAccountMenuProps) {
+export function UserAccountMenu({ user, onLogout, menuSide = "bottom", menuAlign = "end" }: UserAccountMenuProps) {
   const { t } = useLocale();
   const [profileOpen, setProfileOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -53,9 +41,7 @@ export function UserAccountMenu({
             type="button"
             variant="secondary"
             size="icon"
-            className={cn(
-              "size-9 shrink-0 rounded-full border border-border p-0",
-            )}
+            className={cn("size-9 shrink-0 rounded-full border border-border p-0")}
             aria-label={`${t("userMenuAriaLabel")}: ${user.displayName?.trim() || user.email}`}
           >
             <User className="size-4 shrink-0 stroke-[1.75]" aria-hidden />
@@ -78,10 +64,7 @@ export function UserAccountMenu({
             {t("userSettings")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem
-            variant="destructive"
-            onSelect={() => setLogoutOpen(true)}
-          >
+          <DropdownMenuItem variant="destructive" onSelect={() => setLogoutOpen(true)}>
             <LogOut />
             {t("signOut")}
           </DropdownMenuItem>
@@ -101,14 +84,10 @@ export function UserAccountMenu({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t("userSettings")}</DialogTitle>
-            <DialogDescription className="sr-only">
-              {t("settingsDialogDescription")}
-            </DialogDescription>
+            <DialogDescription className="sr-only">{t("settingsDialogDescription")}</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-2 py-1">
-            <Label className="text-xs text-muted-foreground">
-              {t("settingsTheme")}
-            </Label>
+            <Label className="text-xs text-muted-foreground">{t("settingsTheme")}</Label>
             <ThemeToggle
               switchToLightThemeLabel={t("switchToLightTheme")}
               switchToDarkThemeLabel={t("switchToDarkTheme")}
@@ -121,16 +100,10 @@ export function UserAccountMenu({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t("signOutConfirmTitle")}</DialogTitle>
-            <DialogDescription>
-              {t("signOutConfirmDescription")}
-            </DialogDescription>
+            <DialogDescription>{t("signOutConfirmDescription")}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setLogoutOpen(false)}
-            >
+            <Button type="button" variant="outline" onClick={() => setLogoutOpen(false)}>
               {t("cancel")}
             </Button>
             <Button

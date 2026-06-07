@@ -4,22 +4,9 @@ import { PDFDocument } from "pdf-lib";
 
 import { getEnvNumber } from "@/server/config/env";
 import { db } from "@/server/db";
-import {
-  exportJobs,
-  type ExportJobRow,
-  type ProjectElementRow,
-  type ProjectRow,
-} from "@/server/db/schema";
-import {
-  AppError,
-  BadRequestError,
-  ForbiddenError,
-  NotFoundError,
-} from "@/server/http/errors";
-import {
-  ProjectElementType,
-  SubscriptionTier,
-} from "@/server/modules/common/enums";
+import { exportJobs, type ExportJobRow, type ProjectElementRow, type ProjectRow } from "@/server/db/schema";
+import { AppError, BadRequestError, ForbiddenError, NotFoundError } from "@/server/http/errors";
+import { ProjectElementType, SubscriptionTier } from "@/server/modules/common/enums";
 import {
   normalizePosterBackgroundObjectFit,
   normalizePosterBackgroundObjectPosition,
@@ -49,10 +36,7 @@ function toJobResponse(job: ExportJobRow) {
 }
 
 function escapeText(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 function escapeAttribute(value: string): string {
@@ -60,11 +44,7 @@ function escapeAttribute(value: string): string {
 }
 
 function stringifyConfigField(value: unknown, fallback: string): string {
-  if (
-    typeof value === "string" ||
-    typeof value === "number" ||
-    typeof value === "boolean"
-  ) {
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
     return String(value);
   }
 
@@ -91,10 +71,7 @@ function clampOpacity(value: number): number {
   return Math.round(t * 1000) / 1000;
 }
 
-function getTextAnchor(
-  element: ProjectElementRow,
-  align: string,
-): { anchor: "start" | "middle" | "end"; x: number } {
+function getTextAnchor(element: ProjectElementRow, align: string): { anchor: "start" | "middle" | "end"; x: number } {
   if (align === "left") {
     return { anchor: "start", x: element.x };
   }
@@ -169,25 +146,16 @@ function renderImagePlaceholder(element: ProjectElementRow): string {
   `.trim();
 }
 
-async function renderUserImage(
-  element: ProjectElementRow,
-  project: ProjectWithElements,
-): Promise<string> {
+async function renderUserImage(element: ProjectElementRow, project: ProjectWithElements): Promise<string> {
   const cfg = element.config;
 
-  const userImageId =
-    typeof cfg.userImageId === "string" ? cfg.userImageId.trim() : "";
+  const userImageId = typeof cfg.userImageId === "string" ? cfg.userImageId.trim() : "";
 
   const objectFit = normalizePosterBackgroundObjectFit(cfg.objectFit);
 
-  const objectPosition = normalizePosterBackgroundObjectPosition(
-    cfg.objectPosition,
-  );
+  const objectPosition = normalizePosterBackgroundObjectPosition(cfg.objectPosition);
 
-  const preserveAspectRatio = posterBackgroundSvgPreserveAspectRatio(
-    objectFit,
-    objectPosition,
-  );
+  const preserveAspectRatio = posterBackgroundSvgPreserveAspectRatio(objectFit, objectPosition);
 
   const ownerId = project.ownerId;
 
@@ -195,10 +163,7 @@ async function renderUserImage(
     return renderImagePlaceholder(element);
   }
 
-  const loaded = await userImagesService.readFileBufferForOwner(
-    ownerId,
-    userImageId,
-  );
+  const loaded = await userImagesService.readFileBufferForOwner(ownerId, userImageId);
 
   if (!loaded) {
     return renderImagePlaceholder(element);
@@ -251,16 +216,14 @@ function renderStarMapRingOverlays(element: ProjectElementRow): string {
     const inset = Number.isFinite(insetNum) ? insetNum : 0;
     const swNum = Number(row.strokeWidth);
 
-    const strokeWidth =
-      Number.isFinite(swNum) && swNum >= 0 ? Math.min(swNum, 256) : 2;
+    const strokeWidth = Number.isFinite(swNum) && swNum >= 0 ? Math.min(swNum, 256) : 2;
 
     const colorRaw = typeof row.color === "string" ? row.color : "#cbd5e1";
     const hex6or8 = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
     const color = hex6or8.test(colorRaw) ? colorRaw : "#cbd5e1";
     const ls = row.lineStyle;
 
-    const lineStyle =
-      ls === "dashed" || ls === "dotted" || ls === "solid" ? ls : "solid";
+    const lineStyle = ls === "dashed" || ls === "dotted" || ls === "solid" ? ls : "solid";
 
     const rCenter = Math.max(0, R0 - inset - strokeWidth / 2);
 
@@ -273,14 +236,9 @@ function renderStarMapRingOverlays(element: ProjectElementRow): string {
     const dash = starMapRingDashAttributes(p.lineStyle, p.strokeWidth);
 
     const dashAttr =
-      dash.strokeDasharray !== undefined
-        ? ` stroke-dasharray="${escapeAttribute(dash.strokeDasharray)}"`
-        : "";
+      dash.strokeDasharray !== undefined ? ` stroke-dasharray="${escapeAttribute(dash.strokeDasharray)}"` : "";
 
-    const capAttr =
-      dash.strokeLinecap !== undefined
-        ? ` stroke-linecap="${dash.strokeLinecap}"`
-        : "";
+    const capAttr = dash.strokeLinecap !== undefined ? ` stroke-linecap="${dash.strokeLinecap}"` : "";
 
     return `
     <circle
@@ -323,22 +281,15 @@ async function renderStarMap(element: ProjectElementRow): Promise<string> {
 }
 
 function renderDate(element: ProjectElementRow): string {
-  const color = escapeAttribute(
-    stringifyConfigField(element.config.color, "#f8fafc"),
-  );
+  const color = escapeAttribute(stringifyConfigField(element.config.color, "#f8fafc"));
 
-  const fontFamily = escapeAttribute(
-    stringifyConfigField(element.config.fontFamily, "Georgia"),
-  );
+  const fontFamily = escapeAttribute(stringifyConfigField(element.config.fontFamily, "Georgia"));
 
   const fontSize = Number(element.config.fontSize ?? 34);
   const fontWeight = Number(element.config.fontWeight ?? 600);
 
   const formattedDate = formatDateLabel(
-    stringifyConfigField(
-      element.config.date,
-      new Date().toISOString().slice(0, 10),
-    ),
+    stringifyConfigField(element.config.date, new Date().toISOString().slice(0, 10)),
     stringifyConfigField(element.config.format, "long"),
   );
 
@@ -365,9 +316,7 @@ function renderCanvasFrame(element: ProjectElementRow): string {
   const inset = Number(element.config.inset ?? 0);
   const borderRadius = Number(element.config.borderRadius ?? 0);
 
-  const color = escapeAttribute(
-    stringifyConfigField(element.config.color, "#cbd5e1"),
-  );
+  const color = escapeAttribute(stringifyConfigField(element.config.color, "#cbd5e1"));
 
   const sw = strokeWidth;
   const x = inset + sw / 2;
@@ -393,9 +342,7 @@ function renderCanvasFrame(element: ProjectElementRow): string {
 }
 
 function renderDivider(element: ProjectElementRow): string {
-  const color = escapeAttribute(
-    stringifyConfigField(element.config.color, "#000000"),
-  );
+  const color = escapeAttribute(stringifyConfigField(element.config.color, "#000000"));
 
   const opacity = clampOpacity(Number(element.config.opacity ?? 100));
   const lineStyle = stringifyConfigField(element.config.lineStyle, "solid");
@@ -450,13 +397,9 @@ function renderCoordinates(element: ProjectElementRow): string {
     `${Math.abs(lon).toFixed(4)}° ${lon >= 0 ? "E" : "W"}`,
   ];
 
-  const color = escapeAttribute(
-    stringifyConfigField(element.config.color, "#e2e8f0"),
-  );
+  const color = escapeAttribute(stringifyConfigField(element.config.color, "#e2e8f0"));
 
-  const fontFamily = escapeAttribute(
-    stringifyConfigField(element.config.fontFamily, "Inter"),
-  );
+  const fontFamily = escapeAttribute(stringifyConfigField(element.config.fontFamily, "Inter"));
 
   const fontSize = Number(element.config.fontSize ?? 28);
   const align = stringifyConfigField(element.config.align, "center");
@@ -473,10 +416,7 @@ function renderCoordinates(element: ProjectElementRow): string {
       text-anchor="${anchor}"
     >
       ${lines
-        .map(
-          (line, index) =>
-            `<tspan x="${x}" dy="${index === 0 ? 0 : fontSize * 1.2}">${escapeText(line)}</tspan>`,
-        )
+        .map((line, index) => `<tspan x="${x}" dy="${index === 0 ? 0 : fontSize * 1.2}">${escapeText(line)}</tspan>`)
         .join("")}
     </text>
   `.trim();
@@ -485,13 +425,9 @@ function renderCoordinates(element: ProjectElementRow): string {
 function renderText(element: ProjectElementRow): string {
   const text = stringifyConfigField(element.config.text, "");
 
-  const color = escapeAttribute(
-    stringifyConfigField(element.config.color, "#e2e8f0"),
-  );
+  const color = escapeAttribute(stringifyConfigField(element.config.color, "#e2e8f0"));
 
-  const fontFamily = escapeAttribute(
-    stringifyConfigField(element.config.fontFamily, "Inter"),
-  );
+  const fontFamily = escapeAttribute(stringifyConfigField(element.config.fontFamily, "Inter"));
 
   const fontSize = Number(element.config.fontSize ?? 32);
   const align = stringifyConfigField(element.config.align, "center");
@@ -509,19 +445,13 @@ function renderText(element: ProjectElementRow): string {
       text-anchor="${anchor}"
     >
       ${lines
-        .map(
-          (line, index) =>
-            `<tspan x="${x}" dy="${index === 0 ? 0 : fontSize * 1.2}">${escapeText(line)}</tspan>`,
-        )
+        .map((line, index) => `<tspan x="${x}" dy="${index === 0 ? 0 : fontSize * 1.2}">${escapeText(line)}</tspan>`)
         .join("")}
     </text>
   `.trim();
 }
 
-async function renderElement(
-  element: ProjectElementRow,
-  project: ProjectWithElements,
-): Promise<string> {
+async function renderElement(element: ProjectElementRow, project: ProjectWithElements): Promise<string> {
   switch (element.type) {
     case ProjectElementType.StarMap:
       return wrapRotation(element, await renderStarMap(element));
@@ -542,9 +472,7 @@ async function renderElement(
   }
 }
 
-async function renderPosterBackgroundLayer(
-  project: ProjectWithElements,
-): Promise<string> {
+async function renderPosterBackgroundLayer(project: ProjectWithElements): Promise<string> {
   if (project.posterBackgroundImageVisible === false) {
     return "";
   }
@@ -557,27 +485,17 @@ async function renderPosterBackgroundLayer(
     return "";
   }
 
-  const loaded = await userImagesService.readFileBufferForOwner(
-    ownerId,
-    userImageId,
-  );
+  const loaded = await userImagesService.readFileBufferForOwner(ownerId, userImageId);
 
   if (!loaded) {
     return "";
   }
 
-  const fit = normalizePosterBackgroundObjectFit(
-    project.posterBackgroundObjectFit,
-  );
+  const fit = normalizePosterBackgroundObjectFit(project.posterBackgroundObjectFit);
 
-  const position = normalizePosterBackgroundObjectPosition(
-    project.posterBackgroundObjectPosition,
-  );
+  const position = normalizePosterBackgroundObjectPosition(project.posterBackgroundObjectPosition);
 
-  const preserveAspectRatio = posterBackgroundSvgPreserveAspectRatio(
-    fit,
-    position,
-  );
+  const preserveAspectRatio = posterBackgroundSvgPreserveAspectRatio(fit, position);
 
   const href = `data:${loaded.mimeType};base64,${loaded.buffer.toString("base64")}`;
   const w = project.posterWidth;
@@ -614,10 +532,7 @@ async function renderProjectSvg(project: ProjectWithElements): Promise<string> {
   `.trim();
 }
 
-async function generateArtifact(
-  project: ProjectWithElements,
-  format: ExportFormat,
-) {
+async function generateArtifact(project: ProjectWithElements, format: ExportFormat) {
   const maxWidth = getEnvNumber("EXPORT_MAX_WIDTH", 100000);
   const maxHeight = getEnvNumber("EXPORT_MAX_HEIGHT", 100000);
 
@@ -662,26 +577,14 @@ async function assertExportRateLimit(userId: string): Promise<void> {
   const [row] = await db
     .select({ c: count() })
     .from(exportJobs)
-    .where(
-      and(
-        eq(exportJobs.userId, userId),
-        gt(exportJobs.createdAt, new Date(Date.now() - limitWindowMs)),
-      ),
-    );
+    .where(and(eq(exportJobs.userId, userId), gt(exportJobs.createdAt, new Date(Date.now() - limitWindowMs))));
 
   if ((row?.c ?? 0) >= 5) {
-    throw new AppError(
-      429,
-      "Too many export requests, please try later",
-      "Too Many Requests",
-    );
+    throw new AppError(429, "Too many export requests, please try later", "Too Many Requests");
   }
 }
 
-async function getOwnedJob(
-  jobId: string,
-  userId: string,
-): Promise<ExportJobRow> {
+async function getOwnedJob(jobId: string, userId: string): Promise<ExportJobRow> {
   const job = await db.query.exportJobs.findFirst({
     where: and(eq(exportJobs.id, jobId), eq(exportJobs.userId, userId)),
   });
@@ -693,11 +596,7 @@ async function getOwnedJob(
   return job;
 }
 
-export async function createJob(
-  userId: string,
-  projectId: string,
-  format: ExportFormat,
-) {
+export async function createJob(userId: string, projectId: string, format: ExportFormat) {
   const user = await usersService.findById(userId);
 
   if (!user) {
@@ -737,8 +636,7 @@ export async function createJob(
 
     return toJobResponse(savedJob!);
   } catch (error) {
-    const errorMessage =
-      error instanceof Error ? error.message : "Export failed";
+    const errorMessage = error instanceof Error ? error.message : "Export failed";
 
     await db
       .update(exportJobs)

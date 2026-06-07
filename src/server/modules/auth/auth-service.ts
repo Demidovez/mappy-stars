@@ -3,11 +3,7 @@ import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { and, eq } from "drizzle-orm";
 
-import {
-  signAccessToken,
-  signRefreshToken,
-  verifyRefreshToken,
-} from "@/server/auth/tokens";
+import { signAccessToken, signRefreshToken, verifyRefreshToken } from "@/server/auth/tokens";
 import { db } from "@/server/db";
 import { refreshTokens, type UserRow } from "@/server/db/schema";
 import { ConflictError, UnauthorizedError } from "@/server/http/errors";
@@ -38,9 +34,7 @@ async function buildAuthResponse(user: UserRow) {
   const jti = randomUUID();
   const expiresAt = new Date(Date.now() + REFRESH_TTL_MS);
 
-  await db
-    .insert(refreshTokens)
-    .values({ id: jti, userId: user.id, expiresAt });
+  await db.insert(refreshTokens).values({ id: jti, userId: user.id, expiresAt });
 
   const refreshToken = await signRefreshToken({
     sub: user.id,
@@ -97,12 +91,7 @@ export async function refresh(refreshToken: string) {
 
     const removed = await db
       .delete(refreshTokens)
-      .where(
-        and(
-          eq(refreshTokens.id, payload.jti),
-          eq(refreshTokens.userId, payload.sub),
-        ),
-      )
+      .where(and(eq(refreshTokens.id, payload.jti), eq(refreshTokens.userId, payload.sub)))
       .returning({ id: refreshTokens.id });
 
     if (removed.length === 0) {

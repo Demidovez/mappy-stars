@@ -22,9 +22,7 @@ export const updateProjectSchema = z
     backgroundColor: hexColor.optional(),
     posterBackgroundUserImageId: optionalBgImageId,
     posterBackgroundObjectFit: z.enum(POSTER_BACKGROUND_OBJECT_FITS).optional(),
-    posterBackgroundObjectPosition: z
-      .enum(POSTER_BACKGROUND_OBJECT_POSITIONS)
-      .optional(),
+    posterBackgroundObjectPosition: z.enum(POSTER_BACKGROUND_OBJECT_POSITIONS).optional(),
     posterBackgroundImageVisible: z.boolean().optional(),
   })
   .strict();
@@ -38,9 +36,7 @@ export const claimGuestProjectSchema = z
 /** Query params arrive as strings; clientBake mirrors the old @Transform. */
 export const starMapPreviewQuerySchema = z.object({
   config: z.string().min(1).max(24_000),
-  clientBake: z
-    .preprocess((v) => v === true || v === "true" || v === "1", z.boolean())
-    .optional(),
+  clientBake: z.preprocess((v) => v === true || v === "true" || v === "1", z.boolean()).optional(),
 });
 
 export type CreateProjectInput = z.infer<typeof createProjectSchema>;

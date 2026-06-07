@@ -1,28 +1,15 @@
 "use client";
 
-import {
-  useState,
-  type ChangeEvent,
-  type ComponentProps,
-  type KeyboardEvent,
-} from "react";
+import { useState, type ChangeEvent, type ComponentProps, type KeyboardEvent } from "react";
 
-import {
-  cmInputNumberFromPx,
-  fontSizePxFromCm,
-  layoutPxFromCm,
-  parseCmNumberInput,
-} from "../lib/poster-dimension-cm";
+import { cmInputNumberFromPx, fontSizePxFromCm, layoutPxFromCm, parseCmNumberInput } from "../lib/poster-dimension-cm";
 import { cn } from "../lib/utils";
 
 import { Input } from "./shadcn/input";
 
 type InputProps = ComponentProps<typeof Input>;
 
-export type CmBackedPosterPxInputProps = Omit<
-  InputProps,
-  "type" | "value" | "onChange" | "onKeyDown"
-> & {
+export type CmBackedPosterPxInputProps = Omit<InputProps, "type" | "value" | "onChange" | "onKeyDown"> & {
   /** Poster px shown as cm; `null` when multiple selection has mixed values. */
   px: number | null;
   mixedPlaceholder?: string;
@@ -64,10 +51,7 @@ export function CmBackedPosterPxInput({
   let committedCm: number | null = null;
 
   if (px != null) {
-    if (
-      centerOffsetSnapMaxAbsPx != null &&
-      Math.abs(px) <= centerOffsetSnapMaxAbsPx
-    ) {
+    if (centerOffsetSnapMaxAbsPx != null && Math.abs(px) <= centerOffsetSnapMaxAbsPx) {
       committedCm = 0;
     } else {
       committedCm = cmInputNumberFromPx(px);

@@ -4,10 +4,7 @@ import { readGuestTokenHeader } from "@/server/auth/guest-token";
 import { BadRequestError, withErrorHandling } from "@/server/http/errors";
 import { parseJson } from "@/server/http/validate";
 import { updateEditorStateSchema } from "@/server/modules/editor/schemas";
-import {
-  getGuestEditorState,
-  updateGuestEditorState,
-} from "@/server/modules/projects/projects-service";
+import { getGuestEditorState, updateGuestEditorState } from "@/server/modules/projects/projects-service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

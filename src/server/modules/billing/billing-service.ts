@@ -25,11 +25,7 @@ export async function redeemPromoCode(userId: string, code: string) {
     throw new BadRequestError("Promo code is invalid");
   }
 
-  const user = await usersService.updateSubscriptionTier(
-    userId,
-    resolution.tier,
-    true,
-  );
+  const user = await usersService.updateSubscriptionTier(userId, resolution.tier, true);
 
   await db.insert(subscriptions).values({
     userId,

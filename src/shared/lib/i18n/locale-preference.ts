@@ -5,9 +5,7 @@ export const LOCALE_PREFERENCE_KEY = "mappy-stars-locale";
 
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
-export function parseLocalePreferenceValue(
-  value: string | undefined,
-): Locale | null {
+export function parseLocalePreferenceValue(value: string | undefined): Locale | null {
   if (value === "en" || value === "ru") return value;
 
   return null;

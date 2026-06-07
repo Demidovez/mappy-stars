@@ -13,12 +13,7 @@ if (typeof window !== "undefined" && process.env.NODE_ENV === "development") {
   const originalConsoleError = console.error;
 
   console.error = (...args: unknown[]) => {
-    const head =
-      typeof args[0] === "string"
-        ? args[0]
-        : args[0] instanceof Error
-          ? args[0].message
-          : "";
+    const head = typeof args[0] === "string" ? args[0] : args[0] instanceof Error ? args[0].message : "";
 
     // next-themes injects an inline script; React 19 warns in dev.
     if (head.includes("Encountered a script tag")) {
@@ -27,13 +22,15 @@ if (typeof window !== "undefined" && process.env.NODE_ENV === "development") {
 
     // Next.js 16 passes route `params` / `searchParams` as Promises; dev overlays that
     // enumerate props (e.g. pointer → getReactComponentInfo) log false positives.
-    if (
-      head.includes("React.use()") &&
-      (head.includes("params are being enumerated") ||
-        head.includes("The keys of `searchParams` were accessed directly") ||
-        head.includes("searchParams.nodeType") ||
-        head.includes("A searchParam property was accessed directly"))
-    ) {
+    const mentionsReactUse = head.includes("React.use()");
+
+    const mentionsParamsEnumeration =
+      head.includes("params are being enumerated") ||
+      head.includes("The keys of `searchParams` were accessed directly") ||
+      head.includes("searchParams.nodeType") ||
+      head.includes("A searchParam property was accessed directly");
+
+    if (mentionsReactUse && mentionsParamsEnumeration) {
       return;
     }
 

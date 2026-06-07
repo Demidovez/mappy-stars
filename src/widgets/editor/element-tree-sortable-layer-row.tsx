@@ -2,14 +2,7 @@
 
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import {
-  Copy,
-  EllipsisVerticalIcon,
-  Eye,
-  EyeOff,
-  PencilLine,
-  Trash2,
-} from "lucide-react";
+import { Copy, EllipsisVerticalIcon, Eye, EyeOff, PencilLine, Trash2 } from "lucide-react";
 
 import { type EditorElement } from "@/entities/project";
 import { cn } from "@/shared/lib/utils";
@@ -68,14 +61,7 @@ export function SortableLayerRow({
   onOpenRename,
   t,
 }: SortableLayerRowProps) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: element.id });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: element.id });
 
   const LayerTypeIcon = LAYER_TYPE_ICONS[element.type];
   const layerVisible = element.visible !== false;
@@ -95,10 +81,7 @@ export function SortableLayerRow({
     <div
       ref={setWrapperRef}
       style={style}
-      className={cn(
-        "min-w-0 cursor-grab",
-        isDragging && "relative z-50 cursor-grabbing",
-      )}
+      className={cn("min-w-0 cursor-grab", isDragging && "relative z-50 cursor-grabbing")}
       {...attributes}
       {...listeners}
     >
@@ -144,9 +127,7 @@ export function SortableLayerRow({
                 className={cn(
                   "relative z-10 flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-2.5 py-1.5 pr-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                 )}
-                onClick={(event) =>
-                  onSelect(element.id, event.metaKey || event.ctrlKey)
-                }
+                onClick={(event) => onSelect(element.id, event.metaKey || event.ctrlKey)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
@@ -175,26 +156,15 @@ export function SortableLayerRow({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className={cn(
-                    "size-8 shrink-0 text-muted-foreground",
-                    LAYER_ROW_TOOLBAR_BUTTON_CLASS,
-                  )}
-                  aria-label={
-                    layerVisible
-                      ? t("layerVisibilityHideAriaLabel")
-                      : t("layerVisibilityShowAriaLabel")
-                  }
+                  className={cn("size-8 shrink-0 text-muted-foreground", LAYER_ROW_TOOLBAR_BUTTON_CLASS)}
+                  aria-label={layerVisible ? t("layerVisibilityHideAriaLabel") : t("layerVisibilityShowAriaLabel")}
                   onClick={(event) => {
                     event.stopPropagation();
                     onToggleLayerVisibility(element.id);
                   }}
                   onPointerDown={(event) => event.stopPropagation()}
                 >
-                  {layerVisible ? (
-                    <Eye className="size-4" aria-hidden />
-                  ) : (
-                    <EyeOff className="size-4" aria-hidden />
-                  )}
+                  {layerVisible ? <Eye className="size-4" aria-hidden /> : <EyeOff className="size-4" aria-hidden />}
                 </Button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -202,10 +172,7 @@ export function SortableLayerRow({
                       type="button"
                       variant="ghost"
                       size="icon"
-                      className={cn(
-                        "size-8 shrink-0 text-muted-foreground",
-                        LAYER_ROW_TOOLBAR_BUTTON_CLASS,
-                      )}
+                      className={cn("size-8 shrink-0 text-muted-foreground", LAYER_ROW_TOOLBAR_BUTTON_CLASS)}
                       aria-label={t("layerActionsMenuAriaLabel")}
                       onPointerDown={(event) => event.stopPropagation()}
                     >
@@ -213,9 +180,7 @@ export function SortableLayerRow({
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="min-w-40">
-                    <DropdownMenuItem
-                      onSelect={() => onDuplicateLayer(element.id)}
-                    >
+                    <DropdownMenuItem onSelect={() => onDuplicateLayer(element.id)}>
                       <Copy className="size-4" aria-hidden />
                       {t("duplicateLayer")}
                     </DropdownMenuItem>
@@ -230,23 +195,16 @@ export function SortableLayerRow({
                       <PencilLine className="size-4" aria-hidden />
                       {t("renameLayer")}
                     </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onSelect={() => onToggleLayerVisibility(element.id)}
-                    >
+                    <DropdownMenuItem onSelect={() => onToggleLayerVisibility(element.id)}>
                       {layerVisible ? (
                         <EyeOff className="size-4" aria-hidden />
                       ) : (
                         <Eye className="size-4" aria-hidden />
                       )}
-                      {layerVisible
-                        ? t("layerHideFromCanvas")
-                        : t("layerShowOnCanvas")}
+                      {layerVisible ? t("layerHideFromCanvas") : t("layerShowOnCanvas")}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      variant="destructive"
-                      onSelect={() => onRemove(element.id)}
-                    >
+                    <DropdownMenuItem variant="destructive" onSelect={() => onRemove(element.id)}>
                       <Trash2 className="size-4" aria-hidden />
                       {t("delete")}
                     </DropdownMenuItem>
@@ -271,21 +229,12 @@ export function SortableLayerRow({
               <PencilLine className="size-4" aria-hidden />
               {t("renameLayer")}
             </ContextMenuItem>
-            <ContextMenuItem
-              onSelect={() => onToggleLayerVisibility(element.id)}
-            >
-              {layerVisible ? (
-                <EyeOff className="size-4" aria-hidden />
-              ) : (
-                <Eye className="size-4" aria-hidden />
-              )}
+            <ContextMenuItem onSelect={() => onToggleLayerVisibility(element.id)}>
+              {layerVisible ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
               {layerVisible ? t("layerHideFromCanvas") : t("layerShowOnCanvas")}
             </ContextMenuItem>
             <ContextMenuSeparator />
-            <ContextMenuItem
-              variant="destructive"
-              onSelect={() => onRemove(element.id)}
-            >
+            <ContextMenuItem variant="destructive" onSelect={() => onRemove(element.id)}>
               <Trash2 className="size-4" aria-hidden />
               {t("delete")}
             </ContextMenuItem>
@@ -314,13 +263,8 @@ export function LayerRowDragOverlay({ element }: { element: EditorElement }) {
       }}
     >
       <div className="flex min-w-0 flex-1 cursor-grabbing items-center gap-2 px-2.5 py-1.5">
-        <LayerTypeIcon
-          className="size-4 shrink-0 text-muted-foreground"
-          aria-hidden
-        />
-        <p className="min-w-0 flex-1 truncate text-sm font-medium leading-tight">
-          {element.name}
-        </p>
+        <LayerTypeIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        <p className="min-w-0 flex-1 truncate text-sm font-medium leading-tight">{element.name}</p>
       </div>
     </Card>
   );

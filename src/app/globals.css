@@ -472,8 +472,7 @@
 
   .resource-lightbox-image-in {
     transform-origin: center center;
-    animation: resource-lightbox-image-in 0.28s cubic-bezier(0.22, 1, 0.36, 1)
-      0.03s both;
+    animation: resource-lightbox-image-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) 0.03s both;
   }
 
   .resource-lightbox-close-in {
@@ -482,8 +481,7 @@
 
   /** Home “reasons” carousel: slide + fade per card; direction matches arrow. */
   .home-reasons-slide-next > * {
-    animation: home-reasons-card-in-next 0.42s cubic-bezier(0.22, 1, 0.36, 1)
-      both;
+    animation: home-reasons-card-in-next 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   .home-reasons-slide-next > *:nth-child(2) {
@@ -491,8 +489,7 @@
   }
 
   .home-reasons-slide-prev > * {
-    animation: home-reasons-card-in-prev 0.42s cubic-bezier(0.22, 1, 0.36, 1)
-      both;
+    animation: home-reasons-card-in-prev 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   .home-reasons-slide-prev > *:nth-child(2) {
@@ -501,8 +498,7 @@
 
   .home-service-pencil-line-in {
     transform-origin: center;
-    animation: home-service-pencil-line-in 0.72s cubic-bezier(0.22, 1, 0.36, 1)
-      both;
+    animation: home-service-pencil-line-in 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 

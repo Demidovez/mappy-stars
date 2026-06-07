@@ -4,22 +4,11 @@ import { ArrowLeft, ArrowRight, Plus } from "lucide-react";
 import { Golos_Text } from "next/font/google";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/entities/user";
-import {
-  ApiRequestError,
-  createGuestProject,
-  createProject,
-  submitContactMessage,
-} from "@/shared/api";
+import { ApiRequestError, createGuestProject, createProject, submitContactMessage } from "@/shared/api";
 import { writeGuestProjectToken } from "@/shared/lib/guest-project-token";
 import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
@@ -39,14 +28,10 @@ const golosText = Golos_Text({
 const ASSETS = {
   /** Decorative stroke above the highlighted pricing CTA (`public/pencil-line.svg`). */
   aroundLine: "/pencil-line.svg",
-  vector5:
-    "https://www.figma.com/api/mcp/asset/85f56426-886e-42b5-a607-034a3042f713",
-  vector6:
-    "https://www.figma.com/api/mcp/asset/600b90c3-a1dd-416c-988b-d2914125b476",
-  vector7:
-    "https://www.figma.com/api/mcp/asset/c807bc0e-2bf1-4a1d-9e32-a334f0cd0004",
-  vector8:
-    "https://www.figma.com/api/mcp/asset/6124b8fd-171c-46f5-a55e-093432f3a29d",
+  vector5: "https://www.figma.com/api/mcp/asset/85f56426-886e-42b5-a607-034a3042f713",
+  vector6: "https://www.figma.com/api/mcp/asset/600b90c3-a1dd-416c-988b-d2914125b476",
+  vector7: "https://www.figma.com/api/mcp/asset/c807bc0e-2bf1-4a1d-9e32-a334f0cd0004",
+  vector8: "https://www.figma.com/api/mcp/asset/6124b8fd-171c-46f5-a55e-093432f3a29d",
 } as const;
 
 /** Poster previews in the Resources section (`public/examples/`). */
@@ -65,13 +50,7 @@ const RESOURCE_EXAMPLE_IMAGES = [
 const CREAM = "#f7f6f4";
 const FORM_BG = "#fdf7f1";
 
-function NavLink({
-  href,
-  children,
-}: {
-  href: string;
-  children: React.ReactNode;
-}) {
+function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <a
       href={href}
@@ -97,9 +76,7 @@ function HeroHandUnderline({
   strokeBottomOffsetPx?: number;
 }) {
   return (
-    <span
-      className={`relative inline-block overflow-visible ${compact ? "pb-0" : "pb-[0.4em]"}`}
-    >
+    <span className={`relative inline-block overflow-visible ${compact ? "pb-0" : "pb-[0.4em]"}`}>
       {children}
       <svg
         aria-hidden
@@ -159,9 +136,7 @@ function PrimaryButton({
         {...(ariaLabel != null ? { "aria-label": ariaLabel } : {})}
         {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       >
-        <span className="inline-flex items-center justify-center gap-2 -translate-y-px">
-          {children}
-        </span>
+        <span className="inline-flex items-center justify-center gap-2 -translate-y-px">{children}</span>
       </a>
     );
   }
@@ -174,9 +149,7 @@ function PrimaryButton({
       className={classNameMerged}
       {...(ariaLabel != null ? { "aria-label": ariaLabel } : {})}
     >
-      <span className="inline-flex items-center justify-center gap-2 -translate-y-px">
-        {children}
-      </span>
+      <span className="inline-flex items-center justify-center gap-2 -translate-y-px">{children}</span>
     </button>
   );
 }
@@ -299,19 +272,8 @@ function ResourceExampleLightbox({
         aria-label={closeLabel}
         onClick={onClose}
       >
-        <svg
-          aria-hidden
-          className="h-6 w-6"
-          fill="none"
-          viewBox="0 0 24 24"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            d="M6 6l12 12M18 6L6 18"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeWidth="2"
-          />
+        <svg aria-hidden className="h-6 w-6" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeLinecap="round" strokeWidth="2" />
         </svg>
       </button>
     </div>
@@ -362,12 +324,7 @@ function TariffWaitlistModal({
   if (!plan) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-100"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="tariff-waitlist-title"
-    >
+    <div className="fixed inset-0 z-100" role="dialog" aria-modal="true" aria-labelledby="tariff-waitlist-title">
       <button
         type="button"
         className="resource-lightbox-backdrop-in absolute inset-0 cursor-default bg-black/70"
@@ -380,9 +337,7 @@ function TariffWaitlistModal({
             id="tariff-waitlist-title"
             className="text-balance font-semibold tracking-[0.5px] text-[#00373e] sm:text-2xl"
           >
-            {plan === "day_pass"
-              ? t("homeTariffWaitlistTitleDay")
-              : t("homeTariffWaitlistTitlePlus")}
+            {plan === "day_pass" ? t("homeTariffWaitlistTitleDay") : t("homeTariffWaitlistTitlePlus")}
           </h2>
           <p className="mt-3 text-base leading-relaxed tracking-[0.5px] text-[#00373e]/85">
             {t("homeTariffWaitlistBody")}
@@ -438,11 +393,7 @@ function TariffWaitlistModal({
               >
                 {t("homeTariffWaitlistClose")}
               </Button>
-              <PrimaryButton
-                type="submit"
-                disabled={submitPending}
-                className="!min-w-[140px] !text-[17px]"
-              >
+              <PrimaryButton type="submit" disabled={submitPending} className="!min-w-[140px] !text-[17px]">
                 {t("homeTariffWaitlistSubmit")}
               </PrimaryButton>
             </div>
@@ -455,19 +406,8 @@ function TariffWaitlistModal({
         aria-label={closeLabel}
         onClick={onDismiss}
       >
-        <svg
-          aria-hidden
-          className="h-6 w-6"
-          fill="none"
-          viewBox="0 0 24 24"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            d="M6 6l12 12M18 6L6 18"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeWidth="2"
-          />
+        <svg aria-hidden className="h-6 w-6" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeLinecap="round" strokeWidth="2" />
         </svg>
       </button>
     </div>
@@ -555,9 +495,7 @@ function homeReasonCardBodyClass(cardIndex: number): string {
 }
 
 function homeReasonCardAuthorClass(cardIndex: number): string {
-  return cardIndex % 3 === 1
-    ? "text-xl tracking-[0.5px]"
-    : "text-xl tracking-[0.5px] text-[#00373e]";
+  return cardIndex % 3 === 1 ? "text-xl tracking-[0.5px]" : "text-xl tracking-[0.5px] text-[#00373e]";
 }
 
 const HOME_REASONS_ROW_LAYOUT_CLASS =
@@ -580,20 +518,12 @@ function HomeReasonCardsRow({ pageIndex }: { pageIndex: number }) {
   return (
     <>
       <div className={homeReasonCardShellClass(reasonsOffset)}>
-        <p className={homeReasonCardBodyClass(reasonsOffset)}>
-          {t(reasonQuote0)}
-        </p>
-        <p className={homeReasonCardAuthorClass(reasonsOffset)}>
-          {t(reasonAuthor0)}
-        </p>
+        <p className={homeReasonCardBodyClass(reasonsOffset)}>{t(reasonQuote0)}</p>
+        <p className={homeReasonCardAuthorClass(reasonsOffset)}>{t(reasonAuthor0)}</p>
       </div>
       <div className={homeReasonCardShellClass(reasonsOffset + 1)}>
-        <p className={homeReasonCardBodyClass(reasonsOffset + 1)}>
-          {t(reasonQuote1)}
-        </p>
-        <p className={homeReasonCardAuthorClass(reasonsOffset + 1)}>
-          {t(reasonAuthor1)}
-        </p>
+        <p className={homeReasonCardBodyClass(reasonsOffset + 1)}>{t(reasonQuote1)}</p>
+        <p className={homeReasonCardAuthorClass(reasonsOffset + 1)}>{t(reasonAuthor1)}</p>
       </div>
     </>
   );
@@ -610,8 +540,7 @@ export default function HomePage() {
   const [aboutDecorVisible, setAboutDecorVisible] = useState(false);
   const faqExplosionDecorRef = useRef<HTMLElement>(null);
 
-  const [faqExplosionDecorVisible, setFaqExplosionDecorVisible] =
-    useState(false);
+  const [faqExplosionDecorVisible, setFaqExplosionDecorVisible] = useState(false);
 
   const resourcesTitleRef = useRef<HTMLDivElement>(null);
   const [resourcesTitleVisible, setResourcesTitleVisible] = useState(false);
@@ -624,17 +553,13 @@ export default function HomePage() {
   const footerDecorRef = useRef<HTMLDivElement>(null);
   const [footerDecorVisible, setFooterDecorVisible] = useState(false);
 
-  const [resourceLightboxSrc, setResourceLightboxSrc] = useState<string | null>(
-    null,
-  );
+  const [resourceLightboxSrc, setResourceLightboxSrc] = useState<string | null>(null);
 
   const [formContact, setFormContact] = useState("");
   const [formMessage, setFormMessage] = useState("");
   const [contactSubmitPending, setContactSubmitPending] = useState(false);
 
-  const [tariffWaitlistPlan, setTariffWaitlistPlan] = useState<
-    "day_pass" | "plus" | null
-  >(null);
+  const [tariffWaitlistPlan, setTariffWaitlistPlan] = useState<"day_pass" | "plus" | null>(null);
 
   const [waitlistContact, setWaitlistContact] = useState("");
   const [waitlistNote, setWaitlistNote] = useState("");
@@ -642,21 +567,17 @@ export default function HomePage() {
   const contactHeaderRef = useRef<HTMLDivElement>(null);
   const [contactHeaderInView, setContactHeaderInView] = useState(false);
 
-  const [contactFieldPlaceholderShort, setContactFieldPlaceholderShort] =
-    useState(false);
+  const [contactFieldPlaceholderShort, setContactFieldPlaceholderShort] = useState(false);
 
   const digitalNoticeRef = useRef<HTMLElement>(null);
   const [digitalNoticeVisible, setDigitalNoticeVisible] = useState(false);
   const reasonsIntroDecorRef = useRef<HTMLDivElement>(null);
 
-  const [reasonsIntroDecorVisible, setReasonsIntroDecorVisible] =
-    useState(false);
+  const [reasonsIntroDecorVisible, setReasonsIntroDecorVisible] = useState(false);
 
   const [reasonsPage, setReasonsPage] = useState(0);
 
-  const [reasonsEnterAnim, setReasonsEnterAnim] = useState<
-    "none" | "next" | "prev"
-  >("none");
+  const [reasonsEnterAnim, setReasonsEnterAnim] = useState<"none" | "next" | "prev">("none");
 
   const reasonsCardsRef = useRef<HTMLDivElement>(null);
   const reasonsMeasureRowsRef = useRef<HTMLDivElement>(null);
@@ -667,9 +588,7 @@ export default function HomePage() {
 
     if (!root) return;
 
-    const rows = root.querySelectorAll<HTMLElement>(
-      "[data-home-reasons-measure-row]",
-    );
+    const rows = root.querySelectorAll<HTMLElement>("[data-home-reasons-measure-row]");
 
     let max = 0;
 
@@ -701,9 +620,7 @@ export default function HomePage() {
 
   const showPrevReasons = useCallback(() => {
     setReasonsEnterAnim("prev");
-    setReasonsPage(
-      (p) => (p - 1 + HOME_REASON_PAGE_COUNT) % HOME_REASON_PAGE_COUNT,
-    );
+    setReasonsPage((p) => (p - 1 + HOME_REASON_PAGE_COUNT) % HOME_REASON_PAGE_COUNT);
   }, []);
 
   const showNextReasons = useCallback(() => {
@@ -1023,12 +940,7 @@ export default function HomePage() {
 
       router.push(`/projects/${created.id}`);
     } catch (err) {
-      const description =
-        err instanceof ApiRequestError
-          ? err.message
-          : err instanceof Error
-            ? err.message
-            : undefined;
+      const description = err instanceof ApiRequestError ? err.message : err instanceof Error ? err.message : undefined;
 
       toast.error(t("createProjectFailed"), { description });
     } finally {
@@ -1053,11 +965,7 @@ export default function HomePage() {
         setFormMessage("");
       } catch (err) {
         const description =
-          err instanceof ApiRequestError
-            ? err.message
-            : err instanceof Error
-              ? err.message
-              : undefined;
+          err instanceof ApiRequestError ? err.message : err instanceof Error ? err.message : undefined;
 
         toast.error(t("homeContactSubmitError"), { description });
       } finally {
@@ -1117,11 +1025,7 @@ export default function HomePage() {
         setWaitlistNote("");
       } catch (err) {
         const description =
-          err instanceof ApiRequestError
-            ? err.message
-            : err instanceof Error
-              ? err.message
-              : undefined;
+          err instanceof ApiRequestError ? err.message : err instanceof Error ? err.message : undefined;
 
         toast.error(t("homeContactSubmitError"), { description });
       } finally {
@@ -1163,10 +1067,7 @@ export default function HomePage() {
 
       <main className="mx-auto max-w-[1240px] space-y-20 px-4 pb-[max(30px,env(safe-area-inset-bottom))] pt-4 sm:px-6 lg:space-y-28 lg:px-8">
         {/* Hero */}
-        <section
-          id="home"
-          className="relative overflow-hidden rounded-[50px] bg-[#f9e6d0] lg:rounded-[70px]"
-        >
+        <section id="home" className="relative overflow-hidden rounded-[50px] bg-[#f9e6d0] lg:rounded-[70px]">
           <div
             ref={heroDecorRef}
             className="relative z-10 grid min-h-[min(520px,88dvh)] grid-cols-1 items-center gap-8 px-5 py-10 sm:min-h-[520px] sm:gap-10 sm:px-8 sm:py-14 lg:min-h-[668px] lg:grid-cols-2 lg:gap-12 lg:px-14 xl:px-16"
@@ -1177,9 +1078,7 @@ export default function HomePage() {
             >
               {heroDecorVisible ? (
                 <div className="hero-constellation-float-y h-full w-full">
-                  <div
-                    className={`hero-constellation-pop-tl ${HERO_CONSTELLATION_2_MASK}`}
-                  />
+                  <div className={`hero-constellation-pop-tl ${HERO_CONSTELLATION_2_MASK}`} />
                 </div>
               ) : (
                 <div className="h-full w-full" />
@@ -1203,9 +1102,7 @@ export default function HomePage() {
               <h1 className="max-w-[640px] overflow-visible whitespace-pre-line text-balance text-4xl font-bold leading-tight tracking-[0.5px] text-[#00373e] sm:text-5xl lg:max-w-none lg:text-[56px] lg:leading-[1.08] xl:text-[64px]">
                 <>
                   {t("homeHeroTitleLead")}
-                  <HeroHandUnderline strokeReady={heroDecorVisible}>
-                    {t("homeHeroTitleEmphasis")}
-                  </HeroHandUnderline>
+                  <HeroHandUnderline strokeReady={heroDecorVisible}>{t("homeHeroTitleEmphasis")}</HeroHandUnderline>
                 </>
               </h1>
               <p className="mt-6 max-w-[564px] text-pretty text-lg leading-normal tracking-[0.5px] text-[#00373e] lg:mt-8 lg:text-xl xl:text-2xl">
@@ -1275,9 +1172,7 @@ export default function HomePage() {
             id="therapists"
             className="mx-0 max-w-xl scroll-mt-24 space-y-6 text-left max-lg:mx-auto max-lg:text-center"
           >
-            <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
-              {t("homeAboutEyebrow")}
-            </p>
+            <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">{t("homeAboutEyebrow")}</p>
             <h2 className="text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px] lg:leading-tight">
               {t("homeAboutTitle")}
             </h2>
@@ -1295,9 +1190,7 @@ export default function HomePage() {
               >
                 {aboutDecorVisible ? (
                   <div className="hero-constellation-float-y h-full w-full">
-                    <div
-                      className={`hero-constellation-pop-tl ${ABOUT_CONSTELLATION_MASK}`}
-                    />
+                    <div className={`hero-constellation-pop-tl ${ABOUT_CONSTELLATION_MASK}`} />
                   </div>
                 ) : (
                   <div className="h-full w-full" />
@@ -1317,17 +1210,10 @@ export default function HomePage() {
         </section>
 
         {/* Digital-only notice (export quality; no print service) */}
-        <section
-          ref={digitalNoticeRef}
-          className="rounded-[50px] bg-white py-8 sm:py-10 lg:rounded-[60px]"
-        >
+        <section ref={digitalNoticeRef} className="rounded-[50px] bg-white py-8 sm:py-10 lg:rounded-[60px]">
           <p className="mx-auto w-full max-w-full px-4 text-center text-pretty text-[20px] font-medium leading-snug tracking-[0.5px] text-[#00373e] sm:max-w-4xl sm:text-[26px] lg:text-[30px] xl:w-max xl:max-w-none xl:whitespace-nowrap">
             {t("homePartnersTitleBefore")}
-            <HeroHandUnderline
-              compact
-              strokeReady={digitalNoticeVisible}
-              strokeBottomOffsetPx={5}
-            >
+            <HeroHandUnderline compact strokeReady={digitalNoticeVisible} strokeBottomOffsetPx={5}>
               {t("homePartnersTitleEmphasis")}
             </HeroHandUnderline>
             {t("homePartnersTitleAfter")}
@@ -1336,10 +1222,7 @@ export default function HomePage() {
 
         {/* Testimonials */}
         <section className="grid gap-12 overflow-x-clip lg:grid-cols-2 lg:gap-16">
-          <div
-            ref={reasonsIntroDecorRef}
-            className="relative flex w-full min-w-0 flex-col gap-6 lg:max-w-xl"
-          >
+          <div ref={reasonsIntroDecorRef} className="relative flex w-full min-w-0 flex-col gap-6 lg:max-w-xl">
             <p className="relative z-10 text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
               {t("homeTestimonialsEyebrow")}
             </p>
@@ -1357,11 +1240,7 @@ export default function HomePage() {
                 aria-controls="home-reasons-cards"
                 onClick={showPrevReasons}
               >
-                <ArrowLeft
-                  aria-hidden
-                  className="relative z-1 size-[17px] shrink-0 lg:size-5"
-                  strokeWidth={1.75}
-                />
+                <ArrowLeft aria-hidden className="relative z-1 size-[17px] shrink-0 lg:size-5" strokeWidth={1.75} />
               </button>
               <button
                 type="button"
@@ -1370,11 +1249,7 @@ export default function HomePage() {
                 aria-controls="home-reasons-cards"
                 onClick={showNextReasons}
               >
-                <ArrowRight
-                  aria-hidden
-                  className="relative z-1 size-[17px] shrink-0 lg:size-5"
-                  strokeWidth={1.75}
-                />
+                <ArrowRight aria-hidden className="relative z-1 size-[17px] shrink-0 lg:size-5" strokeWidth={1.75} />
               </button>
             </div>
             <div
@@ -1384,9 +1259,7 @@ export default function HomePage() {
               {reasonsIntroDecorVisible ? (
                 <div className="h-full w-full origin-center will-change-transform lg:scale-[1.38]">
                   <div className="hero-constellation-float-y h-full w-full">
-                    <div
-                      className={`hero-constellation-pop-tl ${HERO_CONSTELLATION_2_MASK}`}
-                    />
+                    <div className={`hero-constellation-pop-tl ${HERO_CONSTELLATION_2_MASK}`} />
                   </div>
                 </div>
               ) : (
@@ -1405,26 +1278,15 @@ export default function HomePage() {
               aria-hidden
               className="pointer-events-none invisible absolute -left-[9999px] top-0 w-full"
             >
-              {Array.from(
-                { length: HOME_REASON_PAGE_COUNT },
-                (_, pageIndex) => (
-                  <div
-                    key={pageIndex}
-                    data-home-reasons-measure-row
-                    className={HOME_REASONS_ROW_LAYOUT_CLASS}
-                  >
-                    <HomeReasonCardsRow pageIndex={pageIndex} />
-                  </div>
-                ),
-              )}
+              {Array.from({ length: HOME_REASON_PAGE_COUNT }, (_, pageIndex) => (
+                <div key={pageIndex} data-home-reasons-measure-row className={HOME_REASONS_ROW_LAYOUT_CLASS}>
+                  <HomeReasonCardsRow pageIndex={pageIndex} />
+                </div>
+              ))}
             </div>
             <div
               className="flex min-h-0 flex-col"
-              style={
-                reasonsRowMinHeight > 0
-                  ? { minHeight: reasonsRowMinHeight }
-                  : undefined
-              }
+              style={reasonsRowMinHeight > 0 ? { minHeight: reasonsRowMinHeight } : undefined}
             >
               <div
                 key={reasonsPage}
@@ -1443,10 +1305,7 @@ export default function HomePage() {
         </section>
 
         {/* Resources */}
-        <section
-          id="resources"
-          className="relative scroll-mt-28 overflow-x-clip"
-        >
+        <section id="resources" className="relative scroll-mt-28 overflow-x-clip">
           <article className="relative z-10 mb-10 overflow-hidden rounded-[50px] bg-white lg:flex lg:min-h-[455px] lg:rounded-[60px] lg:mb-12">
             <div className="flex w-full min-w-0 flex-col justify-center gap-6 p-8 lg:shrink-0 lg:basis-1/2 lg:p-12">
               <h3
@@ -1454,11 +1313,7 @@ export default function HomePage() {
                 className="text-[26px] font-semibold tracking-[0.5px] text-[#00373e] lg:text-[34px]"
               >
                 {t("homeSvcCoachingTitleBefore")}
-                <HeroHandUnderline
-                  compact
-                  strokeBottomOffsetPx={4}
-                  strokeReady={coachingTitleVisible}
-                >
+                <HeroHandUnderline compact strokeBottomOffsetPx={4} strokeReady={coachingTitleVisible}>
                   {t("homeSvcCoachingTitleEmphasis")}
                 </HeroHandUnderline>
                 {t("homeSvcCoachingTitleAfter")}
@@ -1493,19 +1348,14 @@ export default function HomePage() {
               </div>
             </div>
           </article>
-          <div
-            id="examples"
-            className="relative z-10 scroll-mt-28 space-y-10 overflow-x-clip pt-[30px]"
-          >
+          <div id="examples" className="relative z-10 scroll-mt-28 space-y-10 overflow-x-clip pt-[30px]">
             <div
               aria-hidden
               className="pointer-events-none absolute left-2 z-0 block h-14 w-14 max-[1024px]:top-14 max-[1024px]:-translate-y-[75px] max-[1024px]:origin-top-left max-[1024px]:scale-[0.8] sm:max-[1024px]:top-20 sm:left-4 sm:h-16 sm:w-16 min-[1025px]:top-4 min-[1025px]:translate-y-[125px] min-[1025px]:sm:top-6 lg:left-0 lg:top-8 xl:left-2 xl:h-[88px] xl:w-[88px]"
             >
               {resourcesTitleVisible ? (
                 <div className="hero-constellation-float-y h-full w-full">
-                  <div
-                    className={`hero-constellation-pop-tl ${RESOURCES_CONSTELLATION_LEFT_MASK}`}
-                  />
+                  <div className={`hero-constellation-pop-tl ${RESOURCES_CONSTELLATION_LEFT_MASK}`} />
                 </div>
               ) : (
                 <div className="h-full w-full" />
@@ -1525,19 +1375,13 @@ export default function HomePage() {
                 <div className="h-full w-full" />
               )}
             </div>
-            <div
-              ref={resourcesTitleRef}
-              className="relative z-10 mx-auto max-w-3xl text-center"
-            >
+            <div ref={resourcesTitleRef} className="relative z-10 mx-auto max-w-3xl text-center">
               <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
                 {t("homeResourcesEyebrow")}
               </p>
               <h2 className="mt-4 text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px]">
                 {t("homeResourcesTitleBefore")}
-                <HeroHandUnderline
-                  strokeBottomOffsetPx={-5}
-                  strokeReady={resourcesTitleVisible}
-                >
+                <HeroHandUnderline strokeBottomOffsetPx={-5} strokeReady={resourcesTitleVisible}>
                   {t("homeResourcesTitleEmphasis")}
                 </HeroHandUnderline>
                 {t("homeResourcesTitleAfter")}
@@ -1728,9 +1572,7 @@ export default function HomePage() {
           className="grid grid-cols-1 overflow-hidden rounded-[50px] bg-white lg:min-h-[587px] lg:grid-cols-2 lg:rounded-[59px]"
         >
           <div className="flex flex-col justify-center gap-6 p-8 lg:p-12 xl:p-16">
-            <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
-              {t("homeCommunityEyebrow")}
-            </p>
+            <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">{t("homeCommunityEyebrow")}</p>
             <h2 className="text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px] lg:leading-tight">
               {t("homeCommunityTitleBefore")}
               <HeroHandUnderline strokeReady={communityDecorVisible}>
@@ -1746,9 +1588,7 @@ export default function HomePage() {
               className="mt-2 w-fit max-sm:text-[17px]"
               href="#contact"
             >
-              <span className="max-[440px]:hidden">
-                {t("homeBtnJoinCommunity")}
-              </span>
+              <span className="max-[440px]:hidden">{t("homeBtnJoinCommunity")}</span>
               <span className="hidden max-[440px]:inline">Следить</span>
             </PrimaryButton>
           </div>
@@ -1758,19 +1598,14 @@ export default function HomePage() {
         </section>
 
         {/* Services */}
-        <section
-          id="services"
-          className="relative scroll-mt-28 overflow-x-clip"
-        >
+        <section id="services" className="relative scroll-mt-28 overflow-x-clip">
           <div
             aria-hidden
             className="pointer-events-none absolute left-2 top-4 z-0 h-[calc(3.5rem*0.7)] w-[calc(3.5rem*0.7)] max-[1024px]:-translate-y-[55px] sm:left-4 sm:top-6 sm:h-[calc(4rem*0.7)] sm:w-[calc(4rem*0.7)] lg:left-4 lg:top-8 lg:h-[67px] lg:w-[67px] xl:left-6 xl:top-10 xl:h-[calc(88px*0.7*1.2)] xl:w-[calc(88px*0.7*1.2)]"
           >
             {servicesHeaderInView ? (
               <div className="hero-constellation-float-y h-full w-full">
-                <div
-                  className={`hero-constellation-pop-tl ${HERO_CONSTELLATION_1_MASK}`}
-                />
+                <div className={`hero-constellation-pop-tl ${HERO_CONSTELLATION_1_MASK}`} />
               </div>
             ) : (
               <div className="h-full w-full" />
@@ -1791,10 +1626,7 @@ export default function HomePage() {
                 <div className="h-full w-full" />
               )}
             </div>
-            <div
-              ref={servicesHeaderRef}
-              className="mx-auto max-w-3xl text-center"
-            >
+            <div ref={servicesHeaderRef} className="mx-auto max-w-3xl text-center">
               <p className="text-[12px] font-medium uppercase tracking-[0.5px] text-[#00373e]">
                 {t("homeServicesEyebrow")}
               </p>
@@ -1824,13 +1656,8 @@ export default function HomePage() {
                   <p className="text-[34px] font-semibold leading-tight tracking-[0.5px] text-[#00373e]">
                     {t("homeSvcPriceFree")}
                   </p>
-                  <div
-                    className={SERVICE_CARD_FREE_PRICE_NOTE_SPACER_CLASS}
-                    aria-hidden
-                  />
-                  <PrimaryButton className="-mt-[10px] !text-[17px]">
-                    {t("homeBtnChoose")}
-                  </PrimaryButton>
+                  <div className={SERVICE_CARD_FREE_PRICE_NOTE_SPACER_CLASS} aria-hidden />
+                  <PrimaryButton className="-mt-[10px] !text-[17px]">{t("homeBtnChoose")}</PrimaryButton>
                 </div>
               </article>
 
@@ -1839,9 +1666,7 @@ export default function HomePage() {
                   <div className="flex min-h-0 flex-1 flex-col">
                     <div className={SERVICE_CARD_HEADING_BAND_CLASS}>
                       <h3 className="inline-flex max-w-full flex-row flex-nowrap items-center gap-2 text-[28px] font-semibold tracking-[0.5px] text-[#00373e] sm:max-w-[300px] sm:gap-2.5 sm:text-[23px] lg:text-[22px] xl:max-w-[300px] xl:gap-3 xl:text-[31px]">
-                        <span className="shrink-0 leading-tight">
-                          {t("homeSvcTherapyTitle")}
-                        </span>
+                        <span className="shrink-0 leading-tight">{t("homeSvcTherapyTitle")}</span>
                         <span className="inline-flex w-fit shrink-0 items-center rounded-full bg-[#00373e]/12 px-2.5 py-1 text-[0.498em] font-semibold leading-none tracking-[0.35px] text-[#00373e] sm:px-3 sm:py-1.5">
                           {t("homeSvcTherapyBadge")}
                         </span>
@@ -1854,19 +1679,13 @@ export default function HomePage() {
                     </ul>
                   </div>
                   <div className="flex flex-col items-center gap-2 pt-6 text-center sm:pt-0">
-                    <p
-                      className={`${SERVICE_CARD_FREE_PRICE_NOTE_CLASS} mt-[20px]`}
-                    >
-                      {t("homeSvcPriceFreeNote")}
-                    </p>
+                    <p className={`${SERVICE_CARD_FREE_PRICE_NOTE_CLASS} mt-[20px]`}>{t("homeSvcPriceFreeNote")}</p>
                     <p className="text-[34px] font-semibold leading-tight tracking-[0.5px] text-[#00373e]">
                       {t("homeSvcPriceFree")}
                     </p>
                     <div className="flex flex-col items-center gap-2 pt-1">
                       <span className="relative mb-[10px] mt-[30px] inline-flex overflow-visible">
-                        <PrimaryButton className="relative z-0 !text-[17px]">
-                          {t("homeBtnChoose")}
-                        </PrimaryButton>
+                        <PrimaryButton className="relative z-0 !text-[17px]">{t("homeBtnChoose")}</PrimaryButton>
                         <img
                           alt=""
                           className="home-service-pencil-line-in pointer-events-none absolute left-1/2 top-1/2 z-10 h-auto w-[min(242px,calc(100vw-2.5rem))] max-w-[calc(100vw-2.5rem)] select-none"
@@ -1923,9 +1742,7 @@ export default function HomePage() {
                 <div className="flex min-h-0 flex-1 flex-col">
                   <div className={SERVICE_CARD_HEADING_BAND_CLASS}>
                     <h3 className="inline-flex max-w-full flex-row flex-nowrap items-center gap-2 text-[28px] font-semibold tracking-[0.5px] text-[#00373e] sm:gap-2.5 sm:text-[23px] lg:text-[22px] xl:gap-3 xl:text-[31px]">
-                      <span className="shrink-0">
-                        {t("homeSvcProgramsPlus")}
-                      </span>
+                      <span className="shrink-0">{t("homeSvcProgramsPlus")}</span>
                       <span className="inline-flex shrink-0 items-center rounded-full bg-[#00373e]/12 px-2.5 py-1 text-[0.65em] font-semibold leading-none tracking-[0.35px] text-[#00373e] sm:px-3 sm:py-1.5">
                         {t("homeSvcProgramsBadge")}
                       </span>
@@ -1967,18 +1784,13 @@ export default function HomePage() {
           className="scroll-mt-28 grid gap-12 overflow-x-clip lg:grid-cols-2 lg:gap-16"
         >
           <div className="space-y-6">
-            <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
-              {t("homeFaqEyebrow")}
-            </p>
+            <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">{t("homeFaqEyebrow")}</p>
             <h2 className="text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px] lg:leading-tight">
               {t("homeFaqTitle")}
             </h2>
             <div className="relative max-w-[476px]">
               <p className="text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
-                <HeroHandUnderline
-                  compact
-                  strokeReady={faqExplosionDecorVisible}
-                >
+                <HeroHandUnderline compact strokeReady={faqExplosionDecorVisible}>
                   {t("homeFaqIntroEmphasis")}
                 </HeroHandUnderline>
                 {t("homeFaqIntroRest")}
@@ -1992,9 +1804,7 @@ export default function HomePage() {
                     <div className="faq-constellation-sway-x h-full w-full">
                       <div className="h-full w-full origin-center rotate-30">
                         <div className="faq-constellation-float-y h-full w-full">
-                          <div
-                            className={`hero-constellation-pop-tl ${FAQ_CONSTELLATION_MASK}`}
-                          />
+                          <div className={`hero-constellation-pop-tl ${FAQ_CONSTELLATION_MASK}`} />
                         </div>
                       </div>
                     </div>
@@ -2044,19 +1854,14 @@ export default function HomePage() {
                     strokeWidth={1.75}
                   />
                 </summary>
-                <p className="mt-3 text-base leading-relaxed text-[#00373e]/80">
-                  {t(answerKey)}
-                </p>
+                <p className="mt-3 text-base leading-relaxed text-[#00373e]/80">{t(answerKey)}</p>
               </details>
             ))}
           </div>
         </section>
 
         {/* Contact */}
-        <section
-          id="contact"
-          className="relative scroll-mt-28 space-y-10 overflow-x-clip"
-        >
+        <section id="contact" className="relative scroll-mt-28 space-y-10 overflow-x-clip">
           <div
             aria-hidden
             className="pointer-events-none absolute right-2 top-3 z-10 h-12 w-12 sm:right-6 sm:top-6 sm:h-16 sm:w-16 lg:right-8 lg:top-8 lg:h-24 lg:w-24 xl:h-[106px] xl:w-[106px]"
@@ -2065,9 +1870,7 @@ export default function HomePage() {
               <div className="h-full w-full max-lg:origin-top-right max-lg:-translate-y-[30px] max-lg:scale-[0.8]">
                 <div className="h-full w-full origin-top-right will-change-transform lg:scale-[1.38]">
                   <div className="hero-constellation-float-y h-full w-full">
-                    <div
-                      className={`hero-constellation-pop-tl ${HERO_CONSTELLATION_1_MASK}`}
-                    />
+                    <div className={`hero-constellation-pop-tl ${HERO_CONSTELLATION_1_MASK}`} />
                   </div>
                 </div>
               </div>
@@ -2077,9 +1880,7 @@ export default function HomePage() {
           </div>
 
           <div ref={contactHeaderRef} className="mx-auto max-w-3xl text-center">
-            <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
-              {t("homeContactEyebrow")}
-            </p>
+            <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">{t("homeContactEyebrow")}</p>
             <h2 className="mt-4 text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px]">
               {t("homeContactTitle")}
             </h2>
@@ -2099,9 +1900,7 @@ export default function HomePage() {
               {contactHeaderInView ? (
                 <div className="h-full w-full max-lg:origin-top-left max-lg:translate-x-[20px] max-lg:translate-y-[30px] max-lg:scale-[0.8]">
                   <div className="hero-constellation-float-y h-full w-full">
-                    <div
-                      className={`hero-constellation-pop-tl ${CONTACT_STARS_MASK}`}
-                    />
+                    <div className={`hero-constellation-pop-tl ${CONTACT_STARS_MASK}`} />
                   </div>
                 </div>
               ) : (
@@ -2119,44 +1918,27 @@ export default function HomePage() {
                       className="block shrink-0 transition-opacity hover:opacity-80"
                       href={`mailto:${t("homeContactEmailValue")}`}
                     >
-                      <img
-                        alt=""
-                        className="h-[25px] w-[25px]"
-                        height={25}
-                        src="/gmail.svg"
-                        width={25}
-                      />
+                      <img alt="" className="h-[25px] w-[25px]" height={25} src="/gmail.svg" width={25} />
                     </a>
                     <span>
                       <span className="font-bold">{t("homeLabelEmail")}</span>
                       {": "}
-                      <a
-                        className="hover:underline"
-                        href={`mailto:${t("homeContactEmailValue")}`}
-                      >
+                      <a className="hover:underline" href={`mailto:${t("homeContactEmailValue")}`}>
                         {t("homeContactEmailValue")}
                       </a>
                     </span>
                   </p>
                 </div>
-                <p className="text-xl leading-relaxed tracking-[0.5px] text-[#00373e]">
-                  {t("homeContactHours")}
-                </p>
+                <p className="text-xl leading-relaxed tracking-[0.5px] text-[#00373e]">{t("homeContactHours")}</p>
               </div>
 
-              <div
-                className="rounded-[50px] p-[40px]"
-                style={{ backgroundColor: FORM_BG }}
-              >
+              <div className="rounded-[50px] p-[40px]" style={{ backgroundColor: FORM_BG }}>
                 <h3 className="mb-8 text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
                   {t("homeFormHeading")}
                 </h3>
                 <form className="space-y-6" onSubmit={handleContactSubmit}>
                   <div>
-                    <label
-                      className="mb-2 block text-xl tracking-[0.5px] text-[#00373e]"
-                      htmlFor="contact-field"
-                    >
+                    <label className="mb-2 block text-xl tracking-[0.5px] text-[#00373e]" htmlFor="contact-field">
                       {t("homeFormContactLabel")}
                     </label>
                     <div>
@@ -2170,9 +1952,7 @@ export default function HomePage() {
                         value={formContact}
                         onChange={(e) => setFormContact(e.target.value)}
                         placeholder={
-                          contactFieldPlaceholderShort
-                            ? t("homePlaceholderContactShort")
-                            : t("homePlaceholderContact")
+                          contactFieldPlaceholderShort ? t("homePlaceholderContactShort") : t("homePlaceholderContact")
                         }
                         disabled={contactSubmitPending}
                         className="w-full border-0 border-b border-[#00373e]/20 bg-transparent pb-2 text-xl text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none disabled:opacity-60"
@@ -2180,10 +1960,7 @@ export default function HomePage() {
                     </div>
                   </div>
                   <div>
-                    <label
-                      className="mb-2 block text-xl tracking-[0.5px] text-[#00373e]"
-                      htmlFor="contact-message"
-                    >
+                    <label className="mb-2 block text-xl tracking-[0.5px] text-[#00373e]" htmlFor="contact-message">
                       {t("homeFormMessageLabel")}
                     </label>
                     <div>
@@ -2200,9 +1977,7 @@ export default function HomePage() {
                         className="w-full resize-none border-0 border-b border-[#00373e]/20 bg-transparent pb-2 text-xl text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none disabled:opacity-60"
                       />
                     </div>
-                    <p className="mt-2 text-sm tracking-[0.5px] text-[#00373e]/60">
-                      {t("homeFormMessageHint")}
-                    </p>
+                    <p className="mt-2 text-sm tracking-[0.5px] text-[#00373e]/60">{t("homeFormMessageHint")}</p>
                   </div>
                   <div className="pt-2">
                     <PrimaryButton
@@ -2282,11 +2057,7 @@ export default function HomePage() {
               {footerDecorVisible ? (
                 <div className="hero-constellation-float-y h-full w-full">
                   <div className="hero-constellation-pop-plain h-full w-full">
-                    <img
-                      alt=""
-                      className="h-full w-full object-contain"
-                      src="/constellation-7.svg"
-                    />
+                    <img alt="" className="h-full w-full object-contain" src="/constellation-7.svg" />
                   </div>
                 </div>
               ) : (
@@ -2313,10 +2084,7 @@ export default function HomePage() {
         </footer>
 
         <p className="text-center text-lg text-[#b8b8b8]">
-          {t("homeCopyright").replace(
-            "{{year}}",
-            String(new Date().getFullYear()),
-          )}
+          {t("homeCopyright").replace("{{year}}", String(new Date().getFullYear()))}
         </p>
       </main>
       <TariffWaitlistModal

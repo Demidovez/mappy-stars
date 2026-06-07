@@ -2,10 +2,7 @@ import { Inter } from "next/font/google";
 import { cookies } from "next/headers";
 
 import { AuthProvider } from "@/entities/user";
-import {
-  LOCALE_PREFERENCE_KEY,
-  parseLocalePreferenceValue,
-} from "@/shared/lib/i18n/locale-preference";
+import { LOCALE_PREFERENCE_KEY, parseLocalePreferenceValue } from "@/shared/lib/i18n/locale-preference";
 import { cn } from "@/shared/lib/utils";
 import { Providers } from "@/shared/ui";
 
@@ -22,39 +19,25 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: "Mappy Stars",
-  description:
-    "Поддержка психологического благополучия: специалисты, терапия и материалы.",
+  description: "Поддержка психологического благополучия: специалисты, терапия и материалы.",
   icons: {
     icon: "/favicon.ico",
   },
 };
 
-export default async function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const cookieStore = await cookies();
 
-  const fromCookie = parseLocalePreferenceValue(
-    cookieStore.get(LOCALE_PREFERENCE_KEY)?.value,
-  );
+  const fromCookie = parseLocalePreferenceValue(cookieStore.get(LOCALE_PREFERENCE_KEY)?.value);
 
   const cookiePresent = fromCookie !== null;
   const initialLocale: Locale = fromCookie ?? "en";
 
   return (
-    <html
-      lang={initialLocale}
-      suppressHydrationWarning
-      className={cn("font-sans", inter.variable)}
-    >
+    <html lang={initialLocale} suppressHydrationWarning className={cn("font-sans", inter.variable)}>
       <body>
         <AuthProvider>
-          <Providers
-            cookiePresent={cookiePresent}
-            initialLocale={initialLocale}
-          >
+          <Providers cookiePresent={cookiePresent} initialLocale={initialLocale}>
             {children}
           </Providers>
         </AuthProvider>

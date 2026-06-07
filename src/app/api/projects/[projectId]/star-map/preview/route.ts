@@ -13,10 +13,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ projectId: string }> };
+type JsonObject = Record<string, unknown>;
 
-function decodeStarMapPreviewConfigParam(
-  encoded: string,
-): Record<string, unknown> {
+function decodeStarMapPreviewConfigParam(encoded: string): JsonObject {
   let json: string;
 
   try {
@@ -41,18 +40,11 @@ function decodeStarMapPreviewConfigParam(
     throw new BadRequestError("Star-map preview config must be a JSON object");
   }
 
-  return parsed as Record<string, unknown>;
+  return parsed as JsonObject;
 }
 
-function starMapPreviewEtag(
-  projectId: string,
-  configQueryParam: string,
-): string {
-  const hash = createHash("sha256")
-    .update(projectId, "utf8")
-    .update("\0")
-    .update(configQueryParam, "utf8")
-    .digest("hex");
+function starMapPreviewEtag(projectId: string, config: string): string {
+  const hash = createHash("sha256").update(projectId, "utf8").update("\0").update(config, "utf8").digest("hex");
 
   return `"${hash}"`;
 }
@@ -81,11 +73,7 @@ export const GET = withErrorHandling(async (req: Request, ctx: Ctx) => {
   const overrides = decodeStarMapPreviewConfigParam(query.config);
 
   if (query.clientBake) {
-    const svg = await getStarMapSkeletonSvgWithOverrides(
-      projectId,
-      user.userId,
-      overrides,
-    );
+    const svg = await getStarMapSkeletonSvgWithOverrides(projectId, user.userId, overrides);
 
     return new Response(svg, {
       status: 200,
@@ -110,11 +98,7 @@ export const GET = withErrorHandling(async (req: Request, ctx: Ctx) => {
     return new Response(null, { status: 304, headers: sharedHeaders });
   }
 
-  const svg = await getStarMapSvgWithOverrides(
-    projectId,
-    user.userId,
-    overrides,
-  );
+  const svg = await getStarMapSvgWithOverrides(projectId, user.userId, overrides);
 
   return new Response(svg, {
     status: 200,

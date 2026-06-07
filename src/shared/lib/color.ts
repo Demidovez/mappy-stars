@@ -57,14 +57,8 @@ export function parseHexColor(input: string): {
   return null;
 }
 
-export function formatHexColor(
-  r: number,
-  g: number,
-  b: number,
-  a: number,
-): string {
-  const clamp = (n: number, lo: number, hi: number) =>
-    Math.min(hi, Math.max(lo, n));
+export function formatHexColor(r: number, g: number, b: number, a: number): string {
+  const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
   const R = Math.round(clamp(r, 0, 255));
   const G = Math.round(clamp(g, 0, 255));
@@ -114,9 +108,7 @@ const EDITOR_SELECTION_ACCENT_DISTANCE_THRESHOLD = 78;
  * True when the poster background is close to the default blue selection
  * chrome so a light outline reads better (e.g. white border on blue canvas).
  */
-export function isPosterBackgroundSimilarToEditorSelectionAccent(
-  posterBackground: string,
-): boolean {
+export function isPosterBackgroundSimilarToEditorSelectionAccent(posterBackground: string): boolean {
   const p = parseHexColor(posterBackground);
 
   if (!p) {
@@ -132,8 +124,5 @@ export function isPosterBackgroundSimilarToEditorSelectionAccent(
   const dg = compG - EDITOR_SELECTION_ACCENT_RGB.g;
   const db = compB - EDITOR_SELECTION_ACCENT_RGB.b;
 
-  return (
-    Math.sqrt(dr * dr + dg * dg + db * db) <=
-    EDITOR_SELECTION_ACCENT_DISTANCE_THRESHOLD
-  );
+  return Math.sqrt(dr * dr + dg * dg + db * db) <= EDITOR_SELECTION_ACCENT_DISTANCE_THRESHOLD;
 }

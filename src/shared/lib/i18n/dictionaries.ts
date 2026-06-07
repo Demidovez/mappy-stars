@@ -23,8 +23,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     landingHeroCardDate: "September 12, 2024",
     landingHeroCardText: "The night everything aligned",
     landingFeaturesTitle: "What you can do",
-    landingFeaturesSubtitle:
-      "The first MVP is focused on a clear flow: create, customize, save, and export.",
+    landingFeaturesSubtitle: "The first MVP is focused on a clear flow: create, customize, save, and export.",
     landingFeatureEditorTitle: "Figma - like editor",
     landingFeatureEditorDesc:
       "Manage layers on the left, edit properties on the right, and position elements on the canvas.",
@@ -35,14 +34,12 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     landingFeatureExportDesc:
       "Generate PNG and PDF on the server so poster creation stays controlled and abuse - resistant.",
     landingFeatureExperienceTitle: "Themes and languages",
-    landingFeatureExperienceDesc:
-      "Switch between light and dark mode and use the interface in English or Russian.",
+    landingFeatureExperienceDesc: "Switch between light and dark mode and use the interface in English or Russian.",
     landingStepsTitle: "How it works",
     landingStepsSubtitle:
       "The user flow stays simple while rendering, storage, and export logic remain on the backend.",
     landingStep1Title: "1. Start a project",
-    landingStep1Desc:
-      "Create a poster project and open the editor with the initial set of elements.",
+    landingStep1Desc: "Create a poster project and open the editor with the initial set of elements.",
     landingStep2Title: "2. Customize every layer",
     landingStep2Desc:
       "Adjust the star map, date, divider, and text until the poster matches the moment you want to capture.",
@@ -62,8 +59,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     landingArchitectureStarMapDesc:
       "A dedicated service returns SVG for the star map contract and can later be replaced by real astronomy logic.",
     landingArchitectureConfigTitle: "Deployment",
-    landingArchitectureConfigDesc:
-      "Dockerfiles and Docker Compose make local startup and VPS deployment predictable.",
+    landingArchitectureConfigDesc: "Dockerfiles and Docker Compose make local startup and VPS deployment predictable.",
     landingFooterTitle: "Build a gift around a date that matters",
     landingFooterSubtitle:
       "Design the poster in the browser, keep generation on the server, and grow from MVP to production.",
@@ -93,8 +89,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     workspaceRailProjectsAriaLabel: "Projects list",
     workspaceRailEditorAriaLabel: "Open the editor",
     workspaceRailEditorDisabledAriaLabel: "Editor (no recent project)",
-    workspaceRailEditorDisabledTooltip:
-      "Open any project first so the editor link remembers it for this tab.",
+    workspaceRailEditorDisabledTooltip: "Open any project first so the editor link remembers it for this tab.",
     workspaceRailGalleryAriaLabel: "Image gallery",
     workspaceRailGalleryTooltip: "My images",
     imageGalleryTitle: "Image gallery",
@@ -116,8 +111,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     imageGalleryUploadError: "Upload failed.",
     imageGalleryRenameError: "Rename failed.",
     imageGalleryDeleteError: "Delete failed.",
-    imageGalleryFileTooLarge:
-      "Each file must be 50 MB or smaller. Larger files were skipped.",
+    imageGalleryFileTooLarge: "Each file must be 50 MB or smaller. Larger files were skipped.",
     imageGalleryItemMenuAriaLabel: "Open menu",
     backToProjects: "Back to projects",
     authHint: "Sign in to save projects and export posters.",
@@ -135,12 +129,9 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     inspectorMultiMixedTypesHint:
       "Select layers of the same type to edit their shared settings here. Layout fields above still apply to every selected layer.",
     editorCanvasDeleteSelectedAria: "Delete selected elements",
-    editorStarMapResizeHandleAria:
-      "Resize star map (free width and height; hold ⌘ or Ctrl to lock aspect ratio)",
-    editorImageResizeHandleAria:
-      "Resize image (free width and height; hold ⌘ or Ctrl to lock aspect ratio)",
-    editorDividerResizeHandleAria:
-      "Resize divider (free width and height; hold ⌘ or Ctrl to lock aspect ratio)",
+    editorStarMapResizeHandleAria: "Resize star map (free width and height; hold ⌘ or Ctrl to lock aspect ratio)",
+    editorImageResizeHandleAria: "Resize image (free width and height; hold ⌘ or Ctrl to lock aspect ratio)",
+    editorDividerResizeHandleAria: "Resize divider (free width and height; hold ⌘ or Ctrl to lock aspect ratio)",
     editorUndoAria: "Undo",
     editorRedoAria: "Redo",
     projectName: "Project name",
@@ -174,29 +165,23 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     posterCustomHeightCm: "Height (cm)",
     posterCustomApply: "Apply size",
     posterCustomCmInvalid: "Enter positive numbers for width and height.",
-    editorCanvasZoomFitAria:
-      "Reset zoom to fit the poster in the viewport and center it",
-    editorCanvasZoomPercentAria:
-      "Show zoom scale slider (0–100 corresponds to minimum–maximum zoom)",
+    editorCanvasZoomFitAria: "Reset zoom to fit the poster in the viewport and center it",
+    editorCanvasZoomPercentAria: "Show zoom scale slider (0–100 corresponds to minimum–maximum zoom)",
     editorCanvasZoomSliderAria: "Poster zoom scale",
     backgroundColor: "Background color",
     inspectorImageLayerSectionLabel: "Image",
     inspectorImageObjectFitLabel: "Fit",
     posterBackgroundImageLabel: "Background image",
     posterBackgroundChooseFromGallery: "Choose from gallery",
-    posterBackgroundSwatchOpenGalleryAria:
-      "Open gallery to choose or change the background image",
+    posterBackgroundSwatchOpenGalleryAria: "Open gallery to choose or change the background image",
     posterBackgroundChangeGallery: "Change image",
     posterBackgroundRemove: "Remove image",
     posterBackgroundRemoveAria: "Remove background image",
     posterBackgroundImageLoading: "Loading name…",
     posterBackgroundImageNameFallback: "Image",
-    posterBackgroundSignInHint:
-      "Sign in to pick a background image from your uploaded gallery.",
-    posterBackgroundImageVisibilityAriaShow:
-      "Show background image on the poster",
-    posterBackgroundImageVisibilityAriaHide:
-      "Hide background image from the poster",
+    posterBackgroundSignInHint: "Sign in to pick a background image from your uploaded gallery.",
+    posterBackgroundImageVisibilityAriaShow: "Show background image on the poster",
+    posterBackgroundImageVisibilityAriaHide: "Hide background image from the poster",
     posterBackgroundObjectFitLabel: "Fit",
     posterBackgroundObjectFitCover: "Cover (crop)",
     posterBackgroundObjectFitContain: "Contain (letterbox)",
@@ -279,8 +264,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     addCanvasFrame: "Canvas frame",
     addImage: "Image",
     inspectorImageSourceLabel: "Gallery image",
-    inspectorImageGalleryEmpty:
-      "Upload images in My images (sidebar) to use them here.",
+    inspectorImageGalleryEmpty: "Upload images in My images (sidebar) to use them here.",
     inspectorImageObjectFitCover: "Cover (crop)",
     inspectorImageObjectFitContain: "Contain (letterbox)",
     frameColor: "Frame color",
@@ -332,8 +316,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     exportPdf: "Download PDF",
     createProject: "New project",
     createProjectFailed: "Could not create the project",
-    guestProjectAuthRequired:
-      "Sign in to open this project, or use Create on the home page to start a new draft.",
+    guestProjectAuthRequired: "Sign in to open this project, or use Create on the home page to start a new draft.",
     emptyProjects: "You have no projects yet.",
     createFirstProject: "Create your first project",
     projectMenuAriaLabel: "Project menu",
@@ -341,8 +324,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     duplicateProjectFailed: "Could not duplicate the project",
     deleteProject: "Delete project",
     deleteProjectConfirmTitle: "Delete this project?",
-    deleteProjectConfirmDescription:
-      "This cannot be undone. The poster and all layers will be permanently deleted.",
+    deleteProjectConfirmDescription: "This cannot be undone. The poster and all layers will be permanently deleted.",
     deleteProjectFailed: "Could not delete the project",
     renameProject: "Rename",
     editProjectDescription: "Edit description",
@@ -350,8 +332,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     userProfile: "Profile",
     userSettings: "Settings",
     signOutConfirmTitle: "Sign out?",
-    signOutConfirmDescription:
-      "You will need to sign in again to access your projects.",
+    signOutConfirmDescription: "You will need to sign in again to access your projects.",
     cancel: "Cancel",
     userMenuAriaLabel: "Account menu",
     localeSwitcherAriaLabel: "Choose interface language",
@@ -384,11 +365,9 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     landingFeaturesSubtitle:
       "Первый MVP сосредоточен на понятном сценарии: создать, настроить, сохранить и экспортировать.",
     landingFeatureEditorTitle: "Редактор в стиле Figma",
-    landingFeatureEditorDesc:
-      "Слои слева, свойства справа и свободное размещение элементов на холсте.",
+    landingFeatureEditorDesc: "Слои слева, свойства справа и свободное размещение элементов на холсте.",
     landingFeatureStarMapTitle: "Осмысленная звездная карта",
-    landingFeatureStarMapDesc:
-      "Собирайте постер вокруг конкретной даты и настраивайте форму, фон и цвет звезд.",
+    landingFeatureStarMapDesc: "Собирайте постер вокруг конкретной даты и настраивайте форму, фон и цвет звезд.",
     landingFeatureExportTitle: "Серверный экспорт",
     landingFeatureExportDesc:
       "PNG и PDF генерируются на сервере, поэтому экспорт остается контролируемым и защищенным от abuse.",
@@ -399,11 +378,9 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     landingStepsSubtitle:
       "Для пользователя все должно быть просто, а рендеринг, хранение и экспорт остаются на backend.",
     landingStep1Title: "1. Создайте проект",
-    landingStep1Desc:
-      "Откройте новый постер и сразу получите стартовый набор элементов.",
+    landingStep1Desc: "Откройте новый постер и сразу получите стартовый набор элементов.",
     landingStep2Title: "2. Настройте композицию",
-    landingStep2Desc:
-      "Меняйте звездную карту, дату, разделитель и текст, пока постер не передаст нужную историю.",
+    landingStep2Desc: "Меняйте звездную карту, дату, разделитель и текст, пока постер не передаст нужную историю.",
     landingStep3Title: "3. Сохраните и экспортируйте",
     landingStep3Desc:
       "Сохраняйте проект, активируйте Pro через VIP1 при необходимости и выгружайте итоговый PNG или PDF.",
@@ -474,15 +451,13 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     imageGalleryUploadError: "Не удалось загрузить файл.",
     imageGalleryRenameError: "Не удалось переименовать.",
     imageGalleryDeleteError: "Не удалось удалить.",
-    imageGalleryFileTooLarge:
-      "Каждый файл не больше 50 МБ. Слишком крупные файлы пропущены.",
+    imageGalleryFileTooLarge: "Каждый файл не больше 50 МБ. Слишком крупные файлы пропущены.",
     imageGalleryItemMenuAriaLabel: "Открыть меню",
     backToProjects: "К списку проектов",
     authHint: "Войдите, чтобы сохранять проекты и экспортировать постеры.",
     authLoginHintLine1: "Войдите, чтобы сохранять проекты",
     authLoginHintLine2: "и экспортировать постеры.",
-    authHintRegister:
-      "Создайте аккаунт, чтобы сохранять проекты и экспортировать постеры.",
+    authHintRegister: "Создайте аккаунт, чтобы сохранять проекты и экспортировать постеры.",
     authRegisterHintLine1: "Создайте аккаунт, чтобы сохранять проекты",
     authRegisterHintLine2: "и экспортировать постеры.",
 
@@ -533,29 +508,23 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     posterCustomHeightCm: "Высота (см)",
     posterCustomApply: "Применить размер",
     posterCustomCmInvalid: "Введите положительные числа ширины и высоты.",
-    editorCanvasZoomFitAria:
-      "Сбросить масштаб, вписать постер в область просмотра и отцентрировать",
-    editorCanvasZoomPercentAria:
-      "Показать шкалу масштаба (0–100: от минимума до максимума)",
+    editorCanvasZoomFitAria: "Сбросить масштаб, вписать постер в область просмотра и отцентрировать",
+    editorCanvasZoomPercentAria: "Показать шкалу масштаба (0–100: от минимума до максимума)",
     editorCanvasZoomSliderAria: "Масштаб постера",
     backgroundColor: "Цвет фона",
     inspectorImageLayerSectionLabel: "Изображение",
     inspectorImageObjectFitLabel: "Заполнение",
     posterBackgroundImageLabel: "Фоновое изображение",
     posterBackgroundChooseFromGallery: "Выбрать из галереи",
-    posterBackgroundSwatchOpenGalleryAria:
-      "Открыть галерею, чтобы выбрать или сменить фоновое изображение",
+    posterBackgroundSwatchOpenGalleryAria: "Открыть галерею, чтобы выбрать или сменить фоновое изображение",
     posterBackgroundChangeGallery: "Сменить изображение",
     posterBackgroundRemove: "Убрать изображение",
     posterBackgroundRemoveAria: "Убрать фоновое изображение",
     posterBackgroundImageLoading: "Загрузка названия…",
     posterBackgroundImageNameFallback: "Изображение",
-    posterBackgroundSignInHint:
-      "Войдите в аккаунт, чтобы выбрать фон из загруженных вами изображений.",
-    posterBackgroundImageVisibilityAriaShow:
-      "Показать фоновое изображение на постере",
-    posterBackgroundImageVisibilityAriaHide:
-      "Скрыть фоновое изображение на постере",
+    posterBackgroundSignInHint: "Войдите в аккаунт, чтобы выбрать фон из загруженных вами изображений.",
+    posterBackgroundImageVisibilityAriaShow: "Показать фоновое изображение на постере",
+    posterBackgroundImageVisibilityAriaHide: "Скрыть фоновое изображение на постере",
     posterBackgroundObjectFitLabel: "Заполнение",
     posterBackgroundObjectFitCover: "Заполнить",
     posterBackgroundObjectFitContain: "Целиком",
@@ -638,8 +607,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     addCanvasFrame: "Рамка холста",
     addImage: "Изображение",
     inspectorImageSourceLabel: "Изображение из галереи",
-    inspectorImageGalleryEmpty:
-      "Загрузите изображения в «Мои изображения» (боковая панель), чтобы выбрать их здесь.",
+    inspectorImageGalleryEmpty: "Загрузите изображения в «Мои изображения» (боковая панель), чтобы выбрать их здесь.",
     inspectorImageObjectFitCover: "Заполнить",
     inspectorImageObjectFitContain: "Целиком",
     frameColor: "Цвет рамки",
@@ -700,8 +668,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     duplicateProjectFailed: "Не удалось дублировать проект",
     deleteProject: "Удалить проект",
     deleteProjectConfirmTitle: "Удалить этот проект?",
-    deleteProjectConfirmDescription:
-      "Действие нельзя отменить. Постер и все слои будут удалены навсегда.",
+    deleteProjectConfirmDescription: "Действие нельзя отменить. Постер и все слои будут удалены навсегда.",
     deleteProjectFailed: "Не удалось удалить проект",
     renameProject: "Переименовать",
     editProjectDescription: "Изменить описание",
@@ -709,8 +676,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     userProfile: "Профиль",
     userSettings: "Настройки",
     signOutConfirmTitle: "Выйти из аккаунта?",
-    signOutConfirmDescription:
-      "Чтобы снова работать с проектами, нужно будет войти заново.",
+    signOutConfirmDescription: "Чтобы снова работать с проектами, нужно будет войти заново.",
     cancel: "Отмена",
     userMenuAriaLabel: "Меню аккаунта",
     localeSwitcherAriaLabel: "Выбор языка интерфейса",
@@ -722,8 +688,7 @@ export const dictionaries: Record<Locale, Record<string, string>> = {
     changelogSectionImprovements: "Улучшения",
     changelogLoadNewer: "Более новая версия",
     changelogLoadPrevious: "Предыдущая версия",
-    changelogLoadError:
-      "Не удалось загрузить список изменений. Попробуйте позже.",
+    changelogLoadError: "Не удалось загрузить список изменений. Попробуйте позже.",
     changelogEmptySection: "В этом разделе пока нет пунктов.",
     changelogLoading: "Загрузка…",
     changelogOpenAria: "Открыть список изменений",

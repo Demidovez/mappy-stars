@@ -45,40 +45,22 @@ export function HomeMobileNav() {
             "data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-right-4 data-closed:zoom-out-100",
           )}
         >
-          <DialogTitle className="sr-only">
-            {t("homeAriaMainNavTitle")}
-          </DialogTitle>
+          <DialogTitle className="sr-only">{t("homeAriaMainNavTitle")}</DialogTitle>
           <div className="flex h-full max-h-dvh flex-col pt-[max(3.5rem,env(safe-area-inset-top))] pr-2 pb-[max(1rem,env(safe-area-inset-bottom))] pl-6">
             <nav className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-              <a
-                href="#about"
-                className={MOBILE_NAV_LINK_CLASS}
-                onClick={close}
-              >
+              <a href="#about" className={MOBILE_NAV_LINK_CLASS} onClick={close}>
                 {t("homeNavAbout")}
               </a>
-              <a
-                href="#services"
-                className={MOBILE_NAV_LINK_CLASS}
-                onClick={close}
-              >
+              <a href="#services" className={MOBILE_NAV_LINK_CLASS} onClick={close}>
                 {t("homeNavServices")}
               </a>
-              <a
-                href="#examples"
-                className={MOBILE_NAV_LINK_CLASS}
-                onClick={close}
-              >
+              <a href="#examples" className={MOBILE_NAV_LINK_CLASS} onClick={close}>
                 {t("homeNavExamples")}
               </a>
               <a href="#faq" className={MOBILE_NAV_LINK_CLASS} onClick={close}>
                 {t("homeFooterQuestions")}
               </a>
-              <a
-                href="#contact"
-                className={MOBILE_NAV_LINK_CLASS}
-                onClick={close}
-              >
+              <a href="#contact" className={MOBILE_NAV_LINK_CLASS} onClick={close}>
                 {t("homeFooterContact")}
               </a>
             </nav>

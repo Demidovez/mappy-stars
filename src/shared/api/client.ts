@@ -1,9 +1,5 @@
 import { getApiBaseUrl } from "./api-base-url";
-import {
-  authorizedFetch,
-  postRefreshViaCookie,
-  postRefreshWithLegacyBody,
-} from "./auth-bridge";
+import { authorizedFetch, postRefreshViaCookie, postRefreshWithLegacyBody } from "./auth-bridge";
 import { ApiRequestError, toErrorMessage } from "./http-error";
 import {
   type AuthResponse,
@@ -27,10 +23,7 @@ async function parseJsonBody(response: Response): Promise<unknown> {
   return null;
 }
 
-async function publicJsonRequest<T>(
-  path: string,
-  init: RequestInit = {},
-): Promise<T> {
+async function publicJsonRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
     credentials: "include",
@@ -44,21 +37,13 @@ async function publicJsonRequest<T>(
   const body = await parseJsonBody(response);
 
   if (!response.ok) {
-    throw new ApiRequestError(
-      toErrorMessage(body, response.statusText || "Request failed"),
-      response.status,
-      body,
-    );
+    throw new ApiRequestError(toErrorMessage(body, response.statusText || "Request failed"), response.status, body);
   }
 
   return body as T;
 }
 
-async function guestJsonRequest<T>(
-  path: string,
-  guestToken: string,
-  init: RequestInit = {},
-): Promise<T> {
+async function guestJsonRequest<T>(path: string, guestToken: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
     credentials: "include",
@@ -73,11 +58,7 @@ async function guestJsonRequest<T>(
   const body = await parseJsonBody(response);
 
   if (!response.ok) {
-    throw new ApiRequestError(
-      toErrorMessage(body, response.statusText || "Request failed"),
-      response.status,
-      body,
-    );
+    throw new ApiRequestError(toErrorMessage(body, response.statusText || "Request failed"), response.status, body);
   }
 
   return body as T;
@@ -110,10 +91,7 @@ function serializeEditorStateBody(project: EditorProject) {
   };
 }
 
-async function authorizedJsonRequest<T>(
-  path: string,
-  init: RequestInit = {},
-): Promise<T> {
+async function authorizedJsonRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await authorizedFetch(`${API_BASE_URL}${path}`, {
     ...init,
     headers: {
@@ -126,11 +104,7 @@ async function authorizedJsonRequest<T>(
   const body = await parseJsonBody(response);
 
   if (!response.ok) {
-    throw new ApiRequestError(
-      toErrorMessage(body, response.statusText || "Request failed"),
-      response.status,
-      body,
-    );
+    throw new ApiRequestError(toErrorMessage(body, response.statusText || "Request failed"), response.status, body);
   }
 
   return body as T;
@@ -138,11 +112,7 @@ async function authorizedJsonRequest<T>(
 
 export { ApiRequestError } from "./http-error";
 
-export function register(payload: {
-  email: string;
-  password: string;
-  displayName?: string;
-}) {
+export function register(payload: { email: string; password: string; displayName?: string }) {
   return publicJsonRequest<AuthResponse>("/auth/register", {
     method: "POST",
     body: JSON.stringify(payload),
@@ -183,10 +153,7 @@ export function listProjects() {
   });
 }
 
-export function createProject(payload?: {
-  name?: string;
-  description?: string;
-}) {
+export function createProject(payload?: { name?: string; description?: string }) {
   return authorizedJsonRequest<EditorProject>("/projects", {
     method: "POST",
     body: JSON.stringify(payload ?? {}),
@@ -195,10 +162,7 @@ export function createProject(payload?: {
 
 export type CreateGuestProjectResponse = EditorProject & { guestToken: string };
 
-export function createGuestProject(payload?: {
-  name?: string;
-  description?: string;
-}) {
+export function createGuestProject(payload?: { name?: string; description?: string }) {
   return publicJsonRequest<CreateGuestProjectResponse>("/projects/guest", {
     method: "POST",
     body: JSON.stringify(payload ?? {}),
@@ -206,41 +170,28 @@ export function createGuestProject(payload?: {
 }
 
 export function getGuestEditorState(projectId: string, guestToken: string) {
-  return guestJsonRequest<EditorProject>(
-    `/projects/guest/${projectId}/editor-state`,
-    guestToken,
-    { method: "GET" },
-  );
+  return guestJsonRequest<EditorProject>(`/projects/guest/${projectId}/editor-state`, guestToken, { method: "GET" });
 }
 
 export function claimGuestProject(projectId: string, guestToken: string) {
-  return authorizedJsonRequest<EditorProject>(
-    `/projects/guest/${projectId}/claim`,
-    {
-      method: "POST",
-      body: JSON.stringify({ guestToken }),
-    },
-  );
+  return authorizedJsonRequest<EditorProject>(`/projects/guest/${projectId}/claim`, {
+    method: "POST",
+    body: JSON.stringify({ guestToken }),
+  });
 }
 
 const PROJECT_NAME_MAX_LENGTH = 120;
 
-function cloneElementsWithNewIds(
-  project: EditorProject,
-): EditorProject["elements"] {
+function cloneElementsWithNewIds(project: EditorProject): EditorProject["elements"] {
   return project.elements.map((element) => ({
     ...element,
     id: crypto.randomUUID(),
   })) as EditorProject["elements"];
 }
 
-export async function duplicateEditorProject(
-  source: EditorProject,
-  duplicateName: string,
-): Promise<EditorProject> {
+export async function duplicateEditorProject(source: EditorProject, duplicateName: string): Promise<EditorProject> {
   const trimmedName =
-    duplicateName.trim().slice(0, PROJECT_NAME_MAX_LENGTH) ||
-    source.name.slice(0, PROJECT_NAME_MAX_LENGTH);
+    duplicateName.trim().slice(0, PROJECT_NAME_MAX_LENGTH) || source.name.slice(0, PROJECT_NAME_MAX_LENGTH);
 
   const created = await createProject({
     name: trimmedName,
@@ -270,10 +221,7 @@ export function deleteProject(projectId: string) {
   });
 }
 
-export function updateProject(
-  projectId: string,
-  payload: { name?: string; description?: string | null },
-) {
+export function updateProject(projectId: string, payload: { name?: string; description?: string | null }) {
   return authorizedJsonRequest<ProjectSummary>(`/projects/${projectId}`, {
     method: "PATCH",
     body: JSON.stringify(payload),
@@ -281,10 +229,7 @@ export function updateProject(
 }
 
 export function getEditorState(projectId: string) {
-  return authorizedJsonRequest<EditorProject>(
-    `/projects/${projectId}/editor-state`,
-    { method: "GET" },
-  );
+  return authorizedJsonRequest<EditorProject>(`/projects/${projectId}/editor-state`, { method: "GET" });
 }
 
 export function getAppVersion() {
@@ -354,18 +299,13 @@ export async function fetchStarMapPreview(
  * Triggers server-side star-map SVG generation for the project (uses dimensions from saved editor state).
  * Call after persisting layout so GET `/projects/:id/star-map` matches the canvas.
  */
-export async function refreshProjectStarMapImage(
-  projectId: string,
-): Promise<void> {
-  const response = await authorizedFetch(
-    `${API_BASE_URL}/projects/${projectId}/star-map`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({}),
-      cache: "no-store",
-    },
-  );
+export async function refreshProjectStarMapImage(projectId: string): Promise<void> {
+  const response = await authorizedFetch(`${API_BASE_URL}/projects/${projectId}/star-map`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({}),
+    cache: "no-store",
+  });
 
   if (!response.ok) {
     const text = await response.text();
@@ -376,28 +316,18 @@ export async function refreshProjectStarMapImage(
   await response.text();
 }
 
-export function saveEditorState(
-  project: EditorProject,
-  guestToken?: string | null,
-) {
+export function saveEditorState(project: EditorProject, guestToken?: string | null) {
   if (guestToken) {
-    return guestJsonRequest<EditorProject>(
-      `/projects/guest/${project.id}/editor-state`,
-      guestToken,
-      {
-        method: "PUT",
-        body: JSON.stringify(serializeEditorStateBody(project)),
-      },
-    );
-  }
-
-  return authorizedJsonRequest<EditorProject>(
-    `/projects/${project.id}/editor-state`,
-    {
+    return guestJsonRequest<EditorProject>(`/projects/guest/${project.id}/editor-state`, guestToken, {
       method: "PUT",
       body: JSON.stringify(serializeEditorStateBody(project)),
-    },
-  );
+    });
+  }
+
+  return authorizedJsonRequest<EditorProject>(`/projects/${project.id}/editor-state`, {
+    method: "PUT",
+    body: JSON.stringify(serializeEditorStateBody(project)),
+  });
 }
 
 export function redeemPromoCode(code: string) {
@@ -421,20 +351,14 @@ export function getBillingState() {
 }
 
 export function createExportJob(projectId: string, format: "png" | "pdf") {
-  return authorizedJsonRequest<ExportJob>(
-    `/exports/projects/${projectId}/jobs`,
-    {
-      method: "POST",
-      body: JSON.stringify({ format }),
-    },
-  );
+  return authorizedJsonRequest<ExportJob>(`/exports/projects/${projectId}/jobs`, {
+    method: "POST",
+    body: JSON.stringify({ format }),
+  });
 }
 
 export async function downloadExportJob(jobId: string, fileName: string) {
-  const response = await authorizedFetch(
-    `${API_BASE_URL}/exports/jobs/${jobId}/download`,
-    { method: "GET" },
-  );
+  const response = await authorizedFetch(`${API_BASE_URL}/exports/jobs/${jobId}/download`, { method: "GET" });
 
   if (!response.ok) {
     throw new Error("Failed to download export");
@@ -450,11 +374,7 @@ export async function downloadExportJob(jobId: string, fileName: string) {
   URL.revokeObjectURL(url);
 }
 
-export function submitContactMessage(payload: {
-  contact: string;
-  message: string;
-  locale: "en" | "ru";
-}) {
+export function submitContactMessage(payload: { contact: string; message: string; locale: "en" | "ru" }) {
   return publicJsonRequest<{ ok: true }>("/contact", {
     method: "POST",
     body: JSON.stringify(payload),
@@ -481,11 +401,7 @@ export async function uploadUserImage(file: File): Promise<UserImageSummary> {
   const body = await parseJsonBody(response);
 
   if (!response.ok) {
-    throw new ApiRequestError(
-      toErrorMessage(body, response.statusText || "Request failed"),
-      response.status,
-      body,
-    );
+    throw new ApiRequestError(toErrorMessage(body, response.statusText || "Request failed"), response.status, body);
   }
 
   return body as UserImageSummary;
@@ -505,13 +421,10 @@ export function deleteUserImage(imageId: string) {
 }
 
 export async function fetchUserImageBlob(imageId: string): Promise<Blob> {
-  const response = await authorizedFetch(
-    `${API_BASE_URL}/user-images/${imageId}/file`,
-    {
-      method: "GET",
-      cache: "no-store",
-    },
-  );
+  const response = await authorizedFetch(`${API_BASE_URL}/user-images/${imageId}/file`, {
+    method: "GET",
+    cache: "no-store",
+  });
 
   if (!response.ok) {
     const text = await response.text();

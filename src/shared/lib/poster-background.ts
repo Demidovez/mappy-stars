@@ -1,10 +1,5 @@
-export const POSTER_BACKGROUND_OBJECT_FITS = [
-  "cover",
-  "contain",
-  "fill",
-] as const;
-export type PosterBackgroundObjectFit =
-  (typeof POSTER_BACKGROUND_OBJECT_FITS)[number];
+export const POSTER_BACKGROUND_OBJECT_FITS = ["cover", "contain", "fill"] as const;
+export type PosterBackgroundObjectFit = (typeof POSTER_BACKGROUND_OBJECT_FITS)[number];
 
 export const POSTER_BACKGROUND_OBJECT_POSITIONS = [
   "center",
@@ -17,13 +12,10 @@ export const POSTER_BACKGROUND_OBJECT_POSITIONS = [
   "bottomLeft",
   "bottomRight",
 ] as const;
-export type PosterBackgroundObjectPosition =
-  (typeof POSTER_BACKGROUND_OBJECT_POSITIONS)[number];
+export type PosterBackgroundObjectPosition = (typeof POSTER_BACKGROUND_OBJECT_POSITIONS)[number];
 
 /** Maps poster anchor to CSS `object-position` (pairs with `object-fit`). */
-export function posterBackgroundCssObjectPosition(
-  position: PosterBackgroundObjectPosition,
-): string {
+export function posterBackgroundCssObjectPosition(position: PosterBackgroundObjectPosition): string {
   switch (position) {
     case "top":
       return "center top";

@@ -59,11 +59,7 @@ export async function postRefreshViaCookie(): Promise<AuthResponse> {
   const body = await parseJsonOrThrow(response);
 
   if (!response.ok) {
-    throw new ApiRequestError(
-      toErrorMessage(body, response.statusText || "Request failed"),
-      response.status,
-      body,
-    );
+    throw new ApiRequestError(toErrorMessage(body, response.statusText || "Request failed"), response.status, body);
   }
 
   return body as AuthResponse;
@@ -72,9 +68,7 @@ export async function postRefreshViaCookie(): Promise<AuthResponse> {
 /**
  * One-time migration: older clients stored refreshToken in localStorage.
  */
-export async function postRefreshWithLegacyBody(
-  refreshToken: string,
-): Promise<AuthResponse> {
+export async function postRefreshWithLegacyBody(refreshToken: string): Promise<AuthResponse> {
   const response = await fetch(`${getApiBaseUrl()}/auth/refresh`, {
     method: "POST",
     credentials: "include",
@@ -86,11 +80,7 @@ export async function postRefreshWithLegacyBody(
   const body = await parseJsonOrThrow(response);
 
   if (!response.ok) {
-    throw new ApiRequestError(
-      toErrorMessage(body, response.statusText || "Request failed"),
-      response.status,
-      body,
-    );
+    throw new ApiRequestError(toErrorMessage(body, response.statusText || "Request failed"), response.status, body);
   }
 
   return body as AuthResponse;
@@ -134,10 +124,7 @@ export async function refreshSessionSingleFlight(): Promise<AuthBridgeSession> {
   return refreshInFlight;
 }
 
-export async function authorizedFetch(
-  input: string,
-  init: RequestInit = {},
-): Promise<Response> {
+export async function authorizedFetch(input: string, init: RequestInit = {}): Promise<Response> {
   const h = getHandlers();
 
   const mergeAuth = (accessToken: string): RequestInit => {

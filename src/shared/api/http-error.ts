@@ -23,10 +23,7 @@ export function toErrorMessage(body: unknown, fallback: string): string {
   }
 
   if (Array.isArray(message)) {
-    const parts = message.filter(
-      (item): item is string =>
-        typeof item === "string" && item.trim().length > 0,
-    );
+    const parts = message.filter((item): item is string => typeof item === "string" && item.trim().length > 0);
 
     if (parts.length > 0) {
       return parts.join("\n");

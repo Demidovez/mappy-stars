@@ -10,9 +10,7 @@ export function readGuestProjectToken(projectId: string): string | null {
   }
 
   try {
-    const raw = window.sessionStorage.getItem(
-      guestProjectTokenStorageKey(projectId),
-    );
+    const raw = window.sessionStorage.getItem(guestProjectTokenStorageKey(projectId));
 
     const v = typeof raw === "string" ? raw.trim() : "";
 
@@ -28,10 +26,7 @@ export function writeGuestProjectToken(projectId: string, token: string): void {
   }
 
   try {
-    window.sessionStorage.setItem(
-      guestProjectTokenStorageKey(projectId),
-      token,
-    );
+    window.sessionStorage.setItem(guestProjectTokenStorageKey(projectId), token);
   } catch {
     // ignore quota / private mode
   }

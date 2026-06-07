@@ -39,16 +39,12 @@ export default function PrivacyPage() {
         <h1 className="text-balance text-3xl font-bold tracking-[0.5px] text-[#00373e] sm:text-4xl">
           {t("privacyPageTitle")}
         </h1>
-        <p className="mt-3 text-sm tracking-[0.4px] text-[#00373e]/70">
-          {t("privacyPageLastUpdated")}
-        </p>
+        <p className="mt-3 text-sm tracking-[0.4px] text-[#00373e]/70">{t("privacyPageLastUpdated")}</p>
 
         <div className="mt-12 space-y-10">
           {PRIVACY_SECTION_KEYS.map(([titleKey, bodyKey]) => (
             <section key={titleKey}>
-              <h2 className="text-xl font-semibold tracking-[0.5px] text-[#00373e]">
-                {t(titleKey)}
-              </h2>
+              <h2 className="text-xl font-semibold tracking-[0.5px] text-[#00373e]">{t(titleKey)}</h2>
               <div className="mt-3 space-y-3 text-[17px] leading-relaxed tracking-[0.4px] text-[#00373e]/90">
                 {t(bodyKey)
                   .split(/\n\n+/)
@@ -62,10 +58,7 @@ export default function PrivacyPage() {
         </div>
 
         <p className="mt-12 text-center text-lg text-[#b8b8b8] sm:mt-16">
-          {t("homeCopyright").replace(
-            "{{year}}",
-            String(new Date().getFullYear()),
-          )}
+          {t("homeCopyright").replace("{{year}}", String(new Date().getFullYear()))}
         </p>
       </main>
     </div>

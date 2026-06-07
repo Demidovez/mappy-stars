@@ -19,17 +19,11 @@ export type StarMapGeometry = {
   lang: string;
 };
 
-export function resolveStarMapGeometry(
-  merged: Record<string, unknown>,
-  _element: StarMapElementLike,
-): StarMapGeometry {
+export function resolveStarMapGeometry(merged: Record<string, unknown>, _element: StarMapElementLike): StarMapGeometry {
   const width = STAR_MAP_SERVICE_MASTER_WIDTH_PX;
   const today = new Date().toISOString().slice(0, 10);
 
-  const date =
-    typeof merged.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(merged.date)
-      ? merged.date
-      : today;
+  const date = typeof merged.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(merged.date) ? merged.date : today;
 
   const time =
     typeof merged.time === "string" && /^\d{2}:\d{2}/.test(merged.time)
@@ -45,8 +39,7 @@ export function resolveStarMapGeometry(
   const tzN = Number(merged.timezone);
   const timezone = Number.isFinite(tzN) ? tzN : 3;
 
-  const shape =
-    merged.shape === "rect" || merged.shape === "square" ? "rect" : "circle";
+  const shape = merged.shape === "rect" || merged.shape === "square" ? "rect" : "circle";
 
   const lang = typeof merged.lang === "string" ? merged.lang : "ru";
 

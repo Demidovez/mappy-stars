@@ -5,17 +5,8 @@ import { and, desc, eq, isNull, type SQL } from "drizzle-orm";
 import { hashGuestToken, verifyGuestToken } from "@/server/auth/guest-token";
 import { getEnv } from "@/server/config/env";
 import { db } from "@/server/db";
-import {
-  projectElements,
-  projects,
-  type ProjectElementRow,
-  type ProjectRow,
-} from "@/server/db/schema";
-import {
-  ForbiddenError,
-  NotFoundError,
-  ServiceUnavailableError,
-} from "@/server/http/errors";
+import { projectElements, projects, type ProjectElementRow, type ProjectRow } from "@/server/db/schema";
+import { ForbiddenError, NotFoundError, ServiceUnavailableError } from "@/server/http/errors";
 import { ProjectElementType } from "@/server/modules/common/enums";
 import {
   createStarterElements,
@@ -84,8 +75,7 @@ function toEditorState(project: ProjectWithElements) {
     posterBackgroundUserImageId: project.posterBackgroundUserImageId,
     posterBackgroundObjectFit: project.posterBackgroundObjectFit,
     posterBackgroundObjectPosition: project.posterBackgroundObjectPosition,
-    posterBackgroundImageVisible:
-      project.posterBackgroundImageVisible !== false,
+    posterBackgroundImageVisible: project.posterBackgroundImageVisible !== false,
     elements: sortElements(project.elements).map((element) => ({
       id: element.id,
       type: element.type,
@@ -115,10 +105,7 @@ async function loadProject(where: SQL): Promise<ProjectWithElements | null> {
   return (row as ProjectWithElements | undefined) ?? null;
 }
 
-async function insertElements(
-  projectId: string,
-  elements: NormalizedElement[],
-): Promise<void> {
+async function insertElements(projectId: string, elements: NormalizedElement[]): Promise<void> {
   if (elements.length === 0) return;
   await db.insert(projectElements).values(
     elements.map((e) => ({
@@ -139,13 +126,8 @@ async function insertElements(
   );
 }
 
-export async function getOwnedProject(
-  projectId: string,
-  userId: string,
-): Promise<ProjectWithElements> {
-  const project = await loadProject(
-    and(eq(projects.id, projectId), eq(projects.ownerId, userId))!,
-  );
+export async function getOwnedProject(projectId: string, userId: string): Promise<ProjectWithElements> {
+  const project = await loadProject(and(eq(projects.id, projectId), eq(projects.ownerId, userId))!);
 
   if (!project) {
     throw new NotFoundError("Project not found");
@@ -156,13 +138,8 @@ export async function getOwnedProject(
   return project;
 }
 
-async function assertGuestProject(
-  projectId: string,
-  guestToken: string,
-): Promise<ProjectWithElements> {
-  const project = await loadProject(
-    and(eq(projects.id, projectId), isNull(projects.ownerId))!,
-  );
+async function assertGuestProject(projectId: string, guestToken: string): Promise<ProjectWithElements> {
+  const project = await loadProject(and(eq(projects.id, projectId), isNull(projects.ownerId))!);
 
   if (!project) {
     throw new NotFoundError("Project not found");
@@ -238,24 +215,15 @@ export async function createGuestProject(dto: CreateProjectInput) {
   return { ...toEditorState(loaded!), guestToken: plainToken };
 }
 
-export async function getGuestEditorState(
-  projectId: string,
-  guestToken: string,
-) {
+export async function getGuestEditorState(projectId: string, guestToken: string) {
   const project = await assertGuestProject(projectId, guestToken);
 
   return toEditorState(project);
 }
 
-export async function updateGuestEditorState(
-  projectId: string,
-  guestToken: string,
-  dto: UpdateEditorStateInput,
-) {
+export async function updateGuestEditorState(projectId: string, guestToken: string, dto: UpdateEditorStateInput) {
   if (isForceSaveFailure()) {
-    throw new ServiceUnavailableError(
-      "Test: forced editor save failure (unset FORCE_EDITOR_SAVE_FAILURE)",
-    );
+    throw new ServiceUnavailableError("Test: forced editor save failure (unset FORCE_EDITOR_SAVE_FAILURE)");
   }
 
   const project = await assertGuestProject(projectId, guestToken);
@@ -263,14 +231,8 @@ export async function updateGuestEditorState(
   return updateEditorStateOnEntity(project, dto);
 }
 
-export async function claimGuestProject(
-  projectId: string,
-  guestToken: string,
-  userId: string,
-) {
-  const project = await loadProject(
-    and(eq(projects.id, projectId), isNull(projects.ownerId))!,
-  );
+export async function claimGuestProject(projectId: string, guestToken: string, userId: string) {
+  const project = await loadProject(and(eq(projects.id, projectId), isNull(projects.ownerId))!);
 
   if (!project) {
     throw new NotFoundError("Project not found");
@@ -298,10 +260,7 @@ export async function claimGuestProject(
   return toEditorState(await getOwnedProject(projectId, userId));
 }
 
-async function updateEditorStateOnEntity(
-  project: ProjectWithElements,
-  dto: UpdateEditorStateInput,
-) {
+async function updateEditorStateOnEntity(project: ProjectWithElements, dto: UpdateEditorStateInput) {
   const canvas = normalizeCanvasSettings({
     posterWidth: dto.posterWidth ?? project.posterWidth,
     posterHeight: dto.posterHeight ?? project.posterHeight,
@@ -311,9 +270,7 @@ async function updateEditorStateOnEntity(
         ? dto.posterBackgroundUserImageId
         : project.posterBackgroundUserImageId,
     posterBackgroundObjectFit:
-      dto.posterBackgroundObjectFit !== undefined
-        ? dto.posterBackgroundObjectFit
-        : project.posterBackgroundObjectFit,
+      dto.posterBackgroundObjectFit !== undefined ? dto.posterBackgroundObjectFit : project.posterBackgroundObjectFit,
     posterBackgroundObjectPosition:
       dto.posterBackgroundObjectPosition !== undefined
         ? dto.posterBackgroundObjectPosition
@@ -327,9 +284,7 @@ async function updateEditorStateOnEntity(
   const name = dto.name?.trim() || project.name;
 
   const description =
-    dto.description !== undefined && dto.description !== null
-      ? dto.description.trim() || null
-      : project.description;
+    dto.description !== undefined && dto.description !== null ? dto.description.trim() || null : project.description;
 
   await db.transaction(async (tx) => {
     await tx
@@ -347,9 +302,7 @@ async function updateEditorStateOnEntity(
 
       // Replace the element set: orphan-delete + upsert is equivalent to
       // wiping and re-inserting the normalized set (ids are preserved).
-      await tx
-        .delete(projectElements)
-        .where(eq(projectElements.projectId, project.id));
+      await tx.delete(projectElements).where(eq(projectElements.projectId, project.id));
 
       if (nextElements.length > 0) {
         await tx.insert(projectElements).values(
@@ -386,11 +339,7 @@ export async function getEditorState(projectId: string, userId: string) {
   return toEditorState(await getOwnedProject(projectId, userId));
 }
 
-export async function updateProjectMetadata(
-  projectId: string,
-  userId: string,
-  dto: UpdateProjectInput,
-) {
+export async function updateProjectMetadata(projectId: string, userId: string, dto: UpdateProjectInput) {
   const project = await getOwnedProject(projectId, userId);
 
   const canvas = normalizeCanvasSettings({
@@ -402,9 +351,7 @@ export async function updateProjectMetadata(
         ? dto.posterBackgroundUserImageId
         : project.posterBackgroundUserImageId,
     posterBackgroundObjectFit:
-      dto.posterBackgroundObjectFit !== undefined
-        ? dto.posterBackgroundObjectFit
-        : project.posterBackgroundObjectFit,
+      dto.posterBackgroundObjectFit !== undefined ? dto.posterBackgroundObjectFit : project.posterBackgroundObjectFit,
     posterBackgroundObjectPosition:
       dto.posterBackgroundObjectPosition !== undefined
         ? dto.posterBackgroundObjectPosition
@@ -418,9 +365,7 @@ export async function updateProjectMetadata(
   const name = dto.name?.trim() || project.name;
 
   const description =
-    dto.description !== undefined && dto.description !== null
-      ? dto.description.trim() || null
-      : project.description;
+    dto.description !== undefined && dto.description !== null ? dto.description.trim() || null : project.description;
 
   await db
     .update(projects)
@@ -430,15 +375,9 @@ export async function updateProjectMetadata(
   return toProjectSummary(await getOwnedProject(projectId, userId));
 }
 
-export async function updateEditorState(
-  projectId: string,
-  userId: string,
-  dto: UpdateEditorStateInput,
-) {
+export async function updateEditorState(projectId: string, userId: string, dto: UpdateEditorStateInput) {
   if (isForceSaveFailure()) {
-    throw new ServiceUnavailableError(
-      "Test: forced editor save failure (unset FORCE_EDITOR_SAVE_FAILURE)",
-    );
+    throw new ServiceUnavailableError("Test: forced editor save failure (unset FORCE_EDITOR_SAVE_FAILURE)");
   }
 
   const project = await getOwnedProject(projectId, userId);
@@ -446,22 +385,14 @@ export async function updateEditorState(
   return updateEditorStateOnEntity(project, dto);
 }
 
-export async function removeProject(
-  projectId: string,
-  userId: string,
-): Promise<void> {
+export async function removeProject(projectId: string, userId: string): Promise<void> {
   await getOwnedProject(projectId, userId);
   await db.delete(projects).where(eq(projects.id, projectId));
 }
 
-async function findStarMapElement(
-  projectId: string,
-): Promise<ProjectElementRow | null> {
+async function findStarMapElement(projectId: string): Promise<ProjectElementRow | null> {
   const row = await db.query.projectElements.findFirst({
-    where: and(
-      eq(projectElements.projectId, projectId),
-      eq(projectElements.type, ProjectElementType.StarMap),
-    ),
+    where: and(eq(projectElements.projectId, projectId), eq(projectElements.type, ProjectElementType.StarMap)),
   });
 
   return row ?? null;
@@ -473,9 +404,7 @@ async function getStarMapSkeletonRaw(
 ): Promise<string> {
   const base = (element?.config as Record<string, unknown>) ?? {};
 
-  const merged: Record<string, unknown> = overrides
-    ? { ...base, ...overrides }
-    : { ...base };
+  const merged: Record<string, unknown> = overrides ? { ...base, ...overrides } : { ...base };
 
   const payload = buildStarMapServicePayload(merged, element);
 
@@ -488,9 +417,7 @@ async function renderStarMapSvgFor(
 ): Promise<string> {
   const base = (element?.config as Record<string, unknown>) ?? {};
 
-  const merged: Record<string, unknown> = overrides
-    ? { ...base, ...overrides }
-    : { ...base };
+  const merged: Record<string, unknown> = overrides ? { ...base, ...overrides } : { ...base };
 
   const svgRaw = await getStarMapSkeletonRaw(element, overrides);
   const normalized = normalizeStarMapElementConfig(merged);

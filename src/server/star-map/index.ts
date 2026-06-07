@@ -48,9 +48,7 @@ const renderRequestSchema = z.object({
  * In-process replacement for the former HTTP call to star-map-service
  * `POST /render/svg`. Builds the skeleton SVG (the caller bakes the theme).
  */
-export async function renderStarMapSkeleton(
-  payload: Record<string, unknown>,
-): Promise<string> {
+export async function renderStarMapSkeleton(payload: Record<string, unknown>): Promise<string> {
   const options = renderRequestSchema.parse(payload);
 
   return generateStarMap(options);

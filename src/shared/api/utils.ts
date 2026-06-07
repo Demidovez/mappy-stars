@@ -10,16 +10,11 @@ import {
 } from "./types";
 
 /** Aligns partial / legacy API config with star-map-service expectations (also used for controlled form fields). */
-export function normalizeStarMapConfig(
-  config: StarMapElement["config"] | Record<string, unknown>,
-): StarMapConfig {
+export function normalizeStarMapConfig(config: StarMapElement["config"] | Record<string, unknown>): StarMapConfig {
   const raw = config as Record<string, unknown>;
   const today = new Date().toISOString().slice(0, 10);
 
-  const date =
-    typeof raw.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.date)
-      ? raw.date
-      : today;
+  const date = typeof raw.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.date) ? raw.date : today;
 
   const time =
     typeof raw.time === "string" && /^\d{2}:\d{2}/.test(raw.time)
@@ -36,18 +31,12 @@ export function normalizeStarMapConfig(
   const tzNum = Number(raw.timezone);
   const timezone = Number.isFinite(tzNum) ? tzNum : 3;
 
-  const shape: StarMapConfig["shape"] =
-    raw.shape === "rect" || raw.shape === "square" ? "rect" : "circle";
+  const shape: StarMapConfig["shape"] = raw.shape === "rect" || raw.shape === "square" ? "rect" : "circle";
 
-  const backgroundColorRaw =
-    typeof raw.backgroundColor === "string" ? raw.backgroundColor : "#000000";
+  const backgroundColorRaw = typeof raw.backgroundColor === "string" ? raw.backgroundColor : "#000000";
 
   const starColorRaw =
-    typeof raw.starColor === "string"
-      ? raw.starColor
-      : typeof raw.starsColor === "string"
-        ? raw.starsColor
-        : "#FFFFFF";
+    typeof raw.starColor === "string" ? raw.starColor : typeof raw.starsColor === "string" ? raw.starsColor : "#FFFFFF";
 
   const bool = (key: string, defaultValue: boolean) =>
     typeof raw[key] === "boolean" ? (raw[key] as boolean) : defaultValue;
@@ -55,9 +44,7 @@ export function normalizeStarMapConfig(
   const hex6or8 = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
   const starColor = hex6or8.test(starColorRaw) ? starColorRaw : "#FFFFFF";
 
-  const backgroundColor = hex6or8.test(backgroundColorRaw)
-    ? backgroundColorRaw
-    : "#000000";
+  const backgroundColor = hex6or8.test(backgroundColorRaw) ? backgroundColorRaw : "#000000";
 
   const mapRingFrames = normalizeMapRingFrames(raw.mapRingFrames);
 
@@ -95,10 +82,7 @@ export function normalizeStarMapConfig(
     showConstellationLines: bool("showConstellationLines", true),
     showConstellationNames: bool("showConstellationNames", true),
     showConstellationBoundaries: bool("showConstellationBoundaries", false),
-    width:
-      typeof raw.width === "number" && Number.isFinite(raw.width)
-        ? raw.width
-        : 600,
+    width: typeof raw.width === "number" && Number.isFinite(raw.width) ? raw.width : 600,
     shape,
     starColor,
     backgroundColor,
@@ -128,8 +112,7 @@ function normalizeMapRingFrames(value: unknown): StarMapRingFrame[] {
       continue;
     }
 
-    const name =
-      typeof row.name === "string" && row.name.trim() ? row.name.trim() : id;
+    const name = typeof row.name === "string" && row.name.trim() ? row.name.trim() : id;
 
     const colorRaw = typeof row.color === "string" ? row.color : "#cbd5e1";
     const hex6or8 = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
@@ -138,14 +121,11 @@ function normalizeMapRingFrames(value: unknown): StarMapRingFrame[] {
     const inset = Number.isFinite(insetNum) ? Math.round(insetNum) : 0;
     const swNum = Number(row.strokeWidth);
 
-    const strokeWidth = Number.isFinite(swNum)
-      ? Math.min(256, Math.max(1, Math.round(swNum)))
-      : 2;
+    const strokeWidth = Number.isFinite(swNum) ? Math.min(256, Math.max(1, Math.round(swNum))) : 2;
 
     const ls = row.lineStyle;
 
-    const lineStyle: StarMapRingLineStyle =
-      ls === "dashed" || ls === "dotted" || ls === "solid" ? ls : "solid";
+    const lineStyle: StarMapRingLineStyle = ls === "dashed" || ls === "dotted" || ls === "solid" ? ls : "solid";
 
     out.push({ id, name, color, inset, strokeWidth, lineStyle });
   }
@@ -199,10 +179,7 @@ export function patchStarMapDimensionsForResize(
   const normalized = normalizeStarMapConfig(element.config);
 
   if (normalized.shape === "circle") {
-    const side = Math.max(
-      MIN_STAR_MAP_LAYOUT_SIDE,
-      Math.round(Math.min(width, height)),
-    );
+    const side = Math.max(MIN_STAR_MAP_LAYOUT_SIDE, Math.round(Math.min(width, height)));
 
     return {
       x: cx - side / 2,
@@ -244,10 +221,7 @@ export function patchStarMapDimensionsForFreeResizeAnchorTopLeft(
     const rw = Math.max(MIN_STAR_MAP_LAYOUT_SIDE, Math.round(width));
     const rh = Math.max(MIN_STAR_MAP_LAYOUT_SIDE, Math.round(height));
 
-    const side = Math.max(
-      MIN_STAR_MAP_LAYOUT_SIDE,
-      Math.round(Math.min(rw, rh)),
-    );
+    const side = Math.max(MIN_STAR_MAP_LAYOUT_SIDE, Math.round(Math.min(rw, rh)));
 
     return {
       x: anchorPosterX,
@@ -327,10 +301,7 @@ export function patchDividerDimensionsResizeFromCenter(
   const cy = element.y + element.height / 2;
   const nextW = Math.max(DIVIDER_CANVAS_RESIZE_MIN_WIDTH_PX, Math.round(width));
 
-  const nextH = Math.max(
-    DIVIDER_CANVAS_RESIZE_MIN_HEIGHT_PX,
-    Math.round(height),
-  );
+  const nextH = Math.max(DIVIDER_CANVAS_RESIZE_MIN_HEIGHT_PX, Math.round(height));
 
   return {
     x: cx - nextW / 2,
@@ -351,10 +322,7 @@ export function patchDividerDimensionsForFreeResizeAnchorTopLeft(
 ): Partial<DividerElement> {
   const nextW = Math.max(DIVIDER_CANVAS_RESIZE_MIN_WIDTH_PX, Math.round(width));
 
-  const nextH = Math.max(
-    DIVIDER_CANVAS_RESIZE_MIN_HEIGHT_PX,
-    Math.round(height),
-  );
+  const nextH = Math.max(DIVIDER_CANVAS_RESIZE_MIN_HEIGHT_PX, Math.round(height));
 
   return {
     x: anchorPosterX,

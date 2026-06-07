@@ -2,12 +2,7 @@ import * as React from "react";
 
 import { cn } from "@/shared/lib/utils";
 
-function Input({
-  className,
-  type,
-  lang,
-  ...props
-}: React.ComponentProps<"input">) {
+function Input({ className, type, lang, ...props }: React.ComponentProps<"input">) {
   const numberLikeType = type === "number" || type === "range";
 
   return (

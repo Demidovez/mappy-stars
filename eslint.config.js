@@ -4,6 +4,7 @@ import { defineConfig } from "eslint/config";
 import eslintConfigPrettier from "eslint-config-prettier";
 import fsd from "@conarti/eslint-plugin-feature-sliced";
 import prettier from "eslint-plugin-prettier";
+import sonarjs from "eslint-plugin-sonarjs";
 
 const require = createRequire(import.meta.url);
 const nextCoreWebVitals = require("eslint-config-next/core-web-vitals");
@@ -29,9 +30,11 @@ export default defineConfig(
     plugins: {
       prettier,
       "feature-sliced": fsd,
+      sonarjs,
     },
     rules: {
       "prettier/prettier": "error",
+      "sonarjs/expression-complexity": ["error", { max: 3 }],
 
       eqeqeq: ["error", "always", { null: "ignore" }],
       "prefer-const": "error",

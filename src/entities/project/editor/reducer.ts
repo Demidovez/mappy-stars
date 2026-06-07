@@ -1,11 +1,6 @@
 import { defaultPosterBackgroundFields } from "@/shared/lib/poster-background";
 
-import {
-  type EditorElement,
-  type EditorProject,
-  type ElementType,
-  type DividerElement,
-} from "../types";
+import { type EditorElement, type EditorProject, type ElementType, type DividerElement } from "../types";
 
 import {
   coerceDividerElement,
@@ -81,27 +76,17 @@ export type EditorAction =
     };
 
 function normalizeProjectForState(project: EditorProject): EditorProject {
-  const synced = syncCanvasFrameLayout(
-    project.posterWidth,
-    project.posterHeight,
-    project.elements,
-  );
+  const synced = syncCanvasFrameLayout(project.posterWidth, project.posterHeight, project.elements);
 
   const posterBgDefaults = defaultPosterBackgroundFields();
 
   return {
     ...project,
-    posterBackgroundUserImageId:
-      project.posterBackgroundUserImageId ??
-      posterBgDefaults.posterBackgroundUserImageId,
-    posterBackgroundObjectFit:
-      project.posterBackgroundObjectFit ??
-      posterBgDefaults.posterBackgroundObjectFit,
+    posterBackgroundUserImageId: project.posterBackgroundUserImageId ?? posterBgDefaults.posterBackgroundUserImageId,
+    posterBackgroundObjectFit: project.posterBackgroundObjectFit ?? posterBgDefaults.posterBackgroundObjectFit,
     posterBackgroundObjectPosition:
-      project.posterBackgroundObjectPosition ??
-      posterBgDefaults.posterBackgroundObjectPosition,
-    posterBackgroundImageVisible:
-      project.posterBackgroundImageVisible !== false,
+      project.posterBackgroundObjectPosition ?? posterBgDefaults.posterBackgroundObjectPosition,
+    posterBackgroundImageVisible: project.posterBackgroundImageVisible !== false,
     elements: synced.map((element) => {
       const next = {
         ...element,
@@ -130,10 +115,7 @@ export function createInitialEditorState(project: EditorProject): EditorState {
   };
 }
 
-export function editorReducer(
-  state: EditorState,
-  action: EditorAction,
-): EditorState {
+export function editorReducer(state: EditorState, action: EditorAction): EditorState {
   switch (action.type) {
     case "load":
       return createInitialEditorState(action.project);
@@ -142,9 +124,7 @@ export function editorReducer(
       const project = normalizeProjectForState(action.project);
       const idSet = new Set(project.elements.map((e) => e.id));
 
-      const selectedElementIds = action.selectedElementIds.filter((id) =>
-        idSet.has(id),
-      );
+      const selectedElementIds = action.selectedElementIds.filter((id) => idSet.has(id));
 
       return {
         ...state,
@@ -159,9 +139,7 @@ export function editorReducer(
       const project = normalizeProjectForState(action.project);
       const idSet = new Set(project.elements.map((e) => e.id));
 
-      const selectedElementIds = action.selectedElementIds.filter((id) =>
-        idSet.has(id),
-      );
+      const selectedElementIds = action.selectedElementIds.filter((id) => idSet.has(id));
 
       return {
         ...state,
@@ -205,12 +183,7 @@ export function editorReducer(
       const nextW = Math.round(action.posterWidth);
       const nextH = Math.round(action.posterHeight);
 
-      if (
-        !Number.isFinite(nextW) ||
-        !Number.isFinite(nextH) ||
-        nextW <= 0 ||
-        nextH <= 0
-      ) {
+      if (!Number.isFinite(nextW) || !Number.isFinite(nextH) || nextW <= 0 || nextH <= 0) {
         return state;
       }
 
@@ -249,8 +222,7 @@ export function editorReducer(
 
       const newId = nextElements.at(-1)?.id;
 
-      const selectedElementIds =
-        newId != null ? [newId] : state.selectedElementIds;
+      const selectedElementIds = newId != null ? [newId] : state.selectedElementIds;
 
       return {
         ...state,
@@ -264,9 +236,7 @@ export function editorReducer(
     }
 
     case "duplicateElement": {
-      const index = state.project.elements.findIndex(
-        (element) => element.id === action.elementId,
-      );
+      const index = state.project.elements.findIndex((element) => element.id === action.elementId);
 
       if (index < 0) {
         return state;
@@ -298,11 +268,7 @@ export function editorReducer(
               config: structuredClone(source.config),
             } as EditorElement);
 
-      const merged = [
-        ...state.project.elements.slice(0, index + 1),
-        clone,
-        ...state.project.elements.slice(index + 1),
-      ];
+      const merged = [...state.project.elements.slice(0, index + 1), clone, ...state.project.elements.slice(index + 1)];
 
       const nextElements = normalizeElementsOrder(merged);
 
@@ -415,9 +381,7 @@ export function editorReducer(
       };
 
     case "moveElements": {
-      const moveMap = new Map(
-        action.moves.map((m) => [m.elementId, m] as const),
-      );
+      const moveMap = new Map(action.moves.map((m) => [m.elementId, m] as const));
 
       return {
         ...state,
@@ -448,14 +412,11 @@ export function editorReducer(
     case "moveElementLayerOrder": {
       const { activeIndex, overIndex } = action;
       const len = state.project.elements.length;
+      const isSameIndex = activeIndex === overIndex;
+      const isOutOfLowerBounds = activeIndex < 0 || overIndex < 0;
+      const isOutOfUpperBounds = activeIndex >= len || overIndex >= len;
 
-      if (
-        activeIndex === overIndex ||
-        activeIndex < 0 ||
-        overIndex < 0 ||
-        activeIndex >= len ||
-        overIndex >= len
-      ) {
+      if (isSameIndex || isOutOfLowerBounds || isOutOfUpperBounds) {
         return state;
       }
 
@@ -476,17 +437,13 @@ export function editorReducer(
 
     case "removeElement": {
       const nextElements = normalizeElementsOrder(
-        state.project.elements.filter(
-          (element) => element.id !== action.elementId,
-        ),
+        state.project.elements.filter((element) => element.id !== action.elementId),
       );
 
       return {
         ...state,
         isDirty: true,
-        selectedElementIds: state.selectedElementIds.filter(
-          (id) => id !== action.elementId,
-        ),
+        selectedElementIds: state.selectedElementIds.filter((id) => id !== action.elementId),
         project: {
           ...state.project,
           elements: nextElements,
@@ -504,9 +461,7 @@ export function editorReducer(
       return {
         ...state,
         isDirty: true,
-        selectedElementIds: state.selectedElementIds.filter(
-          (id) => !removeSet.has(id),
-        ),
+        selectedElementIds: state.selectedElementIds.filter((id) => !removeSet.has(id)),
         project: {
           ...state.project,
           elements: nextElements,
@@ -541,15 +496,11 @@ export function getSelectedElement(state: EditorState): EditorElement | null {
     return null;
   }
 
-  return (
-    state.project.elements.find((element) => element.id === firstId) ?? null
-  );
+  return state.project.elements.find((element) => element.id === firstId) ?? null;
 }
 
 export function getSelectedElements(state: EditorState): EditorElement[] {
   const byId = new Map(state.project.elements.map((e) => [e.id, e] as const));
 
-  return state.selectedElementIds
-    .map((id) => byId.get(id))
-    .filter((e): e is EditorElement => e != null);
+  return state.selectedElementIds.map((id) => byId.get(id)).filter((e): e is EditorElement => e != null);
 }

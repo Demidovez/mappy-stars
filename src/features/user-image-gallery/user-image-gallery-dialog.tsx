@@ -6,13 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/entities/user";
-import {
-  deleteUserImage,
-  fetchUserImageBlob,
-  listUserImages,
-  renameUserImage,
-  uploadUserImage,
-} from "@/shared/api";
+import { deleteUserImage, fetchUserImageBlob, listUserImages, renameUserImage, uploadUserImage } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import {
@@ -69,11 +63,7 @@ function revokePreviewMap(map: Record<string, string>) {
   }
 }
 
-export function UserImageGalleryDialog({
-  open,
-  onOpenChange,
-  onSelectImage,
-}: UserImageGalleryDialogProps) {
+export function UserImageGalleryDialog({ open, onOpenChange, onSelectImage }: UserImageGalleryDialogProps) {
   const { t } = useLocale();
   const { session } = useAuth();
   const [items, setItems] = useState<UserImageSummary[]>([]);
@@ -83,16 +73,12 @@ export function UserImageGalleryDialog({
   const previewRef = useRef<Record<string, string>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [renameTarget, setRenameTarget] = useState<UserImageSummary | null>(
-    null,
-  );
+  const [renameTarget, setRenameTarget] = useState<UserImageSummary | null>(null);
 
   const [renameValue, setRenameValue] = useState("");
   const [renameSaving, setRenameSaving] = useState(false);
 
-  const [deleteTarget, setDeleteTarget] = useState<UserImageSummary | null>(
-    null,
-  );
+  const [deleteTarget, setDeleteTarget] = useState<UserImageSummary | null>(null);
 
   const [deleteLoading, setDeleteLoading] = useState(false);
 
@@ -278,15 +264,9 @@ export function UserImageGalleryDialog({
           showCloseButton
         >
           <DialogHeader className="shrink-0 border-b border-border px-6 py-4">
-            <DialogTitle>
-              {onSelectImage
-                ? t("imageGalleryPickTitle")
-                : t("imageGalleryTitle")}
-            </DialogTitle>
+            <DialogTitle>{onSelectImage ? t("imageGalleryPickTitle") : t("imageGalleryTitle")}</DialogTitle>
             <DialogDescription className="sr-only">
-              {onSelectImage
-                ? t("imageGalleryPickTitle")
-                : t("imageGalleryTitle")}
+              {onSelectImage ? t("imageGalleryPickTitle") : t("imageGalleryTitle")}
             </DialogDescription>
             <div className="flex flex-wrap items-center gap-2 pt-2">
               <input
@@ -318,15 +298,10 @@ export function UserImageGalleryDialog({
               <div className="px-6 py-4">
                 {listLoading ? (
                   <div className="flex justify-center py-16">
-                    <Loader2Icon
-                      className="size-8 animate-spin text-muted-foreground"
-                      aria-hidden
-                    />
+                    <Loader2Icon className="size-8 animate-spin text-muted-foreground" aria-hidden />
                   </div>
                 ) : items.length === 0 ? (
-                  <p className="py-12 text-center text-sm text-muted-foreground">
-                    {t("imageGalleryEmpty")}
-                  </p>
+                  <p className="py-12 text-center text-sm text-muted-foreground">{t("imageGalleryEmpty")}</p>
                 ) : (
                   <div className="grid grid-cols-4 gap-2 sm:gap-3">
                     {items.map((img) => {
@@ -352,25 +327,17 @@ export function UserImageGalleryDialog({
                               <div
                                 className={cn(
                                   "relative aspect-square w-full min-h-0 shrink-0 overflow-hidden rounded-lg border border-border bg-muted/40",
-                                  onSelectImage &&
-                                    "group-hover:border-primary/60",
+                                  onSelectImage && "group-hover:border-primary/60",
                                   onSelectImage &&
                                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                                 )}
                                 role={onSelectImage ? "button" : undefined}
                                 tabIndex={onSelectImage ? 0 : undefined}
-                                aria-label={
-                                  onSelectImage
-                                    ? `${img.displayName}${extLabel}`
-                                    : undefined
-                                }
+                                aria-label={onSelectImage ? `${img.displayName}${extLabel}` : undefined}
                                 onKeyDown={
                                   onSelectImage
                                     ? (e) => {
-                                        if (
-                                          e.key === "Enter" ||
-                                          e.key === " "
-                                        ) {
+                                        if (e.key === "Enter" || e.key === " ") {
                                           e.preventDefault();
                                           onSelectImage(img.id);
                                           onOpenChange(false);
@@ -391,10 +358,7 @@ export function UserImageGalleryDialog({
                                   />
                                 ) : (
                                   <div className="flex size-full items-center justify-center">
-                                    <ImageIcon
-                                      className="size-10 text-muted-foreground/50"
-                                      aria-hidden
-                                    />
+                                    <ImageIcon className="size-10 text-muted-foreground/50" aria-hidden />
                                   </div>
                                 )}
                               </div>
@@ -412,32 +376,19 @@ export function UserImageGalleryDialog({
                                     <button
                                       type="button"
                                       className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                                      aria-label={t(
-                                        "imageGalleryItemMenuAriaLabel",
-                                      )}
+                                      aria-label={t("imageGalleryItemMenuAriaLabel")}
                                       onClick={(e) => e.stopPropagation()}
                                       onPointerDown={(e) => e.stopPropagation()}
                                     >
-                                      <MoreVertical
-                                        className="size-3.5"
-                                        aria-hidden
-                                      />
+                                      <MoreVertical className="size-3.5" aria-hidden />
                                     </button>
                                   </DropdownMenuTrigger>
-                                  <DropdownMenuContent
-                                    align="end"
-                                    className="min-w-32"
-                                  >
-                                    <DropdownMenuItem
-                                      onSelect={() => openRename(img)}
-                                    >
+                                  <DropdownMenuContent align="end" className="min-w-32">
+                                    <DropdownMenuItem onSelect={() => openRename(img)}>
                                       {t("imageGalleryRename")}
                                     </DropdownMenuItem>
                                     <DropdownMenuSeparator />
-                                    <DropdownMenuItem
-                                      variant="destructive"
-                                      onSelect={() => setDeleteTarget(img)}
-                                    >
+                                    <DropdownMenuItem variant="destructive" onSelect={() => setDeleteTarget(img)}>
                                       {t("imageGalleryDelete")}
                                     </DropdownMenuItem>
                                   </DropdownMenuContent>
@@ -450,10 +401,7 @@ export function UserImageGalleryDialog({
                               {t("imageGalleryRename")}
                             </ContextMenuItem>
                             <ContextMenuSeparator />
-                            <ContextMenuItem
-                              variant="destructive"
-                              onSelect={() => setDeleteTarget(img)}
-                            >
+                            <ContextMenuItem variant="destructive" onSelect={() => setDeleteTarget(img)}>
                               {t("imageGalleryDelete")}
                             </ContextMenuItem>
                           </ContextMenuContent>
@@ -481,9 +429,7 @@ export function UserImageGalleryDialog({
             <DialogTitle>{t("imageGalleryRenameTitle")}</DialogTitle>
           </DialogHeader>
           <div className="grid gap-2 py-2">
-            <Label htmlFor="gallery-rename-input">
-              {t("imageGalleryRenameLabel")}
-            </Label>
+            <Label htmlFor="gallery-rename-input">{t("imageGalleryRenameLabel")}</Label>
             <Input
               id="gallery-rename-input"
               value={renameValue}
@@ -498,21 +444,11 @@ export function UserImageGalleryDialog({
             />
           </div>
           <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setRenameTarget(null)}
-            >
+            <Button type="button" variant="outline" onClick={() => setRenameTarget(null)}>
               {t("imageGalleryCancel")}
             </Button>
-            <Button
-              type="button"
-              disabled={renameSaving}
-              onClick={() => void submitRename()}
-            >
-              {renameSaving ? (
-                <Loader2Icon className="size-4 animate-spin" aria-hidden />
-              ) : null}
+            <Button type="button" disabled={renameSaving} onClick={() => void submitRename()}>
+              {renameSaving ? <Loader2Icon className="size-4 animate-spin" aria-hidden /> : null}
               {t("imageGalleryRenameSave")}
             </Button>
           </DialogFooter>
@@ -530,27 +466,14 @@ export function UserImageGalleryDialog({
         <DialogContent className="sm:max-w-md" showCloseButton>
           <DialogHeader>
             <DialogTitle>{t("imageGalleryDeleteConfirmTitle")}</DialogTitle>
-            <DialogDescription>
-              {t("imageGalleryDeleteConfirmDescription")}
-            </DialogDescription>
+            <DialogDescription>{t("imageGalleryDeleteConfirmDescription")}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setDeleteTarget(null)}
-            >
+            <Button type="button" variant="outline" onClick={() => setDeleteTarget(null)}>
               {t("imageGalleryCancel")}
             </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={deleteLoading}
-              onClick={() => void submitDelete()}
-            >
-              {deleteLoading ? (
-                <Loader2Icon className="size-4 animate-spin" aria-hidden />
-              ) : null}
+            <Button type="button" variant="destructive" disabled={deleteLoading} onClick={() => void submitDelete()}>
+              {deleteLoading ? <Loader2Icon className="size-4 animate-spin" aria-hidden /> : null}
               {t("imageGalleryDeleteConfirm")}
             </Button>
           </DialogFooter>

@@ -1,16 +1,6 @@
-import type {
-  PosterBackgroundObjectFit,
-  PosterBackgroundObjectPosition,
-} from "@/shared/lib/poster-background";
+import type { PosterBackgroundObjectFit, PosterBackgroundObjectPosition } from "@/shared/lib/poster-background";
 
-export type ElementType =
-  | "star-map"
-  | "date"
-  | "divider"
-  | "text"
-  | "coordinates"
-  | "canvas-frame"
-  | "image";
+export type ElementType = "star-map" | "date" | "divider" | "text" | "coordinates" | "canvas-frame" | "image";
 
 export type StarMapRingLineStyle = "solid" | "dashed" | "dotted";
 

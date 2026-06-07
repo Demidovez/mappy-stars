@@ -2,11 +2,7 @@
 const DEFAULT_BRAND = "#1f7580";
 
 /** Lighter teal for highlights in remapped purple areas. */
-const LIGHT_BRAND_TINT: [number, number, number] = [
-  198 / 255,
-  232 / 255,
-  236 / 255,
-];
+const LIGHT_BRAND_TINT: [number, number, number] = [198 / 255, 232 / 255, 236 / 255];
 
 function hexToRgb01(hex: string): [number, number, number] {
   const raw = hex.trim().replace("#", "");
@@ -104,41 +100,27 @@ function remappedPurpleRgb(
   ];
 }
 
-function isStaticColor(
-  c: Record<string, unknown>,
-): c is { a: 0; k: [number, number, number, number] } {
+function isStaticColor(c: Record<string, unknown>): c is { a: 0; k: [number, number, number, number] } {
   if (c.a !== 0) return false;
 
   const { k } = c;
 
-  return (
-    Array.isArray(k) && k.length === 4 && k.every((v) => typeof v === "number")
-  );
+  return Array.isArray(k) && k.length === 4 && k.every((v) => typeof v === "number");
 }
 
-function isStaticGradientStops(
-  gk: Record<string, unknown>,
-): gk is { a: 0; k: number[] } {
+function isStaticGradientStops(gk: Record<string, unknown>): gk is { a: 0; k: number[] } {
   if (gk.a !== 0) return false;
 
   const { k } = gk;
 
-  return (
-    Array.isArray(k) &&
-    k.length >= 8 &&
-    k.length % 4 === 0 &&
-    k.every((v) => typeof v === "number")
-  );
+  return Array.isArray(k) && k.length >= 8 && k.length % 4 === 0 && k.every((v) => typeof v === "number");
 }
 
 /**
  * Replaces blue-violet / purple in vector fills, strokes, and gradient fills
  * (`ty: "gf"`), leaving other colors unchanged.
  */
-export function remapLottiePurplesToBrand(
-  animationData: unknown,
-  brandHex: string = DEFAULT_BRAND,
-): unknown {
+export function remapLottiePurplesToBrand(animationData: unknown, brandHex: string = DEFAULT_BRAND): unknown {
   const brand = hexToRgb01(brandHex);
   const root = structuredClone(animationData) as Record<string, unknown>;
 
@@ -171,11 +153,7 @@ export function remapLottiePurplesToBrand(
       const g = o.g as Record<string, unknown>;
       const gk = g.k;
 
-      if (
-        gk &&
-        typeof gk === "object" &&
-        isStaticGradientStops(gk as Record<string, unknown>)
-      ) {
+      if (gk && typeof gk === "object" && isStaticGradientStops(gk as Record<string, unknown>)) {
         const wrap = gk as { a: 0; k: number[] };
         const next = [...wrap.k];
 
@@ -184,11 +162,7 @@ export function remapLottiePurplesToBrand(
           const gv = next[i + 2];
           const b = next[i + 3];
 
-          if (
-            typeof r !== "number" ||
-            typeof gv !== "number" ||
-            typeof b !== "number"
-          ) {
+          if (typeof r !== "number" || typeof gv !== "number" || typeof b !== "number") {
             continue;
           }
 
@@ -219,10 +193,7 @@ export function remapLottiePurplesToBrand(
  * Some Bodymovin / Limber shapes still emit `rgb(...)` on SVG nodes after load.
  * Walk the rendered Lottie container and recolor purple-ish fills / gradient stops.
  */
-export function recolorLottieSvgPurplesToBrand(
-  root: HTMLElement | null,
-  brandHex: string = DEFAULT_BRAND,
-): void {
+export function recolorLottieSvgPurplesToBrand(root: HTMLElement | null, brandHex: string = DEFAULT_BRAND): void {
   if (!root || typeof document === "undefined") return;
 
   const brand = hexToRgb01(brandHex);
@@ -232,9 +203,7 @@ export function recolorLottieSvgPurplesToBrand(
 
     const trimmed = raw.trim();
 
-    const m = trimmed.match(
-      /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*[\d.]+)?\s*\)$/i,
-    );
+    const m = trimmed.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*[\d.]+)?\s*\)$/i);
 
     if (!m) return null;
 

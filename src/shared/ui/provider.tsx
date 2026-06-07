@@ -19,17 +19,9 @@ export function Providers({
   initialLocale: Locale;
 }) {
   return (
-    <ThemeProvider
-      attribute="class"
-      defaultTheme="system"
-      enableSystem
-      disableTransitionOnChange
-    >
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
       <TooltipProvider>
-        <LocaleProvider
-          cookiePresent={cookiePresent}
-          initialLocale={initialLocale}
-        >
+        <LocaleProvider cookiePresent={cookiePresent} initialLocale={initialLocale}>
           {children}
           <Toaster position="top-center" />
         </LocaleProvider>

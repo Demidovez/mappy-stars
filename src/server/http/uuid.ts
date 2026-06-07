@@ -1,7 +1,6 @@
 import { BadRequestError } from "./errors";
 
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Replaces NestJS ParseUUIDPipe (same 400 message). */
 export function parseUuidParam(value: string): string {
