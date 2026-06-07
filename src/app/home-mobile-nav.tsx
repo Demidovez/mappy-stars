@@ -20,6 +20,7 @@ export function HomeMobileNav() {
   const { isLoading: authLoading } = useAuth();
   const [open, setOpen] = React.useState(false);
   const close = React.useCallback(() => setOpen(false), []);
+  const openMenu = React.useCallback(() => setOpen(true), []);
 
   return (
     <div className="lg:hidden">
@@ -31,7 +32,7 @@ export function HomeMobileNav() {
         aria-expanded={open}
         aria-controls="home-mobile-nav-panel"
         aria-label={t("homeAriaOpenMenu")}
-        onClick={() => setOpen(true)}
+        onClick={openMenu}
       >
         <Menu className="size-7" strokeWidth={1.75} aria-hidden />
       </Button>

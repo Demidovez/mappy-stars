@@ -13,13 +13,13 @@ const accountChipClass =
 const iconPlainClass =
   "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[#00373e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00373e]/25";
 
-/** Login link or account shortcut (user icon) when session exists. */
-export function HeaderAuthControl({
-  variant = "default",
-}: {
+type HeaderAuthControlProps = {
   /** `icon`: round icon for guests (narrow header); logged-in stays icon-only. */
   variant?: "default" | "icon";
-} = {}) {
+};
+
+/** Login link or account shortcut (user icon) when session exists. */
+export function HeaderAuthControl({ variant = "default" }: HeaderAuthControlProps = {}) {
   const { isAuthenticated, isLoading, session } = useAuth();
   const { t } = useLocale();
 

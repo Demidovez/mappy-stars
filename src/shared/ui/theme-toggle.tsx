@@ -2,7 +2,7 @@
 
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 import { Button } from "./shadcn/button";
 
@@ -29,6 +29,14 @@ export function ThemeToggle({
 
   const isDark = resolvedTheme === "dark";
 
+  const handleClick = useCallback(() => {
+    if (onClick) {
+      onClick();
+    } else {
+      setTheme(isDark ? "light" : "dark");
+    }
+  }, [onClick, setTheme, isDark]);
+
   if (!mounted) {
     return (
       <Button
@@ -43,14 +51,6 @@ export function ThemeToggle({
       </Button>
     );
   }
-
-  const handleClick = () => {
-    if (onClick) {
-      onClick();
-    } else {
-      setTheme(isDark ? "light" : "dark");
-    }
-  };
 
   return (
     <Button

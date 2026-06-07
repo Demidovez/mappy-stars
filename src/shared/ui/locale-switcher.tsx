@@ -1,11 +1,35 @@
 "use client";
 
 import { Check, Languages } from "lucide-react";
+import { useCallback } from "react";
 
 import { LOCALE_NATIVE_NAMES, SUPPORTED_LOCALES, type Locale } from "../lib/i18n";
 
 import { Button } from "./shadcn/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./shadcn/dropdown-menu";
+
+interface LocaleMenuItemProps {
+  code: Locale;
+  currentLocale: Locale;
+  onLocaleChange: (locale: Locale) => void;
+}
+
+function LocaleMenuItem({ code, currentLocale, onLocaleChange }: LocaleMenuItemProps) {
+  const handleSelect = useCallback(() => {
+    onLocaleChange(code);
+  }, [code, onLocaleChange]);
+
+  return (
+    <DropdownMenuItem className="justify-between gap-2" onSelect={handleSelect}>
+      <span>{LOCALE_NATIVE_NAMES[code]}</span>
+      {code === currentLocale ? (
+        <Check className="h-4 w-4 shrink-0" aria-hidden />
+      ) : (
+        <span className="inline-block w-4 shrink-0" aria-hidden />
+      )}
+    </DropdownMenuItem>
+  );
+}
 
 interface LocaleSwitcherProps {
   currentLocale: Locale;
@@ -38,14 +62,7 @@ export function LocaleSwitcher({
       </DropdownMenuTrigger>
       <DropdownMenuContent side={menuSide} align={menuAlign} className="min-w-36">
         {SUPPORTED_LOCALES.map((code) => (
-          <DropdownMenuItem key={code} className="justify-between gap-2" onSelect={() => onLocaleChange(code)}>
-            <span>{LOCALE_NATIVE_NAMES[code]}</span>
-            {code === currentLocale ? (
-              <Check className="h-4 w-4 shrink-0" aria-hidden />
-            ) : (
-              <span className="inline-block w-4 shrink-0" aria-hidden />
-            )}
-          </DropdownMenuItem>
+          <LocaleMenuItem key={code} code={code} currentLocale={currentLocale} onLocaleChange={onLocaleChange} />
         ))}
       </DropdownMenuContent>
     </DropdownMenu>

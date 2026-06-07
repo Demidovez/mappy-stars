@@ -40,8 +40,33 @@ export default defineConfig(
       "prefer-const": "error",
       "object-shorthand": "error",
       "no-throw-literal": "error",
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "CallExpression > FunctionExpression.callee[id=null]",
+          message:
+            "Immediately invoked function expressions (IIFE) are not allowed. Extract the logic into a named function.",
+        },
+        {
+          selector: "CallExpression > ArrowFunctionExpression.callee",
+          message:
+            "Immediately invoked function expressions (IIFE) are not allowed. Extract the logic into a named function.",
+        },
+      ],
       "no-duplicate-imports": "off",
       "import/no-duplicates": "error",
+
+      "react/jsx-no-bind": [
+        "error",
+        {
+          ignoreDOMComponents: false,
+          ignoreRefs: false,
+          allowArrowFunctions: false,
+          allowFunctions: false,
+          allowBind: false,
+        },
+      ],
 
       "no-console": ["warn", { allow: ["warn", "error"] }],
       "import/order": [

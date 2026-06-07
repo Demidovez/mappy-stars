@@ -6,16 +6,43 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { LOCALE_NATIVE_NAMES, SUPPORTED_LOCALES, type Locale, useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
-/** Custom locale dropdown; uses global locale from LocaleProvider. */
-export function HeaderLocaleMenu({
-  variant = "default",
-  listPlacement = "down",
-}: {
+type LocaleOptionButtonProps = {
+  code: Locale;
+  isSelected: boolean;
+  onSelect: (code: Locale) => void;
+  onClose: () => void;
+};
+
+function LocaleOptionButton({ code, isSelected, onSelect, onClose }: LocaleOptionButtonProps) {
+  const handleClick = useCallback(() => {
+    onSelect(code);
+    onClose();
+  }, [code, onSelect, onClose]);
+
+  return (
+    <button
+      type="button"
+      role="option"
+      aria-selected={isSelected}
+      onClick={handleClick}
+      className={`flex w-full cursor-pointer px-4 py-2.5 text-left text-[17px] font-normal tracking-[0.5px] text-[#00373e] transition-colors duration-150 ease-out ${
+        isSelected ? "bg-[#f9e6d0]/90 font-medium" : "hover:bg-[#f9e6d0]/50"
+      }`}
+    >
+      {LOCALE_NATIVE_NAMES[code]}
+    </button>
+  );
+}
+
+type HeaderLocaleMenuProps = {
   /** `icon`: compact trigger for narrow headers (dropdown unchanged). */
   variant?: "default" | "icon";
   /** `up`: open list above the trigger (e.g. bottom of a drawer). */
   listPlacement?: "down" | "up";
-} = {}) {
+};
+
+/** Custom locale dropdown; uses global locale from LocaleProvider. */
+export function HeaderLocaleMenu({ variant = "default", listPlacement = "down" }: HeaderLocaleMenuProps = {}) {
   const { locale, setLocale, t } = useLocale();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -43,6 +70,7 @@ export function HeaderLocaleMenu({
     };
   }, [open, close]);
 
+  const handleToggle = useCallback(() => setOpen((o) => !o), []);
   const isIcon = variant === "icon";
 
   return (
@@ -54,7 +82,7 @@ export function HeaderLocaleMenu({
         aria-expanded={open}
         aria-controls={open ? `${listboxId}-listbox` : undefined}
         aria-label={`${t("localeSwitcherAriaLabel")}: ${selectedLabel}`}
-        onClick={() => setOpen((o) => !o)}
+        onClick={handleToggle}
         className={cn(
           "inline-flex cursor-pointer items-center text-[#00373e] transition-colors duration-200 ease-out focus-visible:outline-none",
           isIcon
@@ -86,32 +114,15 @@ export function HeaderLocaleMenu({
           role="listbox"
           aria-labelledby={`${listboxId}-trigger`}
           className={cn(
-            "absolute right-0 z-[100] min-w-[168px] overflow-hidden rounded-[20px] border border-[#00373e]/12 bg-white py-1.5 shadow-[0_12px_40px_rgba(0,55,62,0.12)]",
+            "absolute right-0 z-100 min-w-[168px] overflow-hidden rounded-[20px] border border-[#00373e]/12 bg-white py-1.5 shadow-[0_12px_40px_rgba(0,55,62,0.12)]",
             listPlacement === "up" ? "bottom-full mb-2" : "top-full mt-2",
           )}
         >
-          {SUPPORTED_LOCALES.map((code: Locale) => {
-            const isSelected = code === locale;
-
-            return (
-              <li key={code} className="list-none">
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={isSelected}
-                  onClick={() => {
-                    setLocale(code);
-                    close();
-                  }}
-                  className={`flex w-full cursor-pointer px-4 py-2.5 text-left text-[17px] font-normal tracking-[0.5px] text-[#00373e] transition-colors duration-150 ease-out ${
-                    isSelected ? "bg-[#f9e6d0]/90 font-medium" : "hover:bg-[#f9e6d0]/50"
-                  }`}
-                >
-                  {LOCALE_NATIVE_NAMES[code]}
-                </button>
-              </li>
-            );
-          })}
+          {SUPPORTED_LOCALES.map((code: Locale) => (
+            <li key={code} className="list-none">
+              <LocaleOptionButton code={code} isSelected={code === locale} onSelect={setLocale} onClose={close} />
+            </li>
+          ))}
         </ul>
       ) : null}
     </div>

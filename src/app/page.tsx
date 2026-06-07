@@ -61,6 +61,14 @@ function NavLink({ href, children }: { href: string; children: React.ReactNode }
   );
 }
 
+type HeroHandUnderlineProps = {
+  children: React.ReactNode;
+  compact?: boolean;
+  /** When false, stroke stays hidden until true (e.g. after scroll into view). */
+  strokeReady?: boolean;
+  strokeBottomOffsetPx?: number;
+};
+
 /** Loose marker-style stroke under emphasized text (`compact` avoids extra line gap in body copy). */
 function HeroHandUnderline({
   children,
@@ -68,13 +76,7 @@ function HeroHandUnderline({
   strokeReady = true,
   /** Moves the stroke down (px); positive = lower on screen. */
   strokeBottomOffsetPx = 0,
-}: {
-  children: React.ReactNode;
-  compact?: boolean;
-  /** When false, stroke stays hidden until true (e.g. after scroll into view). */
-  strokeReady?: boolean;
-  strokeBottomOffsetPx?: number;
-}) {
+}: HeroHandUnderlineProps) {
   return (
     <span className={`relative inline-block overflow-visible ${compact ? "pb-0" : "pb-[0.4em]"}`}>
       {children}
@@ -105,16 +107,7 @@ function HeroHandUnderline({
   );
 }
 
-function PrimaryButton({
-  children,
-  className = "",
-  disabled = false,
-  onClick,
-  href,
-  external = false,
-  type = "button",
-  ariaLabel,
-}: {
+type PrimaryButtonProps = {
   children: React.ReactNode;
   className?: string;
   disabled?: boolean;
@@ -125,7 +118,18 @@ function PrimaryButton({
   type?: "button" | "submit";
   /** Optional accessible name (e.g. when visible label is shortened on narrow viewports). */
   ariaLabel?: string;
-}) {
+};
+
+function PrimaryButton({
+  children,
+  className = "",
+  disabled = false,
+  onClick,
+  href,
+  external = false,
+  type = "button",
+  ariaLabel,
+}: PrimaryButtonProps) {
   const classNameMerged = `relative inline-flex h-[54px] min-w-[160px] cursor-pointer items-center justify-center rounded-[100px] bg-[#00373e] px-10 text-[20px] font-semibold tracking-[0.5px] text-white transition-colors duration-200 ease-out hover:bg-[#0a4f58] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-60 ${className}`;
 
   if (href) {
@@ -154,17 +158,14 @@ function PrimaryButton({
   );
 }
 
-function AccentButton({
-  children,
-  bg,
-  className = "",
-  onClick,
-}: {
+type AccentButtonProps = {
   children: React.ReactNode;
   bg: string;
   className?: string;
   onClick?: () => void;
-}) {
+};
+
+function AccentButton({ children, bg, className = "", onClick }: AccentButtonProps) {
   return (
     <button
       type="button"
@@ -177,19 +178,21 @@ function AccentButton({
   );
 }
 
-function ResourceExampleThumb({
-  src,
-  onOpen,
-  openLabel,
-}: {
+type ResourceExampleThumbProps = {
   src: string;
   onOpen: (src: string) => void;
   openLabel: string;
-}) {
+};
+
+function ResourceExampleThumb({ src, onOpen, openLabel }: ResourceExampleThumbProps) {
+  const handleClick = useCallback(() => {
+    onOpen(src);
+  }, [onOpen, src]);
+
   return (
     <button
       type="button"
-      onClick={() => onOpen(src)}
+      onClick={handleClick}
       className="group mx-auto mt-6 w-3/4 cursor-zoom-in rounded-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00373e]"
       aria-label={openLabel}
     >
@@ -223,15 +226,13 @@ function lockDocumentScroll(): () => void {
   };
 }
 
-function ResourceExampleLightbox({
-  src,
-  onClose,
-  closeLabel,
-}: {
+type ResourceExampleLightboxProps = {
   src: string | null;
   onClose: () => void;
   closeLabel: string;
-}) {
+};
+
+function ResourceExampleLightbox({ src, onClose, closeLabel }: ResourceExampleLightboxProps) {
   useEffect(() => {
     if (!src) return;
 
@@ -280,6 +281,18 @@ function ResourceExampleLightbox({
   );
 }
 
+type TariffWaitlistModalProps = {
+  plan: "day_pass" | "plus" | null;
+  onDismiss: () => void;
+  closeLabel: string;
+  waitlistContact: string;
+  setWaitlistContact: (value: string) => void;
+  waitlistNote: string;
+  setWaitlistNote: (value: string) => void;
+  onSubmit: (e: React.FormEvent<HTMLFormElement>) => void | Promise<void>;
+  submitPending: boolean;
+};
+
 /** Same scroll lock as `ResourceExampleLightbox` (body overflow only — no Radix RemoveScroll). */
 function TariffWaitlistModal({
   plan,
@@ -291,18 +304,22 @@ function TariffWaitlistModal({
   setWaitlistNote,
   onSubmit,
   submitPending,
-}: {
-  plan: "day_pass" | "plus" | null;
-  onDismiss: () => void;
-  closeLabel: string;
-  waitlistContact: string;
-  setWaitlistContact: (value: string) => void;
-  waitlistNote: string;
-  setWaitlistNote: (value: string) => void;
-  onSubmit: (e: React.FormEvent<HTMLFormElement>) => void | Promise<void>;
-  submitPending: boolean;
-}) {
+}: TariffWaitlistModalProps) {
   const { t } = useLocale();
+
+  const handleContactChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      setWaitlistContact(e.target.value);
+    },
+    [setWaitlistContact],
+  );
+
+  const handleNoteChange = useCallback(
+    (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+      setWaitlistNote(e.target.value);
+    },
+    [setWaitlistNote],
+  );
 
   useEffect(() => {
     if (!plan) return;
@@ -358,7 +375,7 @@ function TariffWaitlistModal({
                 maxLength={100}
                 autoComplete="on"
                 value={waitlistContact}
-                onChange={(e) => setWaitlistContact(e.target.value)}
+                onChange={handleContactChange}
                 placeholder={t("homePlaceholderContact")}
                 disabled={submitPending}
                 className="w-full border-0 border-b border-[#00373e]/20 bg-transparent pb-2 text-base text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none disabled:opacity-60"
@@ -377,7 +394,7 @@ function TariffWaitlistModal({
                 rows={3}
                 maxLength={3000}
                 value={waitlistNote}
-                onChange={(e) => setWaitlistNote(e.target.value)}
+                onChange={handleNoteChange}
                 placeholder={t("homeTariffWaitlistNotePlaceholder")}
                 disabled={submitPending}
                 className="w-full resize-none border-0 border-b border-[#00373e]/20 bg-transparent py-2 text-base text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none disabled:opacity-60"
@@ -442,8 +459,7 @@ const SERVICES_STARS_2_MASK =
   "block h-full w-full bg-[#00373e] [-webkit-mask-image:url(/stars-2.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/stars-2.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]";
 
 /** Aligns bullet lists across the four `#services` pricing cards (mixed one-line / badge titles). */
-const SERVICE_CARD_HEADING_BAND_CLASS =
-  "flex min-h-[3rem] shrink-0 items-start sm:min-h-[3.5rem] lg:min-h-[3rem] xl:min-h-[4rem]";
+const SERVICE_CARD_HEADING_BAND_CLASS = "flex min-h-12 shrink-0 items-start sm:min-h-14 lg:min-h-12 xl:min-h-16";
 
 const SERVICE_CARD_FEATURE_LIST_CLASS =
   "mt-1.5 -ml-[5px] w-full list-none space-y-[calc(0.375rem*1.15*1.15)] pl-0 text-[15px] leading-[20px] tracking-[0.5px] text-[#00373e] sm:space-y-[calc(0.5rem*1.15*1.15)] sm:text-[17px] sm:leading-[22px] [&>li]:relative [&>li]:pl-[18px] [&>li]:before:absolute [&>li]:before:left-0 [&>li]:before:top-[0.42em] [&>li]:before:size-[8px] [&>li]:before:rounded-[3px] [&>li]:before:bg-[#055c65] [&>li]:before:content-['']";
@@ -975,6 +991,28 @@ export default function HomePage() {
     handleTariffWaitlistOpenChange(false);
   }, [handleTariffWaitlistOpenChange]);
 
+  const handleHeroCreateProjectClick = useCallback(() => {
+    void handleHeroCreateProject();
+  }, [handleHeroCreateProject]);
+
+  const handleSetTariffWaitlistDayPass = useCallback(() => {
+    setTariffWaitlistPlan("day_pass");
+  }, []);
+
+  const handleSetTariffWaitlistPlus = useCallback(() => {
+    setTariffWaitlistPlan("plus");
+  }, []);
+
+  const handleFormContactChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormContact(e.target.value);
+  }, []);
+
+  const handleFormMessageChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setFormMessage(e.target.value);
+  }, []);
+
+  const handleNoOp = useCallback(() => {}, []);
+
   const handleTariffWaitlistSubmit = useCallback(
     async (e: React.FormEvent<HTMLFormElement>) => {
       e.preventDefault();
@@ -1098,12 +1136,7 @@ export default function HomePage() {
               </p>
               <div className="mt-8 lg:mt-10">
                 <div className="relative inline-block shrink-0">
-                  <PrimaryButton
-                    disabled={isHeroCreatePending}
-                    onClick={() => {
-                      void handleHeroCreateProject();
-                    }}
-                  >
+                  <PrimaryButton disabled={isHeroCreatePending} onClick={handleHeroCreateProjectClick}>
                     {t("homeHeroCta")}
                   </PrimaryButton>
                   <div
@@ -1188,9 +1221,7 @@ export default function HomePage() {
             <PrimaryButton
               className="mt-2 mx-0 max-lg:mx-auto"
               disabled={isHeroCreatePending}
-              onClick={() => {
-                void handleHeroCreateProject();
-              }}
+              onClick={handleHeroCreateProjectClick}
             >
               {t("homeAboutCta")}
             </PrimaryButton>
@@ -1313,9 +1344,7 @@ export default function HomePage() {
               <PrimaryButton
                 className="mt-2 w-fit !text-[17px]"
                 disabled={isHeroCreatePending}
-                onClick={() => {
-                  void handleHeroCreateProject();
-                }}
+                onClick={handleHeroCreateProjectClick}
               >
                 {t("homeAboutCta")}
               </PrimaryButton>
@@ -1392,7 +1421,7 @@ export default function HomePage() {
                   onOpen={openResourceLightbox}
                 />
                 <div className="mt-8 flex justify-center">
-                  <AccentButton onClick={() => {}} bg="#efc01d">
+                  <AccentButton onClick={handleNoOp} bg="#efc01d">
                     {t("homeBtnUse")}
                   </AccentButton>
                 </div>
@@ -1410,7 +1439,7 @@ export default function HomePage() {
                   onOpen={openResourceLightbox}
                 />
                 <div className="mt-8 flex justify-center">
-                  <AccentButton onClick={() => {}} bg="#efc01d">
+                  <AccentButton onClick={handleNoOp} bg="#efc01d">
                     {t("homeBtnUse")}
                   </AccentButton>
                 </div>
@@ -1428,7 +1457,7 @@ export default function HomePage() {
                   onOpen={openResourceLightbox}
                 />
                 <div className="mt-8 flex justify-center">
-                  <AccentButton onClick={() => {}} bg="#efc01d">
+                  <AccentButton onClick={handleNoOp} bg="#efc01d">
                     {t("homeBtnUse")}
                   </AccentButton>
                 </div>
@@ -1446,7 +1475,7 @@ export default function HomePage() {
                   onOpen={openResourceLightbox}
                 />
                 <div className="mt-8 flex justify-center">
-                  <AccentButton onClick={() => {}} bg="#efc01d">
+                  <AccentButton onClick={handleNoOp} bg="#efc01d">
                     {t("homeBtnUse")}
                   </AccentButton>
                 </div>
@@ -1464,7 +1493,7 @@ export default function HomePage() {
                   onOpen={openResourceLightbox}
                 />
                 <div className="mt-8 flex justify-center">
-                  <AccentButton onClick={() => {}} bg="#efc01d">
+                  <AccentButton onClick={handleNoOp} bg="#efc01d">
                     {t("homeBtnUse")}
                   </AccentButton>
                 </div>
@@ -1482,7 +1511,7 @@ export default function HomePage() {
                   onOpen={openResourceLightbox}
                 />
                 <div className="mt-8 flex justify-center">
-                  <AccentButton onClick={() => {}} bg="#efc01d">
+                  <AccentButton onClick={handleNoOp} bg="#efc01d">
                     {t("homeBtnUse")}
                   </AccentButton>
                 </div>
@@ -1500,7 +1529,7 @@ export default function HomePage() {
                   onOpen={openResourceLightbox}
                 />
                 <div className="mt-8 flex justify-center">
-                  <AccentButton onClick={() => {}} bg="#efc01d">
+                  <AccentButton onClick={handleNoOp} bg="#efc01d">
                     {t("homeBtnUse")}
                   </AccentButton>
                 </div>
@@ -1518,7 +1547,7 @@ export default function HomePage() {
                   onOpen={openResourceLightbox}
                 />
                 <div className="mt-8 flex justify-center">
-                  <AccentButton onClick={() => {}} bg="#efc01d">
+                  <AccentButton onClick={handleNoOp} bg="#efc01d">
                     {t("homeBtnUse")}
                   </AccentButton>
                 </div>
@@ -1536,7 +1565,7 @@ export default function HomePage() {
                   onOpen={openResourceLightbox}
                 />
                 <div className="mt-8 flex justify-center">
-                  <AccentButton onClick={() => {}} bg="#efc01d">
+                  <AccentButton onClick={handleNoOp} bg="#efc01d">
                     {t("homeBtnUse")}
                   </AccentButton>
                 </div>
@@ -1545,7 +1574,7 @@ export default function HomePage() {
             <div className="-mb-[35px] flex justify-center pt-4">
               <button
                 type="button"
-                onClick={() => {}}
+                onClick={handleNoOp}
                 className="inline-flex h-[54px] min-w-[180px] cursor-pointer items-center justify-center rounded-[100px] bg-white px-10 text-[20px] font-semibold tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:bg-[#00373e]/[0.06]"
               >
                 {t("homeResourcesMoreBtn")}
@@ -1715,12 +1744,7 @@ export default function HomePage() {
                       {t("homeSvcPriceDayPassPeriod")}
                     </span>
                   </p>
-                  <PrimaryButton
-                    className="-mt-[10px] !text-[17px]"
-                    onClick={() => {
-                      setTariffWaitlistPlan("day_pass");
-                    }}
-                  >
+                  <PrimaryButton className="-mt-[10px] !text-[17px]" onClick={handleSetTariffWaitlistDayPass}>
                     {t("homeBtnChoose")}
                   </PrimaryButton>
                 </div>
@@ -1751,12 +1775,7 @@ export default function HomePage() {
                       {t("homeSvcPricePlusPeriod")}
                     </span>
                   </p>
-                  <PrimaryButton
-                    className="-mt-[10px] !text-[17px]"
-                    onClick={() => {
-                      setTariffWaitlistPlan("plus");
-                    }}
-                  >
+                  <PrimaryButton className="-mt-[10px] !text-[17px]" onClick={handleSetTariffWaitlistPlus}>
                     {t("homeBtnChoose")}
                   </PrimaryButton>
                 </div>
@@ -1938,7 +1957,7 @@ export default function HomePage() {
                         maxLength={100}
                         autoComplete="on"
                         value={formContact}
-                        onChange={(e) => setFormContact(e.target.value)}
+                        onChange={handleFormContactChange}
                         placeholder={
                           contactFieldPlaceholderShort ? t("homePlaceholderContactShort") : t("homePlaceholderContact")
                         }
@@ -1959,7 +1978,7 @@ export default function HomePage() {
                         required
                         maxLength={3000}
                         value={formMessage}
-                        onChange={(e) => setFormMessage(e.target.value)}
+                        onChange={handleFormMessageChange}
                         placeholder={t("homePlaceholderMessage")}
                         disabled={contactSubmitPending}
                         className="w-full resize-none border-0 border-b border-[#00373e]/20 bg-transparent pb-2 text-xl text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none disabled:opacity-60"
@@ -2030,9 +2049,7 @@ export default function HomePage() {
               <button
                 type="button"
                 disabled={isHeroCreatePending}
-                onClick={() => {
-                  void handleHeroCreateProject();
-                }}
+                onClick={handleHeroCreateProjectClick}
                 className="relative mt-10 inline-flex h-[54px] w-fit min-w-[160px] shrink-0 cursor-pointer items-center justify-center self-start rounded-[100px] bg-white px-10 text-[20px] font-semibold tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:bg-[#f4f4f2] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {t("homeHeroCta")}

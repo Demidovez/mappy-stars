@@ -21,8 +21,8 @@ import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
 import { CanvasStage } from "./canvas-stage";
-import { ElementTreePanel } from "./element-tree-panel";
-import { InspectorPanel } from "./inspector-panel";
+import { ElementTreePanel } from "./element-tree";
+import { InspectorPanel } from "./inspector";
 
 interface EditorShellProps {
   initialProject: EditorProject;
@@ -235,7 +235,7 @@ export function EditorShell({ initialProject, guestToken = null }: EditorShellPr
       autosavePersistTimerRef.current = window.setTimeout(() => {
         autosavePersistTimerRef.current = null;
 
-        void (async () => {
+        const persistAutosave = async () => {
           if (!stateRef.current.isDirty) {
             setAutosaveFooterVisible(false);
 
@@ -264,7 +264,9 @@ export function EditorShell({ initialProject, guestToken = null }: EditorShellPr
               }
             });
           }
-        })();
+        };
+
+        void persistAutosave();
       }, autosavePersistDelayMs);
     }, EDITOR_AUTOSAVE_QUIET_MS);
   }, [autosavePersistDelayMs, clearAutosaveTimers]);
@@ -558,7 +560,7 @@ export function EditorShell({ initialProject, guestToken = null }: EditorShellPr
             event.preventDefault();
             dismissSaveErrorToast();
 
-            void (async () => {
+            const retrySave = async () => {
               const latest = stateRef.current;
 
               if (!latest.isDirty) {
@@ -570,7 +572,9 @@ export function EditorShell({ initialProject, guestToken = null }: EditorShellPr
               } catch {
                 /* new error toast from flushSave */
               }
-            })();
+            };
+
+            void retrySave();
           },
         },
       });
@@ -868,34 +872,128 @@ export function EditorShell({ initialProject, guestToken = null }: EditorShellPr
     }
   }, [locale, router, session, t]);
 
-  const handleExport = async (format: "png" | "pdf") => {
-    setError(null);
-    setFeedback(null);
+  const handleExport = useCallback(
+    async (format: "png" | "pdf") => {
+      setError(null);
+      setFeedback(null);
 
-    if (!session) {
-      const path = `/projects/${state.project.id}`;
+      if (!session) {
+        const path = `/projects/${state.project.id}`;
 
-      router.push(`/auth?redirect=${encodeURIComponent(path)}`);
+        router.push(`/auth?redirect=${encodeURIComponent(path)}`);
 
-      return;
-    }
-
-    try {
-      let activeProject = state.project;
-
-      if (state.isDirty) {
-        activeProject = await flushSave(state.project, true);
+        return;
       }
 
-      await exportPoster(activeProject.id, format);
-    } catch (exportError) {
-      const msg = exportError instanceof Error ? exportError.message : "Export failed";
+      try {
+        let activeProject = state.project;
 
-      if (!state.isDirty) {
-        setError(msg);
+        if (state.isDirty) {
+          activeProject = await flushSaveHolderRef.current.fn(state.project, true);
+        }
+
+        await exportPoster(activeProject.id, format);
+      } catch (exportError) {
+        const msg = exportError instanceof Error ? exportError.message : "Export failed";
+
+        if (!state.isDirty) {
+          setError(msg);
+        }
       }
-    }
-  };
+    },
+    [exportPoster, router, session, state.isDirty, state.project],
+  );
+
+  const handleExportPng = useCallback(() => {
+    void handleExport("png");
+  }, [handleExport]);
+
+  const handleExportPdf = useCallback(() => {
+    void handleExport("pdf");
+  }, [handleExport]);
+
+  const handleProjectMetaPatched = useCallback(
+    (patch: Partial<Pick<EditorProject, "name" | "description" | "updatedAt">>) => {
+      dispatchWithHistory({ type: "patchProjectMeta", patch });
+    },
+    [dispatchWithHistory],
+  );
+
+  const handleAddElement = useCallback(
+    (elementType: ElementType) => {
+      dispatchWithHistory({ type: "addElement", elementType, locale });
+    },
+    [dispatchWithHistory, locale],
+  );
+
+  const handleMoveLayerOrder = useCallback(
+    (activeIndex: number, overIndex: number) => {
+      dispatchWithHistory({ type: "moveElementLayerOrder", activeIndex, overIndex });
+    },
+    [dispatchWithHistory],
+  );
+
+  const handleRenameLayer = useCallback(
+    (elementId: string, name: string) => {
+      dispatchWithHistory({ type: "updateElement", elementId, patch: { name } });
+    },
+    [dispatchWithHistory],
+  );
+
+  const handleMoveElements = useCallback(
+    (moves: ReadonlyArray<{ elementId: string; x: number; y: number }>) => {
+      dispatchWithHistory({ type: "moveElements", moves });
+    },
+    [dispatchWithHistory],
+  );
+
+  const handleRemoveSelected = useCallback(() => {
+    dispatchWithHistory({ type: "removeElements", elementIds: stateRef.current.selectedElementIds });
+  }, [dispatchWithHistory]);
+
+  const handleProjectFieldChange = useCallback(
+    (
+      field: keyof Pick<
+        EditorProject,
+        | "posterWidth"
+        | "posterHeight"
+        | "backgroundColor"
+        | "posterBackgroundUserImageId"
+        | "posterBackgroundObjectFit"
+        | "posterBackgroundObjectPosition"
+        | "posterBackgroundImageVisible"
+      >,
+      value: string | number | null | boolean,
+    ) => {
+      dispatchWithHistory({ type: "setProjectField", field, value });
+    },
+    [dispatchWithHistory],
+  );
+
+  const handlePosterCanvasSizeChange = useCallback(
+    (posterWidth: number, posterHeight: number) => {
+      dispatchWithHistory({ type: "setPosterCanvasSize", posterWidth, posterHeight });
+    },
+    [dispatchWithHistory],
+  );
+
+  const handleElementChange = useCallback(
+    (elementId: string, patch: Partial<EditorElement>) => {
+      dispatchWithHistory({ type: "updateElement", elementId, patch });
+    },
+    [dispatchWithHistory],
+  );
+
+  const handleConfigChange = useCallback(
+    (elementId: string, patch: Record<string, unknown>) => {
+      dispatchWithHistory({ type: "updateConfig", elementId, patch });
+    },
+    [dispatchWithHistory],
+  );
+
+  const handleClearSelection = useCallback(() => {
+    handleCanvasSelect(null);
+  }, [handleCanvasSelect]);
 
   return (
     <div
@@ -910,7 +1008,7 @@ export function EditorShell({ initialProject, guestToken = null }: EditorShellPr
           <ElementTreePanel
             projectId={state.project.id}
             isAuthenticated={Boolean(session)}
-            onProjectMetaPatched={(patch) => dispatchWithHistory({ type: "patchProjectMeta", patch })}
+            onProjectMetaPatched={handleProjectMetaPatched}
             projectName={state.project.name}
             projectDescription={state.project.description}
             feedback={feedback}
@@ -918,31 +1016,13 @@ export function EditorShell({ initialProject, guestToken = null }: EditorShellPr
             elements={state.project.elements}
             selectedElementIds={state.selectedElementIds}
             onSelect={handleLayerSelect}
-            onAdd={(elementType: ElementType) =>
-              dispatchWithHistory({
-                type: "addElement",
-                elementType,
-                locale,
-              })
-            }
-            onMoveLayerOrder={(activeIndex, overIndex) =>
-              dispatchWithHistory({
-                type: "moveElementLayerOrder",
-                activeIndex,
-                overIndex,
-              })
-            }
+            onAdd={handleAddElement}
+            onMoveLayerOrder={handleMoveLayerOrder}
             onRemove={handleRemoveLayer}
             onDuplicateLayer={handleDuplicateLayer}
             layerRename={layerRename}
             setLayerRename={setLayerRename}
-            onRenameLayer={(elementId, name) =>
-              dispatchWithHistory({
-                type: "updateElement",
-                elementId,
-                patch: { name },
-              })
-            }
+            onRenameLayer={handleRenameLayer}
             onToggleLayerVisibility={handleToggleLayerVisibility}
             revealLayerListRequest={revealLayerListRequest}
             onRevealLayerListRequestHandled={handleRevealLayerListRequestHandled}
@@ -967,15 +1047,10 @@ export function EditorShell({ initialProject, guestToken = null }: EditorShellPr
               onMoveGestureStart={onMoveGestureStart}
               onCanvasElementDragStart={onCanvasElementDragStart}
               onCanvasElementDragEnd={onCanvasElementDragEnd}
-              onMoveElements={(moves) => dispatchWithHistory({ type: "moveElements", moves })}
+              onMoveElements={handleMoveElements}
               onStarMapResize={onStarMapResize}
               onStarMapResizeGestureEnd={onStarMapResizeGestureEnd}
-              onRemoveSelected={() =>
-                dispatchWithHistory({
-                  type: "removeElements",
-                  elementIds: state.selectedElementIds,
-                })
-              }
+              onRemoveSelected={handleRemoveSelected}
               historyHudVisible={hasUndoRedo}
               canUndo={canUndo}
               canRedo={canRedo}
@@ -992,28 +1067,22 @@ export function EditorShell({ initialProject, guestToken = null }: EditorShellPr
             selectedElements={selectedElements}
             user={session?.user ?? null}
             saveFooterPending={autosaveFooterVisible || isSaving}
-            onExportPng={() => handleExport("png")}
-            onExportPdf={() => handleExport("pdf")}
+            onExportPng={handleExportPng}
+            onExportPdf={handleExportPdf}
             isExporting={isExporting}
-            onProjectFieldChange={(field, value) => dispatchWithHistory({ type: "setProjectField", field, value })}
+            onProjectFieldChange={handleProjectFieldChange}
             onColorPickerOpen={handleInspectorColorPickerOpen}
             onColorPickerDismiss={handleInspectorColorPickerDismiss}
-            onPosterCanvasSizeChange={(posterWidth, posterHeight) =>
-              dispatchWithHistory({
-                type: "setPosterCanvasSize",
-                posterWidth,
-                posterHeight,
-              })
-            }
-            onElementChange={(elementId, patch) => dispatchWithHistory({ type: "updateElement", elementId, patch })}
-            onConfigChange={(elementId, patch) => dispatchWithHistory({ type: "updateConfig", elementId, patch })}
+            onPosterCanvasSizeChange={handlePosterCanvasSizeChange}
+            onElementChange={handleElementChange}
+            onConfigChange={handleConfigChange}
             mapRingFrameEditor={mapRingFrameEditor}
             onMapRingFrameEditorChange={setMapRingFrameEditor}
             onDuplicateLayer={handleDuplicateLayer}
             onRemoveLayer={handleRemoveLayer}
             onToggleLayerVisibility={handleToggleLayerVisibility}
             onOpenLayerRename={setLayerRename}
-            onClearSelection={() => handleCanvasSelect(null)}
+            onClearSelection={handleClearSelection}
           />
         </div>
       </div>

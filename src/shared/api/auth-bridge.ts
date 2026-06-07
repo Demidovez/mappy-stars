@@ -91,7 +91,7 @@ export async function refreshSessionSingleFlight(): Promise<AuthBridgeSession> {
     return refreshInFlight;
   }
 
-  refreshInFlight = (async () => {
+  const runRefresh = async (): Promise<AuthBridgeSession> => {
     const h = getHandlers();
     const current = h.getSession();
 
@@ -117,7 +117,9 @@ export async function refreshSessionSingleFlight(): Promise<AuthBridgeSession> {
 
       throw e;
     }
-  })().finally(() => {
+  };
+
+  refreshInFlight = runRefresh().finally(() => {
     refreshInFlight = null;
   });
 

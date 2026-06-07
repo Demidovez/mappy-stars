@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ChangeEvent, type ComponentProps, type KeyboardEvent } from "react";
+import { useCallback, useState, type ChangeEvent, type ComponentProps, type KeyboardEvent } from "react";
 
 import { cmInputNumberFromPx, fontSizePxFromCm, layoutPxFromCm, parseCmNumberInput } from "../lib/poster-dimension-cm";
 import { cn } from "../lib/utils";
@@ -61,6 +61,48 @@ export function CmBackedPosterPxInput({
   const committed = committedCm == null ? "" : String(committedCm);
   const value = draft !== null ? draft : committed;
 
+  const handleFocus = useCallback(
+    (e: React.FocusEvent<HTMLInputElement>) => {
+      setDraft(committed);
+      onFocus?.(e);
+    },
+    [committed, onFocus],
+  );
+
+  const handleBlur = useCallback(
+    (e: React.FocusEvent<HTMLInputElement>) => {
+      setDraft(null);
+      onBlur?.(e);
+    },
+    [onBlur],
+  );
+
+  const handleChange = useCallback(
+    (e: ChangeEvent<HTMLInputElement>) => {
+      const raw = e.target.value;
+
+      setDraft(raw);
+
+      const cm = parseCmNumberInput(raw);
+
+      if (cm == null) {
+        return;
+      }
+
+      onPxChange(cmToRoundedPosterPx(cm, pxRounding));
+    },
+    [onPxChange, pxRounding],
+  );
+
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent<HTMLInputElement>) => {
+      if (onKeyDown?.(e) === true) {
+        setDraft(null);
+      }
+    },
+    [onKeyDown],
+  );
+
   return (
     <Input
       {...rest}
@@ -70,32 +112,10 @@ export function CmBackedPosterPxInput({
       disabled={disabled}
       className={cn(className)}
       value={value}
-      onFocus={(e) => {
-        setDraft(committed);
-        onFocus?.(e);
-      }}
-      onBlur={(e) => {
-        setDraft(null);
-        onBlur?.(e);
-      }}
-      onChange={(e: ChangeEvent<HTMLInputElement>) => {
-        const raw = e.target.value;
-
-        setDraft(raw);
-
-        const cm = parseCmNumberInput(raw);
-
-        if (cm == null) {
-          return;
-        }
-
-        onPxChange(cmToRoundedPosterPx(cm, pxRounding));
-      }}
-      onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-        if (onKeyDown?.(e) === true) {
-          setDraft(null);
-        }
-      }}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
+      onChange={handleChange}
+      onKeyDown={handleKeyDown}
     />
   );
 }

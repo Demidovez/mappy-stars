@@ -3,7 +3,7 @@
 import { Copy, EllipsisVerticalIcon, FileText, PencilLine, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/entities/user";
@@ -40,6 +40,118 @@ import {
   Skeleton,
   Textarea,
 } from "@/shared/ui";
+
+type ProjectCardProps = {
+  project: ProjectSummary;
+  duplicatingProjectId: string | null;
+  deleteSaving: boolean;
+  onDuplicate: (project: ProjectSummary) => void;
+  onRename: (project: ProjectSummary) => void;
+  onEditDescription: (project: ProjectSummary) => void;
+  onDelete: (project: ProjectSummary) => void;
+  layerCountUnit: string;
+  lastSavedLabel: string;
+  duplicateLabel: string;
+  renameLabel: string;
+  editDescriptionLabel: string;
+  deleteLabel: string;
+  editorLabel: string;
+  menuAriaLabel: string;
+};
+
+function ProjectCard({
+  project,
+  duplicatingProjectId,
+  deleteSaving,
+  onDuplicate,
+  onRename,
+  onEditDescription,
+  onDelete,
+  layerCountUnit,
+  lastSavedLabel,
+  duplicateLabel,
+  renameLabel,
+  editDescriptionLabel,
+  deleteLabel,
+  editorLabel,
+  menuAriaLabel,
+}: ProjectCardProps) {
+  const handleDuplicate = useCallback(() => {
+    onDuplicate(project);
+  }, [onDuplicate, project]);
+
+  const handleRename = useCallback(() => {
+    onRename(project);
+  }, [onRename, project]);
+
+  const handleEditDescription = useCallback(() => {
+    onEditDescription(project);
+  }, [onEditDescription, project]);
+
+  const handleDelete = useCallback(() => {
+    onDelete(project);
+  }, [onDelete, project]);
+
+  return (
+    <Card className="transition-colors hover:border-primary/40 hover:shadow-md">
+      <CardHeader className="space-y-4 pb-4">
+        <div className="flex items-start gap-2">
+          <Link
+            href={`/projects/${project.id}`}
+            className="min-w-0 flex-1 space-y-1 rounded-md outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <CardTitle>{project.name}</CardTitle>
+            {project.description ? (
+              <p className="line-clamp-2 text-sm text-muted-foreground">{project.description}</p>
+            ) : null}
+            <CardDescription>
+              {lastSavedLabel}: {new Date(project.updatedAt).toLocaleDateString()}
+            </CardDescription>
+          </Link>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="ghost" size="icon" className="size-9 shrink-0" aria-label={menuAriaLabel}>
+                <EllipsisVerticalIcon className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-48">
+              <DropdownMenuItem disabled={duplicatingProjectId !== null || deleteSaving} onSelect={handleDuplicate}>
+                <Copy className="size-4" aria-hidden />
+                {duplicateLabel}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem disabled={deleteSaving} onSelect={handleRename}>
+                <PencilLine className="size-4" aria-hidden />
+                {renameLabel}
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={deleteSaving} onSelect={handleEditDescription}>
+                <FileText className="size-4" aria-hidden />
+                {editDescriptionLabel}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                variant="destructive"
+                disabled={duplicatingProjectId !== null || deleteSaving}
+                onSelect={handleDelete}
+              >
+                <Trash2 className="size-4" aria-hidden />
+                {deleteLabel}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Badge variant="secondary">
+            {project.elementCount} {layerCountUnit}
+          </Badge>
+          <Button variant="ghost" size="sm" asChild>
+            <Link href={`/projects/${project.id}`}>{editorLabel}</Link>
+          </Button>
+        </div>
+      </CardHeader>
+    </Card>
+  );
+}
 
 export default function ProjectsListPage() {
   const router = useRouter();
@@ -99,7 +211,43 @@ export default function ProjectsListPage() {
     }
   }, [descriptionTarget]);
 
-  const handleRenameSave = async () => {
+  const handleNavigateToAuth = useCallback(() => {
+    router.push("/auth");
+  }, [router]);
+
+  const handleRenameDialogOpenChange = useCallback((open: boolean) => {
+    if (!open) {
+      setRenameTarget(null);
+      setProjectDialogError(null);
+    }
+  }, []);
+
+  const handleDescriptionDialogOpenChange = useCallback((open: boolean) => {
+    if (!open) {
+      setDescriptionTarget(null);
+      setProjectDialogError(null);
+    }
+  }, []);
+
+  const handleDeleteDialogOpenChange = useCallback((open: boolean) => {
+    if (!open) {
+      setDeleteTarget(null);
+    }
+  }, []);
+
+  const handleRenameNameChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    setRenameName(event.target.value);
+  }, []);
+
+  const handleDescriptionDraftChange = useCallback((event: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setDescriptionDraft(event.target.value);
+  }, []);
+
+  const handleRenameCancelClick = useCallback(() => {
+    setRenameTarget(null);
+  }, []);
+
+  const handleRenameSaveClick = useCallback(async () => {
     if (!session || !renameTarget) {
       return;
     }
@@ -123,9 +271,13 @@ export default function ProjectsListPage() {
     } finally {
       setRenameSaving(false);
     }
-  };
+  }, [renameTarget, renameName, session, t]);
 
-  const handleDescriptionSave = async () => {
+  const handleDescriptionCancelClick = useCallback(() => {
+    setDescriptionTarget(null);
+  }, []);
+
+  const handleDescriptionSaveClick = useCallback(async () => {
     if (!session || !descriptionTarget) {
       return;
     }
@@ -145,27 +297,13 @@ export default function ProjectsListPage() {
     } finally {
       setDescriptionSaving(false);
     }
-  };
+  }, [descriptionTarget, descriptionDraft, session, t]);
 
-  const handleDuplicateProject = async (project: ProjectSummary) => {
-    setDuplicatingProjectId(project.id);
+  const handleDeleteCancelClick = useCallback(() => {
+    setDeleteTarget(null);
+  }, []);
 
-    try {
-      const source = await getEditorState(project.id);
-      const copyLabel = locale === "ru" ? `Копия: ${source.name}` : `Copy of ${source.name}`;
-      const duplicated = await duplicateEditorProject(source, copyLabel);
-
-      router.push(`/projects/${duplicated.id}`);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : t("duplicateProjectFailed");
-
-      toast.error(t("duplicateProjectFailed"), { description: msg });
-    } finally {
-      setDuplicatingProjectId(null);
-    }
-  };
-
-  const handleDeleteProjectConfirm = async () => {
+  const handleDeleteConfirmClick = useCallback(async () => {
     if (!session || !deleteTarget) {
       return;
     }
@@ -186,7 +324,40 @@ export default function ProjectsListPage() {
     } finally {
       setDeleteSaving(false);
     }
-  };
+  }, [deleteTarget, session, t]);
+
+  const handleCardDuplicate = useCallback(
+    async (project: ProjectSummary) => {
+      setDuplicatingProjectId(project.id);
+
+      try {
+        const source = await getEditorState(project.id);
+        const copyLabel = locale === "ru" ? `Копия: ${source.name}` : `Copy of ${source.name}`;
+        const duplicated = await duplicateEditorProject(source, copyLabel);
+
+        router.push(`/projects/${duplicated.id}`);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : t("duplicateProjectFailed");
+
+        toast.error(t("duplicateProjectFailed"), { description: msg });
+      } finally {
+        setDuplicatingProjectId(null);
+      }
+    },
+    [locale, router, t],
+  );
+
+  const handleCardRename = useCallback((project: ProjectSummary) => {
+    setRenameTarget(project);
+  }, []);
+
+  const handleCardEditDescription = useCallback((project: ProjectSummary) => {
+    setDescriptionTarget(project);
+  }, []);
+
+  const handleCardDelete = useCallback((project: ProjectSummary) => {
+    setDeleteTarget(project);
+  }, []);
 
   if (authLoading || isLoading) {
     return (
@@ -211,7 +382,7 @@ export default function ProjectsListPage() {
       <div className="h-full min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
         <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-24 text-center">
           <p className="text-muted-foreground">{t("authHint")}</p>
-          <Button onClick={() => router.push("/auth")}>{t("auth")}</Button>
+          <Button onClick={handleNavigateToAuth}>{t("auth")}</Button>
         </div>
       </div>
     );
@@ -235,87 +406,29 @@ export default function ProjectsListPage() {
         ) : (
           <div className="grid gap-4">
             {projects.map((project) => (
-              <Card key={project.id} className="transition-colors hover:border-primary/40 hover:shadow-md">
-                <CardHeader className="space-y-4 pb-4">
-                  <div className="flex items-start gap-2">
-                    <Link
-                      href={`/projects/${project.id}`}
-                      className="min-w-0 flex-1 space-y-1 rounded-md outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      <CardTitle>{project.name}</CardTitle>
-                      {project.description ? (
-                        <p className="line-clamp-2 text-sm text-muted-foreground">{project.description}</p>
-                      ) : null}
-                      <CardDescription>
-                        {t("lastSaved")}: {new Date(project.updatedAt).toLocaleDateString()}
-                      </CardDescription>
-                    </Link>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="size-9 shrink-0"
-                          aria-label={t("projectMenuAriaLabel")}
-                        >
-                          <EllipsisVerticalIcon className="size-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="min-w-48">
-                        <DropdownMenuItem
-                          disabled={duplicatingProjectId !== null || deleteSaving}
-                          onSelect={() => {
-                            void handleDuplicateProject(project);
-                          }}
-                        >
-                          <Copy className="size-4" aria-hidden />
-                          {t("duplicateProject")}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem disabled={deleteSaving} onSelect={() => setRenameTarget(project)}>
-                          <PencilLine className="size-4" aria-hidden />
-                          {t("renameProject")}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem disabled={deleteSaving} onSelect={() => setDescriptionTarget(project)}>
-                          <FileText className="size-4" aria-hidden />
-                          {t("editProjectDescription")}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          variant="destructive"
-                          disabled={duplicatingProjectId !== null || deleteSaving}
-                          onSelect={() => setDeleteTarget(project)}
-                        >
-                          <Trash2 className="size-4" aria-hidden />
-                          {t("deleteProject")}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <Badge variant="secondary">
-                      {project.elementCount} {t("layerCountUnit")}
-                    </Badge>
-                    <Button variant="ghost" size="sm" asChild>
-                      <Link href={`/projects/${project.id}`}>{t("editor")}</Link>
-                    </Button>
-                  </div>
-                </CardHeader>
-              </Card>
+              <ProjectCard
+                key={project.id}
+                project={project}
+                duplicatingProjectId={duplicatingProjectId}
+                deleteSaving={deleteSaving}
+                onDuplicate={handleCardDuplicate}
+                onRename={handleCardRename}
+                onEditDescription={handleCardEditDescription}
+                onDelete={handleCardDelete}
+                layerCountUnit={t("layerCountUnit")}
+                lastSavedLabel={t("lastSaved")}
+                duplicateLabel={t("duplicateProject")}
+                renameLabel={t("renameProject")}
+                editDescriptionLabel={t("editProjectDescription")}
+                deleteLabel={t("deleteProject")}
+                editorLabel={t("editor")}
+                menuAriaLabel={t("projectMenuAriaLabel")}
+              />
             ))}
           </div>
         )}
 
-        <Dialog
-          open={renameTarget !== null}
-          onOpenChange={(open) => {
-            if (!open) {
-              setRenameTarget(null);
-              setProjectDialogError(null);
-            }
-          }}
-        >
+        <Dialog open={renameTarget !== null} onOpenChange={handleRenameDialogOpenChange}>
           <DialogContent showCloseButton={!renameSaving}>
             <DialogHeader>
               <DialogTitle>{t("renameProject")}</DialogTitle>
@@ -325,36 +438,24 @@ export default function ProjectsListPage() {
               <Input
                 id="project-rename-input"
                 value={renameName}
-                onChange={(event) => setRenameName(event.target.value)}
+                onChange={handleRenameNameChange}
                 maxLength={120}
                 disabled={renameSaving}
               />
             </div>
             {projectDialogError ? <p className="text-sm text-destructive">{projectDialogError}</p> : null}
             <DialogFooter>
-              <Button type="button" variant="outline" disabled={renameSaving} onClick={() => setRenameTarget(null)}>
+              <Button type="button" variant="outline" disabled={renameSaving} onClick={handleRenameCancelClick}>
                 {t("cancel")}
               </Button>
-              <Button
-                type="button"
-                disabled={!renameName.trim() || renameSaving}
-                onClick={() => void handleRenameSave()}
-              >
+              <Button type="button" disabled={!renameName.trim() || renameSaving} onClick={handleRenameSaveClick}>
                 {renameSaving ? "…" : t("save")}
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
 
-        <Dialog
-          open={descriptionTarget !== null}
-          onOpenChange={(open) => {
-            if (!open) {
-              setDescriptionTarget(null);
-              setProjectDialogError(null);
-            }
-          }}
-        >
+        <Dialog open={descriptionTarget !== null} onOpenChange={handleDescriptionDialogOpenChange}>
           <DialogContent showCloseButton={!descriptionSaving}>
             <DialogHeader>
               <DialogTitle>{t("editProjectDescription")}</DialogTitle>
@@ -365,7 +466,7 @@ export default function ProjectsListPage() {
                 id="project-description-input"
                 rows={4}
                 value={descriptionDraft}
-                onChange={(event) => setDescriptionDraft(event.target.value)}
+                onChange={handleDescriptionDraftChange}
                 maxLength={300}
                 disabled={descriptionSaving}
               />
@@ -376,40 +477,28 @@ export default function ProjectsListPage() {
                 type="button"
                 variant="outline"
                 disabled={descriptionSaving}
-                onClick={() => setDescriptionTarget(null)}
+                onClick={handleDescriptionCancelClick}
               >
                 {t("cancel")}
               </Button>
-              <Button type="button" disabled={descriptionSaving} onClick={() => void handleDescriptionSave()}>
+              <Button type="button" disabled={descriptionSaving} onClick={handleDescriptionSaveClick}>
                 {descriptionSaving ? "…" : t("save")}
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
 
-        <Dialog
-          open={deleteTarget !== null}
-          onOpenChange={(open) => {
-            if (!open) {
-              setDeleteTarget(null);
-            }
-          }}
-        >
+        <Dialog open={deleteTarget !== null} onOpenChange={handleDeleteDialogOpenChange}>
           <DialogContent showCloseButton={!deleteSaving}>
             <DialogHeader>
               <DialogTitle>{t("deleteProjectConfirmTitle")}</DialogTitle>
               <DialogDescription>{t("deleteProjectConfirmDescription")}</DialogDescription>
             </DialogHeader>
             <DialogFooter>
-              <Button type="button" variant="outline" disabled={deleteSaving} onClick={() => setDeleteTarget(null)}>
+              <Button type="button" variant="outline" disabled={deleteSaving} onClick={handleDeleteCancelClick}>
                 {t("cancel")}
               </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                disabled={deleteSaving}
-                onClick={() => void handleDeleteProjectConfirm()}
-              >
+              <Button type="button" variant="destructive" disabled={deleteSaving} onClick={handleDeleteConfirmClick}>
                 {deleteSaving ? "…" : t("delete")}
               </Button>
             </DialogFooter>

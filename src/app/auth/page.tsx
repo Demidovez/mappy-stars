@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { Golos_Text } from "next/font/google";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useCallback, useState } from "react";
 
 import { useAuth } from "@/entities/user";
 import { cn, EMAIL_PATTERN } from "@/shared/lib";
@@ -52,7 +52,7 @@ function AuthPageContent() {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  const submit = async () => {
+  const submit = useCallback(async () => {
     setError(null);
 
     const normalizedEmail = email.trim();
@@ -118,7 +118,47 @@ function AuthPageContent() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [email, displayName, password, passwordConfirm, mode, t, login, register, searchParams, router]);
+
+  const handleSelectLogin = useCallback(() => {
+    setMode("login");
+    setPasswordConfirm("");
+    setError(null);
+  }, []);
+
+  const handleSelectRegister = useCallback(() => {
+    setMode("register");
+    setPasswordConfirm("");
+    setError(null);
+  }, []);
+
+  const handleFormSubmit = useCallback(
+    (event: React.SyntheticEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      void submit();
+    },
+    [submit],
+  );
+
+  const handleDisplayNameChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    setDisplayName(event.target.value);
+    setError(null);
+  }, []);
+
+  const handleEmailChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    setEmail(event.target.value);
+    setError(null);
+  }, []);
+
+  const handlePasswordChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    setPassword(event.target.value);
+    setError(null);
+  }, []);
+
+  const handlePasswordConfirmChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    setPasswordConfirm(event.target.value);
+    setError(null);
+  }, []);
 
   return (
     <div
@@ -204,11 +244,7 @@ function AuthPageContent() {
                 type="button"
                 role="tab"
                 aria-selected={mode === "login"}
-                onClick={() => {
-                  setMode("login");
-                  setPasswordConfirm("");
-                  setError(null);
-                }}
+                onClick={handleSelectLogin}
                 className={cn(
                   "relative flex-1 rounded-full py-3 text-center text-[17px] font-semibold tracking-[0.4px] transition-colors duration-200 ease-out",
                   mode === "login" ? "bg-[#00373e] text-white shadow-sm" : "text-[#00373e]/75 hover:text-[#00373e]",
@@ -220,11 +256,7 @@ function AuthPageContent() {
                 type="button"
                 role="tab"
                 aria-selected={mode === "register"}
-                onClick={() => {
-                  setMode("register");
-                  setPasswordConfirm("");
-                  setError(null);
-                }}
+                onClick={handleSelectRegister}
                 className={cn(
                   "relative flex-1 rounded-full py-3 text-center text-[17px] font-semibold tracking-[0.4px] transition-colors duration-200 ease-out",
                   mode === "register" ? "bg-[#00373e] text-white shadow-sm" : "text-[#00373e]/75 hover:text-[#00373e]",
@@ -234,22 +266,13 @@ function AuthPageContent() {
               </button>
             </div>
 
-            <form
-              className="mt-8 flex flex-col gap-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void submit();
-              }}
-            >
+            <form className="mt-8 flex flex-col gap-4" onSubmit={handleFormSubmit}>
               {mode === "register" ? (
                 <Input
                   autoComplete="name"
                   placeholder={t("displayName")}
                   value={displayName}
-                  onChange={(event) => {
-                    setDisplayName(event.target.value);
-                    setError(null);
-                  }}
+                  onChange={handleDisplayNameChange}
                   className={inputLandingClass}
                 />
               ) : null}
@@ -259,10 +282,7 @@ function AuthPageContent() {
                 autoComplete="email"
                 placeholder={t("email")}
                 value={email}
-                onChange={(event) => {
-                  setEmail(event.target.value);
-                  setError(null);
-                }}
+                onChange={handleEmailChange}
                 className={inputLandingClass}
               />
 
@@ -273,10 +293,7 @@ function AuthPageContent() {
                 name="password"
                 placeholder={t("password")}
                 value={password}
-                onChange={(event) => {
-                  setPassword(event.target.value);
-                  setError(null);
-                }}
+                onChange={handlePasswordChange}
                 className={inputLandingClass}
               />
 
@@ -288,10 +305,7 @@ function AuthPageContent() {
                   name="passwordConfirm"
                   placeholder={t("authPasswordConfirm")}
                   value={passwordConfirm}
-                  onChange={(event) => {
-                    setPasswordConfirm(event.target.value);
-                    setError(null);
-                  }}
+                  onChange={handlePasswordConfirmChange}
                   className={inputLandingClass}
                 />
               ) : null}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 
 import { type EditorProject } from "@/entities/project";
 import { useAuth } from "@/entities/user";
@@ -151,6 +151,10 @@ export default function ProjectEditorPage() {
     });
   }, [projectId, session]);
 
+  const handleGoToAuth = useCallback(() => {
+    router.push(`/auth?redirect=${encodeURIComponent(`/projects/${projectId}`)}`);
+  }, [router, projectId]);
+
   if (!projectId) {
     return (
       <div className="flex h-full min-h-0 flex-1 items-center justify-center p-8">
@@ -172,9 +176,7 @@ export default function ProjectEditorPage() {
     return (
       <div className="flex h-full min-h-0 flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
         <p className="max-w-md text-muted-foreground">{t("guestProjectAuthRequired")}</p>
-        <Button onClick={() => router.push(`/auth?redirect=${encodeURIComponent(`/projects/${projectId}`)}`)}>
-          {t("auth")}
-        </Button>
+        <Button onClick={handleGoToAuth}>{t("auth")}</Button>
       </div>
     );
   }

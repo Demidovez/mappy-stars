@@ -37,16 +37,14 @@ function translateKey(locale: Locale, key: string): string {
   return key;
 }
 
-export function LocaleProvider({
-  children,
-  cookiePresent,
-  initialLocale,
-}: {
+type LocaleProviderProps = {
   children: ReactNode;
   /** True when the locale cookie was set on this request (SSR source of truth). */
   cookiePresent: boolean;
   initialLocale: Locale;
-}) {
+};
+
+export function LocaleProvider({ children, cookiePresent, initialLocale }: LocaleProviderProps) {
   const [locale, setLocaleState] = useState<Locale>(initialLocale);
 
   useLayoutEffect(() => {

@@ -177,24 +177,27 @@ export function ColorInput({
     };
   }, [pickerOpen, dismissPicker]);
 
-  const commitHex = (digits: string) => {
-    const upper = digits
-      .toUpperCase()
-      .replace(/[^0-9A-F]/g, "")
-      .slice(0, 6);
+  const commitHex = useCallback(
+    (digits: string) => {
+      const upper = digits
+        .toUpperCase()
+        .replace(/[^0-9A-F]/g, "")
+        .slice(0, 6);
 
-    if (upper.length !== 6) {
-      return;
-    }
+      if (upper.length !== 6) {
+        return;
+      }
 
-    const r = parseInt(upper.slice(0, 2), 16);
-    const g = parseInt(upper.slice(2, 4), 16);
-    const b = parseInt(upper.slice(4, 6), 16);
+      const r = parseInt(upper.slice(0, 2), 16);
+      const g = parseInt(upper.slice(2, 4), 16);
+      const b = parseInt(upper.slice(4, 6), 16);
 
-    onChangeRef.current(formatHexColor(r, g, b, hideOpacity ? 1 : parsed.a));
-  };
+      onChangeRef.current(formatHexColor(r, g, b, hideOpacity ? 1 : parsed.a));
+    },
+    [hideOpacity, parsed.a],
+  );
 
-  const handleHexBlur = () => {
+  const handleHexBlur = useCallback(() => {
     setHexFocus(false);
 
     const upper = hexDraft
@@ -221,7 +224,7 @@ export function ColorInput({
     }
 
     setHexDraft("");
-  };
+  }, [hexDraft, commitHex]);
 
   const handlePickerColorChange = useCallback(
     (next: Color) => {
@@ -234,7 +237,7 @@ export function ColorInput({
     [hideOpacity],
   );
 
-  const openPicker = () => {
+  const openPicker = useCallback(() => {
     if (disabled) {
       return;
     }
@@ -248,7 +251,49 @@ export function ColorInput({
     );
     layoutPopover();
     setPickerOpen(true);
-  };
+  }, [disabled, parsed.r, parsed.g, parsed.b, layoutPopover]);
+
+  const handleSwatchClick = useCallback(() => {
+    if (pickerOpen) {
+      dismissPicker();
+    } else {
+      openPicker();
+    }
+  }, [pickerOpen, dismissPicker, openPicker]);
+
+  const handleHexFocus = useCallback(() => {
+    setHexFocus(true);
+    setHexDraft(rgbToHexDigits(parsed.r, parsed.g, parsed.b));
+  }, [parsed.r, parsed.g, parsed.b]);
+
+  const handleHexChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const next = e.target.value
+        .toUpperCase()
+        .replace(/[^0-9A-F]/g, "")
+        .slice(0, 6);
+
+      setHexDraft(next);
+
+      if (next.length === 6) {
+        commitHex(next);
+      }
+    },
+    [commitHex],
+  );
+
+  const handleOpacityChange = useCallback(
+    (values: number[]) => {
+      const next = values[0];
+
+      if (typeof next !== "number") {
+        return;
+      }
+
+      onChangeRef.current(formatHexColor(parsed.r, parsed.g, parsed.b, next / 100));
+    },
+    [parsed.r, parsed.g, parsed.b],
+  );
 
   const pickerPanel =
     pickerOpen && popoverRect ? (
@@ -302,7 +347,7 @@ export function ColorInput({
             "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
             "disabled:pointer-events-none disabled:opacity-50",
           )}
-          onClick={() => (pickerOpen ? dismissPicker() : openPicker())}
+          onClick={handleSwatchClick}
         >
           <div
             className="absolute inset-0"
@@ -331,22 +376,8 @@ export function ColorInput({
             maxLength={6}
             className="h-full min-w-0 flex-1 border-0 bg-transparent px-1.5 py-0 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent md:text-sm"
             value={hexDisplay}
-            onFocus={() => {
-              setHexFocus(true);
-              setHexDraft(rgbToHexDigits(parsed.r, parsed.g, parsed.b));
-            }}
-            onChange={(e) => {
-              const next = e.target.value
-                .toUpperCase()
-                .replace(/[^0-9A-F]/g, "")
-                .slice(0, 6);
-
-              setHexDraft(next);
-
-              if (next.length === 6) {
-                commitHex(next);
-              }
-            }}
+            onFocus={handleHexFocus}
+            onChange={handleHexChange}
             onBlur={handleHexBlur}
             aria-label={t("colorHexInputAria")}
           />
@@ -367,15 +398,7 @@ export function ColorInput({
             max={100}
             step={1}
             value={[opacityPercent]}
-            onValueChange={(values) => {
-              const next = values[0];
-
-              if (typeof next !== "number") {
-                return;
-              }
-
-              onChangeRef.current(formatHexColor(parsed.r, parsed.g, parsed.b, next / 100));
-            }}
+            onValueChange={handleOpacityChange}
             aria-label={t("colorOpacityPercent")}
           />
         </div>

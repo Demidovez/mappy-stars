@@ -1,7 +1,7 @@
 "use client";
 
 import { Contact, LogOut, Settings, User } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { useLocale } from "../lib/i18n";
 import { cn } from "../lib/utils";
@@ -32,6 +32,15 @@ export function UserAccountMenu({ user, onLogout, menuSide = "bottom", menuAlign
   const [profileOpen, setProfileOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const handleOpenProfile = useCallback(() => setProfileOpen(true), []);
+  const handleOpenSettings = useCallback(() => setSettingsOpen(true), []);
+  const handleOpenLogout = useCallback(() => setLogoutOpen(true), []);
+  const handleCancelLogout = useCallback(() => setLogoutOpen(false), []);
+
+  const handleConfirmLogout = useCallback(() => {
+    setLogoutOpen(false);
+    onLogout();
+  }, [onLogout]);
 
   return (
     <>
@@ -55,16 +64,16 @@ export function UserAccountMenu({ user, onLogout, menuSide = "bottom", menuAlign
             ? { sideOffset: 18, collisionPadding: { bottom: 12, left: 12 } }
             : { collisionPadding: { bottom: 12 } })}
         >
-          <DropdownMenuItem onSelect={() => setProfileOpen(true)}>
+          <DropdownMenuItem onSelect={handleOpenProfile}>
             <Contact />
             {t("userProfile")}
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setSettingsOpen(true)}>
+          <DropdownMenuItem onSelect={handleOpenSettings}>
             <Settings />
             {t("userSettings")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onSelect={() => setLogoutOpen(true)}>
+          <DropdownMenuItem variant="destructive" onSelect={handleOpenLogout}>
             <LogOut />
             {t("signOut")}
           </DropdownMenuItem>
@@ -103,17 +112,10 @@ export function UserAccountMenu({ user, onLogout, menuSide = "bottom", menuAlign
             <DialogDescription>{t("signOutConfirmDescription")}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setLogoutOpen(false)}>
+            <Button type="button" variant="outline" onClick={handleCancelLogout}>
               {t("cancel")}
             </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={() => {
-                setLogoutOpen(false);
-                onLogout();
-              }}
-            >
+            <Button type="button" variant="destructive" onClick={handleConfirmLogout}>
               {t("signOut")}
             </Button>
           </DialogFooter>

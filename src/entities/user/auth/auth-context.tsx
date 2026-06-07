@@ -234,7 +234,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(() => {
-    void (async () => {
+    const runLogout = async () => {
       try {
         await logoutRequest();
       } catch {
@@ -242,7 +242,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       updateSession(null);
-    })();
+    };
+
+    void runLogout();
   }, [updateSession]);
 
   const redeemPromoCode = useCallback(

@@ -9,15 +9,13 @@ import { ThemeProvider } from "./theme-provider";
 import type { Locale } from "../lib/i18n/dictionaries";
 import type { ReactNode } from "react";
 
-export function Providers({
-  children,
-  cookiePresent,
-  initialLocale,
-}: {
+type ProvidersProps = {
   children: ReactNode;
   cookiePresent: boolean;
   initialLocale: Locale;
-}) {
+};
+
+export function Providers({ children, cookiePresent, initialLocale }: ProvidersProps) {
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
       <TooltipProvider>

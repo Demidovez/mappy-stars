@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "@/entities/user";
 import { UserImageGalleryDialog } from "@/features/user-image-gallery";
@@ -77,6 +77,11 @@ export function AppSideRail() {
   const projectsActive = pathname === "/projects";
   const editorActive = Boolean(editorProjectIdFromPath);
   const [galleryOpen, setGalleryOpen] = useState(false);
+
+  const handleOpenGallery = useCallback(() => {
+    setGalleryOpen(true);
+  }, []);
+
   const railIconButtonBase = "size-8 shrink-0 p-0 text-muted-foreground hover:text-foreground";
   const navIconClass = cn(railIconButtonBase, "rounded-md");
 
@@ -184,7 +189,7 @@ export function AppSideRail() {
                 variant="outline"
                 size="icon"
                 className="size-8 shrink-0 p-0"
-                onClick={() => setGalleryOpen(true)}
+                onClick={handleOpenGallery}
                 aria-label={t("workspaceRailGalleryAriaLabel")}
               >
                 <Images className="size-3.5 shrink-0" aria-hidden />

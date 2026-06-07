@@ -3,36 +3,21 @@
 import { Loader2Icon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
-import { getChangelog, type ApiUser, type ChangelogRelease, type ChangelogResponse } from "@/shared/api";
+import { getChangelog, type ApiUser, type ChangelogResponse } from "@/shared/api";
 import { localizedChangelogLines } from "@/shared/lib/changelog-localized";
 import { useLocale } from "@/shared/lib/i18n";
 import { readLastSeenAppVersion, writeLastSeenAppVersion } from "@/shared/lib/last-seen-app-version";
 import { cn } from "@/shared/lib/utils";
 import { Badge, Button, Dialog, DialogContent, DialogHeader, DialogTitle, ScrollArea } from "@/shared/ui";
 
-function pickLatestVersion(data: ChangelogResponse | null): string | null {
-  const v = data?.releases[0]?.version;
+import { pickLatestVersion, releaseAt } from "./utils/changelog";
 
-  return typeof v === "string" && v.trim() ? v.trim() : null;
-}
-
-function releaseAt(data: ChangelogResponse | null, index: number): ChangelogRelease | null {
-  const list = data?.releases;
-
-  if (!list || index < 0 || index >= list.length) {
-    return null;
-  }
-
-  return list[index] ?? null;
-}
-
-export function InspectorChangelogFooter({
-  saveFooterPending,
-  user,
-}: {
+type InspectorChangelogFooterProps = {
   saveFooterPending: boolean;
   user: ApiUser | null;
-}) {
+};
+
+export function InspectorChangelogFooter({ saveFooterPending, user }: InspectorChangelogFooterProps) {
   const { t, locale } = useLocale();
   const [footerChangelog, setFooterChangelog] = useState<ChangelogResponse | null | undefined>(undefined);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -127,6 +112,14 @@ export function InspectorChangelogFooter({
     setDialogOpen(true);
     void loadDialogChangelog();
   }, [loadDialogChangelog]);
+
+  const handleNavigateNewer = useCallback(() => {
+    setDialogReleaseIndex((i) => Math.max(0, i - 1));
+  }, []);
+
+  const handleNavigateOlder = useCallback(() => {
+    setDialogReleaseIndex((i) => i + 1);
+  }, []);
 
   const currentRelease = releaseAt(dialogData, dialogReleaseIndex);
   const releasesLength = dialogData?.releases?.length ?? 0;
@@ -257,7 +250,7 @@ export function InspectorChangelogFooter({
                 variant="outline"
                 size="sm"
                 disabled={!hasNewerRelease || dialogLoading}
-                onClick={() => setDialogReleaseIndex((i) => Math.max(0, i - 1))}
+                onClick={handleNavigateNewer}
               >
                 {t("changelogLoadNewer")}
               </Button>
@@ -266,7 +259,7 @@ export function InspectorChangelogFooter({
                 variant="outline"
                 size="sm"
                 disabled={!hasOlderRelease || dialogLoading}
-                onClick={() => setDialogReleaseIndex((i) => i + 1)}
+                onClick={handleNavigateOlder}
               >
                 {t("changelogLoadPrevious")}
               </Button>

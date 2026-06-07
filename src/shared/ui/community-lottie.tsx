@@ -1,7 +1,7 @@
 "use client";
 
 import Lottie, { type LottieRefCurrentProps } from "lottie-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { recolorLottieSvgPurplesToBrand, remapLottiePurplesToBrand } from "../lib/lottie-purple-to-brand";
 
@@ -116,6 +116,10 @@ export function CommunityLottie({ className }: CommunityLottieProps) {
     return () => window.cancelAnimationFrame(id);
   }, [animationData]);
 
+  const handleDOMLoaded = useCallback(() => {
+    recolorLottieSvgPurplesToBrand(lottieRef.current?.animationContainerRef?.current ?? null);
+  }, []);
+
   return (
     <div
       ref={wrapRef}
@@ -129,9 +133,7 @@ export function CommunityLottie({ className }: CommunityLottieProps) {
           autoplay={false}
           className="h-full w-full min-h-0"
           aria-hidden
-          onDOMLoaded={() => {
-            recolorLottieSvgPurplesToBrand(lottieRef.current?.animationContainerRef?.current ?? null);
-          }}
+          onDOMLoaded={handleDOMLoaded}
         />
       ) : (
         <div aria-hidden className="h-full min-h-[280px] w-full" />
