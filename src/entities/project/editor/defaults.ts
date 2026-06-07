@@ -24,6 +24,7 @@ export function dividerAutoStrokeColorForPosterBackground(
   posterBackground?: string,
 ): string {
   const parsed = parseHexColor(posterBackground ?? "#ffffff");
+
   if (!parsed) {
     return "#000000";
   }
@@ -42,6 +43,7 @@ export function starMapDefaultColorsFromPosterBackground(
 ): { mapBackground: string; starColor: string } {
   const mapBackground =
     dividerAutoStrokeColorForPosterBackground(posterBackground);
+
   const starColor = dividerAutoStrokeColorForPosterBackground(mapBackground);
 
   return { mapBackground, starColor };
@@ -49,10 +51,12 @@ export function starMapDefaultColorsFromPosterBackground(
 
 export function coerceDividerElement(element: DividerElement): DividerElement {
   const raw = element.config as unknown as Record<string, unknown>;
+
   const lineStyle: DividerLineStyle =
     raw.lineStyle === "dashed" ? "dashed" : "solid";
 
   let opacity = 100;
+
   if (typeof raw.opacity === "number" && Number.isFinite(raw.opacity)) {
     opacity = Math.min(100, Math.max(0, Math.round(raw.opacity)));
   }
@@ -89,11 +93,14 @@ export function coerceImageElement(element: ImageElement): ImageElement {
   const raw = element.config as unknown as Record<string, unknown>;
   const rasterDefaults = defaultImageRasterConfig();
   const fitRaw = raw.objectFit;
+
   const objectFit =
     fitRaw === "contain" || fitRaw === "fill"
       ? fitRaw
       : rasterDefaults.objectFit;
+
   const posRaw = raw.objectPosition;
+
   const objectPosition: PosterBackgroundObjectPosition =
     typeof posRaw === "string" &&
     (POSTER_BACKGROUND_OBJECT_POSITIONS as readonly string[]).includes(posRaw)
@@ -113,6 +120,7 @@ export function coerceImageElement(element: ImageElement): ImageElement {
 
 function defaultNewLayerName(type: ElementType, locale: Locale): string {
   const row = dictionaries[locale];
+
   switch (type) {
     case "star-map":
       return row.addStarMap;
@@ -128,8 +136,10 @@ function defaultNewLayerName(type: ElementType, locale: Locale): string {
       return row.addCanvasFrame;
     case "image":
       return row.addImage;
+
     default: {
       const _exhaustive: never = type;
+
       return _exhaustive;
     }
   }
@@ -207,6 +217,7 @@ export function createElement(
       const pw = posterWidth ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterWidth;
       const mapWidth = Math.round(pw * 0.7);
       const mapHeight = mapWidth;
+
       const { mapBackground, starColor } =
         starMapDefaultColorsFromPosterBackground(posterBackgroundColor);
 
@@ -258,6 +269,7 @@ export function createElement(
         },
       };
     }
+
     case "date":
       return {
         id: createId(),
@@ -280,6 +292,7 @@ export function createElement(
           fontWeight: 600,
         },
       };
+
     case "divider": {
       const pw = posterWidth ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterWidth;
       const ph = posterHeight ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterHeight;
@@ -312,6 +325,7 @@ export function createElement(
         },
       };
     }
+
     case "canvas-frame": {
       const pw = posterWidth ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterWidth;
       const ph = posterHeight ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterHeight;
@@ -342,6 +356,7 @@ export function createElement(
         },
       };
     }
+
     case "coordinates":
       return {
         id: createId(),
@@ -385,6 +400,7 @@ export function createElement(
           align: "center",
         },
       };
+
     case "image": {
       const pw = posterWidth ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterWidth;
       const ph = posterHeight ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterHeight;
@@ -411,8 +427,10 @@ export function createElement(
         },
       };
     }
+
     default: {
       const _exhaustive: never = type;
+
       return _exhaustive;
     }
   }

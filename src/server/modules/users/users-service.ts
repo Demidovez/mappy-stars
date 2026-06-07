@@ -20,6 +20,7 @@ export async function createUser(input: CreateUserInput): Promise<UserRow> {
       displayName: input.displayName ?? null,
     })
     .returning();
+
   return row!;
 }
 
@@ -27,11 +28,13 @@ export async function findByEmail(email: string): Promise<UserRow | null> {
   const row = await db.query.users.findFirst({
     where: eq(users.email, email.toLowerCase()),
   });
+
   return row ?? null;
 }
 
 export async function findById(id: string): Promise<UserRow | null> {
   const row = await db.query.users.findFirst({ where: eq(users.id, id) });
+
   return row ?? null;
 }
 
@@ -49,8 +52,10 @@ export async function updateSubscriptionTier(
     })
     .where(eq(users.id, userId))
     .returning();
+
   if (!row) {
     throw new Error(`User not found: ${userId}`);
   }
+
   return row;
 }

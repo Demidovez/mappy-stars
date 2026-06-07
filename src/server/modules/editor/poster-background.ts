@@ -58,6 +58,7 @@ export function normalizePosterBackgroundUserImageId(
   }
 
   const trimmed = value.trim();
+
   if (trimmed === "") {
     return null;
   }

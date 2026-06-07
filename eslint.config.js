@@ -94,4 +94,20 @@ export default defineConfig(
     },
   },
   eslintConfigPrettier,
+  {
+    files: ["**/*.{ts,tsx}"],
+    rules: {
+      "padding-line-between-statements": [
+        "error",
+        { blankLine: "always", prev: "*", next: "return" },
+        { blankLine: "always", prev: ["const", "let", "var"], next: "*" },
+        { blankLine: "always", prev: "*", next: ["const", "let", "var"] },
+        { blankLine: "always", prev: "block-like", next: "*" },
+        { blankLine: "always", prev: "*", next: "block-like" },
+        { blankLine: "never", prev: "singleline-const", next: "singleline-const" },
+        { blankLine: "never", prev: "singleline-let", next: "singleline-let" },
+        { blankLine: "never", prev: "singleline-var", next: "singleline-var" },
+      ],
+    },
+  },
 );

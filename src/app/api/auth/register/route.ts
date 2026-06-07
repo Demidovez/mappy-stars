@@ -12,10 +12,13 @@ export const dynamic = "force-dynamic";
 export const POST = withErrorHandling(async (req: Request) => {
   const dto = await parseJson(req, registerSchema);
   const pack = await register(dto);
+
   const res = NextResponse.json({
     accessToken: pack.accessToken,
     user: pack.user,
   });
+
   setRefreshTokenCookie(res, pack.refreshToken);
+
   return res;
 });

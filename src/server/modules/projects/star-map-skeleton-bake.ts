@@ -26,10 +26,12 @@ function walkElements(
   visit: (el: XmldomElement) => void,
 ): void {
   visit(node);
+
   const children = node.childNodes;
 
   for (let i = 0; i < children.length; i++) {
     const c = children[i];
+
     if (c?.nodeType === 1) {
       walkElements(c as XmldomElement, visit);
     }
@@ -49,6 +51,7 @@ function paintStrokeShapes(
 
   walkElements(group, (el) => {
     const tag = el.tagName;
+
     if (
       tag === "path" ||
       tag === "line" ||
@@ -76,6 +79,7 @@ function paintFillShapes(
 
   walkElements(group, (el) => {
     const tag = el.tagName;
+
     if (
       tag === "path" ||
       tag === "polygon" ||
@@ -83,6 +87,7 @@ function paintFillShapes(
       tag === "ellipse"
     ) {
       el.setAttribute("fill", fill);
+
       if (style.fillOpacity !== undefined) {
         el.setAttribute("fill-opacity", String(style.fillOpacity));
       }
@@ -101,6 +106,7 @@ function bakeLabels(
 
   for (let i = 0; i < roots.length; i++) {
     const g = roots[i];
+
     if (
       g.getAttribute("data-label-kind") &&
       g.getAttribute("data-text") !== null
@@ -117,8 +123,8 @@ function bakeLabels(
     const fontFamily = st.fontFamily ?? "sans-serif";
     const fontSize = st.fontSize ?? 11;
     const fontWeight = st.fontWeight ?? 400;
-
     const text = doc.createElementNS(SVG_NS, "text");
+
     text.setAttribute("fill", fill);
     text.setAttribute("font-family", fontFamily);
     text.setAttribute("font-size", String(fontSize));
@@ -127,16 +133,19 @@ function bakeLabels(
     text.setAttribute("y", "0");
 
     const dy = g.getAttribute("data-dy");
+
     if (dy) {
       text.setAttribute("dy", dy);
     }
 
     const dx = g.getAttribute("data-dx");
+
     if (dx) {
       text.setAttribute("dx", dx);
     }
 
     const t = g.getAttribute("data-text") ?? "";
+
     text.appendChild(doc.createTextNode(t));
     g.appendChild(text);
   }
@@ -148,6 +157,7 @@ function cfgBool(
   defaultValue: boolean,
 ): boolean {
   const value = config[key];
+
   return typeof value === "boolean" ? value : defaultValue;
 }
 
@@ -160,6 +170,7 @@ export function applyStarMapLayerVisibility(
 ): void {
   const vis = (id: string, show: boolean) => {
     const el = doc.getElementById(id);
+
     if (!el) {
       return;
     }
@@ -172,6 +183,7 @@ export function applyStarMapLayerVisibility(
   };
 
   const showGrid = cfgBool(config, "showGrid", true);
+
   vis("grid", showGrid);
   vis("grid-values-lon", showGrid);
   vis("grid-values-lat", showGrid);
@@ -211,7 +223,6 @@ export function bakeStarMapSkeleton(
 ): string {
   const theme = mergeStarMapThemeDefaults(config);
   const { layers } = theme;
-
   const parser = new DOMParser();
   const doc = parser.parseFromString(svgMarkup, "image/svg+xml");
   const root = doc.documentElement;
@@ -222,8 +233,10 @@ export function bakeStarMapSkeleton(
 
   walkElements(root, (el) => {
     const role = el.getAttribute("data-role");
+
     if (role === "background") {
       const fill = layers.background?.fill ?? "#000000";
+
       el.setAttribute("fill", fill);
       el.removeAttribute("stroke");
     }
@@ -231,6 +244,7 @@ export function bakeStarMapSkeleton(
     if (role === "grid-line") {
       const stroke = layers.grid?.stroke ?? "#ffffff";
       const w = layers.grid?.strokeWidth ?? 0.6;
+
       el.setAttribute("stroke", stroke);
       el.setAttribute("stroke-width", String(w));
       el.setAttribute("fill", "none");

@@ -35,9 +35,11 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const cookieStore = await cookies();
+
   const fromCookie = parseLocalePreferenceValue(
     cookieStore.get(LOCALE_PREFERENCE_KEY)?.value,
   );
+
   const cookiePresent = fromCookie !== null;
   const initialLocale: Locale = fromCookie ?? "en";
 

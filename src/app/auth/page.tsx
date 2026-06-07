@@ -43,12 +43,14 @@ function isSafeInternalRedirect(path: string): boolean {
 function AuthPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+
   const {
     register,
     login,
     isAuthenticated,
     isLoading: authLoading,
   } = useAuth();
+
   const { t } = useLocale();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [displayName, setDisplayName] = useState("");
@@ -60,37 +62,44 @@ function AuthPageContent() {
 
   const submit = async () => {
     setError(null);
+
     const normalizedEmail = email.trim();
     const normalizedDisplayName = displayName.trim();
 
     if (!normalizedEmail) {
       setError(t("authEmailRequired"));
+
       return;
     }
 
     if (!EMAIL_PATTERN.test(normalizedEmail)) {
       setError(t("authEmailInvalid"));
+
       return;
     }
 
     if (!password) {
       setError(t("authPasswordRequired"));
+
       return;
     }
 
     if (password.length < 8) {
       setError(t("authPasswordTooShort"));
+
       return;
     }
 
     if (mode === "register") {
       if (!passwordConfirm) {
         setError(t("authPasswordConfirmRequired"));
+
         return;
       }
 
       if (password !== passwordConfirm) {
         setError(t("authPasswordMismatch"));
+
         return;
       }
     }
@@ -109,10 +118,12 @@ function AuthPageContent() {
       }
 
       const rawRedirect = searchParams.get("redirect");
+
       const nextPath =
         rawRedirect && isSafeInternalRedirect(rawRedirect)
           ? rawRedirect
           : "/projects";
+
       router.push(nextPath);
     } catch (authError) {
       setError(

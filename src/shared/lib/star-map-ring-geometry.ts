@@ -24,6 +24,7 @@ export function starMapRingSvgViewBoxString(
 /** Extra slack so selection outline clears stroke caps / AA (scales with stroke width). */
 function starMapRingRenderBleedPx(strokeWidth: number): number {
   const sw = Number.isFinite(strokeWidth) ? strokeWidth : 0;
+
   return Math.min(12, Math.max(0.75, sw * 0.45));
 }
 
@@ -45,6 +46,7 @@ export function starMapRingSelectionPadPoster(
 
   for (const f of frames) {
     const rOut = R0 - f.inset + starMapRingRenderBleedPx(f.strokeWidth);
+
     padX = Math.max(padX, Math.max(0, rOut - w / 2));
     padY = Math.max(padY, Math.max(0, rOut - h / 2));
   }
@@ -60,6 +62,7 @@ export function starMapRingStrokeCenterRadius(
   strokeWidth: number,
 ): number {
   const R0 = Math.min(elementWidth, elementHeight) / 2;
+
   return R0 - inset - strokeWidth / 2;
 }
 
@@ -93,6 +96,7 @@ export function sortStarMapRingsForDraw(
   return [...frames].sort((a, b) => {
     const ra = starMapRingStrokeCenterRadius(w, h, a.inset, a.strokeWidth);
     const rb = starMapRingStrokeCenterRadius(w, h, b.inset, b.strokeWidth);
+
     return rb - ra;
   });
 }

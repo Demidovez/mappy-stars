@@ -37,6 +37,7 @@ async function buildAuthResponse(user: UserRow) {
 
   const jti = randomUUID();
   const expiresAt = new Date(Date.now() + REFRESH_TTL_MS);
+
   await db
     .insert(refreshTokens)
     .values({ id: jti, userId: user.id, expiresAt });
@@ -52,37 +53,48 @@ async function buildAuthResponse(user: UserRow) {
 
 export async function register(dto: RegisterInput) {
   const existing = await usersService.findByEmail(dto.email);
+
   if (existing) {
     throw new ConflictError("User with this email already exists");
   }
+
   const passwordHash = await bcrypt.hash(dto.password, 10);
+
   const user = await usersService.createUser({
     email: dto.email,
     passwordHash,
     displayName: dto.displayName,
   });
+
   await sendWelcomeEmail(user.email, user.displayName);
+
   return buildAuthResponse(user);
 }
 
 export async function login(dto: LoginInput) {
   const user = await usersService.findByEmail(dto.email);
+
   if (!user) {
     throw new UnauthorizedError("Invalid email or password");
   }
+
   const matches = await bcrypt.compare(dto.password, user.passwordHash);
+
   if (!matches) {
     throw new UnauthorizedError("Invalid email or password");
   }
+
   return buildAuthResponse(user);
 }
 
 export async function refresh(refreshToken: string) {
   try {
     const payload = await verifyRefreshToken(refreshToken);
+
     if (!payload.jti) {
       throw new UnauthorizedError("Invalid refresh token");
     }
+
     const removed = await db
       .delete(refreshTokens)
       .where(
@@ -98,9 +110,11 @@ export async function refresh(refreshToken: string) {
     }
 
     const user = await usersService.findById(payload.sub);
+
     if (!user) {
       throw new UnauthorizedError("User not found");
     }
+
     return await buildAuthResponse(user);
   } catch (e) {
     if (e instanceof UnauthorizedError) throw e;
@@ -110,8 +124,10 @@ export async function refresh(refreshToken: string) {
 
 export async function getProfile(userId: string) {
   const user = await usersService.findById(userId);
+
   if (!user) {
     throw new UnauthorizedError("User not found");
   }
+
   return serializeUser(user);
 }

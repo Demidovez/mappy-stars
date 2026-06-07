@@ -34,6 +34,7 @@ const GROUP_ID_MAP: Record<string, string> = {
 function renameGroupIds(doc: Document): void {
   for (const [from, to] of Object.entries(GROUP_ID_MAP)) {
     const el = doc.getElementById(from);
+
     if (el) {
       el.setAttribute("id", to);
     }
@@ -42,6 +43,7 @@ function renameGroupIds(doc: Document): void {
 
 function removeEmbeddedStyles(svg: Element): void {
   const styleNodes = svg.querySelectorAll("defs style, style");
+
   styleNodes.forEach((n) => n.parentNode?.removeChild(n));
 }
 
@@ -51,13 +53,16 @@ function approxRadiusFromPath(d: string | null): string {
   }
 
   const arc = d.match(/a\s+([\d.]+)\s*,\s*([\d.]+)/i);
+
   if (arc) {
     return String(Math.max(parseFloat(arc[1]!), parseFloat(arc[2]!)));
   }
 
   const nums = d.match(/[\d.]+/g);
+
   if (nums?.length) {
     const v = parseFloat(nums[nums.length - 1]!);
+
     return Number.isFinite(v) ? String(v) : "1";
   }
 
@@ -70,11 +75,13 @@ function spectralTenthsFromStarClass(className: string | null): string | null {
   }
 
   const rest = className.slice("stars".length).trim();
+
   if (!rest) {
     return null;
   }
 
   const n = parseInt(rest, 10);
+
   return Number.isFinite(n) ? String(n) : null;
 }
 
@@ -84,10 +91,12 @@ function stripStarPaths(group: Element | null): void {
   }
 
   const paths = group.querySelectorAll("path");
+
   paths.forEach((path) => {
     const d = path.getAttribute("d");
     const cls = path.getAttribute("class");
     const tenths = spectralTenthsFromStarClass(cls);
+
     if (tenths !== null) {
       path.setAttribute("data-spectral-tenths", tenths);
     }
@@ -102,11 +111,13 @@ function stripStarPaths(group: Element | null): void {
 
 function stripGridPaths(doc: Document): void {
   const group = doc.getElementById("grid");
+
   if (!group) {
     return;
   }
 
   const paths = group.querySelectorAll("path,line,polyline");
+
   paths.forEach((node) => {
     node.setAttribute("data-role", DATA_ROLES.gridLine);
     node.setAttribute("fill", "none");
@@ -122,13 +133,16 @@ function stripPlanePaths(doc: Document): void {
     "plane-galactic",
     "plane-supergalactic",
   ];
+
   for (const id of ids) {
     const group = doc.getElementById(id);
+
     if (!group) {
       continue;
     }
 
     const paths = group.querySelectorAll("path,line,polyline");
+
     paths.forEach((node) => {
       node.setAttribute("fill", "none");
       node.setAttribute("stroke", "none");
@@ -140,11 +154,13 @@ function stripPlanePaths(doc: Document): void {
 function stripGenericPathsForLayers(doc: Document, layerIds: string[]): void {
   for (const id of layerIds) {
     const group = doc.getElementById(id);
+
     if (!group) {
       continue;
     }
 
     const paths = group.querySelectorAll("path,line,polyline,polygon");
+
     paths.forEach((node) => {
       node.removeAttribute("class");
       node.setAttribute("fill", "none");
@@ -159,19 +175,22 @@ function textToLabelPlaceholders(
   labelKind: string,
 ): void {
   const group = doc.getElementById(groupId);
+
   if (!group) {
     return;
   }
 
   const texts = Array.from(group.querySelectorAll("text"));
+
   for (const text of texts) {
     const content = (text.textContent ?? "").trim();
     const transform = text.getAttribute("transform") ?? "";
     const dy = text.getAttribute("dy") ?? "";
     const dx = text.getAttribute("dx") ?? "";
-
     const g = doc.createElementNS(SVG_NS, "g");
+
     g.setAttribute("data-label-kind", labelKind);
+
     if (content) {
       g.setAttribute("data-text", content);
     }
@@ -195,11 +214,13 @@ function textToLabelPlaceholders(
 
 function markBackground(doc: Document): void {
   const bg = doc.getElementById("background");
+
   if (!bg) {
     return;
   }
 
   const rect = bg.querySelector("rect,circle,path");
+
   if (rect) {
     rect.setAttribute("data-role", DATA_ROLES.background);
     rect.setAttribute("fill", "none");
@@ -215,6 +236,7 @@ export function fullSvgToSkeleton(svgMarkup: string): string {
   const dom = new JSDOM(svgMarkup, { contentType: "image/svg+xml" });
   const doc = dom.window.document;
   const svg = doc.querySelector("svg");
+
   if (!svg) {
     return svgMarkup;
   }

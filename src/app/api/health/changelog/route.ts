@@ -16,9 +16,11 @@ interface ChangelogFileShape {
 
 export async function GET() {
   const filePath = join(process.cwd(), "changelog.json");
+
   try {
     const raw = await readFile(filePath, "utf8");
     const parsed = JSON.parse(raw) as unknown;
+
     if (
       typeof parsed !== "object" ||
       parsed === null ||
@@ -26,11 +28,14 @@ export async function GET() {
       !Array.isArray((parsed as ChangelogFileShape).releases)
     ) {
       console.warn("changelog.json: invalid shape, expected { releases: [] }");
+
       return NextResponse.json({ releases: [] });
     }
+
     return NextResponse.json(parsed as ChangelogFileShape);
   } catch (err) {
     console.warn(`changelog.json: ${String((err as Error)?.message ?? err)}`);
+
     return NextResponse.json({ releases: [] });
   }
 }

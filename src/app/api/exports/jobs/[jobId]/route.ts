@@ -12,5 +12,6 @@ type Ctx = { params: Promise<{ jobId: string }> };
 export const GET = withErrorHandling(async (req: Request, ctx: Ctx) => {
   const user = await getAuthUser(req);
   const { jobId } = await ctx.params;
+
   return NextResponse.json(await getJob(jobId, user.userId));
 });

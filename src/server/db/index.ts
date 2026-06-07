@@ -21,12 +21,16 @@ function getDb(): DrizzleDb {
   if (globalForDb.__drizzle) {
     return globalForDb.__drizzle;
   }
+
   const client =
     globalForDb.__pgClient ??
     postgres(requireEnv("DATABASE_URL"), { max: 10, prepare: false });
+
   const instance = drizzle(client, { schema });
+
   globalForDb.__pgClient = client;
   globalForDb.__drizzle = instance;
+
   return instance;
 }
 
@@ -38,6 +42,7 @@ export const db = new Proxy({} as DrizzleDb, {
   get(_target, prop) {
     const real = getDb() as unknown as Record<string | symbol, unknown>;
     const value = real[prop];
+
     return typeof value === "function" ? value.bind(real) : value;
   },
 });

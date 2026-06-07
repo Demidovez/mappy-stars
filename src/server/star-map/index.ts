@@ -52,5 +52,6 @@ export async function renderStarMapSkeleton(
   payload: Record<string, unknown>,
 ): Promise<string> {
   const options = renderRequestSchema.parse(payload);
+
   return generateStarMap(options);
 }

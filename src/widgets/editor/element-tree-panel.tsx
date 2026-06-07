@@ -167,11 +167,9 @@ export function ElementTreePanel({
   const { t } = useLocale();
   const descriptionText = projectDescription?.trim() ?? "";
   const hasDescription = descriptionText.length > 0;
-
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameName, setRenameName] = useState("");
   const [renameSaving, setRenameSaving] = useState(false);
-
   const [descriptionOpen, setDescriptionOpen] = useState(false);
   const [descriptionDraft, setDescriptionDraft] = useState("");
   const [descriptionSaving, setDescriptionSaving] = useState(false);
@@ -181,9 +179,9 @@ export function ElementTreePanel({
   );
 
   const [duplicateProjectPending, setDuplicateProjectPending] = useState(false);
-
   const [deleteProjectDialogOpen, setDeleteProjectDialogOpen] = useState(false);
   const [deleteProjectSaving, setDeleteProjectSaving] = useState(false);
+
   const [deleteProjectError, setDeleteProjectError] = useState<string | null>(
     null,
   );
@@ -202,14 +200,13 @@ export function ElementTreePanel({
   );
 
   const layerIds = useMemo(() => elements.map((e) => e.id), [elements]);
-
   const hasLayers = elements.length > 0;
-
   const panelTabValue: "layers" | "add" = hasLayers ? panelTab : "add";
 
   const handleLayerDragStart = useCallback(
     (event: DragStartEvent) => {
       const id = String(event.active.id);
+
       onSelect(id, false);
       setActiveDragId(id);
       onLayerOrderDragChange?.(true);
@@ -229,24 +226,33 @@ export function ElementTreePanel({
       if (!onLayerOrderPreviewChange) {
         return;
       }
+
       const activeId = String(event.active.id);
+
       const overId =
         event.over != null && event.over.id != null
           ? String(event.over.id)
           : null;
+
       if (overId == null || activeId === overId) {
         onLayerOrderPreviewChange(null);
+
         return;
       }
+
       const oldIndex = elements.findIndex((e) => e.id === activeId);
       const newIndex = elements.findIndex((e) => e.id === overId);
+
       if (oldIndex < 0 || newIndex < 0) {
         onLayerOrderPreviewChange(null);
+
         return;
       }
+
       const preview = normalizeElementsOrder(
         arrayMove([...elements], oldIndex, newIndex),
       );
+
       onLayerOrderPreviewChange(preview);
     },
     [elements, onLayerOrderPreviewChange],
@@ -258,15 +264,20 @@ export function ElementTreePanel({
       onLayerOrderDragChange?.(false);
       onLayerOrderDragActiveIdChange?.(null);
       onLayerOrderPreviewChange?.(null);
+
       const { active, over } = event;
+
       if (!over || active.id === over.id) {
         return;
       }
+
       const oldIndex = elements.findIndex((e) => e.id === active.id);
       const newIndex = elements.findIndex((e) => e.id === over.id);
+
       if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) {
         return;
       }
+
       onMoveLayerOrder(oldIndex, newIndex);
     },
     [
@@ -293,8 +304,11 @@ export function ElementTreePanel({
     if (activeDragId == null) {
       return;
     }
+
     const previous = document.body.style.cursor;
+
     document.body.style.cursor = "grabbing";
+
     return () => {
       document.body.style.cursor = previous;
     };
@@ -323,6 +337,7 @@ export function ElementTreePanel({
     if (revealLayerListRequest == null || !hasLayers) {
       return;
     }
+
     setPanelTab("layers");
   }, [revealLayerListRequest, hasLayers]);
 
@@ -335,31 +350,41 @@ export function ElementTreePanel({
     ) {
       return;
     }
+
     const { elementId } = revealLayerListRequest;
+
     let aborted = false;
     let finished = false;
+
     const finish = () => {
       if (finished) {
         return;
       }
+
       finished = true;
       onRevealLayerListRequestHandled();
     };
+
     const id1 = window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
         if (aborted) {
           return;
         }
+
         const node = layerRowRefs.current.get(elementId);
+
         if (node) {
           node.scrollIntoView({ block: "nearest", behavior: "smooth" });
         }
+
         finish();
       });
     });
+
     return () => {
       aborted = true;
       window.cancelAnimationFrame(id1);
+
       if (!finished) {
         finish();
       }
@@ -373,15 +398,19 @@ export function ElementTreePanel({
 
   const handleRenameSave = async () => {
     const trimmed = renameName.trim();
+
     if (!trimmed || !isAuthenticated) {
       return;
     }
+
     setRenameSaving(true);
     setProjectDialogError(null);
+
     try {
       const updated = await updateProject(projectId, {
         name: trimmed,
       });
+
       onProjectMetaPatched({
         name: updated.name,
         description: updated.description,
@@ -401,12 +430,15 @@ export function ElementTreePanel({
     if (!isAuthenticated) {
       return;
     }
+
     setDescriptionSaving(true);
     setProjectDialogError(null);
+
     try {
       const updated = await updateProject(projectId, {
         description: descriptionDraft.trim() || "",
       });
+
       onProjectMetaPatched({
         name: updated.name,
         description: updated.description,
@@ -426,8 +458,10 @@ export function ElementTreePanel({
     if (!isAuthenticated) {
       return;
     }
+
     setDeleteProjectSaving(true);
     setDeleteProjectError(null);
+
     try {
       await deleteProject(projectId);
       setDeleteProjectDialogOpen(false);
@@ -502,8 +536,10 @@ export function ElementTreePanel({
                   if (!onDuplicateProject) {
                     return;
                   }
+
                   void (async () => {
                     setDuplicateProjectPending(true);
+
                     try {
                       await onDuplicateProject();
                     } finally {
@@ -571,6 +607,7 @@ export function ElementTreePanel({
           if (value === "layers" && !hasLayers) {
             return;
           }
+
           setPanelTab(value as "layers" | "add");
         }}
         className="flex min-h-0 flex-1 flex-col overflow-hidden"
@@ -643,6 +680,7 @@ export function ElementTreePanel({
                   )
               ).map(({ type, labelKey }) => {
                 const AddTypeIcon = LAYER_TYPE_ICONS[type];
+
                 return (
                   <li key={type}>
                     <Button
@@ -699,7 +737,9 @@ export function ElementTreePanel({
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
                   event.preventDefault();
+
                   const trimmed = layerRename?.draft.trim() ?? "";
+
                   if (trimmed && layerRename) {
                     onRenameLayer(layerRename.elementId, trimmed);
                     setLayerRename(null);
@@ -721,9 +761,11 @@ export function ElementTreePanel({
               disabled={!(layerRename?.draft.trim() ?? "")}
               onClick={() => {
                 const trimmed = layerRename?.draft.trim() ?? "";
+
                 if (!trimmed || !layerRename) {
                   return;
                 }
+
                 onRenameLayer(layerRename.elementId, trimmed);
                 setLayerRename(null);
               }}

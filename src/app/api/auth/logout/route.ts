@@ -8,6 +8,8 @@ export const dynamic = "force-dynamic";
 
 export const POST = withErrorHandling(async () => {
   const res = NextResponse.json({ success: true });
+
   clearRefreshTokenCookie(res);
+
   return res;
 });

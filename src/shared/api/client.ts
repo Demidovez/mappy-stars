@@ -19,9 +19,11 @@ const API_BASE_URL = getApiBaseUrl();
 
 async function parseJsonBody(response: Response): Promise<unknown> {
   const contentType = response.headers.get("content-type") ?? "";
+
   if (contentType.includes("application/json") && response.status !== 204) {
     return response.json();
   }
+
   return null;
 }
 
@@ -304,11 +306,15 @@ export function getStarMapImage(projectId: string, updatedAt?: string) {
 /** Base64url (no padding) for stable, URL-safe preview cache keys. */
 function base64UrlEncodeUtf8(plain: string): string {
   const bytes = new TextEncoder().encode(plain);
+
   let binary = "";
+
   for (const byte of bytes) {
     binary += String.fromCharCode(byte);
   }
+
   const base64 = btoa(binary);
+
   return base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
@@ -322,7 +328,9 @@ export async function fetchStarMapPreview(
   init?: { signal?: AbortSignal; clientBake?: boolean },
 ): Promise<string> {
   const configParam = base64UrlEncodeUtf8(normalizedConfigJson);
+
   let url = `${API_BASE_URL}/projects/${projectId}/star-map/preview?config=${encodeURIComponent(configParam)}`;
+
   if (init?.clientBake) {
     url += "&clientBake=true";
   }
@@ -335,6 +343,7 @@ export async function fetchStarMapPreview(
 
   if (!response.ok) {
     const text = await response.text();
+
     throw new Error(text || response.statusText || "Star map preview failed");
   }
 
@@ -360,6 +369,7 @@ export async function refreshProjectStarMapImage(
 
   if (!response.ok) {
     const text = await response.text();
+
     throw new Error(text || response.statusText || "Star map refresh failed");
   }
 

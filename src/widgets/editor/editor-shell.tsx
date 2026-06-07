@@ -85,24 +85,24 @@ export function EditorShell({
   const pastRef = useRef<HistorySnapshot[]>([]);
   const futureRef = useRef<HistorySnapshot[]>([]);
   const mergeCoalesceUntilRef = useRef(0);
+
   const [historyHud, setHistoryHud] = useState({
     canUndo: false,
     canRedo: false,
   });
+
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-
   const revealLayerListSeqRef = useRef(0);
+
   const [revealLayerListRequest, setRevealLayerListRequest] = useState<{
     elementId: string;
     requestId: number;
   } | null>(null);
 
   const stateRef = useRef(state);
-
   const saveErrorToastIdRef = useRef<number | null>(null);
   const saveErrorToastSeqRef = useRef(0);
-
   /** While true, autosave debounce is not reset by `moveElements` / project churn. */
   const canvasElementDragActiveRef = useRef(false);
   /** Incremented while a floating inspector color picker is open (live drag updates project). */
@@ -114,9 +114,11 @@ export function EditorShell({
   const scheduleAutosaveDebouncedRef = useRef<() => void>(() => {});
   const [autosaveFooterVisible, setAutosaveFooterVisible] = useState(false);
   const [layerOrderDragPreview, setLayerOrderDragPreview] = useState(false);
+
   const [layerOrderPreviewElements, setLayerOrderPreviewElements] = useState<
     EditorElement[] | null
   >(null);
+
   const [layerOrderDragActiveId, setLayerOrderDragActiveId] = useState<
     string | null
   >(null);
@@ -136,9 +138,12 @@ export function EditorShell({
       queueMicrotask(() => {
         setMapRingFrameEditor(null);
       });
+
       return;
     }
+
     const selId = state.selectedElementIds[0];
+
     if (mapRingFrameEditor && mapRingFrameEditor.elementId !== selId) {
       queueMicrotask(() => {
         setMapRingFrameEditor(null);
@@ -150,16 +155,21 @@ export function EditorShell({
     if (!mapRingFrameEditor) {
       return;
     }
+
     const el = state.project.elements.find(
       (e) => e.id === mapRingFrameEditor.elementId,
     );
+
     if (!el || el.type !== "star-map") {
       queueMicrotask(() => {
         setMapRingFrameEditor(null);
       });
+
       return;
     }
+
     const frames = normalizeStarMapConfig(el.config).mapRingFrames;
+
     if (!frames.some((f) => f.id === mapRingFrameEditor.frameId)) {
       queueMicrotask(() => {
         setMapRingFrameEditor(null);
@@ -175,6 +185,7 @@ export function EditorShell({
 
   const dismissSaveErrorToast = useCallback(() => {
     const id = saveErrorToastIdRef.current;
+
     if (id != null) {
       toast.dismiss(id);
       saveErrorToastIdRef.current = null;
@@ -191,10 +202,12 @@ export function EditorShell({
       window.clearTimeout(autosaveQuietTimerRef.current);
       autosaveQuietTimerRef.current = null;
     }
+
     if (autosavePersistTimerRef.current != null) {
       window.clearTimeout(autosavePersistTimerRef.current);
       autosavePersistTimerRef.current = null;
     }
+
     setAutosaveFooterVisible(false);
   }, []);
 
@@ -213,22 +226,28 @@ export function EditorShell({
     if (!stateRef.current.isDirty) {
       return;
     }
+
     if (canvasElementDragActiveRef.current) {
       return;
     }
+
     if (inspectorColorPickerAutosaveHoldRef.current > 0) {
       return;
     }
+
     clearAutosaveTimers();
 
     autosaveQuietTimerRef.current = window.setTimeout(() => {
       autosaveQuietTimerRef.current = null;
+
       if (!stateRef.current.isDirty) {
         return;
       }
+
       if (canvasElementDragActiveRef.current) {
         return;
       }
+
       if (inspectorColorPickerAutosaveHoldRef.current > 0) {
         return;
       }
@@ -237,20 +256,26 @@ export function EditorShell({
 
       autosavePersistTimerRef.current = window.setTimeout(() => {
         autosavePersistTimerRef.current = null;
+
         void (async () => {
           if (!stateRef.current.isDirty) {
             setAutosaveFooterVisible(false);
+
             return;
           }
+
           while (canvasElementDragActiveRef.current) {
             await new Promise<void>((resolve) => {
               window.setTimeout(resolve, 50);
             });
+
             if (!stateRef.current.isDirty) {
               setAutosaveFooterVisible(false);
+
               return;
             }
           }
+
           try {
             await flushSaveHolderRef.current.fn(stateRef.current.project, true);
           } catch {
@@ -293,6 +318,7 @@ export function EditorShell({
   useEffect(() => {
     if (starMapCircleSizeDebounceSkipRef.current) {
       starMapCircleSizeDebounceSkipRef.current = false;
+
       return;
     }
 
@@ -302,6 +328,7 @@ export function EditorShell({
       }
 
       const proj = stateRef.current.project;
+
       if (!stateRef.current.isDirty) {
         return;
       }
@@ -311,6 +338,7 @@ export function EditorShell({
           e.type === "star-map" &&
           normalizeStarMapConfig(e.config).shape === "circle",
       );
+
       if (!hasCircleStarMap) {
         return;
       }
@@ -339,17 +367,22 @@ export function EditorShell({
         action.type === "syncProjectFromServer"
       ) {
         dispatchRaw(action);
+
         return;
       }
+
       if (action.type === "load") {
         pastRef.current = [];
         futureRef.current = [];
         syncHistoryHud();
         dispatchRaw(action);
+
         return;
       }
+
       if (action.type === "setSelection" || action.type === "markSaved") {
         dispatchRaw(action);
+
         return;
       }
 
@@ -369,6 +402,7 @@ export function EditorShell({
 
       if (recordsHistory) {
         let shouldPush = true;
+
         if (action.type === "moveElement" || action.type === "moveElements") {
           shouldPush = false;
         } else if (
@@ -377,6 +411,7 @@ export function EditorShell({
           action.type === "setProjectField"
         ) {
           const now = Date.now();
+
           if (now < mergeCoalesceUntilRef.current) {
             shouldPush = false;
           } else {
@@ -386,6 +421,7 @@ export function EditorShell({
 
         if (shouldPush) {
           const s = stateRef.current;
+
           pastRef.current.push({
             project: structuredClone(s.project),
             selectedElementIds: [...s.selectedElementIds],
@@ -404,11 +440,15 @@ export function EditorShell({
     if (pastRef.current.length === 0) {
       return;
     }
+
     const prev = pastRef.current.pop();
+
     if (prev == null) {
       return;
     }
+
     const s = stateRef.current;
+
     futureRef.current.push({
       project: structuredClone(s.project),
       selectedElementIds: [...s.selectedElementIds],
@@ -425,11 +465,15 @@ export function EditorShell({
     if (futureRef.current.length === 0) {
       return;
     }
+
     const next = futureRef.current.pop();
+
     if (next == null) {
       return;
     }
+
     const s = stateRef.current;
+
     pastRef.current.push({
       project: structuredClone(s.project),
       selectedElementIds: [...s.selectedElementIds],
@@ -444,6 +488,7 @@ export function EditorShell({
 
   const onMoveGestureStart = useCallback(() => {
     const s = stateRef.current;
+
     pastRef.current.push({
       project: structuredClone(s.project),
       selectedElementIds: [...s.selectedElementIds],
@@ -464,6 +509,7 @@ export function EditorShell({
   const onCanvasElementDragEnd = useCallback(
     (scheduleAutosave: boolean) => {
       canvasElementDragActiveRef.current = false;
+
       if (scheduleAutosave) {
         setCanvasDragCommitSeq((n) => n + 1);
         queueMicrotask(() => {
@@ -511,11 +557,13 @@ export function EditorShell({
     if (!silent) {
       setFeedback(null);
     }
+
     try {
       const saved = await saveRef.current(project);
       const selIds = stateRef.current.selectedElementIds;
       const idSet = new Set(saved.elements.map((e) => e.id));
       const restored = selIds.filter((id) => idSet.has(id));
+
       dispatchRaw({
         type: "syncProjectFromServer",
         project: saved,
@@ -524,6 +572,7 @@ export function EditorShell({
 
       if (pendingStarMapRasterRefreshRef.current) {
         pendingStarMapRasterRefreshRef.current = false;
+
         if (sessionRef.current) {
           try {
             await refreshProjectStarMapImage(saved.id);
@@ -536,13 +585,18 @@ export function EditorShell({
       if (!silent) {
         setFeedback(t("saveSuccess"));
       }
+
       dismissSaveErrorToast();
+
       return saved;
     } catch (saveError) {
       const message =
         saveError instanceof Error ? saveError.message : "Save failed";
+
       dismissSaveErrorToast();
+
       const toastId = ++saveErrorToastSeqRef.current;
+
       saveErrorToastIdRef.current = toastId;
       toast.error(t("saveErrorToastTitle"), {
         id: toastId,
@@ -553,11 +607,14 @@ export function EditorShell({
           onClick: (event) => {
             event.preventDefault();
             dismissSaveErrorToast();
+
             void (async () => {
               const latest = stateRef.current;
+
               if (!latest.isDirty) {
                 return;
               }
+
               try {
                 await flushSaveHolderRef.current.fn(latest.project, true);
               } catch {
@@ -582,10 +639,13 @@ export function EditorShell({
       if (event.defaultPrevented) {
         return;
       }
+
       const target = event.target;
+
       if (!(target instanceof HTMLElement)) {
         return;
       }
+
       if (
         target.closest(
           "input, textarea, select, [contenteditable='true'], [role='dialog']",
@@ -595,6 +655,7 @@ export function EditorShell({
       }
 
       const mod = event.metaKey || event.ctrlKey;
+
       if (mod && (event.key === "z" || event.key === "Z")) {
         if (event.shiftKey) {
           if (futureRef.current.length > 0) {
@@ -605,13 +666,16 @@ export function EditorShell({
           event.preventDefault();
           undo();
         }
+
         return;
       }
+
       if (event.key === "y" && event.ctrlKey && !event.metaKey) {
         if (futureRef.current.length > 0) {
           event.preventDefault();
           redo();
         }
+
         return;
       }
 
@@ -621,8 +685,10 @@ export function EditorShell({
         if (selectedIds.length === 0) {
           return;
         }
+
         event.preventDefault();
         dispatchWithHistory({ type: "setSelection", elementIds: [] });
+
         return;
       }
 
@@ -630,15 +696,19 @@ export function EditorShell({
         if (selectedIds.length === 0) {
           return;
         }
+
         event.preventDefault();
         dispatchWithHistory({
           type: "removeElements",
           elementIds: selectedIds,
         });
+
         return;
       }
     };
+
     window.addEventListener("keydown", onKeyDown);
+
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [dispatchWithHistory, redo, undo]);
 
@@ -647,6 +717,7 @@ export function EditorShell({
       queueMicrotask(() => {
         clearAutosaveTimers();
       });
+
       return;
     }
 
@@ -666,9 +737,11 @@ export function EditorShell({
       if (canvasElementDragActiveRef.current) {
         return;
       }
+
       if (inspectorColorPickerAutosaveHoldRef.current > 0) {
         return;
       }
+
       queueMicrotask(() => {
         clearAutosaveTimers();
       });
@@ -685,6 +758,7 @@ export function EditorShell({
   const applySelection = useCallback(
     (elementIds: string[], revealLayerId: string | null) => {
       dispatchWithHistory({ type: "setSelection", elementIds });
+
       if (revealLayerId != null) {
         revealLayerListSeqRef.current += 1;
         setRevealLayerListRequest({
@@ -700,15 +774,19 @@ export function EditorShell({
     (elementId: string, additive: boolean) => {
       if (!additive) {
         applySelection([elementId], elementId);
+
         return;
       }
+
       const cur = stateRef.current.selectedElementIds;
       const next = new Set(cur);
+
       if (next.has(elementId)) {
         next.delete(elementId);
       } else {
         next.add(elementId);
       }
+
       applySelection([...next], null);
     },
     [applySelection],
@@ -718,19 +796,25 @@ export function EditorShell({
     (elementId: string | null, additive = false) => {
       if (elementId === null) {
         dispatchWithHistory({ type: "setSelection", elementIds: [] });
+
         return;
       }
+
       if (!additive) {
         applySelection([elementId], elementId);
+
         return;
       }
+
       const cur = stateRef.current.selectedElementIds;
       const next = new Set(cur);
+
       if (next.has(elementId)) {
         next.delete(elementId);
       } else {
         next.add(elementId);
       }
+
       applySelection([...next], null);
     },
     [applySelection, dispatchWithHistory],
@@ -743,18 +827,24 @@ export function EditorShell({
       additiveMergeBase?: readonly string[] | null,
     ) => {
       const ids = [...elementIds];
+
       if (additive) {
         const base =
           additiveMergeBase != null
             ? additiveMergeBase
             : stateRef.current.selectedElementIds;
+
         const next = new Set(base);
+
         for (const id of ids) {
           next.add(id);
         }
+
         applySelection([...next], null);
+
         return;
       }
+
       applySelection(ids, ids[0] ?? null);
     },
     [applySelection],
@@ -769,9 +859,11 @@ export function EditorShell({
       const el = stateRef.current.project.elements.find(
         (e) => e.id === elementId,
       );
+
       if (!el) {
         return;
       }
+
       dispatchWithHistory({
         type: "duplicateElement",
         elementId,
@@ -793,15 +885,19 @@ export function EditorShell({
       const el = stateRef.current.project.elements.find(
         (e) => e.id === elementId,
       );
+
       if (!el) {
         return;
       }
+
       const currentlyVisible = el.visible !== false;
+
       dispatchWithHistory({
         type: "updateElement",
         elementId,
         patch: { visible: !currentlyVisible },
       });
+
       if (
         currentlyVisible &&
         stateRef.current.selectedElementIds.includes(elementId)
@@ -821,22 +917,29 @@ export function EditorShell({
     if (!session) {
       return;
     }
+
     setError(null);
     setFeedback(null);
+
     try {
       let source = stateRef.current.project;
+
       if (stateRef.current.isDirty) {
         source = await flushSaveHolderRef.current.fn(source, true);
       }
+
       const copyLabel =
         locale === "ru" ? `Копия: ${source.name}` : `Copy of ${source.name}`;
+
       const duplicated = await duplicateEditorProject(source, copyLabel);
+
       router.push(`/projects/${duplicated.id}`);
     } catch (duplicateError) {
       const msg =
         duplicateError instanceof Error
           ? duplicateError.message
           : t("duplicateProjectFailed");
+
       setError(msg);
     }
   }, [locale, router, session, t]);
@@ -847,7 +950,9 @@ export function EditorShell({
 
     if (!session) {
       const path = `/projects/${state.project.id}`;
+
       router.push(`/auth?redirect=${encodeURIComponent(path)}`);
+
       return;
     }
 
@@ -862,6 +967,7 @@ export function EditorShell({
     } catch (exportError) {
       const msg =
         exportError instanceof Error ? exportError.message : "Export failed";
+
       if (!state.isDirty) {
         setError(msg);
       }

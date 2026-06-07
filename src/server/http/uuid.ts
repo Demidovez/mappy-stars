@@ -8,5 +8,6 @@ export function parseUuidParam(value: string): string {
   if (!UUID_RE.test(value)) {
     throw new BadRequestError("Validation failed (uuid is expected)");
   }
+
   return value;
 }

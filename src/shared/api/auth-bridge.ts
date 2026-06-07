@@ -30,14 +30,17 @@ function getHandlers(): AuthBridgeHandlers {
   if (!handlers) {
     throw new Error("Auth bridge is not registered");
   }
+
   return handlers;
 }
 
 async function parseJsonOrThrow(response: Response): Promise<unknown> {
   const contentType = response.headers.get("content-type") ?? "";
+
   if (contentType.includes("application/json") && response.status !== 204) {
     return response.json();
   }
+
   return null;
 }
 
@@ -101,22 +104,27 @@ export async function refreshSessionSingleFlight(): Promise<AuthBridgeSession> {
   refreshInFlight = (async () => {
     const h = getHandlers();
     const current = h.getSession();
+
     if (!current) {
       throw new Error("Not authenticated");
     }
 
     try {
       const auth = await postRefreshViaCookie();
+
       const next: AuthBridgeSession = {
         accessToken: auth.accessToken,
         user: auth.user,
       };
+
       h.applySession(next);
+
       return next;
     } catch (e) {
       if (e instanceof ApiRequestError && e.status === 401) {
         h.clearSession();
       }
+
       throw e;
     }
   })().finally(() => {
@@ -134,11 +142,14 @@ export async function authorizedFetch(
 
   const mergeAuth = (accessToken: string): RequestInit => {
     const headers = new Headers(init.headers ?? undefined);
+
     headers.set("Authorization", `Bearer ${accessToken}`);
+
     return { ...init, headers, credentials: "include" };
   };
 
   let session = h.getSession();
+
   if (!session) {
     throw new Error("Not authenticated");
   }
@@ -148,9 +159,11 @@ export async function authorizedFetch(
   if (response.status === 401) {
     await refreshSessionSingleFlight();
     session = h.getSession();
+
     if (!session) {
       throw new Error("Not authenticated");
     }
+
     response = await fetch(input, mergeAuth(session.accessToken));
   }
 

@@ -9,6 +9,7 @@ export function parseLocalePreferenceValue(
   value: string | undefined,
 ): Locale | null {
   if (value === "en" || value === "ru") return value;
+
   return null;
 }
 

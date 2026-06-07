@@ -16,15 +16,18 @@ type Ctx = { params: Promise<{ projectId: string }> };
 
 function requireGuestToken(req: Request): string {
   const token = readGuestTokenHeader(req)?.trim();
+
   if (!token) {
     throw new BadRequestError("Missing X-Guest-Token header");
   }
+
   return token;
 }
 
 export const GET = withErrorHandling(async (req: Request, ctx: Ctx) => {
   const { projectId } = await ctx.params;
   const token = requireGuestToken(req);
+
   return NextResponse.json(await getGuestEditorState(projectId, token));
 });
 
@@ -32,5 +35,6 @@ export const PUT = withErrorHandling(async (req: Request, ctx: Ctx) => {
   const { projectId } = await ctx.params;
   const token = requireGuestToken(req);
   const dto = await parseJson(req, updateEditorStateSchema);
+
   return NextResponse.json(await updateGuestEditorState(projectId, token, dto));
 });

@@ -11,23 +11,31 @@ export function parseHexColor(input: string): {
   if (typeof input !== "string") {
     return null;
   }
+
   let s = input.trim();
+
   if (!s.startsWith("#")) {
     s = `#${s}`;
   }
+
   if (HEX3.test(s)) {
     const match = s.match(HEX3);
+
     if (!match) {
       return null;
     }
+
     const h = match[1];
     const r = parseInt(h[0] + h[0], 16);
     const g = parseInt(h[1] + h[1], 16);
     const b = parseInt(h[2] + h[2], 16);
+
     return { r, g, b, a: 1 };
   }
+
   if (HEX6.test(s)) {
     const h = s.slice(1);
+
     return {
       r: parseInt(h.slice(0, 2), 16),
       g: parseInt(h.slice(2, 4), 16),
@@ -35,14 +43,17 @@ export function parseHexColor(input: string): {
       a: 1,
     };
   }
+
   if (HEX8.test(s)) {
     const h = s.slice(1);
     const r = parseInt(h.slice(0, 2), 16);
     const g = parseInt(h.slice(2, 4), 16);
     const b = parseInt(h.slice(4, 6), 16);
     const ai = parseInt(h.slice(6, 8), 16);
+
     return { r, g, b, a: ai / 255 };
   }
+
   return null;
 }
 
@@ -54,6 +65,7 @@ export function formatHexColor(
 ): string {
   const clamp = (n: number, lo: number, hi: number) =>
     Math.min(hi, Math.max(lo, n));
+
   const R = Math.round(clamp(r, 0, 255));
   const G = Math.round(clamp(g, 0, 255));
   const B = Math.round(clamp(b, 0, 255));
@@ -61,20 +73,25 @@ export function formatHexColor(
   const rs = R.toString(16).padStart(2, "0");
   const gs = G.toString(16).padStart(2, "0");
   const bs = B.toString(16).padStart(2, "0");
+
   if (A >= 1 - 1 / 255) {
     return `#${rs}${gs}${bs}`;
   }
+
   const as = Math.round(A * 255)
     .toString(16)
     .padStart(2, "0");
+
   return `#${rs}${gs}${bs}${as}`;
 }
 
 export function normalizeColorString(input: string, fallback: string): string {
   const p = parseHexColor(input);
+
   if (!p) {
     return fallback;
   }
+
   return formatHexColor(p.r, p.g, p.b, p.a);
 }
 
@@ -90,7 +107,6 @@ export const EDITOR_SELECTION_ACCENT_RGB = {
  * comparing to the selection accent (between light/dark editor chrome).
  */
 const POSTER_COLOR_BLEND_BACKDROP_RGB = { r: 135, g: 135, b: 135 } as const;
-
 /** Max Euclidean distance in RGB (0–255) to treat poster bg as "same family" as the accent blue. */
 const EDITOR_SELECTION_ACCENT_DISTANCE_THRESHOLD = 78;
 
@@ -102,6 +118,7 @@ export function isPosterBackgroundSimilarToEditorSelectionAccent(
   posterBackground: string,
 ): boolean {
   const p = parseHexColor(posterBackground);
+
   if (!p) {
     return false;
   }
@@ -111,7 +128,6 @@ export function isPosterBackgroundSimilarToEditorSelectionAccent(
   const compR = Math.round(r * a + br * (1 - a));
   const compG = Math.round(g * a + bg * (1 - a));
   const compB = Math.round(b * a + bb * (1 - a));
-
   const dr = compR - EDITOR_SELECTION_ACCENT_RGB.r;
   const dg = compG - EDITOR_SELECTION_ACCENT_RGB.g;
   const db = compB - EDITOR_SELECTION_ACCENT_RGB.b;

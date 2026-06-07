@@ -8,9 +8,11 @@ export function readLastSeenAppVersion(): string | null {
 
   try {
     const raw = window.localStorage.getItem(LAST_SEEN_APP_VERSION_KEY);
+
     if (raw === null || raw.trim() === "") {
       return null;
     }
+
     return raw.trim();
   } catch {
     return null;

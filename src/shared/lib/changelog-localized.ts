@@ -12,11 +12,13 @@ export function localizedChangelogLines(
   }
 
   const fromLocale = byLocale[locale];
+
   if (Array.isArray(fromLocale) && fromLocale.length > 0) {
     return fromLocale;
   }
 
   const fromEn = byLocale.en;
+
   if (Array.isArray(fromEn) && fromEn.length > 0) {
     return fromEn;
   }

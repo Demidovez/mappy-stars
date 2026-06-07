@@ -186,8 +186,7 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeTariffWaitlistBody:
       "You can’t choose this plan right now, but it will be soon. Leave your contact and we’ll notify you when it’s ready.",
     homeTariffWaitlistNoteLabel: "Comment (optional)",
-    homeTariffWaitlistNotePlaceholder:
-      "e.g. how you prefer we reach you",
+    homeTariffWaitlistNotePlaceholder: "e.g. how you prefer we reach you",
     homeTariffWaitlistSubmit: "Notify",
     homeTariffWaitlistClose: "Close",
     homeTariffWaitlistMessageSubject: "[Mappy Stars — tariff waitlist]",
@@ -381,8 +380,7 @@ export const wellnessLanding: Record<Locale, Record<string, string>> = {
     homeTariffWaitlistBody:
       "Сейчас этот тариф нельзя выбрать, но скоро он появится. Оставьте контакт — напишем, когда можно будет подключить.",
     homeTariffWaitlistNoteLabel: "Комментарий (необязательно)",
-    homeTariffWaitlistNotePlaceholder:
-      "Например, удобный способ связи",
+    homeTariffWaitlistNotePlaceholder: "Например, удобный способ связи",
     homeTariffWaitlistSubmit: "Сообщить",
     homeTariffWaitlistClose: "Закрыть",
     homeTariffWaitlistMessageSubject: "[Mappy Stars — лист ожидания тарифа]",

@@ -21,12 +21,15 @@ export const PATCH = withErrorHandling(async (req: Request, ctx: Ctx) => {
   const id = parseUuidParam((await ctx.params).id);
   const dto = await parseJson(req, updateUserImageSchema);
   const row = await updateDisplayName(user.userId, id, dto.displayName);
+
   return NextResponse.json(serializeUserImage(row));
 });
 
 export const DELETE = withErrorHandling(async (req: Request, ctx: Ctx) => {
   const user = await getAuthUser(req);
   const id = parseUuidParam((await ctx.params).id);
+
   await remove(user.userId, id);
+
   return NextResponse.json({ success: true as const });
 });

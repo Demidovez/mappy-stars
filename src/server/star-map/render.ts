@@ -61,14 +61,16 @@ export async function generateStarMap(options: RenderOptions): Promise<string> {
 
   const { window } = dom;
   const { document } = window;
-
   const mapContainerSel = "#celestial-map";
+
   (window as any).parentElement = mapContainerSel;
   (window as any).$form = (id: string) =>
     document.querySelector(
       `${(window as any).parentElement} ~ #celestial-form #${id}`,
     );
+
   const noop = () => {};
+
   (window as any).enable = noop;
   (window as any).showAdvanced = noop;
   (window as any).testNumber = () => true;
@@ -90,9 +92,11 @@ export async function generateStarMap(options: RenderOptions): Promise<string> {
     "d3.geo.zoom.js",
     "topojson.js",
   ];
+
   for (const file of d3Files) {
     const filePath = path.join(ASSETS, "lib", file);
     const content = fs.readFileSync(filePath, "utf8");
+
     (window as any).eval(`
       (function() {
         var self = globalThis;
@@ -104,6 +108,7 @@ export async function generateStarMap(options: RenderOptions): Promise<string> {
   }
 
   const d3 = (window as any).d3;
+
   if (!d3 || typeof d3.map !== "function") {
     throw new Error("Failed to load D3 v3 into JSDOM correctly");
   }
@@ -137,6 +142,7 @@ export async function generateStarMap(options: RenderOptions): Promise<string> {
     rotate: (_c: any) => {},
     zoomBy: (_f: any) => 1,
   };
+
   (window as any).Celestial = CelestialBase;
 
   const loadModule = (name: string) => {
@@ -146,6 +152,7 @@ export async function generateStarMap(options: RenderOptions): Promise<string> {
     if (modules[cleanName]) return modules[cleanName];
 
     const filePath = path.join(ASSETS, "engine", fileName);
+
     if (!fs.existsSync(filePath)) return {};
 
     let content = fs.readFileSync(filePath, "utf8");
@@ -158,8 +165,8 @@ export async function generateStarMap(options: RenderOptions): Promise<string> {
 
     const oldModule = (window as any).module;
     const oldExports = (window as any).exports;
-
     const newModule = { exports: {} };
+
     (window as any).module = newModule;
     (window as any).exports = newModule.exports;
 
@@ -174,16 +181,19 @@ export async function generateStarMap(options: RenderOptions): Promise<string> {
     }
 
     const exported = newModule.exports as any;
+
     modules[cleanName] = exported;
 
     if (exported && typeof exported === "object") {
       for (const key in exported) {
         if (key === "__esModule") continue;
+
         if (key === "Celestial") {
           const celestialObj =
             typeof exported.Celestial === "function"
               ? exported.Celestial()
               : exported.Celestial;
+
           Object.assign((window as any).Celestial, celestialObj);
         } else {
           (window as any)[key] = exported[key];
@@ -196,6 +206,7 @@ export async function generateStarMap(options: RenderOptions): Promise<string> {
         typeof exported.Celestial === "function"
           ? exported.Celestial()
           : exported.Celestial;
+
       Object.assign(inst, (window as any).Celestial);
       (window as any).Celestial = inst;
     }
@@ -208,12 +219,15 @@ export async function generateStarMap(options: RenderOptions): Promise<string> {
 
   (window as any).require = (p: string) => {
     if (p.includes("d3")) return (window as any).d3;
+
     const modName = p
       .replace(/^\.\//, "")
       .replace(/\.js$/i, "")
       .split("/")
       .pop()!;
+
     if (modules[modName]) return modules[modName];
+
     return loadModule(modName);
   };
 
@@ -245,8 +259,10 @@ export async function generateStarMap(options: RenderOptions): Promise<string> {
     try {
       const fileName = path.basename(url);
       const filePath = path.join(ASSETS, "data", fileName);
+
       if (fs.existsSync(filePath)) {
         const data = JSON.parse(fs.readFileSync(filePath, "utf8"));
+
         callback(null, data);
       } else {
         console.warn(`Star-map data file not found: ${filePath}`);
@@ -261,6 +277,7 @@ export async function generateStarMap(options: RenderOptions): Promise<string> {
   return new Promise<string>((resolve, reject) => {
     try {
       const AZIMUTHAL_EQUAL_AREA_PROJ_SCALE = 340;
+
       const circleZoomToFill =
         1024 / (AZIMUTHAL_EQUAL_AREA_PROJ_SCALE * 2 * Math.SQRT2);
 
@@ -372,6 +389,7 @@ export async function generateStarMap(options: RenderOptions): Promise<string> {
       const date = new Date(
         Date.UTC(year!, month! - 1, day!, hour!, min!, sec!),
       );
+
       if (options.timezone !== 0) {
         date.setUTCHours(date.getUTCHours() - options.timezone);
       }
@@ -382,11 +400,14 @@ export async function generateStarMap(options: RenderOptions): Promise<string> {
           Object.keys(Celestial),
         );
         reject(new Error("Celestial.display is not a function"));
+
         return;
       }
+
       Celestial.display(config);
 
       const cfg = (Celestial as any).settings().set(config);
+
       cfg.constellations.names = options.showConstellationNames;
 
       if (typeof Celestial.date === "function") Celestial.date(date);
@@ -396,6 +417,7 @@ export async function generateStarMap(options: RenderOptions): Promise<string> {
           const finish = (raw: string) => {
             const mode = options.renderMode ?? "full";
             const out = mode === "skeleton" ? fullSvgToSkeleton(raw) : raw;
+
             resolve(out);
           };
 

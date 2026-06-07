@@ -11,6 +11,7 @@ type ThemeProviderProps = React.ComponentProps<typeof NextThemesProvider>;
 // https://github.com/shadcn-ui/ui/issues/10104
 if (typeof window !== "undefined" && process.env.NODE_ENV === "development") {
   const originalConsoleError = console.error;
+
   console.error = (...args: unknown[]) => {
     const head =
       typeof args[0] === "string"
@@ -18,10 +19,12 @@ if (typeof window !== "undefined" && process.env.NODE_ENV === "development") {
         : args[0] instanceof Error
           ? args[0].message
           : "";
+
     // next-themes injects an inline script; React 19 warns in dev.
     if (head.includes("Encountered a script tag")) {
       return;
     }
+
     // Next.js 16 passes route `params` / `searchParams` as Promises; dev overlays that
     // enumerate props (e.g. pointer → getReactComponentInfo) log false positives.
     if (
@@ -33,6 +36,7 @@ if (typeof window !== "undefined" && process.env.NODE_ENV === "development") {
     ) {
       return;
     }
+
     originalConsoleError(...args);
   };
 }

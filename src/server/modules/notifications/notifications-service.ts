@@ -18,6 +18,7 @@ export function sendWelcomeEmail(
   console.warn(
     `[notifications] welcome email scheduled for ${email} (${displayName ?? "anonymous user"})`,
   );
+
   return Promise.resolve();
 }
 
@@ -28,6 +29,7 @@ export function sendExportReadyEmail(
   console.warn(
     `[notifications] export ready email scheduled for ${email}: ${fileName}`,
   );
+
   return Promise.resolve();
 }
 
@@ -37,15 +39,18 @@ export async function sendContactForm(payload: {
   locale?: "en" | "ru";
 }): Promise<void> {
   const config = getTelegramConfig();
+
   if (!config) {
     console.warn(
       "[notifications] contact form (no Telegram config, not delivered):",
       payload,
     );
+
     return;
   }
 
   const source = getEnv("TELEGRAM_SOURCE_NAME") ?? "Unknown project";
+
   const text = [
     `📬 <b>New contact message</b>`,
     `<b>Source:</b> ${escapeHtml(source)}`,

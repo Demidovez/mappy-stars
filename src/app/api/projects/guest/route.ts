@@ -10,5 +10,6 @@ export const dynamic = "force-dynamic";
 
 export const POST = withErrorHandling(async (req: Request) => {
   const dto = await parseJson(req, createProjectSchema);
+
   return NextResponse.json(await createGuestProject(dto));
 });

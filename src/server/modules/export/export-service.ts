@@ -67,6 +67,7 @@ function stringifyConfigField(value: unknown, fallback: string): string {
   ) {
     return String(value);
   }
+
   return fallback;
 }
 
@@ -84,7 +85,9 @@ function clampOpacity(value: number): number {
   if (!Number.isFinite(value)) {
     return 1;
   }
+
   const t = Math.min(100, Math.max(0, value)) / 100;
+
   return Math.round(t * 1000) / 1000;
 }
 
@@ -95,9 +98,11 @@ function getTextAnchor(
   if (align === "left") {
     return { anchor: "start", x: element.x };
   }
+
   if (align === "right") {
     return { anchor: "end", x: element.x + element.width };
   }
+
   return { anchor: "middle", x: element.x + element.width / 2 };
 }
 
@@ -105,19 +110,24 @@ function wrapRotation(element: ProjectElementRow, content: string): string {
   if (!element.rotation) {
     return content;
   }
+
   const cx = element.x + element.width / 2;
   const cy = element.y + element.height / 2;
+
   return `<g transform="rotate(${element.rotation} ${cx} ${cy})">${content}</g>`;
 }
 
 function formatDateLabel(rawDate: string, format: string): string {
   const date = new Date(rawDate);
+
   if (Number.isNaN(date.getTime())) {
     return rawDate;
   }
+
   if (format === "numeric") {
     return new Intl.DateTimeFormat("en-US").format(date);
   }
+
   if (format === "short") {
     return new Intl.DateTimeFormat("en-US", {
       month: "short",
@@ -125,6 +135,7 @@ function formatDateLabel(rawDate: string, format: string): string {
       year: "numeric",
     }).format(date);
   }
+
   return new Intl.DateTimeFormat("en-US", { dateStyle: "long" }).format(date);
 }
 
@@ -133,12 +144,15 @@ function starMapRingDashAttributes(
   strokeWidth: number,
 ): { strokeDasharray?: string; strokeLinecap?: "round" | "butt" } {
   const sw = Math.max(0.5, strokeWidth);
+
   if (lineStyle === "dashed") {
     return { strokeDasharray: `${3 * sw} ${2 * sw}`, strokeLinecap: "butt" };
   }
+
   if (lineStyle === "dotted") {
     return { strokeDasharray: `0 ${2 * sw}`, strokeLinecap: "round" };
   }
+
   return {};
 }
 
@@ -160,19 +174,23 @@ async function renderUserImage(
   project: ProjectWithElements,
 ): Promise<string> {
   const cfg = element.config;
+
   const userImageId =
     typeof cfg.userImageId === "string" ? cfg.userImageId.trim() : "";
 
   const objectFit = normalizePosterBackgroundObjectFit(cfg.objectFit);
+
   const objectPosition = normalizePosterBackgroundObjectPosition(
     cfg.objectPosition,
   );
+
   const preserveAspectRatio = posterBackgroundSvgPreserveAspectRatio(
     objectFit,
     objectPosition,
   );
 
   const ownerId = project.ownerId;
+
   if (!ownerId || !userImageId) {
     return renderImagePlaceholder(element);
   }
@@ -181,11 +199,13 @@ async function renderUserImage(
     ownerId,
     userImageId,
   );
+
   if (!loaded) {
     return renderImagePlaceholder(element);
   }
 
   const href = `data:${loaded.mimeType};base64,${loaded.buffer.toString("base64")}`;
+
   return `
     <image
       x="${element.x}"
@@ -200,6 +220,7 @@ async function renderUserImage(
 
 function renderStarMapRingOverlays(element: ProjectElementRow): string {
   const rawFrames = element.config.mapRingFrames;
+
   if (!Array.isArray(rawFrames) || rawFrames.length === 0) {
     return "";
   }
@@ -224,19 +245,25 @@ function renderStarMapRingOverlays(element: ProjectElementRow): string {
     if (!item || typeof item !== "object") {
       continue;
     }
+
     const row = item as Record<string, unknown>;
     const insetNum = Number(row.inset);
     const inset = Number.isFinite(insetNum) ? insetNum : 0;
     const swNum = Number(row.strokeWidth);
+
     const strokeWidth =
       Number.isFinite(swNum) && swNum >= 0 ? Math.min(swNum, 256) : 2;
+
     const colorRaw = typeof row.color === "string" ? row.color : "#cbd5e1";
     const hex6or8 = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
     const color = hex6or8.test(colorRaw) ? colorRaw : "#cbd5e1";
     const ls = row.lineStyle;
+
     const lineStyle =
       ls === "dashed" || ls === "dotted" || ls === "solid" ? ls : "solid";
+
     const rCenter = Math.max(0, R0 - inset - strokeWidth / 2);
+
     parsed.push({ inset, strokeWidth, color, lineStyle, rCenter });
   }
 
@@ -244,10 +271,12 @@ function renderStarMapRingOverlays(element: ProjectElementRow): string {
 
   const circles = parsed.map((p) => {
     const dash = starMapRingDashAttributes(p.lineStyle, p.strokeWidth);
+
     const dashAttr =
       dash.strokeDasharray !== undefined
         ? ` stroke-dasharray="${escapeAttribute(dash.strokeDasharray)}"`
         : "";
+
     const capAttr =
       dash.strokeLinecap !== undefined
         ? ` stroke-linecap="${dash.strokeLinecap}"`
@@ -289,6 +318,7 @@ async function renderStarMap(element: ProjectElementRow): Promise<string> {
   `.trim();
 
   const ringsPart = renderStarMapRingOverlays(element);
+
   return `${imagePart}\n${ringsPart}`.trim();
 }
 
@@ -296,11 +326,14 @@ function renderDate(element: ProjectElementRow): string {
   const color = escapeAttribute(
     stringifyConfigField(element.config.color, "#f8fafc"),
   );
+
   const fontFamily = escapeAttribute(
     stringifyConfigField(element.config.fontFamily, "Georgia"),
   );
+
   const fontSize = Number(element.config.fontSize ?? 34);
   const fontWeight = Number(element.config.fontWeight ?? 600);
+
   const formattedDate = formatDateLabel(
     stringifyConfigField(
       element.config.date,
@@ -308,6 +341,7 @@ function renderDate(element: ProjectElementRow): string {
     ),
     stringifyConfigField(element.config.format, "long"),
   );
+
   const x = element.x + element.width / 2;
   const y = element.y + fontSize;
 
@@ -330,9 +364,11 @@ function renderCanvasFrame(element: ProjectElementRow): string {
   const strokeWidth = Number(element.config.strokeWidth ?? 4);
   const inset = Number(element.config.inset ?? 0);
   const borderRadius = Number(element.config.borderRadius ?? 0);
+
   const color = escapeAttribute(
     stringifyConfigField(element.config.color, "#cbd5e1"),
   );
+
   const sw = strokeWidth;
   const x = inset + sw / 2;
   const y = inset + sw / 2;
@@ -360,6 +396,7 @@ function renderDivider(element: ProjectElementRow): string {
   const color = escapeAttribute(
     stringifyConfigField(element.config.color, "#000000"),
   );
+
   const opacity = clampOpacity(Number(element.config.opacity ?? 100));
   const lineStyle = stringifyConfigField(element.config.lineStyle, "solid");
   const w = element.width;
@@ -407,16 +444,20 @@ function renderDivider(element: ProjectElementRow): string {
 function renderCoordinates(element: ProjectElementRow): string {
   const lat = Number(element.config.lat ?? 0);
   const lon = Number(element.config.lon ?? 0);
+
   const lines = [
     `${Math.abs(lat).toFixed(4)}° ${lat >= 0 ? "N" : "S"}`,
     `${Math.abs(lon).toFixed(4)}° ${lon >= 0 ? "E" : "W"}`,
   ];
+
   const color = escapeAttribute(
     stringifyConfigField(element.config.color, "#e2e8f0"),
   );
+
   const fontFamily = escapeAttribute(
     stringifyConfigField(element.config.fontFamily, "Inter"),
   );
+
   const fontSize = Number(element.config.fontSize ?? 28);
   const align = stringifyConfigField(element.config.align, "center");
   const { anchor, x } = getTextAnchor(element, align);
@@ -443,12 +484,15 @@ function renderCoordinates(element: ProjectElementRow): string {
 
 function renderText(element: ProjectElementRow): string {
   const text = stringifyConfigField(element.config.text, "");
+
   const color = escapeAttribute(
     stringifyConfigField(element.config.color, "#e2e8f0"),
   );
+
   const fontFamily = escapeAttribute(
     stringifyConfigField(element.config.fontFamily, "Inter"),
   );
+
   const fontSize = Number(element.config.fontSize ?? 32);
   const align = stringifyConfigField(element.config.align, "center");
   const lines = text.split("\n").slice(0, 4);
@@ -517,6 +561,7 @@ async function renderPosterBackgroundLayer(
     ownerId,
     userImageId,
   );
+
   if (!loaded) {
     return "";
   }
@@ -524,13 +569,16 @@ async function renderPosterBackgroundLayer(
   const fit = normalizePosterBackgroundObjectFit(
     project.posterBackgroundObjectFit,
   );
+
   const position = normalizePosterBackgroundObjectPosition(
     project.posterBackgroundObjectPosition,
   );
+
   const preserveAspectRatio = posterBackgroundSvgPreserveAspectRatio(
     fit,
     position,
   );
+
   const href = `data:${loaded.mimeType};base64,${loaded.buffer.toString("base64")}`;
   const w = project.posterWidth;
   const h = project.posterHeight;
@@ -591,12 +639,14 @@ async function generateArtifact(
   const pdfDocument = await PDFDocument.create();
   const page = pdfDocument.addPage([project.posterWidth, project.posterHeight]);
   const image = await pdfDocument.embedPng(pngBuffer);
+
   page.drawImage(image, {
     x: 0,
     y: 0,
     width: project.posterWidth,
     height: project.posterHeight,
   });
+
   const pdfBuffer = Buffer.from(await pdfDocument.save());
 
   return {
@@ -608,6 +658,7 @@ async function generateArtifact(
 
 async function assertExportRateLimit(userId: string): Promise<void> {
   const limitWindowMs = 10 * 60 * 1000;
+
   const [row] = await db
     .select({ c: count() })
     .from(exportJobs)
@@ -634,9 +685,11 @@ async function getOwnedJob(
   const job = await db.query.exportJobs.findFirst({
     where: and(eq(exportJobs.id, jobId), eq(exportJobs.userId, userId)),
   });
+
   if (!job) {
     throw new NotFoundError("Export job not found");
   }
+
   return job;
 }
 
@@ -646,9 +699,11 @@ export async function createJob(
   format: ExportFormat,
 ) {
   const user = await usersService.findById(userId);
+
   if (!user) {
     throw new NotFoundError("User not found");
   }
+
   if (user.subscriptionTier !== SubscriptionTier.Pro) {
     throw new ForbiddenError("Export is available only for Pro users");
   }
@@ -656,6 +711,7 @@ export async function createJob(
   await assertExportRateLimit(userId);
 
   const project = await projectsService.getOwnedProject(projectId, userId);
+
   const [job] = await db
     .insert(exportJobs)
     .values({ userId, projectId: project.id, format, status: "processing" })
@@ -663,6 +719,7 @@ export async function createJob(
 
   try {
     const artifact = await generateArtifact(project, format);
+
     const [savedJob] = await db
       .update(exportJobs)
       .set({
@@ -677,10 +734,12 @@ export async function createJob(
       .returning();
 
     await sendExportReadyEmail(user.email, artifact.fileName);
+
     return toJobResponse(savedJob!);
   } catch (error) {
     const errorMessage =
       error instanceof Error ? error.message : "Export failed";
+
     await db
       .update(exportJobs)
       .set({ status: "failed", errorMessage, updatedAt: new Date() })
@@ -695,9 +754,11 @@ export async function getJob(jobId: string, userId: string) {
 
 export async function downloadJob(jobId: string, userId: string) {
   const job = await getOwnedJob(jobId, userId);
+
   if (!job.payloadBase64 || !job.mimeType || !job.fileName) {
     throw new BadRequestError("Export file is not ready");
   }
+
   return {
     buffer: Buffer.from(job.payloadBase64, "base64"),
     mimeType: job.mimeType,

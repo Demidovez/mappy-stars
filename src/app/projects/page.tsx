@@ -53,13 +53,13 @@ export default function ProjectsListPage() {
   const { t, locale } = useLocale();
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-
   const [renameTarget, setRenameTarget] = useState<ProjectSummary | null>(null);
   const [renameName, setRenameName] = useState("");
   const [renameSaving, setRenameSaving] = useState(false);
 
   const [descriptionTarget, setDescriptionTarget] =
     useState<ProjectSummary | null>(null);
+
   const [descriptionDraft, setDescriptionDraft] = useState("");
   const [descriptionSaving, setDescriptionSaving] = useState(false);
 
@@ -77,10 +77,12 @@ export default function ProjectsListPage() {
   useEffect(() => {
     if (!session) {
       setIsLoading(false);
+
       return;
     }
 
     let cancelled = false;
+
     setIsLoading(true);
     listProjects()
       .then((data) => {
@@ -117,14 +119,19 @@ export default function ProjectsListPage() {
     if (!session || !renameTarget) {
       return;
     }
+
     const trimmed = renameName.trim();
+
     if (!trimmed) {
       return;
     }
+
     setRenameSaving(true);
     setProjectDialogError(null);
+
     try {
       const updated = await updateProject(renameTarget.id, { name: trimmed });
+
       setProjects((prev) =>
         prev.map((p) => (p.id === updated.id ? updated : p)),
       );
@@ -142,12 +149,15 @@ export default function ProjectsListPage() {
     if (!session || !descriptionTarget) {
       return;
     }
+
     setDescriptionSaving(true);
     setProjectDialogError(null);
+
     try {
       const updated = await updateProject(descriptionTarget.id, {
         description: descriptionDraft.trim() || "",
       });
+
       setProjects((prev) =>
         prev.map((p) => (p.id === updated.id ? updated : p)),
       );
@@ -163,15 +173,20 @@ export default function ProjectsListPage() {
 
   const handleDuplicateProject = async (project: ProjectSummary) => {
     setDuplicatingProjectId(project.id);
+
     try {
       const source = await getEditorState(project.id);
+
       const copyLabel =
         locale === "ru" ? `Копия: ${source.name}` : `Copy of ${source.name}`;
+
       const duplicated = await duplicateEditorProject(source, copyLabel);
+
       router.push(`/projects/${duplicated.id}`);
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : t("duplicateProjectFailed");
+
       toast.error(t("duplicateProjectFailed"), { description: msg });
     } finally {
       setDuplicatingProjectId(null);
@@ -182,14 +197,19 @@ export default function ProjectsListPage() {
     if (!session || !deleteTarget) {
       return;
     }
+
     setDeleteSaving(true);
+
     try {
       await deleteProject(deleteTarget.id);
+
       const removedId = deleteTarget.id;
+
       setDeleteTarget(null);
       setProjects((prev) => prev.filter((p) => p.id !== removedId));
     } catch (err) {
       const msg = err instanceof Error ? err.message : t("deleteProjectFailed");
+
       toast.error(t("deleteProjectFailed"), { description: msg });
     } finally {
       setDeleteSaving(false);

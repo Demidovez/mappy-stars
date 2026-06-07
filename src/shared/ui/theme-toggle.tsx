@@ -20,6 +20,7 @@ export function ThemeToggle({
   className,
 }: ThemeToggleProps) {
   const { resolvedTheme, setTheme } = useTheme();
+
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,

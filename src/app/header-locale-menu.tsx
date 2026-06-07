@@ -25,21 +25,23 @@ export function HeaderLocaleMenu({
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const listboxId = useId();
-
   const selectedLabel = LOCALE_NATIVE_NAMES[locale];
-
   const close = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
     if (!open) return;
+
     const onPointerDown = (e: MouseEvent | PointerEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) close();
     };
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
     };
+
     document.addEventListener("mousedown", onPointerDown);
     document.addEventListener("keydown", onKey);
+
     return () => {
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("keydown", onKey);
@@ -107,6 +109,7 @@ export function HeaderLocaleMenu({
         >
           {SUPPORTED_LOCALES.map((code: Locale) => {
             const isSelected = code === locale;
+
             return (
               <li key={code} className="list-none">
                 <button

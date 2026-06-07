@@ -76,24 +76,24 @@ export function UserImageGalleryDialog({
 }: UserImageGalleryDialogProps) {
   const { t } = useLocale();
   const { session } = useAuth();
-
   const [items, setItems] = useState<UserImageSummary[]>([]);
   const [listLoading, setListLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [previewById, setPreviewById] = useState<Record<string, string>>({});
   const previewRef = useRef<Record<string, string>>({});
-
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [renameTarget, setRenameTarget] = useState<UserImageSummary | null>(
     null,
   );
+
   const [renameValue, setRenameValue] = useState("");
   const [renameSaving, setRenameSaving] = useState(false);
 
   const [deleteTarget, setDeleteTarget] = useState<UserImageSummary | null>(
     null,
   );
+
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   const replacePreviewMap = useCallback((next: Record<string, string>) => {

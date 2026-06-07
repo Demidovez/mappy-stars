@@ -47,6 +47,7 @@ export function userImageFileNameWithExt(
   const ext = extensionFromUserImageMime(
     mimeType && mimeType.length > 0 ? mimeType : "image/jpeg",
   );
+
   const raw = (displayName?.trim() || fallbackBase).replace(
     /\.(jpe?g|png|gif|webp)$/i,
     "",
@@ -91,6 +92,7 @@ function middleEllipsisFileName(full: string, maxChars: number): string {
   }
 
   const tailLen = Math.max(1, Math.floor(maxBaseChars / 2));
+
   let headLen = maxBaseChars - tailLen;
 
   if (headLen < 1) {
@@ -131,6 +133,7 @@ export function UserImageInspectorSwatch({
           URL.revokeObjectURL(blobUrlRef.current);
           blobUrlRef.current = null;
         }
+
         setPreviewUrl(null);
         setLoading(false);
       });
@@ -164,6 +167,7 @@ export function UserImageInspectorSwatch({
             URL.revokeObjectURL(blobUrlRef.current);
             blobUrlRef.current = null;
           }
+
           setPreviewUrl(null);
         }
       } finally {
@@ -268,11 +272,14 @@ export function UserImageInspectorNameBar({
       const width = node.getBoundingClientRect().width;
       const reservedPx = 40;
       const textPx = Math.max(0, width - reservedPx);
+
       setCharBudget(Math.max(12, Math.floor(textPx / 7)));
     };
 
     measure();
+
     const ro = new ResizeObserver(measure);
+
     ro.observe(node);
 
     return () => {
@@ -332,6 +339,7 @@ export function UserImageInspectorNameBar({
 
   const fullLabel =
     fileLabel ?? userImageFileNameWithExt(undefined, undefined, fallbackBase);
+
   const displayLabel =
     loading || fileLabel == null
       ? null

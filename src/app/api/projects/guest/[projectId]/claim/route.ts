@@ -15,6 +15,7 @@ export const POST = withErrorHandling(async (req: Request, ctx: Ctx) => {
   const user = await getAuthUser(req);
   const { projectId } = await ctx.params;
   const dto = await parseJson(req, claimGuestProjectSchema);
+
   return NextResponse.json(
     await claimGuestProject(projectId, dto.guestToken, user.userId),
   );

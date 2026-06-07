@@ -12,6 +12,7 @@ export function useSaveProject(guestToken?: string | null) {
 
   const save = async (project: EditorProject) => {
     setIsSaving(true);
+
     try {
       return await saveEditorState(project, guestToken ?? undefined);
     } finally {
@@ -27,6 +28,7 @@ export function useExportPoster() {
 
   const exportPoster = async (projectId: string, format: "png" | "pdf") => {
     setIsExporting(true);
+
     try {
       const job = await createExportJob(projectId, format);
 

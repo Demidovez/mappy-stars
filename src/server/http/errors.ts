@@ -78,7 +78,9 @@ export function toErrorResponse(err: unknown): NextResponse {
   if (err instanceof AppError) {
     return NextResponse.json(err.body, { status: err.status });
   }
+
   console.error("[api] unhandled error:", err);
+
   return NextResponse.json(
     {
       statusCode: 500,

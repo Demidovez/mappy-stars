@@ -24,12 +24,13 @@ export function resolveStarMapGeometry(
   _element: StarMapElementLike,
 ): StarMapGeometry {
   const width = STAR_MAP_SERVICE_MASTER_WIDTH_PX;
-
   const today = new Date().toISOString().slice(0, 10);
+
   const date =
     typeof merged.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(merged.date)
       ? merged.date
       : today;
+
   const time =
     typeof merged.time === "string" && /^\d{2}:\d{2}/.test(merged.time)
       ? merged.time.length === 5
@@ -41,7 +42,6 @@ export function resolveStarMapGeometry(
   const lonN = Number(merged.lon);
   const lat = Number.isFinite(latN) ? latN : 55.7558;
   const lon = Number.isFinite(lonN) ? lonN : 37.6173;
-
   const tzN = Number(merged.timezone);
   const timezone = Number.isFinite(tzN) ? tzN : 3;
 

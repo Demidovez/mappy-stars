@@ -30,12 +30,15 @@ function sanitizeDisplayName(originalName: string): string {
   const base = path.basename(originalName).trim();
   const withoutExt = base.replace(/\.[^.]+$/, "");
   const forbidden = new Set(["<", ">", ":", '"', "/", "\\", "|", "?", "*"]);
+
   const cleaned = [...withoutExt]
     .map((ch) => {
       const code = ch.charCodeAt(0);
+
       if (code < 32 || code === 127 || forbidden.has(ch)) {
         return "_";
       }
+
       return ch;
     })
     .join("")
@@ -46,10 +49,12 @@ function sanitizeDisplayName(originalName: string): string {
 
 function getUploadsRoot(): string {
   const raw = getEnv("USER_UPLOADS_DIR")?.trim();
+
   const root =
     raw && raw.length > 0
       ? raw
       : path.join(process.cwd(), "data", "user-uploads");
+
   return path.resolve(root);
 }
 
@@ -83,6 +88,7 @@ export async function createFromUpload(
   }
 
   const ext = extensionForMime(mime);
+
   if (!ext) {
     throw new BadRequestError("Unsupported image type");
   }
@@ -97,6 +103,7 @@ export async function createFromUpload(
   const displayName = sanitizeDisplayName(file.originalname);
 
   await ensureUserDir(userId);
+
   const absolutePath = filePath(userId, storageFileName);
 
   if (file.buffer && file.buffer.length > 0) {
@@ -131,11 +138,13 @@ export async function updateDisplayName(
   const row = await db.query.userImages.findFirst({
     where: and(eq(userImages.id, imageId), eq(userImages.userId, userId)),
   });
+
   if (!row) {
     throw new NotFoundError("Image not found");
   }
 
   const nextName = displayName.trim().slice(0, 255);
+
   if (nextName.length === 0) {
     throw new BadRequestError("displayName must not be empty");
   }
@@ -153,11 +162,13 @@ export async function remove(userId: string, imageId: string): Promise<void> {
   const row = await db.query.userImages.findFirst({
     where: and(eq(userImages.id, imageId), eq(userImages.userId, userId)),
   });
+
   if (!row) {
     throw new NotFoundError("Image not found");
   }
 
   const absolutePath = filePath(userId, row.storageFileName);
+
   await db.delete(userImages).where(eq(userImages.id, imageId));
 
   try {
@@ -167,6 +178,7 @@ export async function remove(userId: string, imageId: string): Promise<void> {
       err && typeof err === "object" && "code" in err
         ? (err as { code: string }).code
         : "";
+
     if (code !== "ENOENT") {
       console.warn(
         `[user-images] Failed to delete file ${absolutePath}: ${String(err)}`,
@@ -182,11 +194,13 @@ export async function getFileStreamForOwner(
   const row = await db.query.userImages.findFirst({
     where: and(eq(userImages.id, imageId), eq(userImages.userId, userId)),
   });
+
   if (!row) {
     throw new NotFoundError("Image not found");
   }
 
   const absolutePath = filePath(userId, row.storageFileName);
+
   try {
     await fs.access(absolutePath);
   } catch {
@@ -194,6 +208,7 @@ export async function getFileStreamForOwner(
   }
 
   const stream = createReadStream(absolutePath);
+
   return { stream, mimeType: row.mimeType, sizeBytes: row.sizeBytes };
 }
 
@@ -212,24 +227,29 @@ export async function readFileBufferForOwner(
   const row = await db.query.userImages.findFirst({
     where: and(eq(userImages.id, imageId), eq(userImages.userId, userId)),
   });
+
   if (!row) {
     return null;
   }
 
   const absolutePath = filePath(userId, row.storageFileName);
+
   try {
     const buffer = await fs.readFile(absolutePath);
+
     return { buffer, mimeType: row.mimeType };
   } catch (err: unknown) {
     const code =
       err && typeof err === "object" && "code" in err
         ? (err as { code: string }).code
         : "";
+
     if (code === "ENOENT") {
       console.warn(`[user-images] file missing for export: ${absolutePath}`);
     } else {
       console.warn(`[user-images] failed to read for export: ${String(err)}`);
     }
+
     return null;
   }
 }

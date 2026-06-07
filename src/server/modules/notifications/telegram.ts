@@ -11,7 +11,9 @@ export interface TelegramConfig {
 export function getTelegramConfig(): TelegramConfig | null {
   const token = getEnv("TELEGRAM_BOT_TOKEN");
   const chatId = getEnv("TELEGRAM_CONTACT_CHAT_ID");
+
   if (!token || !chatId) return null;
+
   return { token, chatId };
 }
 
@@ -47,6 +49,7 @@ export async function sendTelegramMessage(
 
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
+
     throw new Error(
       `Telegram sendMessage failed (${response.status}): ${detail}`,
     );

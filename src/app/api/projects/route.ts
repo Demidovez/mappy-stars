@@ -14,11 +14,13 @@ export const dynamic = "force-dynamic";
 
 export const GET = withErrorHandling(async (req: Request) => {
   const user = await getAuthUser(req);
+
   return NextResponse.json(await listForUser(user.userId));
 });
 
 export const POST = withErrorHandling(async (req: Request) => {
   const user = await getAuthUser(req);
   const dto = await parseJson(req, createProjectSchema);
+
   return NextResponse.json(await createForUser(user.userId, dto));
 });

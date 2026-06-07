@@ -6,9 +6,11 @@ import * as usersService from "@/server/modules/users/users-service";
 
 export async function getCurrentPlan(userId: string) {
   const user = await usersService.findById(userId);
+
   if (!user) {
     throw new BadRequestError("User not found");
   }
+
   return {
     currentTier: user.subscriptionTier,
     promoCodeActivatedAt: user.promoCodeActivatedAt,
@@ -18,6 +20,7 @@ export async function getCurrentPlan(userId: string) {
 
 export async function redeemPromoCode(userId: string, code: string) {
   const resolution = resolvePromoCode(code);
+
   if (!resolution) {
     throw new BadRequestError("Promo code is invalid");
   }

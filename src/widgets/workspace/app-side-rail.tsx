@@ -81,7 +81,6 @@ export function AppSideRail() {
 
   const projectsActive = pathname === "/projects";
   const editorActive = Boolean(editorProjectIdFromPath);
-
   const [galleryOpen, setGalleryOpen] = useState(false);
 
   const railIconButtonBase =

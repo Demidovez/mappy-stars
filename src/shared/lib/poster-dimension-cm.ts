@@ -70,6 +70,7 @@ export function handlePosterRoundedPxArrowKey(
   if (event.key !== "ArrowUp" && event.key !== "ArrowDown") {
     return false;
   }
+
   if (event.altKey || event.metaKey || event.ctrlKey) {
     return false;
   }
@@ -82,9 +83,11 @@ export function handlePosterRoundedPxArrowKey(
   event.preventDefault();
 
   let next = options.readPx() + delta;
+
   if (options.minPx !== undefined) {
     next = Math.max(options.minPx, next);
   }
+
   if (options.maxPx !== undefined) {
     next = Math.min(options.maxPx, next);
   }

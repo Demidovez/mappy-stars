@@ -134,6 +134,7 @@ function posterBackgroundPositionTranslationKey(
 /** ISO edge in mm → cm label consistent with poster width/height strings in the inspector. */
 function formatPosterEdgeCmFromMm(edgeMm: number): string {
   const cm = edgeMm / 10;
+
   return String(Math.round(cm * 100) / 100);
 }
 
@@ -276,15 +277,19 @@ export function InspectorPanel({
   onClearSelection,
 }: InspectorPanelProps) {
   const { t } = useLocale();
+
   const colorPickerSessionContextValue =
     useMemo((): InspectorColorPickerSession => {
       const next: InspectorColorPickerSession = {};
+
       if (onColorPickerOpen != null) {
         next.onPickerOpen = onColorPickerOpen;
       }
+
       if (onColorPickerDismiss != null) {
         next.onPickerDismiss = onColorPickerDismiss;
       }
+
       return next;
     }, [onColorPickerOpen, onColorPickerDismiss]);
 
@@ -303,6 +308,7 @@ export function InspectorPanel({
   const [customWidthCm, setCustomWidthCm] = useState("");
   const [customHeightCm, setCustomHeightCm] = useState("");
   const [customError, setCustomError] = useState<string | null>(null);
+
   const [posterBackgroundGalleryOpen, setPosterBackgroundGalleryOpen] =
     useState(false);
 
@@ -440,7 +446,9 @@ export function InspectorPanel({
                       }
 
                       setCustomEditorOpen(false);
+
                       const spec = findPosterFormatBaseById(id);
+
                       if (!spec) {
                         return;
                       }
@@ -449,11 +457,14 @@ export function InspectorPanel({
                         formatMatch.kind === "format"
                           ? formatMatch.portrait
                           : project.posterWidth <= project.posterHeight;
+
                       const mm = posterMmForFormatBase(spec, preservePortrait);
+
                       const { posterWidth, posterHeight } = mmToPosterPxPair(
                         mm.widthMm,
                         mm.heightMm,
                       );
+
                       onPosterCanvasSizeChange(posterWidth, posterHeight);
                     }}
                   >
@@ -492,10 +503,12 @@ export function InspectorPanel({
                         formatMatch.spec,
                         nextPortrait,
                       );
+
                       const { posterWidth, posterHeight } = mmToPosterPxPair(
                         mm.widthMm,
                         mm.heightMm,
                       );
+
                       onPosterCanvasSizeChange(posterWidth, posterHeight);
                     }}
                   />
@@ -548,9 +561,11 @@ export function InspectorPanel({
                         const wSrc = customEditorOpen
                           ? customWidthCm
                           : posterWidthCmStr;
+
                         const hSrc = customEditorOpen
                           ? customHeightCm
                           : posterHeightCmStr;
+
                         const w = Number.parseFloat(wSrc.replace(",", "."));
                         const h = Number.parseFloat(hSrc.replace(",", "."));
 
@@ -567,10 +582,12 @@ export function InspectorPanel({
 
                         setCustomError(null);
                         setCustomEditorOpen(false);
+
                         const { posterWidth, posterHeight } = cmToPosterPxPair(
                           w,
                           h,
                         );
+
                         onPosterCanvasSizeChange(posterWidth, posterHeight);
                       }}
                     >
@@ -972,6 +989,7 @@ export function InspectorPanel({
                                   if (primaryIsCircleStarMap) {
                                     return;
                                   }
+
                                   return handlePosterRoundedPxArrowKey(event, {
                                     readPx: () => primaryElement.height,
                                     applyPx: (next) =>
@@ -1120,6 +1138,7 @@ function StarMapBoolCheckbox({
   onCheckedChange: (next: boolean) => void;
 }) {
   const inputId = useId();
+
   return (
     <div className="flex items-center space-x-2">
       <Checkbox
@@ -1129,6 +1148,7 @@ function StarMapBoolCheckbox({
           if (state === "indeterminate") {
             return;
           }
+
           onCheckedChange(state === true);
         }}
       />
@@ -1156,6 +1176,7 @@ function SelectFieldMixed({
   options: Array<{ value: string; label: string }>;
 }) {
   const selectValue = value === null ? INSPECTOR_SELECT_MIXED : value;
+
   return (
     <Select
       value={selectValue}
@@ -1163,6 +1184,7 @@ function SelectFieldMixed({
         if (next === INSPECTOR_SELECT_MIXED) {
           return;
         }
+
         onChange(next);
       }}
     >
@@ -1288,6 +1310,7 @@ function StarMapFields({
               ...c,
               backgroundColor: next,
             });
+
             onConfigChange(element.id, {
               backgroundColor: next,
               mapTheme: merged,
@@ -1305,6 +1328,7 @@ function StarMapFields({
               ...c,
               starColor: next,
             });
+
             onConfigChange(element.id, {
               starColor: next,
               mapTheme: merged,
@@ -1327,6 +1351,7 @@ function StarMapFields({
                 },
               },
             });
+
             onConfigChange(element.id, { mapTheme: merged });
           }}
         />
@@ -1338,6 +1363,7 @@ function StarMapFields({
           pxRounding="font"
           onPxChange={(nextPx) => {
             const v = Math.min(48, Math.max(6, nextPx));
+
             const merged = mergeStarMapThemeDefaults({
               ...c,
               mapTheme: {
@@ -1350,6 +1376,7 @@ function StarMapFields({
                 },
               },
             });
+
             onConfigChange(element.id, { mapTheme: merged });
           }}
           onKeyDown={(event) =>
@@ -1357,6 +1384,7 @@ function StarMapFields({
               readPx: () => c.mapTheme.layers["star-names"]?.fontSize ?? 11,
               applyPx: (nextPx) => {
                 const v = Math.min(48, Math.max(6, nextPx));
+
                 const merged = mergeStarMapThemeDefaults({
                   ...c,
                   mapTheme: {
@@ -1369,6 +1397,7 @@ function StarMapFields({
                     },
                   },
                 });
+
                 onConfigChange(element.id, { mapTheme: merged });
               },
               minPx: 6,
@@ -1490,10 +1519,13 @@ function StarMapFieldsMulti({
     read: (c: ReturnType<typeof normalizeStarMapConfig>) => string,
   ) => {
     const first = configs[0];
+
     if (first == null) {
       return null;
     }
+
     const v0 = read(first);
+
     return configs.every((c) => read(c) === v0) ? v0 : null;
   };
 
@@ -1501,10 +1533,13 @@ function StarMapFieldsMulti({
     read: (c: ReturnType<typeof normalizeStarMapConfig>) => number,
   ) => {
     const first = configs[0];
+
     if (first == null) {
       return null;
     }
+
     const v0 = read(first);
+
     return configs.every((c) => read(c) === v0) ? v0 : null;
   };
 
@@ -1512,10 +1547,13 @@ function StarMapFieldsMulti({
     read: (c: ReturnType<typeof normalizeStarMapConfig>) => boolean,
   ) => {
     const first = configs[0];
+
     if (first == null) {
       return null;
     }
+
     const v0 = read(first);
+
     return configs.every((c) => read(c) === v0) ? v0 : null;
   };
 
@@ -1618,10 +1656,12 @@ function StarMapFieldsMulti({
           onChange={(next) => {
             for (const el of elements) {
               const cfg = normalizeStarMapConfig(el.config);
+
               const merged = mergeStarMapThemeDefaults({
                 ...cfg,
                 backgroundColor: next,
               });
+
               onConfigChange(el.id, {
                 backgroundColor: next,
                 mapTheme: merged,
@@ -1638,10 +1678,12 @@ function StarMapFieldsMulti({
           onChange={(next) => {
             for (const el of elements) {
               const cfg = normalizeStarMapConfig(el.config);
+
               const merged = mergeStarMapThemeDefaults({
                 ...cfg,
                 starColor: next,
               });
+
               onConfigChange(el.id, {
                 starColor: next,
                 mapTheme: merged,
@@ -1815,6 +1857,7 @@ function dividerInspectorColorValue(
 ): string {
   const p = parseHexColor(hexRgb);
   const a = Math.min(1, Math.max(0, (opacityPercent ?? 100) / 100));
+
   if (!p) {
     return formatHexColor(0, 0, 0, a);
   }
@@ -1827,6 +1870,7 @@ function dividerInspectorParseColorChange(next: string): {
   opacity: number;
 } {
   const p = parseHexColor(next);
+
   if (!p) {
     return { color: "#000000", opacity: 100 };
   }
@@ -2146,6 +2190,7 @@ function DateFieldsMulti({
   const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
   const ids = elements.map((e) => e.id);
+
   const patchAll = (patch: Record<string, unknown>) => {
     for (const id of ids) {
       onConfigChange(id, patch);
@@ -2154,19 +2199,25 @@ function DateFieldsMulti({
 
   const pickStr = (read: (e: DateElement) => string) => {
     const first = elements[0];
+
     if (first == null) {
       return null;
     }
+
     const v0 = read(first);
+
     return elements.every((e) => read(e) === v0) ? v0 : null;
   };
 
   const pickNum = (read: (e: DateElement) => number) => {
     const first = elements[0];
+
     if (first == null) {
       return null;
     }
+
     const v0 = read(first);
+
     return elements.every((e) => read(e) === v0) ? v0 : null;
   };
 
@@ -2229,6 +2280,7 @@ function DateFieldsMulti({
             if (sizeU == null) {
               return;
             }
+
             return handlePosterRoundedPxArrowKey(event, {
               readPx: () => sizeU,
               applyPx: (nextPx) => patchAll({ fontSize: Math.max(1, nextPx) }),
@@ -2262,6 +2314,7 @@ function DividerFieldsMulti({
   const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
   const ids = elements.map((e) => e.id);
+
   const patchAll = (patch: Record<string, unknown>) => {
     for (const id of ids) {
       onConfigChange(id, patch);
@@ -2270,19 +2323,25 @@ function DividerFieldsMulti({
 
   const pickStr = (read: (e: DividerElement) => string) => {
     const first = elements[0];
+
     if (first == null) {
       return null;
     }
+
     const v0 = read(first);
+
     return elements.every((e) => read(e) === v0) ? v0 : null;
   };
 
   const pickNum = (read: (e: DividerElement) => number) => {
     const first = elements[0];
+
     if (first == null) {
       return null;
     }
+
     const v0 = read(first);
+
     return elements.every((e) => read(e) === v0) ? v0 : null;
   };
 
@@ -2290,6 +2349,7 @@ function DividerFieldsMulti({
   const lineStyleU = pickStr((e) => e.config.lineStyle);
   const opacityU = pickNum((e) => e.config.opacity);
   const first = elements[0];
+
   const mergedColorValue = dividerInspectorColorValue(
     colorU ?? first?.config.color ?? "#000000",
     opacityU ?? first?.config.opacity ?? 100,
@@ -2336,6 +2396,7 @@ function CanvasFrameFieldsMulti({
   const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
   const ids = elements.map((e) => e.id);
+
   const patchAll = (patch: Record<string, unknown>) => {
     for (const id of ids) {
       onConfigChange(id, patch);
@@ -2344,19 +2405,25 @@ function CanvasFrameFieldsMulti({
 
   const pickStr = (read: (e: CanvasFrameElement) => string) => {
     const first = elements[0];
+
     if (first == null) {
       return null;
     }
+
     const v0 = read(first);
+
     return elements.every((e) => read(e) === v0) ? v0 : null;
   };
 
   const pickNum = (read: (e: CanvasFrameElement) => number) => {
     const first = elements[0];
+
     if (first == null) {
       return null;
     }
+
     const v0 = read(first);
+
     return elements.every((e) => read(e) === v0) ? v0 : null;
   };
 
@@ -2390,6 +2457,7 @@ function CanvasFrameFieldsMulti({
             if (strokeU == null) {
               return;
             }
+
             return handlePosterRoundedPxArrowKey(event, {
               readPx: () => strokeU,
               applyPx: (nextPx) =>
@@ -2411,6 +2479,7 @@ function CanvasFrameFieldsMulti({
             if (insetU == null) {
               return;
             }
+
             return handlePosterRoundedPxArrowKey(event, {
               readPx: () => insetU,
               applyPx: (nextPx) => patchAll({ inset: Math.max(0, nextPx) }),
@@ -2433,6 +2502,7 @@ function CanvasFrameFieldsMulti({
             if (radiusU == null) {
               return;
             }
+
             return handlePosterRoundedPxArrowKey(event, {
               readPx: () => radiusU,
               applyPx: (nextPx) =>
@@ -2456,6 +2526,7 @@ function CoordinatesFieldsMulti({
   const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
   const ids = elements.map((e) => e.id);
+
   const patchAll = (patch: Record<string, unknown>) => {
     for (const id of ids) {
       onConfigChange(id, patch);
@@ -2464,19 +2535,25 @@ function CoordinatesFieldsMulti({
 
   const pickStr = (read: (e: CoordinatesElement) => string) => {
     const first = elements[0];
+
     if (first == null) {
       return null;
     }
+
     const v0 = read(first);
+
     return elements.every((e) => read(e) === v0) ? v0 : null;
   };
 
   const pickNum = (read: (e: CoordinatesElement) => number) => {
     const first = elements[0];
+
     if (first == null) {
       return null;
     }
+
     const v0 = read(first);
+
     return elements.every((e) => read(e) === v0) ? v0 : null;
   };
 
@@ -2537,6 +2614,7 @@ function CoordinatesFieldsMulti({
             if (sizeU == null) {
               return;
             }
+
             return handlePosterRoundedPxArrowKey(event, {
               readPx: () => sizeU,
               applyPx: (nextPx) => patchAll({ fontSize: Math.max(1, nextPx) }),
@@ -2572,6 +2650,7 @@ function TextFieldsMulti({
   const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
   const ids = elements.map((e) => e.id);
+
   const patchAll = (patch: Record<string, unknown>) => {
     for (const id of ids) {
       onConfigChange(id, patch);
@@ -2580,19 +2659,25 @@ function TextFieldsMulti({
 
   const pickStr = (read: (e: TextElement) => string) => {
     const first = elements[0];
+
     if (first == null) {
       return null;
     }
+
     const v0 = read(first);
+
     return elements.every((e) => read(e) === v0) ? v0 : null;
   };
 
   const pickNum = (read: (e: TextElement) => number) => {
     const first = elements[0];
+
     if (first == null) {
       return null;
     }
+
     const v0 = read(first);
+
     return elements.every((e) => read(e) === v0) ? v0 : null;
   };
 
@@ -2641,6 +2726,7 @@ function TextFieldsMulti({
             if (sizeU == null) {
               return;
             }
+
             return handlePosterRoundedPxArrowKey(event, {
               readPx: () => sizeU,
               applyPx: (nextPx) => patchAll({ fontSize: Math.max(1, nextPx) }),
@@ -2687,8 +2773,10 @@ function InspectorMultiSelectionBlock({
 }) {
   const ids = elements.map((e) => e.id);
   const firstElement = elements[0];
+
   const sameType =
     firstElement != null && elements.every((e) => e.type === firstElement.type);
+
   const layerType = firstElement?.type;
 
   const patchAllLayout = (patch: Partial<EditorElement>) => {
@@ -2699,19 +2787,24 @@ function InspectorMultiSelectionBlock({
 
   const uniformNumber = (read: (e: EditorElement) => number) => {
     const first = elements[0];
+
     if (first == null) {
       return null;
     }
+
     const v0 = read(first);
+
     return elements.every((e) => read(e) === v0) ? v0 : null;
   };
 
   const centerXU = uniformNumber((e) =>
     elementCenterOffsetXFromPoster(e.x, e.width, posterWidth),
   );
+
   const centerYU = uniformNumber((e) =>
     elementCenterOffsetYFromPoster(e.y, e.height, posterHeight),
   );
+
   const wU = uniformNumber((e) => e.width);
   const hU = uniformNumber((e) => e.height);
   const rU = uniformNumber((e) => e.rotation);
@@ -2769,6 +2862,7 @@ function InspectorMultiSelectionBlock({
                   if (centerXU == null) {
                     return;
                   }
+
                   return handlePosterRoundedPxArrowKey(event, {
                     readPx: () => centerXU,
                     applyPx: (nextDxPx) => {
@@ -2808,6 +2902,7 @@ function InspectorMultiSelectionBlock({
                   if (centerYU == null) {
                     return;
                   }
+
                   return handlePosterRoundedPxArrowKey(event, {
                     readPx: () => centerYU,
                     applyPx: (nextDyPx) => {
@@ -2863,6 +2958,7 @@ function InspectorMultiSelectionBlock({
                     if (wU == null) {
                       return;
                     }
+
                     return handlePosterRoundedPxArrowKey(event, {
                       readPx: () => wU,
                       applyPx: (next) => {
@@ -2915,6 +3011,7 @@ function InspectorMultiSelectionBlock({
                     if (allSelectedAreCircleStarMaps || hU == null) {
                       return;
                     }
+
                     return handlePosterRoundedPxArrowKey(event, {
                       readPx: () => hU,
                       applyPx: (next) => {

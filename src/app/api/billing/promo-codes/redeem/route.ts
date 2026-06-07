@@ -12,5 +12,6 @@ export const dynamic = "force-dynamic";
 export const POST = withErrorHandling(async (req: Request) => {
   const user = await getAuthUser(req);
   const dto = await parseJson(req, redeemPromoCodeSchema);
+
   return NextResponse.json(await redeemPromoCode(user.userId, dto.code));
 });

@@ -54,8 +54,10 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 function persistSession(session: AuthSession | null) {
   if (typeof window === "undefined") return;
+
   if (!session) {
     window.localStorage.removeItem(SESSION_KEY);
+
     return;
   }
 
@@ -98,12 +100,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       clearSession: () => updateSession(null),
     });
+
     return () => unregisterAuthSessionBridge();
   }, [updateSession]);
 
   useEffect(() => {
     const bootstrap = async () => {
       const raw = window.localStorage.getItem(SESSION_KEY);
+
       let fallback: AuthSession | null = null;
       let legacyRefresh: string | undefined;
 
@@ -112,22 +116,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const parsed = JSON.parse(raw) as AuthSession & {
             refreshToken?: string;
           };
+
           fallback = {
             accessToken: parsed.accessToken,
             user: parsed.user,
           };
+
           const rt = (parsed as { refreshToken?: string }).refreshToken;
+
           legacyRefresh =
             typeof rt === "string" && rt.trim() ? rt.trim() : undefined;
         } catch {
           persistSession(null);
           setIsLoading(false);
+
           return;
         }
       }
 
       try {
         let refreshed: AuthResponse;
+
         try {
           refreshed = await refreshSession();
         } catch (e) {
@@ -141,7 +150,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             throw e;
           }
         }
+
         const nextSession = toSession(refreshed);
+
         setSession(nextSession);
         persistSession(nextSession);
       } catch (e) {
@@ -165,13 +176,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const exp = getJwtExpirySeconds(session.accessToken);
+
     if (!exp) {
       return;
     }
 
     const msUntilRefresh = exp * 1000 - Date.now() - 120_000;
+
     if (msUntilRefresh <= 0) {
       void refreshSessionSingleFlight().catch(() => {});
+
       return;
     }
 
@@ -189,11 +203,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       const current = sessionRef.current;
+
       if (!current?.accessToken) {
         return;
       }
 
       const exp = getJwtExpirySeconds(current.accessToken);
+
       if (!exp) {
         return;
       }
@@ -204,12 +220,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     document.addEventListener("visibilitychange", onVisibility);
+
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
 
   const login = useCallback(
     async (payload: { email: string; password: string }) => {
       const response = await loginRequest(payload);
+
       updateSession(toSession(response));
     },
     [updateSession],
@@ -222,6 +240,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       displayName?: string;
     }) => {
       const response = await registerRequest(payload);
+
       updateSession(toSession(response));
     },
     [updateSession],
@@ -234,6 +253,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch {
         /* ignore network errors; always clear local session */
       }
+
       updateSession(null);
     })();
   }, [updateSession]);
@@ -245,8 +265,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       await redeemPromoCodeRequest(code);
+
       const user = await getProfile();
       const base = sessionRef.current;
+
       if (!base) {
         throw new Error("You need to sign in first");
       }
@@ -261,11 +283,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshProfile = useCallback(async () => {
     const base = sessionRef.current;
+
     if (!base) {
       return;
     }
 
     const user = await getProfile();
+
     updateSession({
       ...base,
       user,

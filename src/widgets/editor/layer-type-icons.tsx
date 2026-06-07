@@ -29,6 +29,7 @@ export const LAYER_TYPE_ICONS: Record<ElementType, LucideIcon> =
   LAYER_TYPE_ICON_LIST.reduce(
     (acc, { type, Icon }) => {
       acc[type] = Icon;
+
       return acc;
     },
     {} as Record<ElementType, LucideIcon>,

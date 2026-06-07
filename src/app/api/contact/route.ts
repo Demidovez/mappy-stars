@@ -11,7 +11,10 @@ export const dynamic = "force-dynamic";
 
 export const POST = withErrorHandling(async (req: Request) => {
   rateLimit(req, { bucket: "contact", limit: 5, windowMs: 60_000 });
+
   const dto = await parseJson(req, submitContactSchema);
+
   await submitContact(dto);
+
   return NextResponse.json({ ok: true as const });
 });

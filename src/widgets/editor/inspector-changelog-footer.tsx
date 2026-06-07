@@ -28,6 +28,7 @@ import {
 
 function pickLatestVersion(data: ChangelogResponse | null): string | null {
   const v = data?.releases[0]?.version;
+
   return typeof v === "string" && v.trim() ? v.trim() : null;
 }
 
@@ -36,9 +37,11 @@ function releaseAt(
   index: number,
 ): ChangelogRelease | null {
   const list = data?.releases;
+
   if (!list || index < 0 || index >= list.length) {
     return null;
   }
+
   return list[index] ?? null;
 }
 
@@ -69,6 +72,7 @@ export function InspectorChangelogFooter({
 
     try {
       const data = await getChangelog();
+
       setDialogData(data);
     } catch {
       setDialogError(t("changelogLoadError"));
@@ -89,13 +93,16 @@ export function InspectorChangelogFooter({
         setFooterChangelog(data);
 
         const latest = pickLatestVersion(data);
+
         if (!latest) {
           return;
         }
 
         const prev = readLastSeenAppVersion();
+
         if (prev === null) {
           writeLastSeenAppVersion(latest);
+
           return;
         }
 
@@ -108,6 +115,7 @@ export function InspectorChangelogFooter({
         if (cancelled) {
           return;
         }
+
         setFooterChangelog(null);
       });
 
@@ -120,9 +128,11 @@ export function InspectorChangelogFooter({
     const latest =
       pickLatestVersion(dialogData) ??
       pickLatestVersion(footerChangelog === undefined ? null : footerChangelog);
+
     if (latest) {
       writeLastSeenAppVersion(latest);
     }
+
     setDialogOpen(false);
   }, [dialogData, footerChangelog]);
 
@@ -146,11 +156,13 @@ export function InspectorChangelogFooter({
 
   const currentRelease = releaseAt(dialogData, dialogReleaseIndex);
   const releasesLength = dialogData?.releases?.length ?? 0;
+
   const hasOlderRelease =
     releasesLength > 0 && dialogReleaseIndex < releasesLength - 1;
-  const hasNewerRelease = dialogReleaseIndex > 0;
 
+  const hasNewerRelease = dialogReleaseIndex > 0;
   const fixesLines = localizedChangelogLines(currentRelease?.fixes, locale);
+
   const improvementsLines = localizedChangelogLines(
     currentRelease?.improvements,
     locale,

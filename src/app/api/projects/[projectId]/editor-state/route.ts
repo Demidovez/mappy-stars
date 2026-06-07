@@ -17,6 +17,7 @@ type Ctx = { params: Promise<{ projectId: string }> };
 export const GET = withErrorHandling(async (req: Request, ctx: Ctx) => {
   const user = await getAuthUser(req);
   const { projectId } = await ctx.params;
+
   return NextResponse.json(await getEditorState(projectId, user.userId));
 });
 
@@ -24,6 +25,7 @@ export const PUT = withErrorHandling(async (req: Request, ctx: Ctx) => {
   const user = await getAuthUser(req);
   const { projectId } = await ctx.params;
   const dto = await parseJson(req, updateEditorStateSchema);
+
   return NextResponse.json(
     await updateEditorState(projectId, user.userId, dto),
   );

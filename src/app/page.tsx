@@ -237,10 +237,13 @@ function lockDocumentScroll(): () => void {
   const scrollbarGap = window.innerWidth - document.documentElement.clientWidth;
   const prevOverflow = document.body.style.overflow;
   const prevPaddingRight = document.body.style.paddingRight;
+
   document.body.style.overflow = "hidden";
+
   if (scrollbarGap > 0) {
     document.body.style.paddingRight = `${scrollbarGap}px`;
   }
+
   return () => {
     document.body.style.overflow = prevOverflow;
     document.body.style.paddingRight = prevPaddingRight;
@@ -258,11 +261,15 @@ function ResourceExampleLightbox({
 }) {
   useEffect(() => {
     if (!src) return;
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
+
     document.addEventListener("keydown", onKey);
+
     const unlockScroll = lockDocumentScroll();
+
     return () => {
       document.removeEventListener("keydown", onKey);
       unlockScroll();
@@ -337,11 +344,15 @@ function TariffWaitlistModal({
 
   useEffect(() => {
     if (!plan) return;
+
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onDismiss();
     };
+
     document.addEventListener("keydown", onKey);
+
     const unlockScroll = lockDocumentScroll();
+
     return () => {
       document.removeEventListener("keydown", onKey);
       unlockScroll();
@@ -558,9 +569,11 @@ function HomeReasonCardsRow({ pageIndex }: { pageIndex: number }) {
   const reasonsOffset = pageIndex * 2;
   const cardKeys0 = HOME_REASON_CARD_KEYS[reasonsOffset];
   const cardKeys1 = HOME_REASON_CARD_KEYS[reasonsOffset + 1];
+
   if (!cardKeys0 || !cardKeys1) {
     throw new Error("Home reasons card index out of range");
   }
+
   const [reasonQuote0, reasonAuthor0] = cardKeys0;
   const [reasonQuote1, reasonAuthor1] = cardKeys1;
 
@@ -596,8 +609,10 @@ export default function HomePage() {
   const aboutDecorRef = useRef<HTMLDivElement>(null);
   const [aboutDecorVisible, setAboutDecorVisible] = useState(false);
   const faqExplosionDecorRef = useRef<HTMLElement>(null);
+
   const [faqExplosionDecorVisible, setFaqExplosionDecorVisible] =
     useState(false);
+
   const resourcesTitleRef = useRef<HTMLDivElement>(null);
   const [resourcesTitleVisible, setResourcesTitleVisible] = useState(false);
   const coachingTitleRef = useRef<HTMLHeadingElement>(null);
@@ -608,42 +623,56 @@ export default function HomePage() {
   const [communityDecorVisible, setCommunityDecorVisible] = useState(false);
   const footerDecorRef = useRef<HTMLDivElement>(null);
   const [footerDecorVisible, setFooterDecorVisible] = useState(false);
+
   const [resourceLightboxSrc, setResourceLightboxSrc] = useState<string | null>(
     null,
   );
+
   const [formContact, setFormContact] = useState("");
   const [formMessage, setFormMessage] = useState("");
   const [contactSubmitPending, setContactSubmitPending] = useState(false);
+
   const [tariffWaitlistPlan, setTariffWaitlistPlan] = useState<
     "day_pass" | "plus" | null
   >(null);
+
   const [waitlistContact, setWaitlistContact] = useState("");
   const [waitlistNote, setWaitlistNote] = useState("");
   const [waitlistSubmitPending, setWaitlistSubmitPending] = useState(false);
   const contactHeaderRef = useRef<HTMLDivElement>(null);
   const [contactHeaderInView, setContactHeaderInView] = useState(false);
+
   const [contactFieldPlaceholderShort, setContactFieldPlaceholderShort] =
     useState(false);
+
   const digitalNoticeRef = useRef<HTMLElement>(null);
   const [digitalNoticeVisible, setDigitalNoticeVisible] = useState(false);
   const reasonsIntroDecorRef = useRef<HTMLDivElement>(null);
+
   const [reasonsIntroDecorVisible, setReasonsIntroDecorVisible] =
     useState(false);
+
   const [reasonsPage, setReasonsPage] = useState(0);
+
   const [reasonsEnterAnim, setReasonsEnterAnim] = useState<
     "none" | "next" | "prev"
   >("none");
+
   const reasonsCardsRef = useRef<HTMLDivElement>(null);
   const reasonsMeasureRowsRef = useRef<HTMLDivElement>(null);
   const [reasonsRowMinHeight, setReasonsRowMinHeight] = useState(0);
 
   const recomputeReasonsRowMinHeight = useCallback(() => {
     const root = reasonsMeasureRowsRef.current;
+
     if (!root) return;
+
     const rows = root.querySelectorAll<HTMLElement>(
       "[data-home-reasons-measure-row]",
     );
+
     let max = 0;
+
     rows.forEach((row) => {
       max = Math.max(max, row.offsetHeight);
     });
@@ -656,11 +685,15 @@ export default function HomePage() {
 
   useEffect(() => {
     const el = reasonsCardsRef.current;
+
     if (!el) return;
+
     const ro = new ResizeObserver(() => {
       recomputeReasonsRowMinHeight();
     });
+
     ro.observe(el);
+
     return () => {
       ro.disconnect();
     };
@@ -688,210 +721,265 @@ export default function HomePage() {
 
   useEffect(() => {
     const el = heroDecorRef.current;
+
     if (!el) return;
+
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             setHeroDecorVisible(true);
             io.disconnect();
+
             return;
           }
         }
       },
       { root: null, rootMargin: "0px 0px -8% 0px", threshold: 0.15 },
     );
+
     io.observe(el);
+
     return () => io.disconnect();
   }, []);
 
   useEffect(() => {
     const el = aboutDecorRef.current;
+
     if (!el) return;
+
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             setAboutDecorVisible(true);
             io.disconnect();
+
             return;
           }
         }
       },
       { root: null, rootMargin: "0px 0px -12% 0px", threshold: 0.25 },
     );
+
     io.observe(el);
+
     return () => io.disconnect();
   }, []);
 
   useEffect(() => {
     const el = faqExplosionDecorRef.current;
+
     if (!el) return;
+
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             setFaqExplosionDecorVisible(true);
             io.disconnect();
+
             return;
           }
         }
       },
       { root: null, rootMargin: "0px 0px -12% 0px", threshold: 0.25 },
     );
+
     io.observe(el);
+
     return () => io.disconnect();
   }, []);
 
   useEffect(() => {
     const el = resourcesTitleRef.current;
+
     if (!el) return;
+
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             setResourcesTitleVisible(true);
             io.disconnect();
+
             return;
           }
         }
       },
       { root: null, rootMargin: "0px 0px -10% 0px", threshold: 0.2 },
     );
+
     io.observe(el);
+
     return () => io.disconnect();
   }, []);
 
   useEffect(() => {
     const el = coachingTitleRef.current;
+
     if (!el) return;
+
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             setCoachingTitleVisible(true);
             io.disconnect();
+
             return;
           }
         }
       },
       { root: null, rootMargin: "0px 0px -10% 0px", threshold: 0.2 },
     );
+
     io.observe(el);
+
     return () => io.disconnect();
   }, []);
 
   useEffect(() => {
     const el = servicesHeaderRef.current;
+
     if (!el) return;
+
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             setServicesHeaderInView(true);
             io.disconnect();
+
             return;
           }
         }
       },
       { root: null, rootMargin: "0px 0px -10% 0px", threshold: 0.2 },
     );
+
     io.observe(el);
+
     return () => io.disconnect();
   }, []);
 
   useEffect(() => {
     const el = reasonsIntroDecorRef.current;
+
     if (!el) return;
+
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             setReasonsIntroDecorVisible(true);
             io.disconnect();
+
             return;
           }
         }
       },
       { root: null, rootMargin: "0px 0px -10% 0px", threshold: 0.2 },
     );
+
     io.observe(el);
+
     return () => io.disconnect();
   }, []);
 
   useEffect(() => {
     const el = digitalNoticeRef.current;
+
     if (!el) return;
+
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             setDigitalNoticeVisible(true);
             io.disconnect();
+
             return;
           }
         }
       },
       { root: null, rootMargin: "0px 0px -10% 0px", threshold: 0.2 },
     );
+
     io.observe(el);
+
     return () => io.disconnect();
   }, []);
 
   useEffect(() => {
     const el = communityDecorRef.current;
+
     if (!el) return;
+
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             setCommunityDecorVisible(true);
             io.disconnect();
+
             return;
           }
         }
       },
       { root: null, rootMargin: "0px 0px -10% 0px", threshold: 0.2 },
     );
+
     io.observe(el);
+
     return () => io.disconnect();
   }, []);
 
   useEffect(() => {
     const el = footerDecorRef.current;
+
     if (!el) return;
+
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             setFooterDecorVisible(true);
             io.disconnect();
+
             return;
           }
         }
       },
       { root: null, rootMargin: "0px 0px -10% 0px", threshold: 0.2 },
     );
+
     io.observe(el);
+
     return () => io.disconnect();
   }, []);
 
   useEffect(() => {
     const el = contactHeaderRef.current;
+
     if (!el) return;
+
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             setContactHeaderInView(true);
             io.disconnect();
+
             return;
           }
         }
       },
       { root: null, rootMargin: "0px 0px -8% 0px", threshold: 0.15 },
     );
+
     io.observe(el);
+
     return () => io.disconnect();
   }, []);
 
@@ -907,25 +995,32 @@ export default function HomePage() {
 
   const handleHeroCreateProject = useCallback(async () => {
     setIsHeroCreatePending(true);
+
     try {
       if (session) {
         const project = await createProject();
+
         try {
           window.sessionStorage.setItem(LAST_EDITOR_PROJECT_ID_KEY, project.id);
         } catch {
           // ignore quota / private mode
         }
+
         router.push(`/projects/${project.id}`);
+
         return;
       }
 
       const created = await createGuestProject();
+
       writeGuestProjectToken(created.id, created.guestToken);
+
       try {
         window.sessionStorage.setItem(LAST_EDITOR_PROJECT_ID_KEY, created.id);
       } catch {
         // ignore quota / private mode
       }
+
       router.push(`/projects/${created.id}`);
     } catch (err) {
       const description =
@@ -934,6 +1029,7 @@ export default function HomePage() {
           : err instanceof Error
             ? err.message
             : undefined;
+
       toast.error(t("createProjectFailed"), { description });
     } finally {
       setIsHeroCreatePending(false);
@@ -943,10 +1039,13 @@ export default function HomePage() {
   const handleContactSubmit = useCallback(
     async (e: React.FormEvent<HTMLFormElement>) => {
       e.preventDefault();
+
       const contact = formContact.trim();
       const message = formMessage.trim();
+
       if (!contact || !message) return;
       setContactSubmitPending(true);
+
       try {
         await submitContactMessage({ contact, message, locale });
         toast.success(t("homeContactSubmitSuccess"));
@@ -959,6 +1058,7 @@ export default function HomePage() {
             : err instanceof Error
               ? err.message
               : undefined;
+
         toast.error(t("homeContactSubmitError"), { description });
       } finally {
         setContactSubmitPending(false);
@@ -983,23 +1083,32 @@ export default function HomePage() {
     async (e: React.FormEvent<HTMLFormElement>) => {
       e.preventDefault();
       if (!tariffWaitlistPlan) return;
+
       const contact = waitlistContact.trim();
+
       if (!contact) return;
+
       const planLabel =
         tariffWaitlistPlan === "day_pass"
           ? t("homeSvcGroupsTitle")
           : `${t("homeSvcProgramsPlus")} (${t("homeSvcProgramsBadge")})`;
+
       const lines = [
         t("homeTariffWaitlistMessageSubject"),
         `${t("homeTariffWaitlistMessagePlanKey")}: ${planLabel}`,
         `${t("homeTariffWaitlistMessageLocaleKey")}: ${locale}`,
       ];
+
       const note = waitlistNote.trim();
+
       if (note) {
         lines.push("", `${t("homeTariffWaitlistMessageNoteKey")}:`, note);
       }
+
       const message = lines.join("\n");
+
       setWaitlistSubmitPending(true);
+
       try {
         await submitContactMessage({ contact, message, locale });
         toast.success(t("homeContactSubmitSuccess"));
@@ -1013,6 +1122,7 @@ export default function HomePage() {
             : err instanceof Error
               ? err.message
               : undefined;
+
         toast.error(t("homeContactSubmitError"), { description });
       } finally {
         setWaitlistSubmitPending(false);

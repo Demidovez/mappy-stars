@@ -17,6 +17,7 @@ export function CommunityLottie({ className }: CommunityLottieProps) {
   const lottieRef = useRef<LottieRefCurrentProps | null>(null);
   const [animationData, setAnimationData] = useState<unknown>(null);
   const [inView, setInView] = useState(false);
+
   const [reduceMotion, setReduceMotion] = useState(() =>
     typeof window !== "undefined"
       ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -26,34 +27,43 @@ export function CommunityLottie({ className }: CommunityLottieProps) {
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const onChange = () => setReduceMotion(mq.matches);
+
     mq.addEventListener("change", onChange);
+
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
   useEffect(() => {
     const el = wrapRef.current;
+
     if (!el) return;
+
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             setInView(true);
             io.disconnect();
+
             return;
           }
         }
       },
       { root: null, rootMargin: "0px 0px -10% 0px", threshold: 0.2 },
     );
+
     io.observe(el);
+
     return () => io.disconnect();
   }, []);
 
   useEffect(() => {
     let cancelled = false;
+
     void fetch("/community-people.json")
       .then((res) => {
         if (!res.ok) throw new Error("Failed to load animation");
+
         return res.json() as Promise<unknown>;
       })
       .then((data) => {
@@ -62,6 +72,7 @@ export function CommunityLottie({ className }: CommunityLottieProps) {
       .catch(() => {
         if (!cancelled) setAnimationData(null);
       });
+
     return () => {
       cancelled = true;
     };
@@ -69,22 +80,31 @@ export function CommunityLottie({ className }: CommunityLottieProps) {
 
   useEffect(() => {
     if (!animationData) return;
+
     let id2: number | undefined;
+
     const id1 = window.requestAnimationFrame(() => {
       id2 = window.requestAnimationFrame(() => {
         const api = lottieRef.current;
+
         if (!api) return;
+
         if (reduceMotion) {
           api.goToAndStop(0, true);
+
           return;
         }
+
         if (!inView) {
           api.goToAndStop(0, true);
+
           return;
         }
+
         api.goToAndPlay(0, true);
       });
     });
+
     return () => {
       window.cancelAnimationFrame(id1);
       if (id2 !== undefined) window.cancelAnimationFrame(id2);
@@ -93,11 +113,13 @@ export function CommunityLottie({ className }: CommunityLottieProps) {
 
   useEffect(() => {
     if (!animationData) return;
+
     const id = window.requestAnimationFrame(() => {
       recolorLottieSvgPurplesToBrand(
         lottieRef.current?.animationContainerRef?.current ?? null,
       );
     });
+
     return () => window.cancelAnimationFrame(id);
   }, [animationData]);
 

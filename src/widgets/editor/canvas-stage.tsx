@@ -67,7 +67,6 @@ import { Button, Slider } from "@/shared/ui";
 
 const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 8;
-
 /** User-facing zoom range relative to “fit poster in viewport” (percent). */
 const ZOOM_HUD_MIN_PERCENT_OF_FIT = 10;
 const ZOOM_HUD_MAX_PERCENT_OF_FIT = 1000;
@@ -89,6 +88,7 @@ const LAYER_ORDER_DRAG_PREVIEW_ROTATE_Y_DEG = 45;
 const LAYER_ORDER_DRAG_Z_STEP_POSTER = 16;
 /** Applied to fit zoom during layer reorder so tilted poster (rotateY) stays inside the viewport. */
 const LAYER_ORDER_DRAG_FIT_ZOOM_FACTOR = 0.9;
+
 /**
  * Per-layer cast in 3D reorder mode: CSS drop-shadow follows painted pixels (not the layout box),
  * so silhouettes (maps, text) read more like a lifted object than a rectangular ring.
@@ -101,7 +101,6 @@ const MARQUEE_STROKE = "rgba(33, 152, 237, 0.95)";
 const MARQUEE_STROKE_ON_BLUE_POSTER = "rgba(255, 255, 255, 0.95)";
 /** Debounce before GET `/star-map/preview` so rapid config edits coalesce. */
 const STAR_MAP_PREVIEW_DEBOUNCE_MS = 500;
-
 /** Poster-space padding between element bounds and the blue selection chrome (inset inside the chrome). */
 const DIVIDER_SELECTION_CHROME_PAD_PX = 40;
 
@@ -115,6 +114,7 @@ function selectionChromePadForElement(element: EditorElement): {
       padY: DIVIDER_SELECTION_CHROME_PAD_PX,
     };
   }
+
   if (element.type !== "star-map") {
     return { padX: 0, padY: 0 };
   }
@@ -140,7 +140,9 @@ function layerOuterFramePlacementStyle(
     element.id === layerOrderDragActiveId
       ? stackIndex
       : (committedVisibleStackIndexById.get(element.id) ?? 0);
+
   const zLiftPx = depthIndex * LAYER_ORDER_DRAG_Z_STEP_POSTER * zoom;
+
   const layerTransform = layerOrderDragPreview
     ? `translateZ(${zLiftPx}px) rotate(${element.rotation}deg)`
     : `rotate(${element.rotation}deg)`;
@@ -205,6 +207,7 @@ function computeFitZoom(
 ): number {
   const zw = (viewportWidth - VIEWPORT_PADDING) / posterWidth;
   const zh = (viewportHeight - VIEWPORT_PADDING) / posterHeight;
+
   return clamp(Math.min(zw, zh), MIN_ZOOM, MAX_ZOOM);
 }
 
@@ -231,15 +234,18 @@ function clampZoomToFitHudRange(
   ) {
     return zoomValue;
   }
+
   const fitZ = computeFitZoom(
     viewportWidth,
     viewportHeight,
     posterWidth,
     posterHeight,
   );
+
   if (fitZ <= 1e-12) {
     return zoomValue;
   }
+
   return clamp(zoomValue, zoomMinForFit(fitZ), zoomMaxForFit(fitZ));
 }
 
@@ -254,6 +260,7 @@ function computeFitFromViewportRect(
     posterWidth,
     posterHeight,
   );
+
   return {
     zoom: nextZoom,
     panX: (rect.width - posterWidth * nextZoom) / 2,
@@ -268,12 +275,15 @@ function spaceKeyActivatesCanvasPan(
   if (!target || !(target instanceof HTMLElement)) {
     return false;
   }
+
   if (target.closest("input, textarea, select, [contenteditable='true']")) {
     return false;
   }
+
   if (!canvasRoot || !canvasRoot.contains(target)) {
     return false;
   }
+
   return true;
 }
 
@@ -296,14 +306,12 @@ function posterOverflowMaskStyle(
   const eh = elementHeight * layoutZoom;
   const W = posterWidth * layoutZoom;
   const H = posterHeight * layoutZoom;
-
   const x1 = Math.max(0, el);
   const y1 = Math.max(0, et);
   const x2 = Math.min(W, el + ew);
   const y2 = Math.min(H, et + eh);
   const iw = x2 - x1;
   const ih = y2 - y1;
-
   const clipLeft = x1 - el;
   const clipTop = y1 - et;
 
@@ -383,6 +391,7 @@ function computeProportionalResizeDimensions(
 ): { nextW: number; nextH: number } {
   const ratio = startHeight > 1e-6 ? startWidth / startHeight : 1;
   const delta = (dw + dh) / 2;
+
   let nextW = startWidth + delta;
   let nextH = nextW / ratio;
 
@@ -390,14 +399,17 @@ function computeProportionalResizeDimensions(
     nextH = maxDim;
     nextW = nextH * ratio;
   }
+
   if (nextW > maxDim) {
     nextW = maxDim;
     nextH = nextW / ratio;
   }
+
   if (nextH < minSide) {
     nextH = minSide;
     nextW = nextH * ratio;
   }
+
   if (nextW < minSide) {
     nextW = minSide;
     nextH = nextW / ratio;
@@ -424,9 +436,11 @@ function buildAlignmentTargets(
     if (excludeIds.has(el.id) || el.visible === false) {
       continue;
     }
+
     if (el.type === "canvas-frame") {
       continue;
     }
+
     xs.add(el.x);
     xs.add(el.x + el.width / 2);
     xs.add(el.x + el.width);
@@ -457,6 +471,7 @@ function snapScalarAxis(
       { pos: t - size, dist: Math.abs(rawStart + size - t) },
       { pos: t - size / 2, dist: Math.abs(rawStart + size / 2 - t) },
     ];
+
     for (const c of candidates) {
       if (c.dist < bestDist) {
         bestDist = c.dist;
@@ -477,7 +492,6 @@ function posterAabbForElement(element: EditorElement): {
   maxY: number;
 } {
   const el = element;
-
   const rad = (el.rotation * Math.PI) / 180;
   const cx = el.x + el.width / 2;
   const cy = el.y + el.height / 2;
@@ -485,6 +499,7 @@ function posterAabbForElement(element: EditorElement): {
   const hh = el.height / 2;
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);
+
   const corners = [
     { lx: -hw, ly: -hh },
     { lx: hw, ly: -hh },
@@ -494,8 +509,10 @@ function posterAabbForElement(element: EditorElement): {
     x: cx + lx * cos - ly * sin,
     y: cy + lx * sin + ly * cos,
   }));
+
   const xs = corners.map((c) => c.x);
   const ys = corners.map((c) => c.y);
+
   return {
     minX: Math.min(...xs),
     minY: Math.min(...ys),
@@ -521,18 +538,23 @@ function collectElementsInMarquee(
   marqueePoster: { minX: number; minY: number; maxX: number; maxY: number },
 ): string[] {
   const ids: string[] = [];
+
   for (const el of elements) {
     if (el.visible === false) {
       continue;
     }
+
     if (el.type === "canvas-frame") {
       continue;
     }
+
     const box = posterAabbForElement(el);
+
     if (aabbsIntersect(box, marqueePoster)) {
       ids.push(el.id);
     }
   }
+
   return ids;
 }
 
@@ -625,6 +647,7 @@ export function CanvasStage({
   const fittedForRef = useRef<string | null>(null);
   /** Avoid re-fitting on every frame while layer-order drag preview stays active. */
   const layerOrderDragFitLatchRef = useRef(false);
+
   /** View before auto-fit on layer-order drag; restored when drag preview ends. */
   const viewBeforeLayerOrderDragRef = useRef<{
     zoom: number;
@@ -636,12 +659,16 @@ export function CanvasStage({
   const [panX, setPanX] = useState(0);
   const [panY, setPanY] = useState(0);
   const [spaceHeld, setSpaceHeld] = useState(false);
+
   const [viewportPanPointerId, setViewportPanPointerId] = useState<
     number | null
   >(null);
+
   const [dragState, setDragState] = useState<DragState | null>(null);
+
   const [alignmentGuides, setAlignmentGuides] =
     useState<AlignmentGuides | null>(null);
+
   const [zoomSliderOpen, setZoomSliderOpen] = useState(false);
   const zoomHudRef = useRef<HTMLDivElement | null>(null);
   const suppressNextStageClickClearRef = useRef(false);
@@ -673,6 +700,7 @@ export function CanvasStage({
    * and skip `onCanvasElementDragEnd(true)`.
    */
   const suppressViewportLostCaptureRef = useRef(false);
+
   dragStateRef.current = dragState;
 
   useLayoutEffect(() => {
@@ -682,7 +710,9 @@ export function CanvasStage({
   useLayoutEffect(() => {
     if (!layerOrderDragPreview) {
       layerOrderDragFitLatchRef.current = false;
+
       const snap = viewBeforeLayerOrderDragRef.current;
+
       if (snap != null) {
         viewBeforeLayerOrderDragRef.current = null;
         viewRef.current = {
@@ -694,8 +724,10 @@ export function CanvasStage({
         setPanX(snap.panX);
         setPanY(snap.panY);
       }
+
       return;
     }
+
     if (layerOrderDragFitLatchRef.current) {
       return;
     }
@@ -708,23 +740,29 @@ export function CanvasStage({
 
     const applyFit = (): boolean => {
       const el = viewportRef.current;
+
       if (!el) {
         return false;
       }
+
       const r = el.getBoundingClientRect();
+
       if (r.width < 8 || r.height < 8) {
         return false;
       }
+
       const next = computeFitFromViewportRect(
         r,
         project.posterWidth,
         project.posterHeight,
       );
+
       const zoomFit = clamp(
         next.zoom * LAYER_ORDER_DRAG_FIT_ZOOM_FACTOR,
         MIN_ZOOM,
         MAX_ZOOM,
       );
+
       const panXFit = (r.width - project.posterWidth * zoomFit) / 2;
       const panYFit = (r.height - project.posterHeight * zoomFit) / 2;
 
@@ -737,15 +775,18 @@ export function CanvasStage({
       setZoom(zoomFit);
       setPanX(panXFit);
       setPanY(panYFit);
+
       return true;
     };
 
     if (applyFit()) {
       return;
     }
+
     const id = requestAnimationFrame(() => {
       applyFit();
     });
+
     return () => {
       window.cancelAnimationFrame(id);
     };
@@ -755,14 +796,19 @@ export function CanvasStage({
     if (selectedElementIds.length > 0) {
       return;
     }
+
     const stage = stageRef.current;
+
     if (!stage) {
       return;
     }
+
     const ae = document.activeElement;
+
     if (!(ae instanceof HTMLElement)) {
       return;
     }
+
     if (ae === stage || stage.contains(ae)) {
       ae.blur();
     }
@@ -772,13 +818,17 @@ export function CanvasStage({
     if (!zoomSliderOpen) {
       return;
     }
+
     const onPointerDownCapture = (event: PointerEvent) => {
       const node = zoomHudRef.current;
+
       if (node && !node.contains(event.target as Node)) {
         setZoomSliderOpen(false);
       }
     };
+
     document.addEventListener("pointerdown", onPointerDownCapture, true);
+
     return () =>
       document.removeEventListener("pointerdown", onPointerDownCapture, true);
   }, [zoomSliderOpen]);
@@ -818,10 +868,13 @@ export function CanvasStage({
     const ordered = [...project.elements]
       .filter((element) => element.visible !== false)
       .sort((left, right) => left.layerOrder - right.layerOrder);
+
     const map = new Map<string, number>();
+
     ordered.forEach((el, index) => {
       map.set(el.id, index);
     });
+
     return map;
   }, [project.elements]);
 
@@ -846,6 +899,7 @@ export function CanvasStage({
    */
   const zoomHudModel = useMemo(() => {
     const { w, h } = hudViewportSize;
+
     if (
       w < 8 ||
       h < 8 ||
@@ -854,15 +908,18 @@ export function CanvasStage({
     ) {
       return { mode: "absolute" as const };
     }
+
     const fitZ = computeFitZoom(
       w,
       h,
       project.posterWidth,
       project.posterHeight,
     );
+
     if (fitZ <= 1e-12) {
       return { mode: "absolute" as const };
     }
+
     return {
       mode: "fitRelative" as const,
       percent: clamp(
@@ -892,6 +949,7 @@ export function CanvasStage({
   ) => {
     const x = (clientX - viewportRect.left - px) / z;
     const y = (clientY - viewportRect.top - py) / z;
+
     return { x, y };
   };
 
@@ -904,12 +962,16 @@ export function CanvasStage({
       if (!session.active) {
         return;
       }
+
       const vp = viewportRef.current;
+
       if (!vp) {
         return;
       }
+
       const rect = vp.getBoundingClientRect();
       const { zoom: z, panX: px, panY: py } = viewRef.current;
+
       const p0 = clientToPoster(
         session.startClientX,
         session.startClientY,
@@ -918,19 +980,24 @@ export function CanvasStage({
         px,
         py,
       );
+
       const p1 = clientToPoster(endClientX, endClientY, rect, z, px, py);
+
       const marqueePoster = {
         minX: Math.min(p0.x, p1.x),
         minY: Math.min(p0.y, p1.y),
         maxX: Math.max(p0.x, p1.x),
         maxY: Math.max(p0.y, p1.y),
       };
+
       const layerOrder = new Map(
         sortedElements.map((el, i) => [el.id, i] as const),
       );
+
       const ids = collectElementsInMarquee(sortedElements, marqueePoster).sort(
         (a, b) => (layerOrder.get(a) ?? 0) - (layerOrder.get(b) ?? 0),
       );
+
       onMarqueeSelect(
         ids,
         session.additive,
@@ -946,6 +1013,7 @@ export function CanvasStage({
 
   useLayoutEffect(() => {
     const el = viewportRef.current;
+
     if (!el) {
       return;
     }
@@ -956,15 +1024,19 @@ export function CanvasStage({
       if (fittedForRef.current === fitKey) {
         return;
       }
+
       const r = el.getBoundingClientRect();
+
       if (r.width < 8 || r.height < 8) {
         return;
       }
+
       const next = computeFitFromViewportRect(
         r,
         project.posterWidth,
         project.posterHeight,
       );
+
       fittedForRef.current = fitKey;
       setZoom(next.zoom);
       setPanX(next.panX);
@@ -973,10 +1045,13 @@ export function CanvasStage({
 
     const clampToHudZoom = () => {
       const r = el.getBoundingClientRect();
+
       if (r.width < 8 || r.height < 8) {
         return;
       }
+
       const v = viewRef.current;
+
       const nextZ = clampZoomToFitHudRange(
         v.zoom,
         r.width,
@@ -984,15 +1059,18 @@ export function CanvasStage({
         project.posterWidth,
         project.posterHeight,
       );
+
       if (Math.abs(nextZ - v.zoom) <= 1e-9) {
         return;
       }
+
       const cx = r.width / 2;
       const cy = r.height / 2;
       const ox = (cx - v.panX) / v.zoom;
       const oy = (cy - v.panY) / v.zoom;
       const newPanX = cx - ox * nextZ;
       const newPanY = cy - oy * nextZ;
+
       viewRef.current = { zoom: nextZ, panX: newPanX, panY: newPanY };
       setZoom(nextZ);
       setPanX(newPanX);
@@ -1002,18 +1080,22 @@ export function CanvasStage({
     const ro = new ResizeObserver(() => {
       requestAnimationFrame(() => {
         const r = el.getBoundingClientRect();
+
         setHudViewportSize({ w: r.width, h: r.height });
         tryFit();
         clampToHudZoom();
       });
     });
+
     ro.observe(el);
     requestAnimationFrame(() => {
       const r = el.getBoundingClientRect();
+
       setHudViewportSize({ w: r.width, h: r.height });
       tryFit();
       clampToHudZoom();
     });
+
     return () => ro.disconnect();
   }, [project.id, project.posterHeight, project.posterWidth]);
 
@@ -1022,20 +1104,26 @@ export function CanvasStage({
       if (event.code !== "Space") {
         return;
       }
+
       if (!spaceKeyActivatesCanvasPan(event.target, viewportRef.current)) {
         return;
       }
+
       event.preventDefault();
       setSpaceHeld(true);
     };
+
     const onKeyUp = (event: KeyboardEvent) => {
       if (event.code !== "Space") {
         return;
       }
+
       setSpaceHeld(false);
     };
+
     window.addEventListener("keydown", onKeyDown, true);
     window.addEventListener("keyup", onKeyUp, true);
+
     return () => {
       window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("keyup", onKeyUp, true);
@@ -1044,6 +1132,7 @@ export function CanvasStage({
 
   useEffect(() => {
     const el = viewportRef.current;
+
     if (!el) {
       return;
     }
@@ -1054,6 +1143,7 @@ export function CanvasStage({
 
       let deltaX = event.deltaX;
       let deltaY = event.deltaY;
+
       if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) {
         deltaX *= 16;
         deltaY *= 16;
@@ -1066,11 +1156,13 @@ export function CanvasStage({
 
       if (zoomGesture) {
         event.preventDefault();
+
         const mx = event.clientX - rect.left;
         const my = event.clientY - rect.top;
         const ox = (mx - px) / z;
         const oy = (my - py) / z;
         const factor = Math.exp(-deltaY * ZOOM_WHEEL_SENSITIVITY);
+
         const newZoom = clampZoomToFitHudRange(
           z * factor,
           rect.width,
@@ -1078,8 +1170,10 @@ export function CanvasStage({
           project.posterWidth,
           project.posterHeight,
         );
+
         const newPanX = mx - ox * newZoom;
         const newPanY = my - oy * newZoom;
+
         viewRef.current = {
           zoom: newZoom,
           panX: newPanX,
@@ -1088,28 +1182,35 @@ export function CanvasStage({
         setZoom(newZoom);
         setPanX(newPanX);
         setPanY(newPanY);
+
         return;
       }
 
       event.preventDefault();
+
       const nextPanX = px - deltaX;
       const nextPanY = py - deltaY;
+
       viewRef.current = { zoom: z, panX: nextPanX, panY: nextPanY };
       setPanX(nextPanX);
       setPanY(nextPanY);
     };
 
     el.addEventListener("wheel", onWheel, { passive: false });
+
     return () => el.removeEventListener("wheel", onWheel);
   }, [project.posterHeight, project.posterWidth]);
 
   const endViewportPan = (event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = panDragRef.current;
+
     if (!drag || drag.pointerId !== event.pointerId) {
       return;
     }
+
     panDragRef.current = null;
     setViewportPanPointerId(null);
+
     try {
       event.currentTarget.releasePointerCapture(event.pointerId);
     } catch {
@@ -1128,17 +1229,22 @@ export function CanvasStage({
     clientY: number,
   ) => {
     const vp = viewportRef.current;
+
     if (!vp) {
       return;
     }
+
     const vr = vp.getBoundingClientRect();
+
     if (!session.active) {
       const dx = clientX - session.startClientX;
       const dy = clientY - session.startClientY;
+
       if (Math.hypot(dx, dy) >= MARQUEE_THRESHOLD_PX) {
         session.active = true;
       }
     }
+
     if (session.active) {
       setMarqueeBox({
         x: Math.min(session.startClientX, clientX) - vr.left,
@@ -1153,10 +1259,14 @@ export function CanvasStage({
   const endStarMapResize = useCallback(
     (scheduleAutosave: boolean) => {
       const had = starMapResizeRef.current != null;
+
       starMapResizeRef.current = null;
+
       const capturePid = elementDragPointerIdRef.current;
+
       if (capturePid != null && viewportRef.current) {
         suppressViewportLostCaptureRef.current = true;
+
         try {
           viewportRef.current.releasePointerCapture(capturePid);
         } catch {
@@ -1165,7 +1275,9 @@ export function CanvasStage({
           suppressViewportLostCaptureRef.current = false;
         }
       }
+
       elementDragPointerIdRef.current = null;
+
       if (had) {
         onStarMapResizeGestureEnd?.();
         onCanvasElementDragEnd?.(scheduleAutosave);
@@ -1177,10 +1289,13 @@ export function CanvasStage({
   const handleStarMapResizePointerMove = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
       const g = starMapResizeRef.current;
+
       if (!g || !viewportRef.current) {
         return;
       }
+
       const el = project.elements.find((e) => e.id === g.elementId);
+
       if (!el) {
         return;
       }
@@ -1195,7 +1310,6 @@ export function CanvasStage({
       const sin = Math.sin(rad);
       const dw = dpx * cos + dpy * sin;
       const dh = -dpx * sin + dpy * cos;
-
       const minSide = 32;
       const maxDim = Math.max(project.posterWidth, project.posterHeight) * 8;
 
@@ -1238,6 +1352,7 @@ export function CanvasStage({
               g.imageAnchorPosterX ?? el.x,
               g.imageAnchorPosterY ?? el.y,
             );
+
         onStarMapResize(el.id, patch);
 
         return;
@@ -1275,6 +1390,7 @@ export function CanvasStage({
               g.imageAnchorPosterX ?? el.x,
               g.imageAnchorPosterY ?? el.y,
             );
+
         onStarMapResize(el.id, patch);
 
         return;
@@ -1288,12 +1404,14 @@ export function CanvasStage({
 
       let nextW: number;
       let nextH: number;
+
       if (g.resizeMode === "star-map-circle") {
         if (aspectLock) {
           const side = Math.min(
             maxDim,
             Math.max(minSide, g.startWidth + (dw + dh) / 2),
           );
+
           nextW = nextH = side;
         } else {
           nextW = Math.min(maxDim, Math.max(minSide, g.startWidth + dw));
@@ -1322,6 +1440,7 @@ export function CanvasStage({
             g.imageAnchorPosterX ?? el.x,
             g.imageAnchorPosterY ?? el.y,
           );
+
       onStarMapResize(el.id, patch);
     },
     [
@@ -1340,6 +1459,7 @@ export function CanvasStage({
       elementDragPointerIdRef.current === event.pointerId
     ) {
       handleStarMapResizePointerMove(event);
+
       return;
     }
 
@@ -1348,21 +1468,27 @@ export function CanvasStage({
       elementDragPointerIdRef.current === event.pointerId
     ) {
       handlePointerMove(event);
+
       return;
     }
 
     const ms = marqueeSessionRef.current;
+
     if (ms && ms.root === "viewport" && ms.pointerId === event.pointerId) {
       updateMarqueeBoxFromClient(ms, event.clientX, event.clientY);
+
       return;
     }
 
     const drag = panDragRef.current;
+
     if (!drag || drag.pointerId !== event.pointerId) {
       return;
     }
+
     const nextPanX = drag.startPanX + event.clientX - drag.startClientX;
     const nextPanY = drag.startPanY + event.clientY - drag.startClientY;
+
     viewRef.current = {
       zoom: viewRef.current.zoom,
       panX: nextPanX,
@@ -1380,6 +1506,7 @@ export function CanvasStage({
       elementDragPointerIdRef.current === event.pointerId
     ) {
       endStarMapResize(true);
+
       return;
     }
 
@@ -1389,6 +1516,7 @@ export function CanvasStage({
     ) {
       // Grey padding around the poster is part of the editor; same autosave as releasing on the poster.
       endElementDrag(true);
+
       return;
     }
 
@@ -1411,6 +1539,7 @@ export function CanvasStage({
       elementDragPointerIdRef.current === event.pointerId
     ) {
       endStarMapResize(false);
+
       return;
     }
 
@@ -1419,18 +1548,22 @@ export function CanvasStage({
       dragStateRef.current != null
     ) {
       endElementDrag(false);
+
       return;
     }
 
     const session = marqueeSessionRef.current;
+
     if (
       session &&
       session.root === "viewport" &&
       session.pointerId === event.pointerId
     ) {
       abortMarqueeSession();
+
       return;
     }
+
     endViewportPan(event);
   };
 
@@ -1442,6 +1575,7 @@ export function CanvasStage({
       elementDragPointerIdRef.current === event.pointerId
     ) {
       endStarMapResize(false);
+
       return;
     }
 
@@ -1450,23 +1584,28 @@ export function CanvasStage({
       elementDragPointerIdRef.current === event.pointerId
     ) {
       endElementDrag(false);
+
       return;
     }
 
     const session = marqueeSessionRef.current;
+
     if (
       session &&
       session.root === "viewport" &&
       session.pointerId === event.pointerId
     ) {
       abortMarqueeSession();
+
       return;
     }
+
     endViewportPan(event);
   };
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     const ds = dragStateRef.current;
+
     if (!ds || !viewportRef.current) {
       return;
     }
@@ -1479,13 +1618,14 @@ export function CanvasStage({
     const rect = viewportRef.current.getBoundingClientRect();
     const { zoom: z, panX: px, panY: py } = viewRef.current;
     const p = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
-
     const rawX = p.x - ds.offsetX;
     const rawY = p.y - ds.offsetY;
     const dragged = project.elements.find((e) => e.id === ds.primaryId);
     const startPrimary = ds.initialPositions[ds.primaryId];
+
     if (!startPrimary) {
       setAlignmentGuides(null);
+
       return;
     }
 
@@ -1501,14 +1641,17 @@ export function CanvasStage({
     if (dragged && pointerOnPoster) {
       const excludeDragGroup = new Set(ds.memberIds);
       const threshold = ALIGN_SNAP_SCREEN_PX / z;
+
       const { xs, ys } = buildAlignmentTargets(
         project.elements,
         excludeDragGroup,
         project.posterWidth,
         project.posterHeight,
       );
+
       const sx = snapScalarAxis(rawX, dragged.width, xs, threshold);
       const sy = snapScalarAxis(rawY, dragged.height, ys, threshold);
+
       primaryX = sx.value;
       primaryY = sy.value;
       setAlignmentGuides({
@@ -1521,12 +1664,15 @@ export function CanvasStage({
 
     const dx = primaryX - startPrimary.x;
     const dy = primaryY - startPrimary.y;
+
     const moves = ds.memberIds
       .map((id) => {
         const start = ds.initialPositions[id];
+
         if (!start) {
           return null;
         }
+
         return {
           elementId: id,
           x: start.x + dx,
@@ -1544,8 +1690,10 @@ export function CanvasStage({
 
   const endElementDrag = (scheduleAutosave = true) => {
     const capturePid = elementDragPointerIdRef.current;
+
     if (capturePid != null && viewportRef.current) {
       suppressViewportLostCaptureRef.current = true;
+
       try {
         viewportRef.current.releasePointerCapture(capturePid);
       } catch {
@@ -1554,13 +1702,17 @@ export function CanvasStage({
         suppressViewportLostCaptureRef.current = false;
       }
     }
+
     elementDragPointerIdRef.current = null;
 
     const hadDrag = dragStateRef.current != null;
+
     dragStateRef.current = null;
+
     if (hadDrag) {
       onCanvasElementDragEnd?.(scheduleAutosave);
     }
+
     moveHistoryPrimedRef.current = false;
     setDragState(null);
     setAlignmentGuides(null);
@@ -1575,15 +1727,21 @@ export function CanvasStage({
     ) {
       return false;
     }
+
     const session = marqueeSessionRef.current;
+
     if (!session || session.pointerId !== event.pointerId) {
       return false;
     }
+
     const { active, additive, root } = session;
+
     marqueeSessionRef.current = null;
     setMarqueeBox(null);
+
     const releaseEl =
       root === "viewport" ? viewportRef.current : stageRef.current;
+
     if (releaseEl) {
       try {
         releaseEl.releasePointerCapture(event.pointerId);
@@ -1598,6 +1756,7 @@ export function CanvasStage({
     } else if (!additive) {
       onSelect(null);
     }
+
     return true;
   };
 
@@ -1609,6 +1768,7 @@ export function CanvasStage({
     ) {
       return;
     }
+
     marqueeAdditiveBaseRef.current = selectedElementIds;
     marqueeSessionRef.current = {
       pointerId: event.pointerId,
@@ -1618,6 +1778,7 @@ export function CanvasStage({
       active: false,
       root: "stage",
     };
+
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
     } catch {
@@ -1631,16 +1792,19 @@ export function CanvasStage({
       elementDragPointerIdRef.current === event.pointerId
     ) {
       handleStarMapResizePointerMove(event);
+
       return;
     }
 
     const session = marqueeSessionRef.current;
+
     if (
       session &&
       session.pointerId === event.pointerId &&
       session.root === "stage"
     ) {
       updateMarqueeBoxFromClient(session, event.clientX, event.clientY);
+
       return;
     }
 
@@ -1653,6 +1817,7 @@ export function CanvasStage({
       elementDragPointerIdRef.current === event.pointerId
     ) {
       endStarMapResize(true);
+
       return;
     }
 
@@ -1661,11 +1826,14 @@ export function CanvasStage({
       elementDragPointerIdRef.current === event.pointerId
     ) {
       endElementDrag(true);
+
       return;
     }
+
     if (finishMarqueeOnPointerUp(event)) {
       return;
     }
+
     endElementDrag(true);
   };
 
@@ -1677,6 +1845,7 @@ export function CanvasStage({
       elementDragPointerIdRef.current === event.pointerId
     ) {
       endStarMapResize(false);
+
       return;
     }
 
@@ -1685,17 +1854,22 @@ export function CanvasStage({
       elementDragPointerIdRef.current === event.pointerId
     ) {
       endElementDrag(false);
+
       return;
     }
+
     const session = marqueeSessionRef.current;
+
     if (
       session &&
       session.root === "stage" &&
       session.pointerId === event.pointerId
     ) {
       abortMarqueeSession();
+
       return;
     }
+
     endElementDrag(true);
   };
 
@@ -1709,12 +1883,14 @@ export function CanvasStage({
     ) {
       return;
     }
+
     if (
       elementDragPointerIdRef.current != null &&
       elementDragPointerIdRef.current === event.pointerId
     ) {
       return;
     }
+
     endElementDrag(false);
   };
 
@@ -1722,6 +1898,7 @@ export function CanvasStage({
     event: ReactPointerEvent<HTMLDivElement>,
   ) => {
     const session = marqueeSessionRef.current;
+
     if (
       !session ||
       session.pointerId !== event.pointerId ||
@@ -1729,23 +1906,29 @@ export function CanvasStage({
     ) {
       return;
     }
+
     abortMarqueeSession();
   };
 
   const applyFitToViewport = useCallback(() => {
     const el = viewportRef.current;
+
     if (!el) {
       return;
     }
+
     const r = el.getBoundingClientRect();
+
     if (r.width < 8 || r.height < 8) {
       return;
     }
+
     const next = computeFitFromViewportRect(
       r,
       project.posterWidth,
       project.posterHeight,
     );
+
     viewRef.current = {
       zoom: next.zoom,
       panX: next.panX,
@@ -1758,14 +1941,17 @@ export function CanvasStage({
 
   const applyZoomFromSliderPercent = useCallback((percent: number) => {
     const el = viewportRef.current;
+
     if (!el) {
       return;
     }
+
     const pct = clamp(
       percent,
       ZOOM_HUD_MIN_PERCENT_OF_FIT,
       ZOOM_HUD_MAX_PERCENT_OF_FIT,
     );
+
     const newZoom = pct / 100;
     const r = el.getBoundingClientRect();
     const { zoom: z, panX: px, panY: py } = viewRef.current;
@@ -1775,6 +1961,7 @@ export function CanvasStage({
     const oy = (cy - py) / z;
     const newPanX = cx - ox * newZoom;
     const newPanY = cy - oy * newZoom;
+
     viewRef.current = {
       zoom: newZoom,
       panX: newPanX,
@@ -1788,27 +1975,34 @@ export function CanvasStage({
   const applyZoomFromHudPercentOfFit = useCallback(
     (percent: number) => {
       const el = viewportRef.current;
+
       if (!el) {
         return;
       }
+
       const r = el.getBoundingClientRect();
+
       if (r.width < 8 || r.height < 8) {
         return;
       }
+
       const fitZ = computeFitZoom(
         r.width,
         r.height,
         project.posterWidth,
         project.posterHeight,
       );
+
       if (fitZ <= 1e-12) {
         return;
       }
+
       const pct = clamp(
         percent,
         ZOOM_HUD_MIN_PERCENT_OF_FIT,
         ZOOM_HUD_MAX_PERCENT_OF_FIT,
       );
+
       const newZoom = (pct / 100) * fitZ;
       const { zoom: z, panX: px, panY: py } = viewRef.current;
       const cx = r.width / 2;
@@ -1817,6 +2011,7 @@ export function CanvasStage({
       const oy = (cy - py) / z;
       const newPanX = cx - ox * newZoom;
       const newPanY = cy - oy * newZoom;
+
       viewRef.current = {
         zoom: newZoom,
         panX: newPanX,
@@ -1838,14 +2033,15 @@ export function CanvasStage({
     }
 
     event.stopPropagation();
-    const additive = event.metaKey || event.ctrlKey;
 
+    const additive = event.metaKey || event.ctrlKey;
     const rect = viewportRef.current.getBoundingClientRect();
     const { zoom: z, panX: px, panY: py } = viewRef.current;
     const p = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
 
     const isDraggable = (id: string) => {
       const el = project.elements.find((e) => e.id === id);
+
       return Boolean(el && !el.locked && el.type !== "canvas-frame");
     };
 
@@ -1863,12 +2059,15 @@ export function CanvasStage({
 
       for (const id of selectedElementIds) {
         const el = project.elements.find((e) => e.id === id);
+
         if (!el || el.visible === false) {
           continue;
         }
+
         if (!isDraggable(id)) {
           continue;
         }
+
         if (posterPointInRotatedElementBounds(p.x, p.y, el)) {
           hitSelectedIds.add(id);
         }
@@ -1879,6 +2078,7 @@ export function CanvasStage({
           sortedElements,
           hitSelectedIds,
         );
+
         if (topmost && topmost.id !== element.id) {
           dragTargetElement = topmost;
         }
@@ -1886,13 +2086,16 @@ export function CanvasStage({
     }
 
     let memberIds: string[];
+
     if (additive) {
       const nextSel = new Set(selectedElementIds);
+
       if (nextSel.has(element.id)) {
         nextSel.delete(element.id);
       } else {
         nextSel.add(element.id);
       }
+
       memberIds = [...nextSel].filter(isDraggable);
       onSelect(element.id, true);
     } else if (
@@ -1904,19 +2107,23 @@ export function CanvasStage({
       if (!selectedElementIds.includes(dragTargetElement.id)) {
         onSelect(dragTargetElement.id, false);
       }
+
       memberIds = [dragTargetElement.id].filter(isDraggable);
     }
 
     if (memberIds.length === 0) {
       return;
     }
+
     if (!memberIds.includes(dragTargetElement.id)) {
       return;
     }
 
     const initialPositions: Record<string, { x: number; y: number }> = {};
+
     for (const id of memberIds) {
       const el = project.elements.find((e) => e.id === id);
+
       if (el) {
         initialPositions[id] = { x: el.x, y: el.y };
       }
@@ -1929,10 +2136,12 @@ export function CanvasStage({
       memberIds,
       initialPositions,
     };
+
     dragStateRef.current = nextDrag;
     onCanvasElementDragStart?.();
     setDragState(nextDrag);
     elementDragPointerIdRef.current = event.pointerId;
+
     try {
       viewportRef.current?.setPointerCapture(event.pointerId);
     } catch {
@@ -1971,6 +2180,7 @@ export function CanvasStage({
     onMoveGestureStart?.();
     onCanvasElementDragStart?.();
     elementDragPointerIdRef.current = event.pointerId;
+
     try {
       viewportRef.current.setPointerCapture(event.pointerId);
     } catch {
@@ -2007,6 +2217,7 @@ export function CanvasStage({
     onMoveGestureStart?.();
     onCanvasElementDragStart?.();
     elementDragPointerIdRef.current = event.pointerId;
+
     try {
       viewportRef.current.setPointerCapture(event.pointerId);
     } catch {
@@ -2043,6 +2254,7 @@ export function CanvasStage({
     onMoveGestureStart?.();
     onCanvasElementDragStart?.();
     elementDragPointerIdRef.current = event.pointerId;
+
     try {
       viewportRef.current.setPointerCapture(event.pointerId);
     } catch {
@@ -2064,10 +2276,13 @@ export function CanvasStage({
       onPointerDownCapture={(event) => {
         const spacePan = spaceHeld && event.button === 0;
         const middlePan = event.button === 1;
+
         if (spacePan || middlePan) {
           event.preventDefault();
           event.stopPropagation();
+
           const v = viewRef.current;
+
           panDragRef.current = {
             pointerId: event.pointerId,
             startClientX: event.clientX,
@@ -2077,6 +2292,7 @@ export function CanvasStage({
           };
           setViewportPanPointerId(event.pointerId);
           event.currentTarget.setPointerCapture(event.pointerId);
+
           return;
         }
 
@@ -2094,6 +2310,7 @@ export function CanvasStage({
             active: false,
             root: "viewport",
           };
+
           try {
             event.currentTarget.setPointerCapture(event.pointerId);
           } catch {
@@ -2149,13 +2366,17 @@ export function CanvasStage({
             if (event.target !== event.currentTarget) {
               return;
             }
+
             if (suppressNextStageClickClearRef.current) {
               suppressNextStageClickClearRef.current = false;
+
               return;
             }
+
             if (event.metaKey || event.ctrlKey) {
               return;
             }
+
             onSelect(null);
           }}
           onKeyDown={(event) => {
@@ -2181,6 +2402,7 @@ export function CanvasStage({
           />
           {sortedElements.map((element, stackIndex) => {
             const isSelected = selectedIdSet.has(element.id);
+
             const isLayerOrderHiddenGhost =
               layerOrderDragPreview &&
               layerOrderDragActiveId === element.id &&
@@ -2235,7 +2457,9 @@ export function CanvasStage({
                     : (event) => {
                         if (event.key === "Enter" || event.key === " ") {
                           event.stopPropagation();
+
                           const additive = event.metaKey || event.ctrlKey;
+
                           onSelect(element.id, additive);
                         }
                       }
@@ -2476,9 +2700,11 @@ export function CanvasStage({
               value={[zoomPercentForHud]}
               onValueChange={(values) => {
                 const next = values[0];
+
                 if (next === undefined) {
                   return;
                 }
+
                 if (zoomHudModel.mode === "fitRelative") {
                   applyZoomFromHudPercentOfFit(next);
                 } else {
@@ -2590,8 +2816,10 @@ function PosterCanvasBackground({
 }) {
   const id = userImageId?.trim() ?? "";
   const cssObjectPosition = posterBackgroundCssObjectPosition(objectPosition);
+
   const cssObjectFit: CSSProperties["objectFit"] =
     objectFit === "fill" ? "fill" : objectFit;
+
   const [url, setUrl] = useState<string | null>(null);
   const blobUrlRef = useRef<string | null>(null);
 
@@ -2602,6 +2830,7 @@ function PosterCanvasBackground({
           URL.revokeObjectURL(blobUrlRef.current);
           blobUrlRef.current = null;
         }
+
         setUrl(null);
       });
 
@@ -2632,6 +2861,7 @@ function PosterCanvasBackground({
             URL.revokeObjectURL(blobUrlRef.current);
             blobUrlRef.current = null;
           }
+
           setUrl(null);
         }
       }
@@ -2673,16 +2903,21 @@ function ImagePreview({
   isAuthenticated: boolean;
 }) {
   const id = element.config.userImageId?.trim() ?? "";
+
   const objectFit: PosterBackgroundObjectFit =
     element.config.objectFit === "contain" ||
     element.config.objectFit === "fill"
       ? element.config.objectFit
       : "cover";
+
   const objectPosition: PosterBackgroundObjectPosition =
     element.config.objectPosition ?? "center";
+
   const cssObjectPosition = posterBackgroundCssObjectPosition(objectPosition);
+
   const cssObjectFit: CSSProperties["objectFit"] =
     objectFit === "fill" ? "fill" : objectFit;
+
   const [url, setUrl] = useState<string | null>(null);
   const blobUrlRef = useRef<string | null>(null);
 
@@ -2693,6 +2928,7 @@ function ImagePreview({
           URL.revokeObjectURL(blobUrlRef.current);
           blobUrlRef.current = null;
         }
+
         setUrl(null);
       });
 
@@ -2723,6 +2959,7 @@ function ImagePreview({
             URL.revokeObjectURL(blobUrlRef.current);
             blobUrlRef.current = null;
           }
+
           setUrl(null);
         }
       }
@@ -2834,6 +3071,7 @@ function StarMapPreview({
     () => normalizeStarMapConfig(element.config),
     [element.config],
   );
+
   const previewKey = useMemo(
     () => starMapPreviewConfigJson(normalized),
     [normalized],
@@ -2887,12 +3125,15 @@ function StarMapPreview({
       if (skeletonSvg) {
         queueMicrotask(() => setSkeletonSvg(null));
       }
+
       queueMicrotask(() => setIsPreviewRefreshing(false));
+
       return;
     }
 
     // Blur the previous baked preview while debouncing + fetching; keep old SVG until the new one arrives.
     setIsPreviewRefreshing(true);
+
     const ac = new AbortController();
 
     const debounceTimer = window.setTimeout(() => {
@@ -2930,7 +3171,6 @@ function StarMapPreview({
 
   const imageSrc = bakedPreview ?? fallbackSrc;
   const isCircle = normalized.shape === "circle";
-
   const w = element.width;
   const h = element.height;
   const minSide = Math.min(w, h);
@@ -3037,6 +3277,7 @@ function StarMapPreview({
               ring.inset,
               ring.strokeWidth,
             );
+
             const dash = starMapRingLineDash(ring.lineStyle, ring.strokeWidth);
 
             return (
@@ -3210,6 +3451,7 @@ function TextPreview({
   layoutZoom: number;
 }) {
   const pad = 8 * layoutZoom;
+
   return (
     <div
       className={cn(

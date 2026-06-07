@@ -36,6 +36,7 @@ import {
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   const id = useId();
+
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id} className="text-xs text-muted-foreground">
@@ -61,6 +62,7 @@ export function StarMapRingsListSection({
   const addRing = () => {
     const id = crypto.randomUUID();
     const nextName = `${t("starMapRingDefaultName")} ${c.mapRingFrames.length + 1}`;
+
     const nextFrames: StarMapRingFrame[] = [
       ...c.mapRingFrames,
       {
@@ -72,6 +74,7 @@ export function StarMapRingsListSection({
         lineStyle: "solid",
       },
     ];
+
     onConfigChange(element.id, { mapRingFrames: nextFrames });
     onOpenRing(id);
   };
@@ -140,22 +143,27 @@ export function StarMapRingDetailPanel({
 
   const patchFrame = (patch: Partial<StarMapRingFrame>) => {
     const c = normalizeStarMapConfig(element.config);
+
     const next = c.mapRingFrames.map((f) =>
       f.id === frame.id ? { ...f, ...patch } : f,
     );
+
     onConfigChange(element.id, { mapRingFrames: next });
   };
 
   const duplicate = () => {
     const c = normalizeStarMapConfig(element.config);
     const id = crypto.randomUUID();
+
     const copy: StarMapRingFrame = {
       ...frame,
       id,
       name: `${frame.name} (${t("starMapRingCopySuffix")})`,
     };
+
     const idx = c.mapRingFrames.findIndex((f) => f.id === frame.id);
     const next = [...c.mapRingFrames];
+
     next.splice(idx + 1, 0, copy);
     onConfigChange(element.id, { mapRingFrames: next });
   };
@@ -163,6 +171,7 @@ export function StarMapRingDetailPanel({
   const remove = () => {
     const c = normalizeStarMapConfig(element.config);
     const next = c.mapRingFrames.filter((f) => f.id !== frame.id);
+
     onConfigChange(element.id, { mapRingFrames: next });
     onBack();
   };
@@ -301,9 +310,11 @@ export function StarMapRingDetailPanel({
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 const trimmed = renameDraft.trim();
+
                 if (trimmed) {
                   patchFrame({ name: trimmed });
                 }
+
                 setRenameOpen(false);
               }
             }}
@@ -320,9 +331,11 @@ export function StarMapRingDetailPanel({
               type="button"
               onClick={() => {
                 const trimmed = renameDraft.trim();
+
                 if (trimmed) {
                   patchFrame({ name: trimmed });
                 }
+
                 setRenameOpen(false);
               }}
             >

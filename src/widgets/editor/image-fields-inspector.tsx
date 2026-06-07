@@ -226,9 +226,11 @@ export function ImageFieldsMulti({
 
   const pickStr = (read: (e: ImageElement) => string) => {
     const first = elements[0];
+
     if (first == null) {
       return null;
     }
+
     const v0 = read(first);
 
     return elements.every((e) => read(e) === v0) ? v0 : null;
@@ -237,7 +239,6 @@ export function ImageFieldsMulti({
   const imageIdU = pickStr((e) => e.config.userImageId);
   const fitU = pickStr((e) => e.config.objectFit);
   const positionU = pickStr((e) => e.config.objectPosition);
-
   const allHaveImage = imageIdU != null && imageIdU.trim() !== "";
   const hasImage = elements.some((e) => Boolean(e.config.userImageId?.trim()));
 

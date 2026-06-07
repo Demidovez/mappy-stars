@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/shared/ui/shadcn/dialog";
 
 import { HeaderAuthControl } from "./header-auth-control";
 import { HeaderLocaleMenu } from "./header-locale-menu";
+
 const MOBILE_NAV_LINK_CLASS =
   "block cursor-pointer border-b-2 border-transparent py-3.5 text-[18px] font-normal tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:border-[#00373e] focus-visible:outline-none focus-visible:border-[#00373e]";
 

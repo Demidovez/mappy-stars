@@ -11,6 +11,7 @@ export const GET = withErrorHandling(async (req: Request, ctx: Ctx) => {
   const user = await getAuthUser(req);
   const { jobId } = await ctx.params;
   const { buffer, mimeType, fileName } = await downloadJob(jobId, user.userId);
+
   return new Response(new Uint8Array(buffer), {
     headers: {
       "Content-Type": mimeType,

@@ -20,7 +20,6 @@ import { Input } from "./shadcn/input";
 import { Slider } from "./shadcn/slider";
 
 const FALLBACK = { r: 0, g: 0, b: 0, a: 1 };
-
 const POPOVER_WIDTH_PX = 288;
 const POPOVER_GAP_PX = 8;
 const VIEWPORT_MARGIN_PX = 8;
@@ -54,10 +53,9 @@ export function ColorInput({
   const onChangeRef = useRef(onChange);
   const onPickerOpenRef = useRef(onPickerOpen);
   const onPickerDismissRef = useRef(onPickerDismiss);
-
   const parsed = useMemo(() => parseHexColor(value) ?? FALLBACK, [value]);
-
   const [pickerOpen, setPickerOpen] = useState(false);
+
   const [popoverRect, setPopoverRect] = useState<{
     top: number;
     left: number;
@@ -103,9 +101,11 @@ export function ColorInput({
     if (!hideOpacity) {
       return;
     }
+
     if (parsed.a >= 1 - 1 / 255) {
       return;
     }
+
     onChangeRef.current(formatHexColor(parsed.r, parsed.g, parsed.b, 1));
   }, [hideOpacity, parsed.a, parsed.r, parsed.g, parsed.b]);
 
@@ -116,15 +116,18 @@ export function ColorInput({
 
   const layoutPopover = useCallback(() => {
     const row = anchorRowRef.current;
+
     if (!row) {
       return;
     }
 
     const r = row.getBoundingClientRect();
+
     const width = Math.min(
       POPOVER_WIDTH_PX,
       window.innerWidth - VIEWPORT_MARGIN_PX * 2,
     );
+
     const left = Math.min(
       Math.max(VIEWPORT_MARGIN_PX, r.left),
       window.innerWidth - width - VIEWPORT_MARGIN_PX,
@@ -166,12 +169,15 @@ export function ColorInput({
 
     const onMouseDown = (event: MouseEvent) => {
       const node = event.target as Node;
+
       if (popoverRef.current?.contains(node)) {
         return;
       }
+
       if (anchorRowRef.current?.contains(node)) {
         return;
       }
+
       dismissPicker();
     };
 
@@ -195,41 +201,53 @@ export function ColorInput({
       .toUpperCase()
       .replace(/[^0-9A-F]/g, "")
       .slice(0, 6);
+
     if (upper.length !== 6) {
       return;
     }
+
     const r = parseInt(upper.slice(0, 2), 16);
     const g = parseInt(upper.slice(2, 4), 16);
     const b = parseInt(upper.slice(4, 6), 16);
+
     onChangeRef.current(formatHexColor(r, g, b, hideOpacity ? 1 : parsed.a));
   };
 
   const handleHexBlur = () => {
     setHexFocus(false);
+
     const upper = hexDraft
       .toUpperCase()
       .replace(/[^0-9A-F]/g, "")
       .slice(0, 6);
+
     if (upper.length === 3) {
       const expanded = upper
         .split("")
         .map((c) => c + c)
         .join("");
+
       setHexDraft(expanded);
       commitHex(expanded);
+
       return;
     }
+
     if (upper.length === 6) {
       commitHex(upper);
+
       return;
     }
+
     setHexDraft("");
   };
 
   const handlePickerColorChange = useCallback(
     (next: Color) => {
       setPickerColor(next);
+
       const { r, g, b } = next.getRgb();
+
       onChangeRef.current(
         formatHexColor(r, g, b, hideOpacity ? 1 : pickerAlphaRef.current),
       );
@@ -241,6 +259,7 @@ export function ColorInput({
     if (disabled) {
       return;
     }
+
     onPickerOpenRef.current?.();
     setPickerColor(
       new Color({
@@ -346,7 +365,9 @@ export function ColorInput({
                 .toUpperCase()
                 .replace(/[^0-9A-F]/g, "")
                 .slice(0, 6);
+
               setHexDraft(next);
+
               if (next.length === 6) {
                 commitHex(next);
               }
@@ -375,9 +396,11 @@ export function ColorInput({
             value={[opacityPercent]}
             onValueChange={(values) => {
               const next = values[0];
+
               if (typeof next !== "number") {
                 return;
               }
+
               onChangeRef.current(
                 formatHexColor(parsed.r, parsed.g, parsed.b, next / 100),
               );

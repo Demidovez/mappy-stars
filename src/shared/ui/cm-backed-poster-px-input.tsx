@@ -62,6 +62,7 @@ export function CmBackedPosterPxInput({
   const [draft, setDraft] = useState<string | null>(null);
 
   let committedCm: number | null = null;
+
   if (px != null) {
     if (
       centerOffsetSnapMaxAbsPx != null &&
@@ -95,8 +96,11 @@ export function CmBackedPosterPxInput({
       }}
       onChange={(e: ChangeEvent<HTMLInputElement>) => {
         const raw = e.target.value;
+
         setDraft(raw);
+
         const cm = parseCmNumberInput(raw);
+
         if (cm == null) {
           return;
         }

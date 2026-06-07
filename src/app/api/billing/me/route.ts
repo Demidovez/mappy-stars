@@ -9,5 +9,6 @@ export const dynamic = "force-dynamic";
 
 export const GET = withErrorHandling(async (req: Request) => {
   const user = await getAuthUser(req);
+
   return NextResponse.json(await getCurrentPlan(user.userId));
 });

@@ -18,6 +18,7 @@ type Ctx = { params: Promise<{ projectId: string }> };
 export const GET = withErrorHandling(async (req: Request, ctx: Ctx) => {
   const user = await getAuthUser(req);
   const { projectId } = await ctx.params;
+
   return NextResponse.json(await getProjectSummary(projectId, user.userId));
 });
 
@@ -25,6 +26,7 @@ export const PATCH = withErrorHandling(async (req: Request, ctx: Ctx) => {
   const user = await getAuthUser(req);
   const { projectId } = await ctx.params;
   const dto = await parseJson(req, updateProjectSchema);
+
   return NextResponse.json(
     await updateProjectMetadata(projectId, user.userId, dto),
   );
@@ -33,6 +35,8 @@ export const PATCH = withErrorHandling(async (req: Request, ctx: Ctx) => {
 export const DELETE = withErrorHandling(async (req: Request, ctx: Ctx) => {
   const user = await getAuthUser(req);
   const { projectId } = await ctx.params;
+
   await removeProject(projectId, user.userId);
+
   return NextResponse.json({ success: true });
 });

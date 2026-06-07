@@ -3,6 +3,7 @@
  */
 export function getJwtExpirySeconds(accessToken: string): number | null {
   const parts = accessToken.split(".");
+
   if (parts.length < 2) {
     return null;
   }
@@ -13,6 +14,7 @@ export function getJwtExpirySeconds(accessToken: string): number | null {
     const padded = pad ? base64 + "=".repeat(4 - pad) : base64;
     const json = atob(padded);
     const payload = JSON.parse(json) as { exp?: unknown };
+
     return typeof payload.exp === "number" ? payload.exp : null;
   } catch {
     return null;

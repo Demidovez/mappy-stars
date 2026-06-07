@@ -18,16 +18,19 @@ function decodeStarMapPreviewConfigParam(
   encoded: string,
 ): Record<string, unknown> {
   let json: string;
+
   try {
     const base64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
     const pad = base64.length % 4;
     const padded = pad ? base64 + "=".repeat(4 - pad) : base64;
+
     json = Buffer.from(padded, "base64").toString("utf8");
   } catch {
     throw new BadRequestError("Invalid star-map preview config encoding");
   }
 
   let parsed: unknown;
+
   try {
     parsed = JSON.parse(json);
   } catch {
@@ -50,6 +53,7 @@ function starMapPreviewEtag(
     .update("\0")
     .update(configQueryParam, "utf8")
     .digest("hex");
+
   return `"${hash}"`;
 }
 
@@ -57,13 +61,16 @@ function ifNoneMatchSatisfies(header: string | null, etag: string): boolean {
   if (!header?.trim()) {
     return false;
   }
+
   for (const raw of header.split(",")) {
     const part = raw.trim();
     const candidate = part.startsWith("W/") ? part.slice(2).trim() : part;
+
     if (candidate === etag) {
       return true;
     }
   }
+
   return false;
 }
 
@@ -79,6 +86,7 @@ export const GET = withErrorHandling(async (req: Request, ctx: Ctx) => {
       user.userId,
       overrides,
     );
+
     return new Response(svg, {
       status: 200,
       headers: {
@@ -91,6 +99,7 @@ export const GET = withErrorHandling(async (req: Request, ctx: Ctx) => {
   }
 
   const etag = starMapPreviewEtag(projectId, query.config);
+
   const sharedHeaders: Record<string, string> = {
     "Cache-Control": "private, max-age=3600",
     Vary: "Authorization",
@@ -106,6 +115,7 @@ export const GET = withErrorHandling(async (req: Request, ctx: Ctx) => {
     user.userId,
     overrides,
   );
+
   return new Response(svg, {
     status: 200,
     headers: {

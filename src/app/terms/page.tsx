@@ -7,6 +7,7 @@ import { useLocale } from "@/shared/lib/i18n";
 import { TERMS_SECTION_KEYS } from "@/shared/lib/i18n/terms-legal";
 
 import { HeaderLocaleMenu } from "../header-locale-menu";
+
 const golosText = Golos_Text({
   subsets: ["latin", "cyrillic"],
   weight: ["400", "500", "600", "700"],

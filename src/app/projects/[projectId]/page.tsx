@@ -45,6 +45,7 @@ function ProjectEditorLoaded({
       try {
         if (session) {
           const storedGuest = readGuestProjectToken(projectId);
+
           if (storedGuest) {
             try {
               await claimGuestProject(projectId, storedGuest);
@@ -55,6 +56,7 @@ function ProjectEditorLoaded({
           }
 
           const data = await getEditorState(projectId);
+
           if (!cancelled) {
             setProject(data);
           }
@@ -62,7 +64,9 @@ function ProjectEditorLoaded({
           if (!guestAccessToken) {
             throw new Error("Missing guest access");
           }
+
           const data = await getGuestEditorState(projectId, guestAccessToken);
+
           if (!cancelled) {
             setProject(data);
           }
@@ -138,11 +142,12 @@ function ProjectEditorLoaded({
 export default function ProjectEditorPage() {
   const params = useParams();
   const router = useRouter();
+
   const projectId =
     typeof params?.projectId === "string" ? params.projectId : undefined;
+
   const { session, isLoading: authLoading } = useAuth();
   const { t } = useLocale();
-
   const [guestTokenResolved, setGuestTokenResolved] = useState(false);
   const [guestToken, setGuestToken] = useState<string | null>(null);
 
@@ -150,13 +155,16 @@ export default function ProjectEditorPage() {
     if (!projectId) {
       return;
     }
+
     if (session) {
       queueMicrotask(() => {
         setGuestToken(null);
         setGuestTokenResolved(true);
       });
+
       return;
     }
+
     queueMicrotask(() => {
       setGuestToken(readGuestProjectToken(projectId));
       setGuestTokenResolved(true);

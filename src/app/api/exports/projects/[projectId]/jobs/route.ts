@@ -16,5 +16,6 @@ export const POST = withErrorHandling(async (req: Request, ctx: Ctx) => {
   const user = await getAuthUser(req);
   const { projectId } = await ctx.params;
   const dto = await parseJson(req, createExportSchema);
+
   return NextResponse.json(await createJob(user.userId, projectId, dto.format));
 });

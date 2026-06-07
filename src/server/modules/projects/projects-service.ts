@@ -39,6 +39,7 @@ type ProjectWithElements = ProjectRow & { elements: ProjectElementRow[] };
 
 function isForceSaveFailure(): boolean {
   const v = getEnv("FORCE_EDITOR_SAVE_FAILURE");
+
   return v === "true" || v === "1";
 }
 
@@ -110,6 +111,7 @@ async function loadProject(where: SQL): Promise<ProjectWithElements | null> {
     where,
     with: { elements: true },
   });
+
   return (row as ProjectWithElements | undefined) ?? null;
 }
 
@@ -144,10 +146,13 @@ export async function getOwnedProject(
   const project = await loadProject(
     and(eq(projects.id, projectId), eq(projects.ownerId, userId))!,
   );
+
   if (!project) {
     throw new NotFoundError("Project not found");
   }
+
   project.elements = sortElements(project.elements);
+
   return project;
 }
 
@@ -158,9 +163,11 @@ async function assertGuestProject(
   const project = await loadProject(
     and(eq(projects.id, projectId), isNull(projects.ownerId))!,
   );
+
   if (!project) {
     throw new NotFoundError("Project not found");
   }
+
   if (
     !project.guestTokenExpiresAt ||
     project.guestTokenExpiresAt < new Date() ||
@@ -169,7 +176,9 @@ async function assertGuestProject(
   ) {
     throw new ForbiddenError("Invalid or expired guest session");
   }
+
   project.elements = sortElements(project.elements);
+
   return project;
 }
 
@@ -179,11 +188,13 @@ export async function listForUser(userId: string) {
     orderBy: desc(projects.updatedAt),
     with: { elements: true },
   })) as ProjectWithElements[];
+
   return rows.map((project) => toProjectSummary(project));
 }
 
 export async function createForUser(userId: string, dto: CreateProjectInput) {
   const canvas = normalizeCanvasSettings({});
+
   const [created] = await db
     .insert(projects)
     .values({
@@ -195,6 +206,7 @@ export async function createForUser(userId: string, dto: CreateProjectInput) {
     .returning({ id: projects.id });
 
   await insertElements(created!.id, createStarterElements(canvas));
+
   return toEditorState(await getOwnedProject(created!.id, userId));
 }
 
@@ -202,9 +214,11 @@ export async function createGuestProject(dto: CreateProjectInput) {
   const plainToken = randomBytes(32).toString("base64url");
   const tokenHash = hashGuestToken(plainToken);
   const expiresAt = new Date();
+
   expiresAt.setDate(expiresAt.getDate() + GUEST_PROJECT_TOKEN_TTL_DAYS);
 
   const canvas = normalizeCanvasSettings({});
+
   const [created] = await db
     .insert(projects)
     .values({
@@ -218,7 +232,9 @@ export async function createGuestProject(dto: CreateProjectInput) {
     .returning({ id: projects.id });
 
   await insertElements(created!.id, createStarterElements(canvas));
+
   const loaded = await loadProject(eq(projects.id, created!.id));
+
   return { ...toEditorState(loaded!), guestToken: plainToken };
 }
 
@@ -227,6 +243,7 @@ export async function getGuestEditorState(
   guestToken: string,
 ) {
   const project = await assertGuestProject(projectId, guestToken);
+
   return toEditorState(project);
 }
 
@@ -240,7 +257,9 @@ export async function updateGuestEditorState(
       "Test: forced editor save failure (unset FORCE_EDITOR_SAVE_FAILURE)",
     );
   }
+
   const project = await assertGuestProject(projectId, guestToken);
+
   return updateEditorStateOnEntity(project, dto);
 }
 
@@ -252,9 +271,11 @@ export async function claimGuestProject(
   const project = await loadProject(
     and(eq(projects.id, projectId), isNull(projects.ownerId))!,
   );
+
   if (!project) {
     throw new NotFoundError("Project not found");
   }
+
   if (
     !project.guestTokenExpiresAt ||
     project.guestTokenExpiresAt < new Date() ||
@@ -304,6 +325,7 @@ async function updateEditorStateOnEntity(
   });
 
   const name = dto.name?.trim() || project.name;
+
   const description =
     dto.description !== undefined && dto.description !== null
       ? dto.description.trim() || null
@@ -322,11 +344,13 @@ async function updateEditorStateOnEntity(
 
     if (dto.elements) {
       const nextElements = normalizeElements(dto.elements, canvas);
+
       // Replace the element set: orphan-delete + upsert is equivalent to
       // wiping and re-inserting the normalized set (ids are preserved).
       await tx
         .delete(projectElements)
         .where(eq(projectElements.projectId, project.id));
+
       if (nextElements.length > 0) {
         await tx.insert(projectElements).values(
           nextElements.map((e) => ({
@@ -350,6 +374,7 @@ async function updateEditorStateOnEntity(
   });
 
   const reloaded = await loadProject(eq(projects.id, project.id));
+
   return toEditorState(reloaded!);
 }
 
@@ -367,6 +392,7 @@ export async function updateProjectMetadata(
   dto: UpdateProjectInput,
 ) {
   const project = await getOwnedProject(projectId, userId);
+
   const canvas = normalizeCanvasSettings({
     posterWidth: dto.posterWidth ?? project.posterWidth,
     posterHeight: dto.posterHeight ?? project.posterHeight,
@@ -390,6 +416,7 @@ export async function updateProjectMetadata(
   });
 
   const name = dto.name?.trim() || project.name;
+
   const description =
     dto.description !== undefined && dto.description !== null
       ? dto.description.trim() || null
@@ -413,7 +440,9 @@ export async function updateEditorState(
       "Test: forced editor save failure (unset FORCE_EDITOR_SAVE_FAILURE)",
     );
   }
+
   const project = await getOwnedProject(projectId, userId);
+
   return updateEditorStateOnEntity(project, dto);
 }
 
@@ -434,6 +463,7 @@ async function findStarMapElement(
       eq(projectElements.type, ProjectElementType.StarMap),
     ),
   });
+
   return row ?? null;
 }
 
@@ -442,10 +472,13 @@ async function getStarMapSkeletonRaw(
   overrides: Record<string, unknown> | undefined,
 ): Promise<string> {
   const base = (element?.config as Record<string, unknown>) ?? {};
+
   const merged: Record<string, unknown> = overrides
     ? { ...base, ...overrides }
     : { ...base };
+
   const payload = buildStarMapServicePayload(merged, element);
+
   return renderStarMapSkeleton(payload);
 }
 
@@ -454,16 +487,20 @@ async function renderStarMapSvgFor(
   overrides: Record<string, unknown> | undefined,
 ): Promise<string> {
   const base = (element?.config as Record<string, unknown>) ?? {};
+
   const merged: Record<string, unknown> = overrides
     ? { ...base, ...overrides }
     : { ...base };
+
   const svgRaw = await getStarMapSkeletonRaw(element, overrides);
   const normalized = normalizeStarMapElementConfig(merged);
+
   return bakeStarMapSkeleton(svgRaw, normalized);
 }
 
 export async function getStarMapSvg(projectId: string): Promise<string> {
   const element = await findStarMapElement(projectId);
+
   return renderStarMapSvgFor(element, undefined);
 }
 
@@ -475,7 +512,9 @@ export async function getStarMapSvgWithOverrides(
   if (userId) {
     await getOwnedProject(projectId, userId);
   }
+
   const element = await findStarMapElement(projectId);
+
   return renderStarMapSvgFor(element, overrides);
 }
 
@@ -488,6 +527,8 @@ export async function getStarMapSkeletonSvgWithOverrides(
   if (userId) {
     await getOwnedProject(projectId, userId);
   }
+
   const element = await findStarMapElement(projectId);
+
   return getStarMapSkeletonRaw(element, overrides);
 }

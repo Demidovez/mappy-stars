@@ -40,17 +40,21 @@ export function LocaleProvider({
       if (fromStorage !== initialLocale) {
         window.localStorage.setItem(LOCALE_PREFERENCE_KEY, initialLocale);
       }
+
       writeLocalePreferenceCookie(initialLocale);
+
       return;
     }
 
     if (fromStorage) {
       writeLocalePreferenceCookie(fromStorage);
+
       if (fromStorage !== initialLocale) {
         queueMicrotask(() => {
           setLocaleState(fromStorage);
         });
       }
+
       return;
     }
 
@@ -70,6 +74,7 @@ export function LocaleProvider({
           window.localStorage.setItem(LOCALE_PREFERENCE_KEY, nextLocale);
           writeLocalePreferenceCookie(nextLocale);
         }
+
         setLocaleState(nextLocale);
       },
       t: (key) =>

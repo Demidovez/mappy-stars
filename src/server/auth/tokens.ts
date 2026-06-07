@@ -32,6 +32,7 @@ export async function signRefreshToken(claims: RefreshClaims): Promise<string> {
 
 export async function verifyAccessToken(token: string): Promise<AccessClaims> {
   const { payload } = await jwtVerify(token, accessSecret());
+
   return { sub: String(payload.sub), email: String(payload.email ?? "") };
 }
 
@@ -39,6 +40,7 @@ export async function verifyRefreshToken(
   token: string,
 ): Promise<RefreshClaims> {
   const { payload } = await jwtVerify(token, refreshSecret());
+
   return {
     sub: String(payload.sub),
     email: String(payload.email ?? ""),

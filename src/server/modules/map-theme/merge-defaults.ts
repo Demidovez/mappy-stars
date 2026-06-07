@@ -27,6 +27,7 @@ function normalizeLayerStyle(raw: unknown): MapLayerStyle {
   }
 
   const s: MapLayerStyle = {};
+
   if (typeof raw.fill === "string") {
     s.fill = raw.fill;
   }
@@ -69,22 +70,23 @@ export function mergeStarMapThemeDefaults(
   config: Record<string, unknown>,
 ): MapTheme {
   const hex6 = /^#[0-9a-f]{6}$/i;
+
   const bgRaw =
     typeof config.backgroundColor === "string"
       ? config.backgroundColor
       : "#000000";
+
   const starRaw =
     typeof config.starColor === "string"
       ? config.starColor
       : typeof config.starsColor === "string"
         ? config.starsColor
         : "#FFFFFF";
+
   const backgroundColor = hex6.test(bgRaw) ? bgRaw : "#000000";
   const starColor = hex6.test(starRaw) ? starRaw : "#FFFFFF";
-
   const rawTheme = isRecord(config.mapTheme) ? config.mapTheme : {};
   const rawLayers = isRecord(rawTheme.layers) ? rawTheme.layers : {};
-
   const layers: Record<string, MapLayerStyle> = {};
 
   for (const [key, val] of Object.entries(rawLayers)) {
@@ -93,6 +95,7 @@ export function mergeStarMapThemeDefaults(
 
   const ensure = (id: string): MapLayerStyle => {
     let layer = layers[id];
+
     if (!layer) {
       layer = {};
       layers[id] = layer;
@@ -102,10 +105,12 @@ export function mergeStarMapThemeDefaults(
   };
 
   const bg = ensure("background");
+
   // Flat `backgroundColor` is authoritative; persisted `layers.background.fill` must not override it.
   bg.fill = backgroundColor;
 
   const grid = ensure("grid");
+
   if (!grid.stroke) {
     grid.stroke = starColor;
   }
@@ -113,20 +118,24 @@ export function mergeStarMapThemeDefaults(
   grid.strokeWidth ??= 0.6;
 
   const stars = ensure("stars");
+
   stars.fill = starColor;
 
   const milky = ensure("milky-way");
+
   milky.fill = starColor;
 
   milky.fillOpacity ??= 0.85;
 
   // Engine paints `milkyWayBg` with `cfg.background` (reversed polygon = sky outside MW band).
   const milkyBg = ensure("milky-way-bg");
+
   milkyBg.fill = bg.fill ?? backgroundColor;
 
   milkyBg.fillOpacity ??= bg.fillOpacity ?? 1;
 
   const constLines = ensure("const-lines");
+
   if (!constLines.stroke) {
     constLines.stroke = starColor;
   }
@@ -134,6 +143,7 @@ export function mergeStarMapThemeDefaults(
   constLines.strokeWidth ??= 0.8;
 
   const constBoundaries = ensure("const-boundaries");
+
   if (!constBoundaries.stroke) {
     constBoundaries.stroke = starColor;
   }
@@ -146,8 +156,10 @@ export function mergeStarMapThemeDefaults(
     "plane-galactic",
     "plane-supergalactic",
   ];
+
   for (const pid of planes) {
     const p = ensure(pid);
+
     if (!p.stroke) {
       p.stroke = starColor;
     }
@@ -157,6 +169,7 @@ export function mergeStarMapThemeDefaults(
 
   const labelDefaults = (id: string) => {
     const L = ensure(id);
+
     if (!L.color && !L.fill) {
       L.color = starColor;
     }
@@ -179,13 +192,16 @@ export function mergeStarMapThemeDefaults(
   labelDefaults("grid-values-lat");
 
   const planets = ensure("planets");
+
   planets.fill = starColor;
 
   const dsos = ensure("dsos");
+
   dsos.fill = starColor;
 
   // Match sky fill: ignore stale persisted `layers["map-border"].stroke` (e.g. legacy #fff from starColor default).
   const mapBorder = ensure("map-border");
+
   mapBorder.stroke = bg.fill ?? backgroundColor;
 
   return { layers };
