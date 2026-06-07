@@ -41,7 +41,6 @@ export function starMapDefaultColorsFromPosterBackground(posterBackground?: stri
   starColor: string;
 } {
   const mapBackground = dividerAutoStrokeColorForPosterBackground(posterBackground);
-
   const starColor = dividerAutoStrokeColorForPosterBackground(mapBackground);
 
   return { mapBackground, starColor };
@@ -49,7 +48,6 @@ export function starMapDefaultColorsFromPosterBackground(posterBackground?: stri
 
 export function coerceDividerElement(element: DividerElement): DividerElement {
   const raw = element.config as unknown as Record<string, unknown>;
-
   const lineStyle: DividerLineStyle = raw.lineStyle === "dashed" ? "dashed" : "solid";
 
   let opacity = 100;
@@ -59,7 +57,6 @@ export function coerceDividerElement(element: DividerElement): DividerElement {
   }
 
   const color = typeof raw.color === "string" && raw.color.trim() ? raw.color.trim() : "#000000";
-
   const thickness = typeof raw.thickness === "number" && Number.isFinite(raw.thickness) ? raw.thickness : undefined;
 
   const height =
@@ -84,9 +81,7 @@ export function coerceImageElement(element: ImageElement): ImageElement {
   const raw = element.config as unknown as Record<string, unknown>;
   const rasterDefaults = defaultImageRasterConfig();
   const fitRaw = raw.objectFit;
-
   const objectFit = fitRaw === "contain" || fitRaw === "fill" ? fitRaw : rasterDefaults.objectFit;
-
   const posRaw = raw.objectPosition;
 
   const objectPosition: PosterBackgroundObjectPosition =
@@ -197,7 +192,6 @@ export function createElement(
       const pw = posterWidth ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterWidth;
       const mapWidth = Math.round(pw * 0.7);
       const mapHeight = mapWidth;
-
       const { mapBackground, starColor } = starMapDefaultColorsFromPosterBackground(posterBackgroundColor);
 
       return {
@@ -276,9 +270,7 @@ export function createElement(
       const pw = posterWidth ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterWidth;
       const ph = posterHeight ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterHeight;
       const margin = 24;
-
       const jitterAxis = (axisLen: number) => Math.floor(axisLen * (0.05 + Math.random() * 0.05));
-
       const widthPx = Math.round(pw * 0.5);
       const heightPx = Math.max(1, Math.round(widthPx * 0.02));
 

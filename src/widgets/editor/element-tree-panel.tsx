@@ -136,15 +136,11 @@ export function ElementTreePanel({
   const [descriptionOpen, setDescriptionOpen] = useState(false);
   const [descriptionDraft, setDescriptionDraft] = useState("");
   const [descriptionSaving, setDescriptionSaving] = useState(false);
-
   const [projectDialogError, setProjectDialogError] = useState<string | null>(null);
-
   const [duplicateProjectPending, setDuplicateProjectPending] = useState(false);
   const [deleteProjectDialogOpen, setDeleteProjectDialogOpen] = useState(false);
   const [deleteProjectSaving, setDeleteProjectSaving] = useState(false);
-
   const [deleteProjectError, setDeleteProjectError] = useState<string | null>(null);
-
   const [panelTab, setPanelTab] = useState<"layers" | "add">("layers");
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
   const layerRowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
@@ -182,7 +178,6 @@ export function ElementTreePanel({
       }
 
       const activeId = String(event.active.id);
-
       const overId = event.over != null && event.over.id != null ? String(event.over.id) : null;
 
       if (overId == null || activeId === overId) {

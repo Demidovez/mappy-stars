@@ -72,14 +72,10 @@ export function UserImageGalleryDialog({ open, onOpenChange, onSelectImage }: Us
   const [previewById, setPreviewById] = useState<Record<string, string>>({});
   const previewRef = useRef<Record<string, string>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
-
   const [renameTarget, setRenameTarget] = useState<UserImageSummary | null>(null);
-
   const [renameValue, setRenameValue] = useState("");
   const [renameSaving, setRenameSaving] = useState(false);
-
   const [deleteTarget, setDeleteTarget] = useState<UserImageSummary | null>(null);
-
   const [deleteLoading, setDeleteLoading] = useState(false);
 
   const replacePreviewMap = useCallback((next: Record<string, string>) => {

@@ -70,9 +70,7 @@ export function EditorShell({ initialProject, guestToken = null }: EditorShellPr
   const { save, isSaving } = useSaveProject(guestToken);
   const saveRef = useRef(save);
   const { exportPoster, isExporting } = useExportPoster();
-
   const [state, dispatchRaw] = useReducer(editorReducer, createInitialEditorState(initialProject));
-
   const pastRef = useRef<HistorySnapshot[]>([]);
   const futureRef = useRef<HistorySnapshot[]>([]);
   const mergeCoalesceUntilRef = useRef(0);
@@ -105,9 +103,7 @@ export function EditorShell({ initialProject, guestToken = null }: EditorShellPr
   const scheduleAutosaveDebouncedRef = useRef<() => void>(() => {});
   const [autosaveFooterVisible, setAutosaveFooterVisible] = useState(false);
   const [layerOrderDragPreview, setLayerOrderDragPreview] = useState(false);
-
   const [layerOrderPreviewElements, setLayerOrderPreviewElements] = useState<EditorElement[] | null>(null);
-
   const [layerOrderDragActiveId, setLayerOrderDragActiveId] = useState<string | null>(null);
 
   const [mapRingFrameEditor, setMapRingFrameEditor] = useState<{
@@ -776,7 +772,6 @@ export function EditorShell({ initialProject, guestToken = null }: EditorShellPr
 
       if (additive) {
         const base = additiveMergeBase != null ? additiveMergeBase : stateRef.current.selectedElementIds;
-
         const next = new Set(base);
 
         for (const id of ids) {
@@ -863,7 +858,6 @@ export function EditorShell({ initialProject, guestToken = null }: EditorShellPr
       }
 
       const copyLabel = locale === "ru" ? `Копия: ${source.name}` : `Copy of ${source.name}`;
-
       const duplicated = await duplicateEditorProject(source, copyLabel);
 
       router.push(`/projects/${duplicated.id}`);

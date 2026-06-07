@@ -125,9 +125,7 @@ function ProjectEditorLoaded({ projectId, guestAccessToken }: ProjectEditorLoade
 export default function ProjectEditorPage() {
   const params = useParams();
   const router = useRouter();
-
   const projectId = typeof params?.projectId === "string" ? params.projectId : undefined;
-
   const { session, isLoading: authLoading } = useAuth();
   const { t } = useLocale();
   const [guestTokenResolved, setGuestTokenResolved] = useState(false);

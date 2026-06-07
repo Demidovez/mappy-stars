@@ -44,7 +44,6 @@ export function AppSideRail() {
   const { resolvedTheme } = useTheme();
   const { session, logout, isLoading: authLoading } = useAuth();
   const { t, locale, setLocale } = useLocale();
-
   const homeLogoSrc = resolvedTheme === "light" ? "/logo-light.svg" : "/logo.svg";
 
   const editorProjectIdFromPath = useMemo(() => {
@@ -78,9 +77,7 @@ export function AppSideRail() {
   const projectsActive = pathname === "/projects";
   const editorActive = Boolean(editorProjectIdFromPath);
   const [galleryOpen, setGalleryOpen] = useState(false);
-
   const railIconButtonBase = "size-8 shrink-0 p-0 text-muted-foreground hover:text-foreground";
-
   const navIconClass = cn(railIconButtonBase, "rounded-md");
 
   const homeLogoButtonClass = cn(

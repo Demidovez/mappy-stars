@@ -68,7 +68,6 @@ function normalizeLayerStyle(raw: unknown): MapLayerStyle {
  */
 export function mergeStarMapThemeDefaults(config: Record<string, unknown>): MapTheme {
   const hex6 = /^#[0-9a-f]{6}$/i;
-
   const bgRaw = typeof config.backgroundColor === "string" ? config.backgroundColor : "#000000";
 
   const starRaw =

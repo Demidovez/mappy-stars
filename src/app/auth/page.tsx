@@ -42,9 +42,7 @@ function isSafeInternalRedirect(path: string): boolean {
 function AuthPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-
   const { register, login, isAuthenticated, isLoading: authLoading } = useAuth();
-
   const { t } = useLocale();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [displayName, setDisplayName] = useState("");
@@ -112,7 +110,6 @@ function AuthPageContent() {
       }
 
       const rawRedirect = searchParams.get("redirect");
-
       const nextPath = rawRedirect && isSafeInternalRedirect(rawRedirect) ? rawRedirect : "/projects";
 
       router.push(nextPath);

@@ -14,7 +14,6 @@ export const GET = withErrorHandling(async (req: Request, ctx: Ctx) => {
   const user = await getAuthUser(req);
   const id = parseUuidParam((await ctx.params).id);
   const { stream, mimeType } = await getFileStreamForOwner(user.userId, id);
-
   const webStream = Readable.toWeb(stream) as unknown as ReadableStream<Uint8Array>;
 
   return new Response(webStream, {

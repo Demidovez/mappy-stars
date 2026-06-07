@@ -108,15 +108,11 @@ function normalizeMapRingFrames(value: unknown): Array<Record<string, unknown>> 
     }
 
     const name = typeof row.name === "string" && row.name.trim() ? row.name.trim() : id;
-
     const insetNum = Number(row.inset);
     const inset = Number.isFinite(insetNum) ? Math.round(insetNum) : 0;
     const swNum = Number(row.strokeWidth);
-
     const strokeWidth = Number.isFinite(swNum) ? clamp(Math.round(swNum), 1, 512) : 2;
-
     const ls = row.lineStyle;
-
     const lineStyle = ls === "dashed" || ls === "dotted" || ls === "solid" ? ls : "solid";
 
     out.push({
@@ -250,7 +246,6 @@ function normalizeConfig(
         starMapContrastColorsFromPosterBackground(posterBackgroundColor);
 
       const starColor = normalizeColor(config.starColor, defaultStarColor);
-
       const backgroundColor = normalizeColor(config.backgroundColor, defaultMapBg);
 
       const mapTheme = mergeStarMapThemeDefaults({
@@ -303,9 +298,7 @@ function normalizeConfig(
 
     case ProjectElementType.Divider: {
       const lineStyleRaw = config.lineStyle;
-
       const lineStyle = lineStyleRaw === "dashed" || lineStyleRaw === "solid" ? lineStyleRaw : "solid";
-
       const opacity = clamp(Number(config.opacity ?? 100), 0, 100);
 
       return {
@@ -317,19 +310,13 @@ function normalizeConfig(
 
     case ProjectElementType.CanvasFrame: {
       const posterBgHex = normalizeColor(posterBackgroundColor ?? "#ffffff", "#ffffff");
-
       const defaultStroke = Math.max(1, Math.round(posterW * 0.01));
       const rawSw = config.strokeWidth;
-
       const strokeWidth = clamp(isPresentFiniteNumber(rawSw) ? Number(rawSw) : defaultStroke, 1, 400);
-
       const maxInset = Math.max(0, Math.min(posterW, posterH) / 2 - strokeWidth / 2);
-
       const defaultInset = Math.round(posterW * 0.04);
       const rawInset = config.inset;
-
       const inset = clamp(isPresentFiniteNumber(rawInset) ? Number(rawInset) : defaultInset, 0, maxInset);
-
       const innerW = Math.max(0, posterW - 2 * inset - strokeWidth);
       const innerH = Math.max(0, posterH - 2 * inset - strokeWidth);
       const maxR = Math.max(0, Math.min(innerW, innerH) / 2);
@@ -369,12 +356,9 @@ function normalizeConfig(
 
     case ProjectElementType.Image: {
       const rawId = typeof config.userImageId === "string" ? config.userImageId.trim() : "";
-
       const uuidOk = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(rawId) && rawId.length === 36;
-
       const userImageId = uuidOk ? rawId : "";
       const objectFit = normalizePosterBackgroundObjectFit(config.objectFit);
-
       const objectPosition = normalizePosterBackgroundObjectPosition(config.objectPosition);
 
       return {
@@ -441,11 +425,8 @@ export function normalizeElements(
     const defaults = getElementDefaults(element.type);
     const rawX = Number(element.x);
     const rawY = Number(element.y);
-
     const x = Number.isFinite(rawX) ? clamp(rawX, -margin, posterW + margin) : 0;
-
     const y = Number.isFinite(rawY) ? clamp(rawY, -margin, posterH + margin) : 0;
-
     const isDivider = element.type === ProjectElementType.Divider;
     const width = clamp(Number(element.width), isDivider ? 4 : 40, 120_000);
     const height = clamp(Number(element.height), isDivider ? 1 : 20, 120_000);
@@ -500,9 +481,7 @@ export function createStarterElements(canvas: NormalizedCanvasSettings): Normali
   const sy = canvas.posterHeight / h0;
   const fontScale = Math.sqrt(sx * sy);
   const r = (n: number) => Math.round(n);
-
   const { mapBackground, starColor } = starMapContrastColorsFromPosterBackground(canvas.backgroundColor);
-
   const mapW = r(canvas.posterWidth * 0.7);
   const mapH = mapW;
 

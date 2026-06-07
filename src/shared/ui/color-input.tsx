@@ -65,9 +65,7 @@ export function ColorInput({
 
   const [hexFocus, setHexFocus] = useState(false);
   const [hexDraft, setHexDraft] = useState("");
-
   const hexDisplay = hexFocus ? hexDraft : rgbToHexDigits(parsed.r, parsed.g, parsed.b);
-
   const effectiveAlpha = hideOpacity ? 1 : parsed.a;
   const opacityPercent = Math.round(effectiveAlpha * 100);
   const rgbaCss = `rgba(${parsed.r},${parsed.g},${parsed.b},${effectiveAlpha})`;
@@ -113,9 +111,7 @@ export function ColorInput({
     }
 
     const r = row.getBoundingClientRect();
-
     const width = Math.min(POPOVER_WIDTH_PX, window.innerWidth - VIEWPORT_MARGIN_PX * 2);
-
     const left = Math.min(Math.max(VIEWPORT_MARGIN_PX, r.left), window.innerWidth - width - VIEWPORT_MARGIN_PX);
 
     setPopoverRect({

@@ -539,9 +539,7 @@ export default function HomePage() {
   const aboutDecorRef = useRef<HTMLDivElement>(null);
   const [aboutDecorVisible, setAboutDecorVisible] = useState(false);
   const faqExplosionDecorRef = useRef<HTMLElement>(null);
-
   const [faqExplosionDecorVisible, setFaqExplosionDecorVisible] = useState(false);
-
   const resourcesTitleRef = useRef<HTMLDivElement>(null);
   const [resourcesTitleVisible, setResourcesTitleVisible] = useState(false);
   const coachingTitleRef = useRef<HTMLHeadingElement>(null);
@@ -552,33 +550,23 @@ export default function HomePage() {
   const [communityDecorVisible, setCommunityDecorVisible] = useState(false);
   const footerDecorRef = useRef<HTMLDivElement>(null);
   const [footerDecorVisible, setFooterDecorVisible] = useState(false);
-
   const [resourceLightboxSrc, setResourceLightboxSrc] = useState<string | null>(null);
-
   const [formContact, setFormContact] = useState("");
   const [formMessage, setFormMessage] = useState("");
   const [contactSubmitPending, setContactSubmitPending] = useState(false);
-
   const [tariffWaitlistPlan, setTariffWaitlistPlan] = useState<"day_pass" | "plus" | null>(null);
-
   const [waitlistContact, setWaitlistContact] = useState("");
   const [waitlistNote, setWaitlistNote] = useState("");
   const [waitlistSubmitPending, setWaitlistSubmitPending] = useState(false);
   const contactHeaderRef = useRef<HTMLDivElement>(null);
   const [contactHeaderInView, setContactHeaderInView] = useState(false);
-
   const [contactFieldPlaceholderShort, setContactFieldPlaceholderShort] = useState(false);
-
   const digitalNoticeRef = useRef<HTMLElement>(null);
   const [digitalNoticeVisible, setDigitalNoticeVisible] = useState(false);
   const reasonsIntroDecorRef = useRef<HTMLDivElement>(null);
-
   const [reasonsIntroDecorVisible, setReasonsIntroDecorVisible] = useState(false);
-
   const [reasonsPage, setReasonsPage] = useState(0);
-
   const [reasonsEnterAnim, setReasonsEnterAnim] = useState<"none" | "next" | "prev">("none");
-
   const reasonsCardsRef = useRef<HTMLDivElement>(null);
   const reasonsMeasureRowsRef = useRef<HTMLDivElement>(null);
   const [reasonsRowMinHeight, setReasonsRowMinHeight] = useState(0);

@@ -62,7 +62,6 @@ export function SortableLayerRow({
   t,
 }: SortableLayerRowProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: element.id });
-
   const LayerTypeIcon = LAYER_TYPE_ICONS[element.type];
   const layerVisible = element.visible !== false;
   const isSelected = selectedElementIds.includes(element.id);

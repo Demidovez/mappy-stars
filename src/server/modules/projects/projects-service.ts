@@ -403,9 +403,7 @@ async function getStarMapSkeletonRaw(
   overrides: Record<string, unknown> | undefined,
 ): Promise<string> {
   const base = (element?.config as Record<string, unknown>) ?? {};
-
   const merged: Record<string, unknown> = overrides ? { ...base, ...overrides } : { ...base };
-
   const payload = buildStarMapServicePayload(merged, element);
 
   return renderStarMapSkeleton(payload);
@@ -416,9 +414,7 @@ async function renderStarMapSvgFor(
   overrides: Record<string, unknown> | undefined,
 ): Promise<string> {
   const base = (element?.config as Record<string, unknown>) ?? {};
-
   const merged: Record<string, unknown> = overrides ? { ...base, ...overrides } : { ...base };
-
   const svgRaw = await getStarMapSkeletonRaw(element, overrides);
   const normalized = normalizeStarMapElementConfig(merged);
 

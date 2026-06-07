@@ -10,7 +10,6 @@ import { mergeStarMapThemeDefaults } from "@/server/modules/map-theme/merge-defa
 import type { MapLayerStyle } from "@/server/modules/map-theme/merge-defaults";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-
 const STROKEABLE_SHAPE_TAGS = new Set(["path", "line", "polyline", "polygon", "circle", "ellipse"]);
 
 const LABEL_KIND_TO_LAYER: Record<string, string> = {

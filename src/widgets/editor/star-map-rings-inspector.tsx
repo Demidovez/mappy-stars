@@ -137,7 +137,6 @@ export function StarMapRingDetailPanel({
 
   const patchFrame = (patch: Partial<StarMapRingFrame>) => {
     const c = normalizeStarMapConfig(element.config);
-
     const next = c.mapRingFrames.map((f) => (f.id === frame.id ? { ...f, ...patch } : f));
 
     onConfigChange(element.id, { mapRingFrames: next });

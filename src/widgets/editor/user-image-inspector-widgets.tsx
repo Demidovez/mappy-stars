@@ -39,7 +39,6 @@ export function userImageFileNameWithExt(
   fallbackBase: string,
 ): string {
   const ext = extensionFromUserImageMime(mimeType && mimeType.length > 0 ? mimeType : "image/jpeg");
-
   const raw = (displayName?.trim() || fallbackBase).replace(/\.(jpe?g|png|gif|webp)$/i, "");
 
   return `${raw}.${ext}`;
@@ -313,7 +312,6 @@ export function UserImageInspectorNameBar({
   }, [canFetch, fallbackBase, trimmedId]);
 
   const fullLabel = fileLabel ?? userImageFileNameWithExt(undefined, undefined, fallbackBase);
-
   const displayLabel = loading || fileLabel == null ? null : middleEllipsisFileName(fullLabel, charBudget);
 
   return (

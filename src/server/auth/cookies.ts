@@ -13,7 +13,6 @@ function cookieName(): string {
 
 function resolveSecure(sameSite: SameSite): boolean {
   const explicit = process.env.REFRESH_COOKIE_SECURE;
-
   const secure = explicit === "true" || (explicit !== "false" && process.env.NODE_ENV === "production");
 
   return sameSite === "none" ? true : secure;

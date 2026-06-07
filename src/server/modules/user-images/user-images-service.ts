@@ -45,7 +45,6 @@ function sanitizeDisplayName(originalName: string): string {
 
 function getUploadsRoot(): string {
   const raw = getEnv("USER_UPLOADS_DIR")?.trim();
-
   const root = raw && raw.length > 0 ? raw : path.join(process.cwd(), "data", "user-uploads");
 
   return path.resolve(root);

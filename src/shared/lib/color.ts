@@ -59,7 +59,6 @@ export function parseHexColor(input: string): {
 
 export function formatHexColor(r: number, g: number, b: number, a: number): string {
   const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
-
   const R = Math.round(clamp(r, 0, 255));
   const G = Math.round(clamp(g, 0, 255));
   const B = Math.round(clamp(b, 0, 255));

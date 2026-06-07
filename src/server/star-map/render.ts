@@ -250,7 +250,6 @@ export async function generateStarMap(options: RenderOptions): Promise<string> {
   return new Promise<string>((resolve, reject) => {
     try {
       const AZIMUTHAL_EQUAL_AREA_PROJ_SCALE = 340;
-
       const circleZoomToFill = 1024 / (AZIMUTHAL_EQUAL_AREA_PROJ_SCALE * 2 * Math.SQRT2);
 
       const config = {
@@ -341,7 +340,6 @@ export async function generateStarMap(options: RenderOptions): Promise<string> {
 
       const [year, month, day] = options.date.split("-").map(Number);
       const [hour, min, sec] = options.time.split(":").map(Number);
-
       const date = new Date(Date.UTC(year!, month! - 1, day!, hour!, min!, sec!));
 
       if (options.timezone !== 0) {

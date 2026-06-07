@@ -23,7 +23,6 @@ function getDb(): DrizzleDb {
   }
 
   const client = globalForDb.__pgClient ?? postgres(requireEnv("DATABASE_URL"), { max: 10, prepare: false });
-
   const instance = drizzle(client, { schema });
 
   globalForDb.__pgClient = client;

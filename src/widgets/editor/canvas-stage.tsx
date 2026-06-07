@@ -92,9 +92,7 @@ const LAYER_ORDER_DRAG_LAYER_DROP_SHADOW =
 /** Marquee rectangle stroke (Figma-style selection box, default blue). */
 const MARQUEE_STROKE = "rgba(33, 152, 237, 0.95)";
 const MARQUEE_STROKE_ON_BLUE_POSTER = "rgba(255, 255, 255, 0.95)";
-
 const RESIZE_HANDLE_ELEMENT_TYPES = new Set<EditorElement["type"]>(["star-map", "image", "divider"]);
-
 /** Debounce before GET `/star-map/preview` so rapid config edits coalesce. */
 const STAR_MAP_PREVIEW_DEBOUNCE_MS = 500;
 /** Poster-space padding between element bounds and the blue selection chrome (inset inside the chrome). */
@@ -134,7 +132,6 @@ function layerOuterFramePlacementStyle(
     layerOrderDragPreview && layerOrderDragActiveId != null && element.id === layerOrderDragActiveId;
 
   const depthIndex = isActiveDragTarget ? stackIndex : (committedVisibleStackIndexById.get(element.id) ?? 0);
-
   const zLiftPx = depthIndex * LAYER_ORDER_DRAG_Z_STEP_POSTER * zoom;
 
   const layerTransform = layerOrderDragPreview
@@ -616,13 +613,9 @@ export function CanvasStage({
   const [panX, setPanX] = useState(0);
   const [panY, setPanY] = useState(0);
   const [spaceHeld, setSpaceHeld] = useState(false);
-
   const [viewportPanPointerId, setViewportPanPointerId] = useState<number | null>(null);
-
   const [dragState, setDragState] = useState<DragState | null>(null);
-
   const [alignmentGuides, setAlignmentGuides] = useState<AlignmentGuides | null>(null);
-
   const [zoomSliderOpen, setZoomSliderOpen] = useState(false);
   const zoomHudRef = useRef<HTMLDivElement | null>(null);
   const suppressNextStageClickClearRef = useRef(false);
@@ -706,9 +699,7 @@ export function CanvasStage({
       }
 
       const next = computeFitFromViewportRect(r, project.posterWidth, project.posterHeight);
-
       const zoomFit = clamp(next.zoom * LAYER_ORDER_DRAG_FIT_ZOOM_FACTOR, MIN_ZOOM, MAX_ZOOM);
-
       const panXFit = (r.width - project.posterWidth * zoomFit) / 2;
       const panYFit = (r.height - project.posterHeight * zoomFit) / 2;
 
@@ -879,9 +870,7 @@ export function CanvasStage({
 
       const rect = vp.getBoundingClientRect();
       const { zoom: z, panX: px, panY: py } = viewRef.current;
-
       const p0 = clientToPoster(session.startClientX, session.startClientY, rect, z, px, py);
-
       const p1 = clientToPoster(endClientX, endClientY, rect, z, px, py);
 
       const marqueePoster = {
@@ -942,7 +931,6 @@ export function CanvasStage({
       }
 
       const v = viewRef.current;
-
       const nextZ = clampZoomToFitHudRange(v.zoom, r.width, r.height, project.posterWidth, project.posterHeight);
 
       if (Math.abs(nextZ - v.zoom) <= 1e-9) {
@@ -1711,7 +1699,6 @@ export function CanvasStage({
     }
 
     const pct = clamp(percent, ZOOM_HUD_MIN_PERCENT_OF_FIT, ZOOM_HUD_MAX_PERCENT_OF_FIT);
-
     const newZoom = pct / 100;
     const r = el.getBoundingClientRect();
     const { zoom: z, panX: px, panY: py } = viewRef.current;
@@ -1753,7 +1740,6 @@ export function CanvasStage({
       }
 
       const pct = clamp(percent, ZOOM_HUD_MIN_PERCENT_OF_FIT, ZOOM_HUD_MAX_PERCENT_OF_FIT);
-
       const newZoom = (pct / 100) * fitZ;
       const { zoom: z, panX: px, panY: py } = viewRef.current;
       const cx = r.width / 2;
@@ -2495,9 +2481,7 @@ function PosterCanvasBackground({
 }) {
   const id = userImageId?.trim() ?? "";
   const cssObjectPosition = posterBackgroundCssObjectPosition(objectPosition);
-
   const cssObjectFit: CSSProperties["objectFit"] = objectFit === "fill" ? "fill" : objectFit;
-
   const [url, setUrl] = useState<string | null>(null);
   const blobUrlRef = useRef<string | null>(null);
 
@@ -2580,11 +2564,8 @@ function ImagePreview({ element, isAuthenticated }: { element: ImageElement; isA
     element.config.objectFit === "contain" || element.config.objectFit === "fill" ? element.config.objectFit : "cover";
 
   const objectPosition: PosterBackgroundObjectPosition = element.config.objectPosition ?? "center";
-
   const cssObjectPosition = posterBackgroundCssObjectPosition(objectPosition);
-
   const cssObjectFit: CSSProperties["objectFit"] = objectFit === "fill" ? "fill" : objectFit;
-
   const [url, setUrl] = useState<string | null>(null);
   const blobUrlRef = useRef<string | null>(null);
 
@@ -2724,9 +2705,7 @@ function StarMapPreview({
   posterHeight: number;
 }) {
   const normalized = useMemo(() => normalizeStarMapConfig(element.config), [element.config]);
-
   const previewKey = useMemo(() => starMapPreviewConfigJson(normalized), [normalized]);
-
   const geoDate = normalized.date;
   const geoTime = normalized.time;
   const geoLat = normalized.lat;
@@ -2896,7 +2875,6 @@ function StarMapPreview({
         >
           {ringsSorted.map((ring) => {
             const r = starMapRingStrokeCenterRadius(w, h, ring.inset, ring.strokeWidth);
-
             const dash = starMapRingLineDash(ring.lineStyle, ring.strokeWidth);
 
             return (

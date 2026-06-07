@@ -34,9 +34,7 @@ export function InspectorChangelogFooter({
   user: ApiUser | null;
 }) {
   const { t, locale } = useLocale();
-
   const [footerChangelog, setFooterChangelog] = useState<ChangelogResponse | null | undefined>(undefined);
-
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogLoading, setDialogLoading] = useState(false);
   const [dialogError, setDialogError] = useState<string | null>(null);
@@ -132,12 +130,9 @@ export function InspectorChangelogFooter({
 
   const currentRelease = releaseAt(dialogData, dialogReleaseIndex);
   const releasesLength = dialogData?.releases?.length ?? 0;
-
   const hasOlderRelease = releasesLength > 0 && dialogReleaseIndex < releasesLength - 1;
-
   const hasNewerRelease = dialogReleaseIndex > 0;
   const fixesLines = localizedChangelogLines(currentRelease?.fixes, locale);
-
   const improvementsLines = localizedChangelogLines(currentRelease?.improvements, locale);
 
   return (

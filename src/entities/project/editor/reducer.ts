@@ -77,7 +77,6 @@ export type EditorAction =
 
 function normalizeProjectForState(project: EditorProject): EditorProject {
   const synced = syncCanvasFrameLayout(project.posterWidth, project.posterHeight, project.elements);
-
   const posterBgDefaults = defaultPosterBackgroundFields();
 
   return {
@@ -123,7 +122,6 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     case "syncProjectFromServer": {
       const project = normalizeProjectForState(action.project);
       const idSet = new Set(project.elements.map((e) => e.id));
-
       const selectedElementIds = action.selectedElementIds.filter((id) => idSet.has(id));
 
       return {
@@ -138,7 +136,6 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     case "restoreSnapshot": {
       const project = normalizeProjectForState(action.project);
       const idSet = new Set(project.elements.map((e) => e.id));
-
       const selectedElementIds = action.selectedElementIds.filter((id) => idSet.has(id));
 
       return {
@@ -221,7 +218,6 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       ]);
 
       const newId = nextElements.at(-1)?.id;
-
       const selectedElementIds = newId != null ? [newId] : state.selectedElementIds;
 
       return {
@@ -269,7 +265,6 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
             } as EditorElement);
 
       const merged = [...state.project.elements.slice(0, index + 1), clone, ...state.project.elements.slice(index + 1)];
-
       const nextElements = normalizeElementsOrder(merged);
 
       return {

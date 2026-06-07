@@ -1,6 +1,5 @@
 /** Teal anchor for Lottie remap (lighter than page text #00373e so fills read clearly). */
 const DEFAULT_BRAND = "#1f7580";
-
 /** Lighter teal for highlights in remapped purple areas. */
 const LIGHT_BRAND_TINT: [number, number, number] = [198 / 255, 232 / 255, 236 / 255];
 
@@ -202,7 +201,6 @@ export function recolorLottieSvgPurplesToBrand(root: HTMLElement | null, brandHe
     if (!raw) return null;
 
     const trimmed = raw.trim();
-
     const m = trimmed.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*[\d.]+)?\s*\)$/i);
 
     if (!m) return null;

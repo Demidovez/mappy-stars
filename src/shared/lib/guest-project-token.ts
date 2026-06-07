@@ -11,7 +11,6 @@ export function readGuestProjectToken(projectId: string): string | null {
 
   try {
     const raw = window.sessionStorage.getItem(guestProjectTokenStorageKey(projectId));
-
     const v = typeof raw === "string" ? raw.trim() : "";
 
     return v.length > 0 ? v : null;

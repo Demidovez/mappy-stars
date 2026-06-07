@@ -50,16 +50,11 @@ export default function ProjectsListPage() {
   const [renameTarget, setRenameTarget] = useState<ProjectSummary | null>(null);
   const [renameName, setRenameName] = useState("");
   const [renameSaving, setRenameSaving] = useState(false);
-
   const [descriptionTarget, setDescriptionTarget] = useState<ProjectSummary | null>(null);
-
   const [descriptionDraft, setDescriptionDraft] = useState("");
   const [descriptionSaving, setDescriptionSaving] = useState(false);
-
   const [projectDialogError, setProjectDialogError] = useState<string | null>(null);
-
   const [duplicatingProjectId, setDuplicatingProjectId] = useState<string | null>(null);
-
   const [deleteTarget, setDeleteTarget] = useState<ProjectSummary | null>(null);
   const [deleteSaving, setDeleteSaving] = useState(false);
 
@@ -157,9 +152,7 @@ export default function ProjectsListPage() {
 
     try {
       const source = await getEditorState(project.id);
-
       const copyLabel = locale === "ru" ? `Копия: ${source.name}` : `Copy of ${source.name}`;
-
       const duplicated = await duplicateEditorProject(source, copyLabel);
 
       router.push(`/projects/${duplicated.id}`);

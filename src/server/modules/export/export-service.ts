@@ -148,15 +148,10 @@ function renderImagePlaceholder(element: ProjectElementRow): string {
 
 async function renderUserImage(element: ProjectElementRow, project: ProjectWithElements): Promise<string> {
   const cfg = element.config;
-
   const userImageId = typeof cfg.userImageId === "string" ? cfg.userImageId.trim() : "";
-
   const objectFit = normalizePosterBackgroundObjectFit(cfg.objectFit);
-
   const objectPosition = normalizePosterBackgroundObjectPosition(cfg.objectPosition);
-
   const preserveAspectRatio = posterBackgroundSvgPreserveAspectRatio(objectFit, objectPosition);
-
   const ownerId = project.ownerId;
 
   if (!ownerId || !userImageId) {
@@ -215,16 +210,12 @@ function renderStarMapRingOverlays(element: ProjectElementRow): string {
     const insetNum = Number(row.inset);
     const inset = Number.isFinite(insetNum) ? insetNum : 0;
     const swNum = Number(row.strokeWidth);
-
     const strokeWidth = Number.isFinite(swNum) && swNum >= 0 ? Math.min(swNum, 256) : 2;
-
     const colorRaw = typeof row.color === "string" ? row.color : "#cbd5e1";
     const hex6or8 = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
     const color = hex6or8.test(colorRaw) ? colorRaw : "#cbd5e1";
     const ls = row.lineStyle;
-
     const lineStyle = ls === "dashed" || ls === "dotted" || ls === "solid" ? ls : "solid";
-
     const rCenter = Math.max(0, R0 - inset - strokeWidth / 2);
 
     parsed.push({ inset, strokeWidth, color, lineStyle, rCenter });
@@ -282,9 +273,7 @@ async function renderStarMap(element: ProjectElementRow): Promise<string> {
 
 function renderDate(element: ProjectElementRow): string {
   const color = escapeAttribute(stringifyConfigField(element.config.color, "#f8fafc"));
-
   const fontFamily = escapeAttribute(stringifyConfigField(element.config.fontFamily, "Georgia"));
-
   const fontSize = Number(element.config.fontSize ?? 34);
   const fontWeight = Number(element.config.fontWeight ?? 600);
 
@@ -315,9 +304,7 @@ function renderCanvasFrame(element: ProjectElementRow): string {
   const strokeWidth = Number(element.config.strokeWidth ?? 4);
   const inset = Number(element.config.inset ?? 0);
   const borderRadius = Number(element.config.borderRadius ?? 0);
-
   const color = escapeAttribute(stringifyConfigField(element.config.color, "#cbd5e1"));
-
   const sw = strokeWidth;
   const x = inset + sw / 2;
   const y = inset + sw / 2;
@@ -343,7 +330,6 @@ function renderCanvasFrame(element: ProjectElementRow): string {
 
 function renderDivider(element: ProjectElementRow): string {
   const color = escapeAttribute(stringifyConfigField(element.config.color, "#000000"));
-
   const opacity = clampOpacity(Number(element.config.opacity ?? 100));
   const lineStyle = stringifyConfigField(element.config.lineStyle, "solid");
   const w = element.width;
@@ -398,9 +384,7 @@ function renderCoordinates(element: ProjectElementRow): string {
   ];
 
   const color = escapeAttribute(stringifyConfigField(element.config.color, "#e2e8f0"));
-
   const fontFamily = escapeAttribute(stringifyConfigField(element.config.fontFamily, "Inter"));
-
   const fontSize = Number(element.config.fontSize ?? 28);
   const align = stringifyConfigField(element.config.align, "center");
   const { anchor, x } = getTextAnchor(element, align);
@@ -424,11 +408,8 @@ function renderCoordinates(element: ProjectElementRow): string {
 
 function renderText(element: ProjectElementRow): string {
   const text = stringifyConfigField(element.config.text, "");
-
   const color = escapeAttribute(stringifyConfigField(element.config.color, "#e2e8f0"));
-
   const fontFamily = escapeAttribute(stringifyConfigField(element.config.fontFamily, "Inter"));
-
   const fontSize = Number(element.config.fontSize ?? 32);
   const align = stringifyConfigField(element.config.align, "center");
   const lines = text.split("\n").slice(0, 4);
@@ -492,11 +473,8 @@ async function renderPosterBackgroundLayer(project: ProjectWithElements): Promis
   }
 
   const fit = normalizePosterBackgroundObjectFit(project.posterBackgroundObjectFit);
-
   const position = normalizePosterBackgroundObjectPosition(project.posterBackgroundObjectPosition);
-
   const preserveAspectRatio = posterBackgroundSvgPreserveAspectRatio(fit, position);
-
   const href = `data:${loaded.mimeType};base64,${loaded.buffer.toString("base64")}`;
   const w = project.posterWidth;
   const h = project.posterHeight;

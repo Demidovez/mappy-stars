@@ -260,13 +260,11 @@ export function InspectorPanel({
   );
 
   const derivedFormatSelectId = formatMatch.kind === "format" ? formatMatch.spec.id : POSTER_PRESET_CUSTOM_ID;
-
   /** True while user chose "Custom" from the list but poster may still match a named preset. */
   const [customEditorOpen, setCustomEditorOpen] = useState(false);
   const [customWidthCm, setCustomWidthCm] = useState("");
   const [customHeightCm, setCustomHeightCm] = useState("");
   const [customError, setCustomError] = useState<string | null>(null);
-
   const [posterBackgroundGalleryOpen, setPosterBackgroundGalleryOpen] = useState(false);
 
   const selectValue =
@@ -300,7 +298,6 @@ export function InspectorPanel({
 
   const primaryElement = selectedElements[0] ?? null;
   const multiCount = selectedElements.length;
-
   const hasPosterBackgroundImage = Boolean(project.posterBackgroundUserImageId?.trim());
 
   return (
@@ -396,7 +393,6 @@ export function InspectorPanel({
                           : project.posterWidth <= project.posterHeight;
 
                       const mm = posterMmForFormatBase(spec, preservePortrait);
-
                       const { posterWidth, posterHeight } = mmToPosterPxPair(mm.widthMm, mm.heightMm);
 
                       onPosterCanvasSizeChange(posterWidth, posterHeight);
@@ -426,7 +422,6 @@ export function InspectorPanel({
                       }
 
                       const mm = posterMmForFormatBase(formatMatch.spec, nextPortrait);
-
                       const { posterWidth, posterHeight } = mmToPosterPxPair(mm.widthMm, mm.heightMm);
 
                       onPosterCanvasSizeChange(posterWidth, posterHeight);
@@ -478,9 +473,7 @@ export function InspectorPanel({
                       className="self-start"
                       onClick={() => {
                         const wSrc = customEditorOpen ? customWidthCm : posterWidthCmStr;
-
                         const hSrc = customEditorOpen ? customHeightCm : posterHeightCmStr;
-
                         const w = Number.parseFloat(wSrc.replace(",", "."));
                         const h = Number.parseFloat(hSrc.replace(",", "."));
 
@@ -2500,9 +2493,7 @@ function InspectorMultiSelectionBlock({
 }) {
   const ids = elements.map((e) => e.id);
   const firstElement = elements[0];
-
   const sameType = firstElement != null && elements.every((e) => e.type === firstElement.type);
-
   const layerType = firstElement?.type;
 
   const patchAllLayout = (patch: Partial<EditorElement>) => {
@@ -2524,9 +2515,7 @@ function InspectorMultiSelectionBlock({
   };
 
   const centerXU = uniformNumber((e) => elementCenterOffsetXFromPoster(e.x, e.width, posterWidth));
-
   const centerYU = uniformNumber((e) => elementCenterOffsetYFromPoster(e.y, e.height, posterHeight));
-
   const wU = uniformNumber((e) => e.width);
   const hU = uniformNumber((e) => e.height);
   const rU = uniformNumber((e) => e.rotation);
