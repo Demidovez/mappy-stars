@@ -9,7 +9,7 @@ type CommunityLottieProps = {
   className?: string;
 };
 
-export function CommunityLottie({ className }: CommunityLottieProps) {
+export const CommunityLottie = ({ className }: CommunityLottieProps) => {
   const wrapRef = useRef<HTMLDivElement>(null);
   const lottieRef = useRef<LottieRefCurrentProps | null>(null);
   const [animationData, setAnimationData] = useState<unknown>(null);
@@ -56,7 +56,7 @@ export function CommunityLottie({ className }: CommunityLottieProps) {
     let cancelled = false;
 
     void fetch("/community-people.json")
-      .then((res) => {
+      .then(async (res) => {
         if (!res.ok) throw new Error("Failed to load animation");
 
         return res.json() as Promise<unknown>;
@@ -110,29 +110,29 @@ export function CommunityLottie({ className }: CommunityLottieProps) {
     if (!animationData) return;
 
     const id = window.requestAnimationFrame(() => {
-      recolorLottieSvgPurplesToBrand(lottieRef.current?.animationContainerRef?.current ?? null);
+      recolorLottieSvgPurplesToBrand(lottieRef.current?.animationContainerRef.current ?? null);
     });
 
     return () => window.cancelAnimationFrame(id);
   }, [animationData]);
 
   const handleDOMLoaded = useCallback(() => {
-    recolorLottieSvgPurplesToBrand(lottieRef.current?.animationContainerRef?.current ?? null);
+    recolorLottieSvgPurplesToBrand(lottieRef.current?.animationContainerRef.current ?? null);
   }, []);
 
   return (
     <div
-      ref={wrapRef}
       className={`flex min-h-[280px] items-center justify-center overflow-hidden lg:min-h-0 ${className ?? ""}`}
+      ref={wrapRef}
     >
       {animationData ? (
         <Lottie
-          lottieRef={lottieRef}
           animationData={animationData}
-          loop={false}
+          aria-hidden
           autoplay={false}
           className="h-full w-full min-h-0"
-          aria-hidden
+          loop={false}
+          lottieRef={lottieRef}
           onDOMLoaded={handleDOMLoaded}
         />
       ) : (
@@ -140,4 +140,4 @@ export function CommunityLottie({ className }: CommunityLottieProps) {
       )}
     </div>
   );
-}
+};

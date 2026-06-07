@@ -3,7 +3,7 @@
 import { Loader2Icon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
-import { getChangelog, type ApiUser, type ChangelogResponse } from "@/shared/api";
+import { type ApiUser, type ChangelogResponse, getChangelog } from "@/shared/api";
 import { localizedChangelogLines } from "@/shared/lib/changelog-localized";
 import { useLocale } from "@/shared/lib/i18n";
 import { readLastSeenAppVersion, writeLastSeenAppVersion } from "@/shared/lib/last-seen-app-version";
@@ -17,12 +17,108 @@ type InspectorChangelogFooterProps = {
   user: ApiUser | null;
 };
 
-export function InspectorChangelogFooter({ saveFooterPending, user }: InspectorChangelogFooterProps) {
+/** On first load, surfaces the changelog dialog when the latest version differs from the last seen one. */
+function applyLoadedFooterChangelog(data: ChangelogResponse, openDialog: () => void): void {
+  const latest = pickLatestVersion(data);
+
+  if (!latest) {
+    return;
+  }
+
+  const prev = readLastSeenAppVersion();
+
+  if (prev === null) {
+    writeLastSeenAppVersion(latest);
+
+    return;
+  }
+
+  if (prev !== latest) {
+    openDialog();
+  }
+}
+
+const ChangelogSection = ({
+  emptyLabel,
+  keyPrefix,
+  lines,
+  title,
+}: {
+  emptyLabel: string;
+  keyPrefix: string;
+  lines: string[];
+  title: string;
+}) => (
+  <section className="space-y-2">
+    <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</h3>
+    {lines.length ? (
+      <ul className="list-inside list-disc space-y-1.5 text-sm text-foreground">
+        {lines.map((line) => (
+          <li key={`${keyPrefix}-${line}`}>{line}</li>
+        ))}
+      </ul>
+    ) : (
+      <p className="text-sm text-muted-foreground">{emptyLabel}</p>
+    )}
+  </section>
+);
+
+const ChangelogDialogScrollBody = ({
+  dialogError,
+  dialogLoading,
+  fixesLines,
+  hasRelease,
+  improvementsLines,
+  t,
+}: {
+  dialogError: null | string;
+  dialogLoading: boolean;
+  fixesLines: string[];
+  hasRelease: boolean;
+  improvementsLines: string[];
+  t: (key: string) => string;
+}) => {
+  if (dialogLoading) {
+    return (
+      <div className="flex items-center gap-2 py-6 text-muted-foreground">
+        <Loader2Icon aria-hidden className="size-4 shrink-0 animate-spin motion-reduce:animate-none" />
+        <span>{t("changelogLoading")}</span>
+      </div>
+    );
+  }
+
+  if (dialogError) {
+    return <p className="text-sm text-destructive">{dialogError}</p>;
+  }
+
+  if (!hasRelease) {
+    return <p className="text-sm text-muted-foreground">{t("changelogEmptySection")}</p>;
+  }
+
+  return (
+    <div className="flex flex-col gap-5 pr-3">
+      <ChangelogSection
+        emptyLabel={t("changelogEmptySection")}
+        keyPrefix="f"
+        lines={fixesLines}
+        title={t("changelogSectionFixes")}
+      />
+      <ChangelogSection
+        emptyLabel={t("changelogEmptySection")}
+        keyPrefix="i"
+        lines={improvementsLines}
+        title={t("changelogSectionImprovements")}
+      />
+    </div>
+  );
+};
+
+export const InspectorChangelogFooter = ({ saveFooterPending, user }: InspectorChangelogFooterProps) => {
   const { t, locale } = useLocale();
   const [footerChangelog, setFooterChangelog] = useState<ChangelogResponse | null | undefined>(undefined);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogLoading, setDialogLoading] = useState(false);
-  const [dialogError, setDialogError] = useState<string | null>(null);
+  const [dialogError, setDialogError] = useState<null | string>(null);
   const [dialogData, setDialogData] = useState<ChangelogResponse | null>(null);
   const [dialogReleaseIndex, setDialogReleaseIndex] = useState(0);
 
@@ -53,25 +149,10 @@ export function InspectorChangelogFooter({ saveFooterPending, user }: InspectorC
         }
 
         setFooterChangelog(data);
-
-        const latest = pickLatestVersion(data);
-
-        if (!latest) {
-          return;
-        }
-
-        const prev = readLastSeenAppVersion();
-
-        if (prev === null) {
-          writeLastSeenAppVersion(latest);
-
-          return;
-        }
-
-        if (prev !== latest) {
+        applyLoadedFooterChangelog(data, () => {
           setDialogOpen(true);
           void loadDialogChangelog();
-        }
+        });
       })
       .catch(() => {
         if (cancelled) {
@@ -122,7 +203,7 @@ export function InspectorChangelogFooter({ saveFooterPending, user }: InspectorC
   }, []);
 
   const currentRelease = releaseAt(dialogData, dialogReleaseIndex);
-  const releasesLength = dialogData?.releases?.length ?? 0;
+  const releasesLength = dialogData?.releases.length ?? 0;
   const hasOlderRelease = releasesLength > 0 && dialogReleaseIndex < releasesLength - 1;
   const hasNewerRelease = dialogReleaseIndex > 0;
   const fixesLines = localizedChangelogLines(currentRelease?.fixes, locale);
@@ -140,8 +221,8 @@ export function InspectorChangelogFooter({ saveFooterPending, user }: InspectorC
           >
             <span className="min-w-0 truncate">{t("statusSaving")}</span>
             <Loader2Icon
-              className="size-3.5 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none"
               aria-hidden
+              className="size-3.5 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none"
             />
           </span>
           <span
@@ -152,27 +233,27 @@ export function InspectorChangelogFooter({ saveFooterPending, user }: InspectorC
           >
             <span className="flex min-w-0 max-w-full items-center gap-1.5">
               {footerChangelog === undefined ? (
-                <span className="truncate text-muted-foreground" aria-hidden>
+                <span aria-hidden className="truncate text-muted-foreground">
                   …
                 </span>
               ) : (
                 <>
                   {footerLatest ? (
                     <button
-                      type="button"
-                      onClick={openChangelogFromClick}
+                      aria-label={t("changelogOpenAria")}
                       className={cn(
                         "min-w-0 truncate rounded-sm text-left text-muted-foreground underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       )}
-                      aria-label={t("changelogOpenAria")}
+                      onClick={openChangelogFromClick}
+                      type="button"
                     >
                       {t("appVersionPrefix")} {footerLatest}
                     </button>
                   ) : null}
                   {user ? (
                     <Badge
-                      variant="outline"
                       className="h-auto max-w-full truncate border-border/60 bg-transparent px-1.5 py-1 text-[10px] font-normal leading-none text-muted-foreground"
+                      variant="outline"
                     >
                       {t("plan")}: {user.subscriptionTier}
                     </Badge>
@@ -184,7 +265,7 @@ export function InspectorChangelogFooter({ saveFooterPending, user }: InspectorC
         </div>
       </footer>
 
-      <Dialog open={dialogOpen} onOpenChange={handleDialogOpenChange}>
+      <Dialog onOpenChange={handleDialogOpenChange} open={dialogOpen}>
         <DialogContent className="gap-0 p-0 sm:max-w-lg">
           <div className="flex max-h-[min(92dvh,36rem)] flex-col gap-0">
             <DialogHeader className="shrink-0 border-b border-border px-6 py-4">
@@ -197,47 +278,14 @@ export function InspectorChangelogFooter({ saveFooterPending, user }: InspectorC
             </DialogHeader>
 
             <ScrollArea className="h-[min(50dvh,20rem)] px-6 py-4">
-              {dialogLoading ? (
-                <div className="flex items-center gap-2 py-6 text-muted-foreground">
-                  <Loader2Icon className="size-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
-                  <span>{t("changelogLoading")}</span>
-                </div>
-              ) : dialogError ? (
-                <p className="text-sm text-destructive">{dialogError}</p>
-              ) : currentRelease ? (
-                <div className="flex flex-col gap-5 pr-3">
-                  <section className="space-y-2">
-                    <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      {t("changelogSectionFixes")}
-                    </h3>
-                    {fixesLines.length ? (
-                      <ul className="list-inside list-disc space-y-1.5 text-sm text-foreground">
-                        {fixesLines.map((line, i) => (
-                          <li key={`f-${i}`}>{line}</li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="text-sm text-muted-foreground">{t("changelogEmptySection")}</p>
-                    )}
-                  </section>
-                  <section className="space-y-2">
-                    <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      {t("changelogSectionImprovements")}
-                    </h3>
-                    {improvementsLines.length ? (
-                      <ul className="list-inside list-disc space-y-1.5 text-sm text-foreground">
-                        {improvementsLines.map((line, i) => (
-                          <li key={`i-${i}`}>{line}</li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="text-sm text-muted-foreground">{t("changelogEmptySection")}</p>
-                    )}
-                  </section>
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">{t("changelogEmptySection")}</p>
-              )}
+              <ChangelogDialogScrollBody
+                dialogError={dialogError}
+                dialogLoading={dialogLoading}
+                fixesLines={fixesLines}
+                hasRelease={Boolean(currentRelease)}
+                improvementsLines={improvementsLines}
+                t={t}
+              />
             </ScrollArea>
 
             <div
@@ -246,20 +294,20 @@ export function InspectorChangelogFooter({ saveFooterPending, user }: InspectorC
               )}
             >
               <Button
-                type="button"
-                variant="outline"
-                size="sm"
                 disabled={!hasNewerRelease || dialogLoading}
                 onClick={handleNavigateNewer}
+                size="sm"
+                type="button"
+                variant="outline"
               >
                 {t("changelogLoadNewer")}
               </Button>
               <Button
-                type="button"
-                variant="outline"
-                size="sm"
                 disabled={!hasOlderRelease || dialogLoading}
                 onClick={handleNavigateOlder}
+                size="sm"
+                type="button"
+                variant="outline"
               >
                 {t("changelogLoadPrevious")}
               </Button>
@@ -269,4 +317,4 @@ export function InspectorChangelogFooter({ saveFooterPending, user }: InspectorC
       </Dialog>
     </>
   );
-}
+};

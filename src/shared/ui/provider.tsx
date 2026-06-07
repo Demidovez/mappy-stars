@@ -15,9 +15,9 @@ type ProvidersProps = {
   initialLocale: Locale;
 };
 
-export function Providers({ children, cookiePresent, initialLocale }: ProvidersProps) {
+export const Providers = ({ children, cookiePresent, initialLocale }: ProvidersProps) => {
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+    <ThemeProvider attribute="class" defaultTheme="system" disableTransitionOnChange enableSystem>
       <TooltipProvider>
         <LocaleProvider cookiePresent={cookiePresent} initialLocale={initialLocale}>
           {children}
@@ -26,4 +26,4 @@ export function Providers({ children, cookiePresent, initialLocale }: ProvidersP
       </TooltipProvider>
     </ThemeProvider>
   );
-}
+};

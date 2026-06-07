@@ -8,7 +8,7 @@ import {
   elementTopFromCenterOffsetY,
   handlePosterRoundedPxArrowKey,
 } from "@/shared/lib/poster-dimension-cm";
-import { CmBackedPosterPxInput, Input as ShadcnInput, Separator } from "@/shared/ui";
+import { CmBackedPosterPxInput, Separator, Input as ShadcnInput } from "@/shared/ui";
 
 import { Field } from "./ui/Field";
 
@@ -16,22 +16,22 @@ import type { EditorElement, StarMapElement } from "@/entities/project";
 
 type InspectorMultiLayoutFieldsProps = {
   elements: EditorElement[];
-  posterWidth: number;
-  posterHeight: number;
   layerType: EditorElement["type"] | undefined;
+  posterHeight: number;
+  posterWidth: number;
   onElementChange: (elementId: string, patch: Partial<EditorElement>) => void;
   t: (key: string) => string;
 };
 
 /** Position, size and rotation controls shared by every non-frame multi-selection. */
-export function InspectorMultiLayoutFields({
+export const InspectorMultiLayoutFields = ({
   elements,
   posterWidth,
   posterHeight,
   layerType,
   onElementChange,
   t,
-}: InspectorMultiLayoutFieldsProps) {
+}: InspectorMultiLayoutFieldsProps) => {
   const patchAllLayout = useCallback(
     (patch: Partial<EditorElement>) => {
       for (const el of elements) {
@@ -196,7 +196,7 @@ export function InspectorMultiLayoutFields({
       return handlePosterRoundedPxArrowKey(event, {
         readPx: () => hU,
         applyPx: (next) => {
-          if (layerType === "star-map" && !allSelectedAreCircleStarMaps) {
+          if (layerType === "star-map") {
             for (const el of elements as StarMapElement[]) {
               onElementChange(el.id, patchStarMapDimensionsForResize(el, el.width, next));
             }
@@ -222,19 +222,19 @@ export function InspectorMultiLayoutFields({
         <Field label={t("positionX")}>
           <CmBackedPosterPxInput
             centerOffsetSnapMaxAbsPx={1}
-            px={centerXU}
             mixedPlaceholder={centerXU == null ? t("inspectorMixedValues") : undefined}
-            onPxChange={handlePositionXChange}
             onKeyDown={handlePositionXKeyDown}
+            onPxChange={handlePositionXChange}
+            px={centerXU}
           />
         </Field>
         <Field label={t("positionY")}>
           <CmBackedPosterPxInput
             centerOffsetSnapMaxAbsPx={1}
-            px={centerYU}
             mixedPlaceholder={centerYU == null ? t("inspectorMixedValues") : undefined}
-            onPxChange={handlePositionYChange}
             onKeyDown={handlePositionYKeyDown}
+            onPxChange={handlePositionYChange}
+            px={centerYU}
           />
         </Field>
       </div>
@@ -244,20 +244,20 @@ export function InspectorMultiLayoutFields({
       <div className="grid grid-cols-2 gap-4 px-4">
         <Field label={t("width")}>
           <CmBackedPosterPxInput
-            px={wU}
             mixedPlaceholder={wU == null ? t("inspectorMixedValues") : undefined}
-            onPxChange={handleWidthChange}
             onKeyDown={handleWidthKeyDown}
+            onPxChange={handleWidthChange}
+            px={wU}
           />
         </Field>
         <Field label={t("height")}>
           <CmBackedPosterPxInput
-            px={hU}
-            mixedPlaceholder={hU == null ? t("inspectorMixedValues") : undefined}
-            disabled={allSelectedAreCircleStarMaps}
             aria-disabled={allSelectedAreCircleStarMaps}
-            onPxChange={handleHeightChange}
+            disabled={allSelectedAreCircleStarMaps}
+            mixedPlaceholder={hU == null ? t("inspectorMixedValues") : undefined}
             onKeyDown={handleHeightKeyDown}
+            onPxChange={handleHeightChange}
+            px={hU}
           />
         </Field>
       </div>
@@ -267,13 +267,13 @@ export function InspectorMultiLayoutFields({
       <div className="flex flex-col gap-4 px-4">
         <Field label={t("rotation")}>
           <ShadcnInput
+            onChange={handleRotationChange}
+            placeholder={rU == null ? t("inspectorMixedValues") : undefined}
             type="number"
             value={rU ?? ""}
-            placeholder={rU == null ? t("inspectorMixedValues") : undefined}
-            onChange={handleRotationChange}
           />
         </Field>
       </div>
     </>
   );
-}
+};

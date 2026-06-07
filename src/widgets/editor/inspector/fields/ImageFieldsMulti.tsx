@@ -15,6 +15,7 @@ import { Button, Label, Select, SelectContent, SelectItem, SelectTrigger, Select
 import { InspectorImageFieldRow } from "../user-image/InspectorImageFieldRow";
 import { UserImageInspectorNameBar } from "../user-image/UserImageInspectorNameBar";
 import { UserImageInspectorSwatch } from "../user-image/UserImageInspectorSwatch";
+import { pickUniform } from "../utils/pick-uniform";
 import { posterBackgroundFitTranslationKey, posterBackgroundPositionTranslationKey } from "../utils/poster-labels";
 
 import type { ImageElement } from "@/entities/project";
@@ -26,7 +27,7 @@ type ImageFieldsMultiProps = {
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
 };
 
-export function ImageFieldsMulti({ elements, user, onConfigChange }: ImageFieldsMultiProps) {
+export const ImageFieldsMulti = ({ elements, user, onConfigChange }: ImageFieldsMultiProps) => {
   const { t } = useLocale();
   const [galleryOpen, setGalleryOpen] = useState(false);
   const canFetch = Boolean(user);
@@ -40,23 +41,11 @@ export function ImageFieldsMulti({ elements, user, onConfigChange }: ImageFields
     [elements, onConfigChange],
   );
 
-  const pickStr = (read: (e: ImageElement) => string) => {
-    const first = elements[0];
-
-    if (first == null) {
-      return null;
-    }
-
-    const v0 = read(first);
-
-    return elements.every((e) => read(e) === v0) ? v0 : null;
-  };
-
-  const imageIdU = pickStr((e) => e.config.userImageId);
-  const fitU = pickStr((e) => e.config.objectFit);
-  const positionU = pickStr((e) => e.config.objectPosition);
+  const imageIdU = pickUniform(elements, (e) => e.config.userImageId);
+  const fitU = pickUniform(elements, (e) => e.config.objectFit);
+  const positionU = pickUniform(elements, (e) => e.config.objectPosition);
   const allHaveImage = imageIdU != null && imageIdU.trim() !== "";
-  const hasImage = elements.some((e) => Boolean(e.config.userImageId?.trim()));
+  const hasImage = elements.some((e) => Boolean(e.config.userImageId.trim()));
 
   const handleOpenGallery = useCallback(() => {
     setGalleryOpen(true);
@@ -99,32 +88,32 @@ export function ImageFieldsMulti({ elements, user, onConfigChange }: ImageFields
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
             <UserImageInspectorSwatch
-              userImageId={allHaveImage ? imageIdU : null}
               canFetch={canFetch}
               onOpenGallery={handleOpenGallery}
               openGalleryAriaLabel={t("posterBackgroundSwatchOpenGalleryAria")}
+              userImageId={allHaveImage ? imageIdU : null}
             />
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               {!allHaveImage ? (
                 <Button
-                  type="button"
-                  variant="outline"
                   className="min-w-0 flex-1"
                   disabled={!user}
                   onClick={handleOpenGallery}
+                  type="button"
+                  variant="outline"
                 >
                   {t("posterBackgroundChooseFromGallery")}
                 </Button>
               ) : null}
               {allHaveImage && imageIdU ? (
                 <UserImageInspectorNameBar
-                  imageId={imageIdU}
                   canFetch={canFetch}
-                  loadingLabelKey="posterBackgroundImageLoading"
-                  removeAriaKey="posterBackgroundRemoveAria"
                   fallbackNameKey="posterBackgroundImageNameFallback"
-                  t={t}
+                  imageId={imageIdU}
+                  loadingLabelKey="posterBackgroundImageLoading"
                   onRemove={handleRemoveImage}
+                  removeAriaKey="posterBackgroundRemoveAria"
+                  t={t}
                 />
               ) : null}
             </div>
@@ -135,11 +124,11 @@ export function ImageFieldsMulti({ elements, user, onConfigChange }: ImageFields
 
       <div className="flex flex-col gap-1.5">
         <Label className="text-xs text-muted-foreground">{t("inspectorImageObjectFitLabel")}</Label>
-        <Select disabled={!hasImage} value={fitU ?? "cover"} onValueChange={handleObjectFitChange}>
+        <Select disabled={!hasImage} onValueChange={handleObjectFitChange} value={fitU ?? "cover"}>
           <SelectTrigger className="w-full">
             <SelectValue placeholder={fitU == null ? t("inspectorMixedValues") : undefined} />
           </SelectTrigger>
-          <SelectContent position="popper" side="bottom" sideOffset={4} align="start" avoidCollisions={false}>
+          <SelectContent align="start" avoidCollisions={false} position="popper" side="bottom" sideOffset={4}>
             {POSTER_BACKGROUND_OBJECT_FITS.map((f) => (
               <SelectItem key={f} value={f}>
                 {t(posterBackgroundFitTranslationKey(f))}
@@ -152,11 +141,11 @@ export function ImageFieldsMulti({ elements, user, onConfigChange }: ImageFields
       {(fitU ?? "cover") !== "fill" ? (
         <div className="flex flex-col gap-1.5">
           <Label className="text-xs text-muted-foreground">{t("posterBackgroundPositionLabel")}</Label>
-          <Select disabled={!hasImage} value={positionU ?? "center"} onValueChange={handleObjectPositionChange}>
+          <Select disabled={!hasImage} onValueChange={handleObjectPositionChange} value={positionU ?? "center"}>
             <SelectTrigger className="w-full">
               <SelectValue placeholder={positionU == null ? t("inspectorMixedValues") : undefined} />
             </SelectTrigger>
-            <SelectContent position="popper" side="bottom" sideOffset={4} align="start" avoidCollisions={false}>
+            <SelectContent align="start" avoidCollisions={false} position="popper" side="bottom" sideOffset={4}>
               {POSTER_BACKGROUND_OBJECT_POSITIONS.map((p) => (
                 <SelectItem key={p} value={p}>
                   {t(posterBackgroundPositionTranslationKey(p))}
@@ -167,7 +156,7 @@ export function ImageFieldsMulti({ elements, user, onConfigChange }: ImageFields
         </div>
       ) : null}
 
-      <UserImageGalleryDialog open={galleryOpen} onOpenChange={setGalleryOpen} onSelectImage={handleSelectImage} />
+      <UserImageGalleryDialog onOpenChange={setGalleryOpen} onSelectImage={handleSelectImage} open={galleryOpen} />
     </div>
   );
-}
+};

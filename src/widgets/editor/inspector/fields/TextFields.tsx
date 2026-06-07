@@ -15,7 +15,7 @@ type TextFieldsProps = {
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
 };
 
-export function TextFields({ element, onConfigChange }: TextFieldsProps) {
+export const TextFields = ({ element, onConfigChange }: TextFieldsProps) => {
   const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
 
@@ -63,37 +63,37 @@ export function TextFields({ element, onConfigChange }: TextFieldsProps) {
   return (
     <div className="flex flex-col gap-3">
       <Field label={t("textField")}>
-        <Textarea rows={4} value={element.config.text} onChange={handleTextChange} />
+        <Textarea onChange={handleTextChange} rows={4} value={element.config.text} />
       </Field>
 
       <Field label={t("textColor")}>
-        <ColorInput {...colorPickerSessionProps} value={element.config.color} onChange={handleColorChange} />
+        <ColorInput {...colorPickerSessionProps} onChange={handleColorChange} value={element.config.color} />
       </Field>
 
       <Field label={t("fontFamily")}>
-        <ShadcnInput value={element.config.fontFamily} onChange={handleFontFamilyChange} />
+        <ShadcnInput onChange={handleFontFamilyChange} value={element.config.fontFamily} />
       </Field>
 
       <Field label={t("fontSize")}>
         <CmBackedPosterPxInput
+          onKeyDown={handleFontSizeKeyDown}
+          onPxChange={handleFontSizePxChange}
           px={element.config.fontSize}
           pxRounding="font"
-          onPxChange={handleFontSizePxChange}
-          onKeyDown={handleFontSizeKeyDown}
         />
       </Field>
 
       <Field label={t("align")}>
         <SelectField
-          value={element.config.align}
           onChange={handleAlignChange}
           options={[
             { value: "left", label: t("left") },
             { value: "center", label: t("center") },
             { value: "right", label: t("right") },
           ]}
+          value={element.config.align}
         />
       </Field>
     </div>
   );
-}
+};

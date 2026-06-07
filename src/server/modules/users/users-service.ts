@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import { db } from "@/server/db";
-import { users, type UserRow } from "@/server/db/schema";
+import { type UserRow, users } from "@/server/db/schema";
 
 import type { SubscriptionTier } from "@/server/modules/common/enums";
 
@@ -21,10 +21,14 @@ export async function createUser(input: CreateUserInput): Promise<UserRow> {
     })
     .returning();
 
-  return row!;
+  if (row == null) {
+    throw new Error("Failed to create user");
+  }
+
+  return row;
 }
 
-export async function findByEmail(email: string): Promise<UserRow | null> {
+export async function findByEmail(email: string): Promise<null | UserRow> {
   const row = await db.query.users.findFirst({
     where: eq(users.email, email.toLowerCase()),
   });
@@ -32,7 +36,7 @@ export async function findByEmail(email: string): Promise<UserRow | null> {
   return row ?? null;
 }
 
-export async function findById(id: string): Promise<UserRow | null> {
+export async function findById(id: string): Promise<null | UserRow> {
   const row = await db.query.users.findFirst({ where: eq(users.id, id) });
 
   return row ?? null;

@@ -11,13 +11,13 @@ import { escapeHtml, getTelegramConfig, sendTelegramMessage } from "./telegram";
  * TODO: подключить реальную доставку email позже.
  */
 
-export function sendWelcomeEmail(email: string, displayName?: string | null): Promise<void> {
+export async function sendWelcomeEmail(email: string, displayName?: null | string): Promise<void> {
   console.warn(`[notifications] welcome email scheduled for ${email} (${displayName ?? "anonymous user"})`);
 
   return Promise.resolve();
 }
 
-export function sendExportReadyEmail(email: string, fileName: string): Promise<void> {
+export async function sendExportReadyEmail(email: string, fileName: string): Promise<void> {
   console.warn(`[notifications] export ready email scheduled for ${email}: ${fileName}`);
 
   return Promise.resolve();

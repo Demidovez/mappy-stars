@@ -19,18 +19,18 @@ const VIEWPORT_MARGIN_PX = 8;
 
 export interface ColorInputProps {
   value: string;
-  onChange: (next: string) => void;
-  /** Called when the floating picker opens. Host may pause autosave while dragging. */
-  onPickerOpen?: () => void;
-  /** Called when the floating picker closes (outside click, Escape, swatch toggle). Host may start persist / autosave. */
-  onPickerDismiss?: () => void;
   className?: string;
   disabled?: boolean;
   /** When true, alpha is fixed at 1: no opacity slider (e.g. poster print background). */
   hideOpacity?: boolean;
+  onChange: (next: string) => void;
+  /** Called when the floating picker closes (outside click, Escape, swatch toggle). Host may start persist / autosave. */
+  onPickerDismiss?: () => void;
+  /** Called when the floating picker opens. Host may pause autosave while dragging. */
+  onPickerOpen?: () => void;
 }
 
-export function ColorInput({
+export const ColorInput = ({
   value,
   onChange,
   onPickerOpen,
@@ -38,7 +38,7 @@ export function ColorInput({
   className,
   disabled,
   hideOpacity = false,
-}: ColorInputProps) {
+}: ColorInputProps) => {
   const { t } = useLocale();
   const anchorRowRef = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -49,11 +49,11 @@ export function ColorInput({
   const parsed = useMemo(() => parseHexColor(value) ?? FALLBACK, [value]);
   const [pickerOpen, setPickerOpen] = useState(false);
 
-  const [popoverRect, setPopoverRect] = useState<{
-    top: number;
+  const [popoverRect, setPopoverRect] = useState<null | {
     left: number;
+    top: number;
     width: number;
-  } | null>(null);
+  }>(null);
 
   const [pickerColor, setPickerColor] = useState(
     () =>
@@ -298,10 +298,10 @@ export function ColorInput({
   const pickerPanel =
     pickerOpen && popoverRect ? (
       <div
-        ref={popoverRef}
-        role="dialog"
         aria-label={t("colorSwatchOpenPicker")}
         className={cn("touch-none bg-transparent")}
+        ref={popoverRef}
+        role="dialog"
         style={{
           position: "fixed",
           top: popoverRect.top,
@@ -311,11 +311,11 @@ export function ColorInput({
         }}
       >
         <ColorPicker
-          color={pickerColor}
-          onChange={handlePickerColorChange}
           className={cn(
             "relative flex h-auto min-h-0 w-full cursor-default flex-col gap-3 rounded-md border border-border bg-popover shadow-none select-none",
           )}
+          color={pickerColor}
+          onChange={handlePickerColorChange}
         >
           <ColorPicker.Saturation className="h-36 w-full rounded-md" />
           <div className="flex items-center gap-2 px-2 pb-2">
@@ -326,7 +326,7 @@ export function ColorInput({
               )}
               title={t("colorSwatchOpenPicker")}
             >
-              <Pipette className="size-4" aria-hidden />
+              <Pipette aria-hidden className="size-4" />
             </ColorPicker.EyeDropper>
             <ColorPicker.Hue className="h-3 min-w-0 flex-1 rounded-full" />
           </div>
@@ -336,18 +336,18 @@ export function ColorInput({
 
   return (
     <div className={cn("flex flex-col gap-2", className)}>
-      <div ref={anchorRowRef} className="flex items-center gap-2">
+      <div className="flex items-center gap-2" ref={anchorRowRef}>
         <button
-          type="button"
-          disabled={disabled}
-          aria-label={t("colorSwatchOpenPicker")}
           aria-expanded={pickerOpen}
+          aria-label={t("colorSwatchOpenPicker")}
           className={cn(
             "relative h-9 w-9 shrink-0 cursor-pointer overflow-hidden rounded-md border border-input shadow-xs outline-none transition-opacity",
             "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
             "disabled:pointer-events-none disabled:opacity-50",
           )}
+          disabled={disabled}
           onClick={handleSwatchClick}
+          type="button"
         >
           <div
             className="absolute inset-0"
@@ -368,18 +368,18 @@ export function ColorInput({
             #
           </span>
           <Input
-            type="text"
-            inputMode="text"
-            autoComplete="off"
-            spellCheck={false}
-            disabled={disabled}
-            maxLength={6}
-            className="h-full min-w-0 flex-1 border-0 bg-transparent px-1.5 py-0 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent md:text-sm"
-            value={hexDisplay}
-            onFocus={handleHexFocus}
-            onChange={handleHexChange}
-            onBlur={handleHexBlur}
             aria-label={t("colorHexInputAria")}
+            autoComplete="off"
+            className="h-full min-w-0 flex-1 border-0 bg-transparent px-1.5 py-0 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent md:text-sm"
+            disabled={disabled}
+            inputMode="text"
+            maxLength={6}
+            onBlur={handleHexBlur}
+            onChange={handleHexChange}
+            onFocus={handleHexFocus}
+            spellCheck={false}
+            type="text"
+            value={hexDisplay}
           />
         </div>
       </div>
@@ -393,19 +393,19 @@ export function ColorInput({
             <span className="tabular-nums">{opacityPercent}%</span>
           </div>
           <Slider
+            aria-label={t("colorOpacityPercent")}
             disabled={disabled}
-            min={0}
             max={100}
+            min={0}
+            onValueChange={handleOpacityChange}
             step={1}
             value={[opacityPercent]}
-            onValueChange={handleOpacityChange}
-            aria-label={t("colorOpacityPercent")}
           />
         </div>
       ) : null}
     </div>
   );
-}
+};
 
 function rgbToHexDigits(r: number, g: number, b: number): string {
   return [r, g, b].map((channel) => channel.toString(16).padStart(2, "0").toUpperCase()).join("");

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, type ChangeEvent, type ComponentProps, type KeyboardEvent } from "react";
+import { type ChangeEvent, type ComponentProps, type KeyboardEvent, useCallback, useState } from "react";
 
 import { cmInputNumberFromPx, fontSizePxFromCm, layoutPxFromCm, parseCmNumberInput } from "../lib/poster-dimension-cm";
 import { cn } from "../lib/utils";
@@ -9,30 +9,30 @@ import { Input } from "./shadcn/input";
 
 type InputProps = ComponentProps<typeof Input>;
 
-export type CmBackedPosterPxInputProps = Omit<InputProps, "type" | "value" | "onChange" | "onKeyDown"> & {
+export type CmBackedPosterPxInputProps = Omit<InputProps, "onChange" | "onKeyDown" | "type" | "value"> & {
   /** Poster px shown as cm; `null` when multiple selection has mixed values. */
-  px: number | null;
-  mixedPlaceholder?: string;
-  onPxChange: (nextPx: number) => void;
-  pxRounding?: "layout" | "font";
-  /**
-   * Return `true` when the key was handled (e.g. arrow nudge) so the field can
-   * sync its draft from the updated `px` prop.
-   */
-  onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => boolean | void;
+  px: null | number;
   /**
    * When `px` is a poster-space offset from the layout center (integer px), tiny
    * rounding (e.g. ±1px after poster resize) can show as 0.01 cm — treat
    * `|px| <= centerOffsetSnapMaxAbsPx` as 0 cm for display only (source of truth stays cm).
    */
   centerOffsetSnapMaxAbsPx?: number;
+  mixedPlaceholder?: string;
+  pxRounding?: "font" | "layout";
+  onPxChange: (nextPx: number) => void;
+  /**
+   * Return `true` when the key was handled (e.g. arrow nudge) so the field can
+   * sync its draft from the updated `px` prop.
+   */
+  onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => boolean | void;
 };
 
-function cmToRoundedPosterPx(cm: number, mode: "layout" | "font"): number {
+function cmToRoundedPosterPx(cm: number, mode: "font" | "layout"): number {
   return mode === "font" ? fontSizePxFromCm(cm) : layoutPxFromCm(cm);
 }
 
-export function CmBackedPosterPxInput({
+export const CmBackedPosterPxInput = ({
   px,
   mixedPlaceholder,
   onPxChange,
@@ -45,10 +45,10 @@ export function CmBackedPosterPxInput({
   disabled,
   step = 0.01,
   ...rest
-}: CmBackedPosterPxInputProps) {
-  const [draft, setDraft] = useState<string | null>(null);
+}: CmBackedPosterPxInputProps) => {
+  const [draft, setDraft] = useState<null | string>(null);
 
-  let committedCm: number | null = null;
+  let committedCm: null | number = null;
 
   if (px != null) {
     if (centerOffsetSnapMaxAbsPx != null && Math.abs(px) <= centerOffsetSnapMaxAbsPx) {
@@ -59,7 +59,7 @@ export function CmBackedPosterPxInput({
   }
 
   const committed = committedCm == null ? "" : String(committedCm);
-  const value = draft !== null ? draft : committed;
+  const value = draft ?? committed;
 
   const handleFocus = useCallback(
     (e: React.FocusEvent<HTMLInputElement>) => {
@@ -106,16 +106,16 @@ export function CmBackedPosterPxInput({
   return (
     <Input
       {...rest}
-      type="number"
-      step={step}
-      placeholder={px == null ? mixedPlaceholder : undefined}
-      disabled={disabled}
       className={cn(className)}
-      value={value}
-      onFocus={handleFocus}
+      disabled={disabled}
       onBlur={handleBlur}
       onChange={handleChange}
+      onFocus={handleFocus}
       onKeyDown={handleKeyDown}
+      placeholder={px == null ? mixedPlaceholder : undefined}
+      step={step}
+      type="number"
+      value={value}
     />
   );
-}
+};

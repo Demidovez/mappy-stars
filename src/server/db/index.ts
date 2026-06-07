@@ -13,8 +13,8 @@ import * as schema from "./schema";
 type DrizzleDb = ReturnType<typeof drizzle<typeof schema>>;
 
 const globalForDb = globalThis as unknown as {
-  __pgClient?: ReturnType<typeof postgres>;
   __drizzle?: DrizzleDb;
+  __pgClient?: ReturnType<typeof postgres>;
 };
 
 function getDb(): DrizzleDb {

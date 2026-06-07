@@ -2,7 +2,7 @@ import { createContext, useContext } from "react";
 
 import { type ColorInputProps } from "@/shared/ui";
 
-export type InspectorColorPickerSession = Pick<ColorInputProps, "onPickerOpen" | "onPickerDismiss">;
+export type InspectorColorPickerSession = Pick<ColorInputProps, "onPickerDismiss" | "onPickerOpen">;
 
 const InspectorColorPickerSessionContext = createContext<InspectorColorPickerSession>({});
 

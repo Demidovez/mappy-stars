@@ -115,6 +115,60 @@ function isStaticGradientStops(gk: Record<string, unknown>): gk is { a: 0; k: nu
   return Array.isArray(k) && k.length >= 8 && k.length % 4 === 0 && k.every((v) => typeof v === "number");
 }
 
+function remapFillStrokeColor(o: Record<string, unknown>, brand: [number, number, number]): void {
+  if (!(o.ty === "fl" || o.ty === "st") || !o.c || typeof o.c !== "object") {
+    return;
+  }
+
+  const c = o.c as Record<string, unknown>;
+
+  if (!isStaticColor(c)) {
+    return;
+  }
+
+  const [r, g, b, a] = c.k;
+
+  if (isPurpleish(r, g, b, a)) {
+    c.k = remappedPurpleRgb(r, g, b, a, brand);
+  }
+}
+
+function remapGradientFill(o: Record<string, unknown>, brand: [number, number, number]): void {
+  if (o.ty !== "gf" || !o.g || typeof o.g !== "object") {
+    return;
+  }
+
+  const g = o.g as Record<string, unknown>;
+  const gk = g.k;
+
+  if (!gk || typeof gk !== "object" || !isStaticGradientStops(gk as Record<string, unknown>)) {
+    return;
+  }
+
+  const wrap = gk as { a: 0; k: number[] };
+  const next = [...wrap.k];
+
+  for (let i = 0; i + 4 <= next.length; i += 4) {
+    const r = next[i + 1];
+    const gv = next[i + 2];
+    const b = next[i + 3];
+
+    if (typeof r !== "number" || typeof gv !== "number" || typeof b !== "number") {
+      continue;
+    }
+
+    if (isPurpleish(r, gv, b, 1)) {
+      const [nr, ng, nb] = remappedPurpleRgb(r, gv, b, 1, brand);
+
+      next[i + 1] = nr;
+      next[i + 2] = ng;
+      next[i + 3] = nb;
+    }
+  }
+
+  wrap.k = next;
+}
+
 /**
  * Replaces blue-violet / purple in vector fills, strokes, and gradient fills
  * (`ty: "gf"`), leaving other colors unchanged.
@@ -136,49 +190,8 @@ export function remapLottiePurplesToBrand(animationData: unknown, brandHex: stri
 
     const o = node as Record<string, unknown>;
 
-    if ((o.ty === "fl" || o.ty === "st") && o.c && typeof o.c === "object") {
-      const c = o.c as Record<string, unknown>;
-
-      if (isStaticColor(c)) {
-        const [r, g, b, a] = c.k;
-
-        if (isPurpleish(r, g, b, a)) {
-          c.k = remappedPurpleRgb(r, g, b, a, brand);
-        }
-      }
-    }
-
-    if (o.ty === "gf" && o.g && typeof o.g === "object") {
-      const g = o.g as Record<string, unknown>;
-      const gk = g.k;
-
-      if (gk && typeof gk === "object" && isStaticGradientStops(gk as Record<string, unknown>)) {
-        const wrap = gk as { a: 0; k: number[] };
-        const next = [...wrap.k];
-
-        for (let i = 0; i + 4 <= next.length; i += 4) {
-          const r = next[i + 1];
-          const gv = next[i + 2];
-          const b = next[i + 3];
-
-          if (typeof r !== "number" || typeof gv !== "number" || typeof b !== "number") {
-            continue;
-          }
-
-          const a = 1;
-
-          if (isPurpleish(r, gv, b, a)) {
-            const [nr, ng, nb] = remappedPurpleRgb(r, gv, b, a, brand);
-
-            next[i + 1] = nr;
-            next[i + 2] = ng;
-            next[i + 3] = nb;
-          }
-        }
-
-        wrap.k = next;
-      }
-    }
+    remapFillStrokeColor(o, brand);
+    remapGradientFill(o, brand);
 
     for (const v of Object.values(o)) visit(v);
   };
@@ -197,7 +210,7 @@ export function recolorLottieSvgPurplesToBrand(root: HTMLElement | null, brandHe
 
   const brand = hexToRgb01(brandHex);
 
-  const patchRgbAttr = (raw: string | null): string | null => {
+  const patchRgbAttr = (raw: null | string): null | string => {
     if (!raw) return null;
 
     const trimmed = raw.trim();

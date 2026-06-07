@@ -7,6 +7,7 @@ import { Field } from "../ui/Field";
 import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
 import { SelectFieldMixed } from "../ui/SelectFieldMixed";
 import { dividerInspectorColorValue, dividerInspectorParseColorChange } from "../utils/divider-color";
+import { pickUniform } from "../utils/pick-uniform";
 
 import type { DividerElement } from "@/entities/project";
 
@@ -15,7 +16,7 @@ type DividerFieldsMultiProps = {
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
 };
 
-export function DividerFieldsMulti({ elements, onConfigChange }: DividerFieldsMultiProps) {
+export const DividerFieldsMulti = ({ elements, onConfigChange }: DividerFieldsMultiProps) => {
   const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
 
@@ -28,33 +29,9 @@ export function DividerFieldsMulti({ elements, onConfigChange }: DividerFieldsMu
     [elements, onConfigChange],
   );
 
-  const pickStr = (read: (e: DividerElement) => string) => {
-    const first = elements[0];
-
-    if (first == null) {
-      return null;
-    }
-
-    const v0 = read(first);
-
-    return elements.every((e) => read(e) === v0) ? v0 : null;
-  };
-
-  const pickNum = (read: (e: DividerElement) => number) => {
-    const first = elements[0];
-
-    if (first == null) {
-      return null;
-    }
-
-    const v0 = read(first);
-
-    return elements.every((e) => read(e) === v0) ? v0 : null;
-  };
-
-  const colorU = pickStr((e) => e.config.color);
-  const lineStyleU = pickStr((e) => e.config.lineStyle);
-  const opacityU = pickNum((e) => e.config.opacity);
+  const colorU = pickUniform(elements, (e) => e.config.color);
+  const lineStyleU = pickUniform(elements, (e) => e.config.lineStyle);
+  const opacityU = pickUniform(elements, (e) => e.config.opacity);
   const first = elements[0];
 
   const mergedColorValue = dividerInspectorColorValue(
@@ -78,25 +55,25 @@ export function DividerFieldsMulti({ elements, onConfigChange }: DividerFieldsMu
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="-mx-4 h-px shrink-0 bg-border" aria-hidden />
+      <div aria-hidden className="-mx-4 h-px shrink-0 bg-border" />
 
       <Field label={t("dividerShape")}>
         <SelectFieldMixed
-          value={lineStyleU}
           mixedLabel={t("inspectorMixedValues")}
           onChange={handleLineStyleChange}
           options={[
             { value: "solid", label: t("dividerLineSolidRounded") },
             { value: "dashed", label: t("dividerLineDashedRounded") },
           ]}
+          value={lineStyleU}
         />
       </Field>
 
-      <div className="-mx-4 h-px shrink-0 bg-border" aria-hidden />
+      <div aria-hidden className="-mx-4 h-px shrink-0 bg-border" />
 
       <Field label={t("elementColor")}>
-        <ColorInput {...colorPickerSessionProps} value={mergedColorValue} onChange={handleColorChange} />
+        <ColorInput {...colorPickerSessionProps} onChange={handleColorChange} value={mergedColorValue} />
       </Field>
     </div>
   );
-}
+};

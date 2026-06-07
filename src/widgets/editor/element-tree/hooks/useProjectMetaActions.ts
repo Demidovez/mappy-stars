@@ -4,13 +4,13 @@ import { useCallback, useState } from "react";
 import { deleteProject, updateProject } from "@/shared/api";
 
 type ProjectMetaActionsParams = {
-  projectId: string;
   isAuthenticated: boolean;
+  projectDescription: null | string;
+  projectId: string;
   projectName: string;
-  projectDescription: string | null;
-  onProjectMetaPatched: (patch: { name?: string; description?: string | null; updatedAt?: string }) => void;
-  onDuplicateProject?: () => Promise<void>;
+  onProjectMetaPatched: (patch: { description?: null | string; name?: string; updatedAt?: string }) => void;
   t: (key: string) => string;
+  onDuplicateProject?: () => Promise<void>;
 };
 
 /**
@@ -33,11 +33,11 @@ export function useProjectMetaActions({
   const [descriptionOpen, setDescriptionOpen] = useState(false);
   const [descriptionDraft, setDescriptionDraft] = useState("");
   const [descriptionSaving, setDescriptionSaving] = useState(false);
-  const [projectDialogError, setProjectDialogError] = useState<string | null>(null);
+  const [projectDialogError, setProjectDialogError] = useState<null | string>(null);
   const [duplicateProjectPending, setDuplicateProjectPending] = useState(false);
   const [deleteProjectDialogOpen, setDeleteProjectDialogOpen] = useState(false);
   const [deleteProjectSaving, setDeleteProjectSaving] = useState(false);
-  const [deleteProjectError, setDeleteProjectError] = useState<string | null>(null);
+  const [deleteProjectError, setDeleteProjectError] = useState<null | string>(null);
 
   const handleRenameSave = useCallback(async () => {
     const trimmed = renameName.trim();

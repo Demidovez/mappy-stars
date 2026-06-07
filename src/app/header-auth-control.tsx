@@ -19,19 +19,19 @@ type HeaderAuthControlProps = {
 };
 
 /** Login link or account shortcut (user icon) when session exists. */
-export function HeaderAuthControl({ variant = "default" }: HeaderAuthControlProps = {}) {
+export const HeaderAuthControl = ({ variant = "default" }: HeaderAuthControlProps = {}) => {
   const { isAuthenticated, isLoading, session } = useAuth();
   const { t } = useLocale();
 
   if (isLoading) {
     return (
       <div
+        aria-busy="true"
+        aria-label={t("homeAriaLoading")}
         className={cn(
           "h-12 w-12 shrink-0 animate-pulse rounded-full",
           variant === "icon" ? "bg-[#00373e]/10" : "bg-white/60 shadow-sm",
         )}
-        aria-busy="true"
-        aria-label={t("homeAriaLoading")}
       />
     );
   }
@@ -42,30 +42,30 @@ export function HeaderAuthControl({ variant = "default" }: HeaderAuthControlProp
 
     return (
       <Link
-        href="/projects"
-        className={variant === "icon" ? iconPlainClass : accountChipClass}
         aria-label={`${t("homeAriaAccount")}: ${label}`}
+        className={variant === "icon" ? iconPlainClass : accountChipClass}
+        href="/projects"
         title={label}
       >
-        <User className="size-5 shrink-0" strokeWidth={1.75} aria-hidden />
+        <User aria-hidden className="size-5 shrink-0" strokeWidth={1.75} />
       </Link>
     );
   }
 
   if (variant === "icon") {
     return (
-      <Link href="/auth" className={iconPlainClass} aria-label={t("auth")} title={t("auth")}>
-        <LogIn className="size-5 shrink-0" strokeWidth={1.75} aria-hidden />
+      <Link aria-label={t("auth")} className={iconPlainClass} href="/auth" title={t("auth")}>
+        <LogIn aria-hidden className="size-5 shrink-0" strokeWidth={1.75} />
       </Link>
     );
   }
 
   return (
     <Link
-      href="/auth"
       className="inline-flex h-[48px] min-w-[120px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-white px-8 text-[18px] font-semibold tracking-[0.5px] text-[#00373e] shadow-sm transition-colors duration-200 ease-out hover:bg-[#f4f4f2]"
+      href="/auth"
     >
       {t("auth")}
     </Link>
   );
-}
+};

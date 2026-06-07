@@ -1,13 +1,13 @@
 export interface MapLayerStyle {
-  fill?: string;
-  stroke?: string;
-  strokeWidth?: number;
-  fontFamily?: string;
-  fontSize?: number;
-  fontWeight?: string | number;
-  fillOpacity?: number;
   /** Preferred for label / text layers */
   color?: string;
+  fill?: string;
+  fillOpacity?: number;
+  fontFamily?: string;
+  fontSize?: number;
+  fontWeight?: number | string;
+  stroke?: string;
+  strokeWidth?: number;
 }
 
 export interface MapTheme {
@@ -53,7 +53,7 @@ function normalizeLayerStyle(raw: unknown): MapLayerStyle {
   }
 
   if (raw.fontWeight !== undefined) {
-    s.fontWeight = raw.fontWeight as string | number;
+    s.fontWeight = raw.fontWeight as number | string;
   }
 
   if (typeof raw.fillOpacity === "number" && Number.isFinite(raw.fillOpacity)) {

@@ -7,6 +7,6 @@ export interface PromoCodeResolution {
 
 const supportedCodes = new Map<string, PromoCodeResolution>([["VIP1", { code: "VIP1", tier: SubscriptionTier.Pro }]]);
 
-export function resolvePromoCode(code: string): PromoCodeResolution | null {
+export function resolvePromoCode(code: string): null | PromoCodeResolution {
   return supportedCodes.get(code.trim().toUpperCase()) ?? null;
 }

@@ -16,23 +16,23 @@ import {
 } from "@/shared/ui";
 
 type ElementTreeHeaderProps = {
-  projectName: string;
+  canDuplicateProject: boolean;
+  deleteProjectSaving: boolean;
   descriptionText: string;
+  duplicateProjectPending: boolean;
+  error: null | string;
+  feedback: null | string;
   hasDescription: boolean;
   isAuthenticated: boolean;
-  feedback: string | null;
-  error: string | null;
-  canDuplicateProject: boolean;
-  duplicateProjectPending: boolean;
-  deleteProjectSaving: boolean;
+  projectName: string;
   onDuplicateProjectSelect: () => void;
-  onOpenRenameProjectSelect: () => void;
-  onOpenDescriptionSelect: () => void;
   onOpenDeleteProjectSelect: () => void;
+  onOpenDescriptionSelect: () => void;
+  onOpenRenameProjectSelect: () => void;
   t: (key: string) => string;
 };
 
-export function ElementTreeHeader({
+export const ElementTreeHeader = ({
   projectName,
   descriptionText,
   hasDescription,
@@ -47,12 +47,12 @@ export function ElementTreeHeader({
   onOpenDescriptionSelect,
   onOpenDeleteProjectSelect,
   t,
-}: ElementTreeHeaderProps) {
+}: ElementTreeHeaderProps) => {
   return (
     <div className="flex shrink-0 flex-col gap-2 border-b border-border px-4 py-2.5">
       <div className={cn("flex min-w-0 gap-2", hasDescription ? "items-start" : "min-h-11 items-center")}>
-        <Button variant="ghost" size="icon" className={cn("size-8 shrink-0", hasDescription ? "mt-0.5" : null)} asChild>
-          <Link href="/projects" aria-label={t("backToProjects")}>
+        <Button asChild className={cn("size-8 shrink-0", hasDescription ? "mt-0.5" : null)} size="icon" variant="ghost">
+          <Link aria-label={t("backToProjects")} href="/projects">
             <ArrowLeftIcon className="size-4" />
           </Link>
         </Button>
@@ -67,14 +67,14 @@ export function ElementTreeHeader({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
-              type="button"
-              variant="ghost"
-              size="icon"
+              aria-label={t("projectMenuAriaLabel")}
               className={cn("size-8 shrink-0", hasDescription ? "mt-0.5" : null)}
               disabled={!isAuthenticated}
-              aria-label={t("projectMenuAriaLabel")}
+              size="icon"
+              type="button"
+              variant="ghost"
             >
-              <EllipsisVerticalIcon className="size-4" aria-hidden />
+              <EllipsisVerticalIcon aria-hidden className="size-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-48">
@@ -82,25 +82,25 @@ export function ElementTreeHeader({
               disabled={!isAuthenticated || !canDuplicateProject || duplicateProjectPending || deleteProjectSaving}
               onSelect={onDuplicateProjectSelect}
             >
-              <Copy className="size-4" aria-hidden />
+              <Copy aria-hidden className="size-4" />
               {t("duplicateProject")}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem disabled={!isAuthenticated || deleteProjectSaving} onSelect={onOpenRenameProjectSelect}>
-              <PencilLine className="size-4" aria-hidden />
+              <PencilLine aria-hidden className="size-4" />
               {t("renameProject")}
             </DropdownMenuItem>
             <DropdownMenuItem disabled={!isAuthenticated || deleteProjectSaving} onSelect={onOpenDescriptionSelect}>
-              <FileText className="size-4" aria-hidden />
+              <FileText aria-hidden className="size-4" />
               {t("editProjectDescription")}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
-              variant="destructive"
               disabled={!isAuthenticated || deleteProjectSaving}
               onSelect={onOpenDeleteProjectSelect}
+              variant="destructive"
             >
-              <Trash2 className="size-4" aria-hidden />
+              <Trash2 aria-hidden className="size-4" />
               {t("deleteProject")}
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -118,4 +118,4 @@ export function ElementTreeHeader({
       ) : null}
     </div>
   );
-}
+};

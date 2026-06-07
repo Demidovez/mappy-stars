@@ -15,7 +15,7 @@ type DateFieldsProps = {
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
 };
 
-export function DateFields({ element, onConfigChange }: DateFieldsProps) {
+export const DateFields = ({ element, onConfigChange }: DateFieldsProps) => {
   const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
 
@@ -71,41 +71,41 @@ export function DateFields({ element, onConfigChange }: DateFieldsProps) {
   return (
     <div className="flex flex-col gap-3">
       <Field label={t("dateField")}>
-        <ShadcnInput type="date" value={element.config.date} onChange={handleDateChange} />
+        <ShadcnInput onChange={handleDateChange} type="date" value={element.config.date} />
       </Field>
 
       <Field label={t("dateFormat")}>
         <SelectField
-          value={element.config.format}
           onChange={handleFormatChange}
           options={[
             { value: "long", label: t("dateFormatLong") },
             { value: "short", label: t("dateFormatShort") },
             { value: "numeric", label: t("dateFormatNumeric") },
           ]}
+          value={element.config.format}
         />
       </Field>
 
       <Field label={t("textColor")}>
-        <ColorInput {...colorPickerSessionProps} value={element.config.color} onChange={handleColorChange} />
+        <ColorInput {...colorPickerSessionProps} onChange={handleColorChange} value={element.config.color} />
       </Field>
 
       <Field label={t("fontFamily")}>
-        <ShadcnInput value={element.config.fontFamily} onChange={handleFontFamilyChange} />
+        <ShadcnInput onChange={handleFontFamilyChange} value={element.config.fontFamily} />
       </Field>
 
       <Field label={t("fontSize")}>
         <CmBackedPosterPxInput
+          onKeyDown={handleFontSizeKeyDown}
+          onPxChange={handleFontSizePxChange}
           px={element.config.fontSize}
           pxRounding="font"
-          onPxChange={handleFontSizePxChange}
-          onKeyDown={handleFontSizeKeyDown}
         />
       </Field>
 
       <Field label={t("fontWeight")}>
-        <ShadcnInput type="number" value={element.config.fontWeight} onChange={handleFontWeightChange} />
+        <ShadcnInput onChange={handleFontWeightChange} type="number" value={element.config.fontWeight} />
       </Field>
     </div>
   );
-}
+};

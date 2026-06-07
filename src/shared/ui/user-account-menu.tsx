@@ -22,12 +22,12 @@ import type { ApiUser } from "../api/types";
 
 interface UserAccountMenuProps {
   user: ApiUser;
+  menuAlign?: "center" | "end" | "start";
+  menuSide?: "bottom" | "left" | "right" | "top";
   onLogout: () => void;
-  menuSide?: "top" | "right" | "bottom" | "left";
-  menuAlign?: "start" | "center" | "end";
 }
 
-export function UserAccountMenu({ user, onLogout, menuSide = "bottom", menuAlign = "end" }: UserAccountMenuProps) {
+export const UserAccountMenu = ({ user, onLogout, menuSide = "bottom", menuAlign = "end" }: UserAccountMenuProps) => {
   const { t } = useLocale();
   const [profileOpen, setProfileOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -47,19 +47,19 @@ export function UserAccountMenu({ user, onLogout, menuSide = "bottom", menuAlign
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
+            aria-label={`${t("userMenuAriaLabel")}: ${user.displayName?.trim() || user.email}`}
+            className={cn("size-9 shrink-0 rounded-full border border-border p-0")}
+            size="icon"
             type="button"
             variant="secondary"
-            size="icon"
-            className={cn("size-9 shrink-0 rounded-full border border-border p-0")}
-            aria-label={`${t("userMenuAriaLabel")}: ${user.displayName?.trim() || user.email}`}
           >
-            <User className="size-4 shrink-0 stroke-[1.75]" aria-hidden />
+            <User aria-hidden className="size-4 shrink-0 stroke-[1.75]" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
+          align={menuAlign}
           className="w-48"
           side={menuSide}
-          align={menuAlign}
           {...(menuSide === "right"
             ? { sideOffset: 18, collisionPadding: { bottom: 12, left: 12 } }
             : { collisionPadding: { bottom: 12 } })}
@@ -73,14 +73,14 @@ export function UserAccountMenu({ user, onLogout, menuSide = "bottom", menuAlign
             {t("userSettings")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onSelect={handleOpenLogout}>
+          <DropdownMenuItem onSelect={handleOpenLogout} variant="destructive">
             <LogOut />
             {t("signOut")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <Dialog open={profileOpen} onOpenChange={setProfileOpen}>
+      <Dialog onOpenChange={setProfileOpen} open={profileOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t("userProfile")}</DialogTitle>
@@ -89,7 +89,7 @@ export function UserAccountMenu({ user, onLogout, menuSide = "bottom", menuAlign
         </DialogContent>
       </Dialog>
 
-      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+      <Dialog onOpenChange={setSettingsOpen} open={settingsOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t("userSettings")}</DialogTitle>
@@ -98,24 +98,24 @@ export function UserAccountMenu({ user, onLogout, menuSide = "bottom", menuAlign
           <div className="flex flex-col gap-2 py-1">
             <Label className="text-xs text-muted-foreground">{t("settingsTheme")}</Label>
             <ThemeToggle
-              switchToLightThemeLabel={t("switchToLightTheme")}
               switchToDarkThemeLabel={t("switchToDarkTheme")}
+              switchToLightThemeLabel={t("switchToLightTheme")}
             />
           </div>
         </DialogContent>
       </Dialog>
 
-      <Dialog open={logoutOpen} onOpenChange={setLogoutOpen}>
+      <Dialog onOpenChange={setLogoutOpen} open={logoutOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t("signOutConfirmTitle")}</DialogTitle>
             <DialogDescription>{t("signOutConfirmDescription")}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={handleCancelLogout}>
+            <Button onClick={handleCancelLogout} type="button" variant="outline">
               {t("cancel")}
             </Button>
-            <Button type="button" variant="destructive" onClick={handleConfirmLogout}>
+            <Button onClick={handleConfirmLogout} type="button" variant="destructive">
               {t("signOut")}
             </Button>
           </DialogFooter>
@@ -123,4 +123,4 @@ export function UserAccountMenu({ user, onLogout, menuSide = "bottom", menuAlign
       </Dialog>
     </>
   );
-}
+};

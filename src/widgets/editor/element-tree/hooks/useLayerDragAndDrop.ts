@@ -1,11 +1,11 @@
 import {
+  type DragEndEvent,
+  type DragOverEvent,
+  type DragStartEvent,
   KeyboardSensor,
   PointerSensor,
   useSensor,
   useSensors,
-  type DragEndEvent,
-  type DragOverEvent,
-  type DragStartEvent,
 } from "@dnd-kit/core";
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -14,11 +14,11 @@ import { type EditorElement, normalizeElementsOrder } from "@/entities/project";
 
 type LayerDragAndDropParams = {
   elements: EditorElement[];
-  onSelect: (elementId: string, additive: boolean) => void;
   onMoveLayerOrder: (activeIndex: number, overIndex: number) => void;
+  onSelect: (elementId: string, additive: boolean) => void;
+  onLayerOrderDragActiveIdChange?: (elementId: null | string) => void;
   onLayerOrderDragChange?: (active: boolean) => void;
   onLayerOrderPreviewChange?: (elements: EditorElement[] | null) => void;
-  onLayerOrderDragActiveIdChange?: (elementId: string | null) => void;
 };
 
 /**
@@ -33,7 +33,7 @@ export function useLayerDragAndDrop({
   onLayerOrderPreviewChange,
   onLayerOrderDragActiveIdChange,
 }: LayerDragAndDropParams) {
-  const [activeDragId, setActiveDragId] = useState<string | null>(null);
+  const [activeDragId, setActiveDragId] = useState<null | string>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -66,7 +66,7 @@ export function useLayerDragAndDrop({
       }
 
       const activeId = String(event.active.id);
-      const overId = event.over != null && event.over.id != null ? String(event.over.id) : null;
+      const overId = event.over?.id != null ? String(event.over.id) : null;
 
       if (overId == null || activeId === overId) {
         onLayerOrderPreviewChange(null);

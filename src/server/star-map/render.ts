@@ -7,39 +7,69 @@ import { JSDOM } from "jsdom";
 import { fullSvgToSkeleton } from "./full-to-skeleton";
 
 export interface RenderOptions {
+  backgroundColor: string;
   date: string;
-  time: string;
+  lang: string;
   lat: number;
   lon: number;
-  timezone: number;
-  lang: string;
-  showMilkyWay: boolean;
-  showGrid: boolean;
-  showPlanets: boolean;
-  showStars: boolean;
-  showStarNames: boolean;
-  showPlanetNames: boolean;
-  showDSOs: boolean;
-  showDSONames: boolean;
+  shape: "circle" | "rect";
+  showConstellationBoundaries: boolean;
   showConstellationLines: boolean;
   showConstellationNames: boolean;
-  showConstellationBoundaries: boolean;
+  showDSONames: boolean;
+  showDSOs: boolean;
+  showEclipticLine: boolean;
   showEquatorialLine: boolean;
   showGalacticPlane: boolean;
-  showEclipticLine: boolean;
-  showSupergalacticPlane: boolean;
-  showSun: boolean;
+  showGrid: boolean;
+  showMilkyWay: boolean;
   showMoon: boolean;
-  backgroundColor: string;
+  showPlanetNames: boolean;
+  showPlanets: boolean;
+  showStarNames: boolean;
+  showStars: boolean;
+  showSun: boolean;
+  showSupergalacticPlane: boolean;
   starColor: string;
+  time: string;
+  timezone: number;
   useSpectralColors: boolean;
   width: number;
-  shape: "circle" | "rect";
   /** When `skeleton`, output is stripped of CSS theme; caller applies `mapTheme` (bake). */
   renderMode?: "full" | "skeleton";
 }
 
 /** Runtime location of the vendored D3 libs, compiled engine, and astronomy data. */
+function resolveCelestial(exported: any): any {
+  return typeof exported.Celestial === "function" ? exported.Celestial() : exported.Celestial;
+}
+
+function assignExportedKey(win: any, key: string, exported: any): void {
+  if (key === "__esModule") return;
+
+  if (key === "Celestial") {
+    Object.assign(win.Celestial, resolveCelestial(exported));
+  } else {
+    win[key] = exported[key];
+  }
+}
+
+/** Copies a freshly-evaluated engine module's exports onto the jsdom window. */
+function wireLoadedModuleExports(win: any, cleanName: string, exported: any): void {
+  if (exported && typeof exported === "object") {
+    for (const key in exported) {
+      assignExportedKey(win, key, exported);
+    }
+  }
+
+  if (cleanName === "celestial" && exported?.Celestial) {
+    const inst = resolveCelestial(exported);
+
+    Object.assign(inst, win.Celestial);
+    win.Celestial = inst;
+  }
+}
+
 function assetsDir(): string {
   return process.env.STAR_MAP_ASSETS_DIR ?? path.join(process.cwd(), "star-map-assets");
 }
@@ -167,26 +197,7 @@ export async function generateStarMap(options: RenderOptions): Promise<string> {
 
     modules[cleanName] = exported;
 
-    if (exported && typeof exported === "object") {
-      for (const key in exported) {
-        if (key === "__esModule") continue;
-
-        if (key === "Celestial") {
-          const celestialObj = typeof exported.Celestial === "function" ? exported.Celestial() : exported.Celestial;
-
-          Object.assign((window as any).Celestial, celestialObj);
-        } else {
-          (window as any)[key] = exported[key];
-        }
-      }
-    }
-
-    if (cleanName === "celestial" && exported?.Celestial) {
-      const inst = typeof exported.Celestial === "function" ? exported.Celestial() : exported.Celestial;
-
-      Object.assign(inst, (window as any).Celestial);
-      (window as any).Celestial = inst;
-    }
+    wireLoadedModuleExports(window, cleanName, exported);
 
     (window as any).module = oldModule;
     (window as any).exports = oldExports;
@@ -338,9 +349,9 @@ export async function generateStarMap(options: RenderOptions): Promise<string> {
         daylight: { show: false },
       };
 
-      const [year, month, day] = options.date.split("-").map(Number);
-      const [hour, min, sec] = options.time.split(":").map(Number);
-      const date = new Date(Date.UTC(year!, month! - 1, day!, hour!, min!, sec!));
+      const [year = 0, month = 1, day = 1] = options.date.split("-").map(Number);
+      const [hour = 0, min = 0, sec = 0] = options.time.split(":").map(Number);
+      const date = new Date(Date.UTC(year, month - 1, day, hour, min, sec));
 
       if (options.timezone !== 0) {
         date.setUTCHours(date.getUTCHours() - options.timezone);
@@ -355,7 +366,7 @@ export async function generateStarMap(options: RenderOptions): Promise<string> {
 
       Celestial.display(config);
 
-      const cfg = (Celestial as any).settings().set(config);
+      const cfg = Celestial.settings().set(config);
 
       cfg.constellations.names = options.showConstellationNames;
 

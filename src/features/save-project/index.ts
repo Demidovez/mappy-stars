@@ -1,9 +1,9 @@
 import { useState } from "react";
 
 import { type EditorProject } from "@/entities/project";
-import { saveEditorState, createExportJob, downloadExportJob } from "@/shared/api";
+import { createExportJob, downloadExportJob, saveEditorState } from "@/shared/api";
 
-export function useSaveProject(guestToken?: string | null) {
+export function useSaveProject(guestToken?: null | string) {
   const [isSaving, setIsSaving] = useState(false);
 
   const save = async (project: EditorProject) => {
@@ -22,7 +22,7 @@ export function useSaveProject(guestToken?: string | null) {
 export function useExportPoster() {
   const [isExporting, setIsExporting] = useState(false);
 
-  const exportPoster = async (projectId: string, format: "png" | "pdf") => {
+  const exportPoster = async (projectId: string, format: "pdf" | "png") => {
     setIsExporting(true);
 
     try {

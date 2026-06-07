@@ -9,7 +9,7 @@ import { LAYER_TYPE_ICONS } from "../layer-type-icons";
 import { LAYER_ROW_BORDER, LAYER_ROW_HEIGHT_PX } from "./layer-row-metrics";
 
 /** Floating preview while dragging (list slot shows dashed placeholder). */
-export function LayerRowDragOverlay({ element }: { element: EditorElement }) {
+export const LayerRowDragOverlay = ({ element }: { element: EditorElement }) => {
   const LayerTypeIcon = LAYER_TYPE_ICONS[element.type];
   const layerVisible = element.visible !== false;
 
@@ -26,9 +26,9 @@ export function LayerRowDragOverlay({ element }: { element: EditorElement }) {
       }}
     >
       <div className="flex min-w-0 flex-1 cursor-grabbing items-center gap-2 px-2.5 py-1.5">
-        <LayerTypeIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        <LayerTypeIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         <p className="min-w-0 flex-1 truncate text-sm font-medium leading-tight">{element.name}</p>
       </div>
     </Card>
   );
-}
+};

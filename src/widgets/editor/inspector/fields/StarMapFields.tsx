@@ -18,7 +18,7 @@ type StarMapFieldsProps = {
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
 };
 
-export function StarMapFields({ element, onConfigChange }: StarMapFieldsProps) {
+export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) => {
   const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
   const c = normalizeStarMapConfig(element.config);
@@ -234,124 +234,124 @@ export function StarMapFields({ element, onConfigChange }: StarMapFieldsProps) {
   return (
     <div className="flex flex-col gap-3">
       <Field label={t("dateField")}>
-        <ShadcnInput type="date" value={c.date} onChange={handleDateChange} />
+        <ShadcnInput onChange={handleDateChange} type="date" value={c.date} />
       </Field>
 
       <Field label={t("timeField")}>
-        <ShadcnInput type="time" step="1" value={c.time.slice(0, 8)} onChange={handleTimeChange} />
+        <ShadcnInput onChange={handleTimeChange} step="1" type="time" value={c.time.slice(0, 8)} />
       </Field>
 
       <div className="grid grid-cols-2 gap-2">
         <Field label={t("latField")}>
-          <ShadcnInput type="number" step="0.0001" value={c.lat} onChange={handleLatChange} />
+          <ShadcnInput onChange={handleLatChange} step="0.0001" type="number" value={c.lat} />
         </Field>
         <Field label={t("lonField")}>
-          <ShadcnInput type="number" step="0.0001" value={c.lon} onChange={handleLonChange} />
+          <ShadcnInput onChange={handleLonChange} step="0.0001" type="number" value={c.lon} />
         </Field>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
         <Field label={t("langField")}>
           <SelectField
-            value={c.lang}
             onChange={handleLangChange}
             options={[
               { value: "en", label: t("langEnglish") },
               { value: "ru", label: t("langRussian") },
             ]}
+            value={c.lang}
           />
         </Field>
         <Field label={t("timezoneField")}>
-          <ShadcnInput type="number" value={c.timezone} onChange={handleTimezoneChange} />
+          <ShadcnInput onChange={handleTimezoneChange} type="number" value={c.timezone} />
         </Field>
       </div>
 
       <Field label={t("shape")}>
         <SelectField
-          value={c.shape}
           onChange={handleShapeChange}
           options={[
             { value: "circle", label: t("circle") },
             { value: "rect", label: t("rect") },
           ]}
+          value={c.shape}
         />
       </Field>
 
       <Field label={t("starBackground")}>
-        <ColorInput {...colorPickerSessionProps} value={c.backgroundColor} onChange={handleBackgroundColorChange} />
+        <ColorInput {...colorPickerSessionProps} onChange={handleBackgroundColorChange} value={c.backgroundColor} />
       </Field>
 
       <Field label={t("starColor")}>
-        <ColorInput {...colorPickerSessionProps} value={c.starColor} onChange={handleStarColorChange} />
+        <ColorInput {...colorPickerSessionProps} onChange={handleStarColorChange} value={c.starColor} />
       </Field>
 
       <Field label={t("mapThemeGridStroke")}>
         <ColorInput
           {...colorPickerSessionProps}
-          value={c.mapTheme.layers.grid?.stroke ?? c.starColor}
           onChange={handleGridStrokeChange}
+          value={c.mapTheme.layers.grid?.stroke ?? c.starColor}
         />
       </Field>
 
       <Field label={t("mapThemeStarNameSize")}>
         <CmBackedPosterPxInput
+          onKeyDown={handleStarNameSizeKeyDown}
+          onPxChange={handleStarNameSizePxChange}
           px={c.mapTheme.layers["star-names"]?.fontSize ?? 11}
           pxRounding="font"
-          onPxChange={handleStarNameSizePxChange}
-          onKeyDown={handleStarNameSizeKeyDown}
         />
       </Field>
 
       <div className="flex flex-col gap-2 pt-2">
-        <StarMapBoolCheckbox label={t("showStars")} checked={c.showStars} onCheckedChange={handleShowStarsChange} />
+        <StarMapBoolCheckbox checked={c.showStars} label={t("showStars")} onCheckedChange={handleShowStarsChange} />
         <StarMapBoolCheckbox
-          label={t("showStarNames")}
           checked={c.showStarNames}
+          label={t("showStarNames")}
           onCheckedChange={handleShowStarNamesChange}
         />
         <StarMapBoolCheckbox
-          label={t("showPlanets")}
           checked={c.showPlanets}
+          label={t("showPlanets")}
           onCheckedChange={handleShowPlanetsChange}
         />
         <StarMapBoolCheckbox
-          label={t("showPlanetNames")}
           checked={c.showPlanetNames}
+          label={t("showPlanetNames")}
           onCheckedChange={handleShowPlanetNamesChange}
         />
         <StarMapBoolCheckbox
-          label={t("showMilkyWay")}
           checked={c.showMilkyWay}
+          label={t("showMilkyWay")}
           onCheckedChange={handleShowMilkyWayChange}
         />
-        <StarMapBoolCheckbox label={t("showGrid")} checked={c.showGrid} onCheckedChange={handleShowGridChange} />
+        <StarMapBoolCheckbox checked={c.showGrid} label={t("showGrid")} onCheckedChange={handleShowGridChange} />
         <StarMapBoolCheckbox
-          label={t("showConstellationLines")}
           checked={c.showConstellationLines}
+          label={t("showConstellationLines")}
           onCheckedChange={handleShowConstellationLinesChange}
         />
         <StarMapBoolCheckbox
-          label={t("showConstellationNames")}
           checked={c.showConstellationNames}
+          label={t("showConstellationNames")}
           onCheckedChange={handleShowConstellationNamesChange}
         />
         <StarMapBoolCheckbox
-          label={t("showConstellationBoundaries")}
           checked={c.showConstellationBoundaries}
+          label={t("showConstellationBoundaries")}
           onCheckedChange={handleShowConstellationBoundariesChange}
         />
-        <StarMapBoolCheckbox label={t("showDSOs")} checked={c.showDSOs} onCheckedChange={handleShowDSOsChange} />
+        <StarMapBoolCheckbox checked={c.showDSOs} label={t("showDSOs")} onCheckedChange={handleShowDSOsChange} />
         <StarMapBoolCheckbox
-          label={t("showDSONames")}
           checked={c.showDSONames}
+          label={t("showDSONames")}
           onCheckedChange={handleShowDSONamesChange}
         />
         <StarMapBoolCheckbox
-          label={t("showEquatorialLine")}
           checked={c.showEquatorialLine}
+          label={t("showEquatorialLine")}
           onCheckedChange={handleShowEquatorialLineChange}
         />
       </div>
     </div>
   );
-}
+};

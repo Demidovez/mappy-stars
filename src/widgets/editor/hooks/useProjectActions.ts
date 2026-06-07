@@ -1,0 +1,104 @@
+import { type RefObject, useCallback } from "react";
+
+import { type EditorState } from "@/entities/project";
+import { duplicateEditorProject } from "@/shared/api";
+
+import { type FlushSaveFn } from "./useProjectSave";
+
+type EditorRouter = { push: (href: string) => void };
+
+type ProjectActionsParams = {
+  flushSaveHolderRef: RefObject<{ fn: FlushSaveFn }>;
+  locale: string;
+  router: EditorRouter;
+  session: unknown;
+  stateRef: RefObject<EditorState>;
+  exportPoster: (projectId: string, format: "pdf" | "png") => Promise<void>;
+  setError: (value: null | string) => void;
+  setFeedback: (value: null | string) => void;
+  t: (key: string) => string;
+};
+
+/**
+ * Project-level async actions that flush pending edits first: duplicate (navigates to the copy)
+ * and export to PNG/PDF (redirects to auth when signed out).
+ */
+export function useProjectActions({
+  stateRef,
+  flushSaveHolderRef,
+  session,
+  locale,
+  router,
+  exportPoster,
+  setError,
+  setFeedback,
+  t,
+}: ProjectActionsParams) {
+  const handleDuplicateProject = useCallback(async () => {
+    if (!session) {
+      return;
+    }
+
+    setError(null);
+    setFeedback(null);
+
+    try {
+      let source = stateRef.current.project;
+
+      if (stateRef.current.isDirty) {
+        source = await flushSaveHolderRef.current.fn(source, true);
+      }
+
+      const copyLabel = locale === "ru" ? `Копия: ${source.name}` : `Copy of ${source.name}`;
+      const duplicated = await duplicateEditorProject(source, copyLabel);
+
+      router.push(`/projects/${duplicated.id}`);
+    } catch (duplicateError) {
+      const msg = duplicateError instanceof Error ? duplicateError.message : t("duplicateProjectFailed");
+
+      setError(msg);
+    }
+  }, [stateRef, flushSaveHolderRef, locale, router, session, setError, setFeedback, t]);
+
+  const handleExport = useCallback(
+    async (format: "pdf" | "png") => {
+      setError(null);
+      setFeedback(null);
+
+      if (!session) {
+        const path = `/projects/${stateRef.current.project.id}`;
+
+        router.push(`/auth?redirect=${encodeURIComponent(path)}`);
+
+        return;
+      }
+
+      try {
+        let activeProject = stateRef.current.project;
+
+        if (stateRef.current.isDirty) {
+          activeProject = await flushSaveHolderRef.current.fn(stateRef.current.project, true);
+        }
+
+        await exportPoster(activeProject.id, format);
+      } catch (exportError) {
+        const msg = exportError instanceof Error ? exportError.message : "Export failed";
+
+        if (!stateRef.current.isDirty) {
+          setError(msg);
+        }
+      }
+    },
+    [stateRef, flushSaveHolderRef, exportPoster, router, session, setError, setFeedback],
+  );
+
+  const handleExportPng = useCallback(() => {
+    void handleExport("png");
+  }, [handleExport]);
+
+  const handleExportPdf = useCallback(() => {
+    void handleExport("pdf");
+  }, [handleExport]);
+
+  return { handleDuplicateProject, handleExportPng, handleExportPdf };
+}

@@ -13,16 +13,16 @@ import {
 } from "../utils/user-image-file-name";
 
 type UserImageInspectorNameBarProps = {
-  imageId: string;
   canFetch: boolean;
-  onRemove: () => void;
+  fallbackNameKey: string;
+  imageId: string;
   loadingLabelKey: string;
   removeAriaKey: string;
-  fallbackNameKey: string;
+  onRemove: () => void;
   t: (key: string) => string;
 };
 
-export function UserImageInspectorNameBar({
+export const UserImageInspectorNameBar = ({
   imageId,
   canFetch,
   onRemove,
@@ -30,10 +30,10 @@ export function UserImageInspectorNameBar({
   removeAriaKey,
   fallbackNameKey,
   t,
-}: UserImageInspectorNameBarProps) {
+}: UserImageInspectorNameBarProps) => {
   const trimmedId = imageId.trim();
   const fallbackBase = t(fallbackNameKey);
-  const [fileLabel, setFileLabel] = useState<string | null>(null);
+  const [fileLabel, setFileLabel] = useState<null | string>(null);
   const [loading, setLoading] = useState(false);
   const rowRef = useRef<HTMLDivElement>(null);
   const [charBudget, setCharBudget] = useState(36);
@@ -116,14 +116,14 @@ export function UserImageInspectorNameBar({
   const displayLabel = loading || fileLabel == null ? null : middleEllipsisFileName(fullLabel, charBudget);
 
   return (
-    <div ref={rowRef} className="flex min-h-9 min-w-0 flex-1 items-center gap-1">
+    <div className="flex min-h-9 min-w-0 flex-1 items-center gap-1" ref={rowRef}>
       <span
         className="min-w-0 flex-1 truncate whitespace-nowrap text-sm leading-tight text-foreground"
         title={fullLabel}
       >
         {loading ? (
           <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-            <Loader2Icon className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />
+            <Loader2Icon aria-hidden className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none" />
             <span className="sr-only">{t(loadingLabelKey)}</span>
           </span>
         ) : (
@@ -131,15 +131,15 @@ export function UserImageInspectorNameBar({
         )}
       </span>
       <Button
+        aria-label={t(removeAriaKey)}
+        className="size-8 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+        onClick={onRemove}
+        size="icon"
         type="button"
         variant="ghost"
-        size="icon"
-        className="size-8 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-        aria-label={t(removeAriaKey)}
-        onClick={onRemove}
       >
-        <Trash2 className="size-4" aria-hidden />
+        <Trash2 aria-hidden className="size-4" />
       </Button>
     </div>
   );
-}
+};

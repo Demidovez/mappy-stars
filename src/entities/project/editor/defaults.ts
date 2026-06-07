@@ -2,8 +2,8 @@ import { parseHexColor } from "@/shared/lib/color";
 import { dictionaries, type Locale } from "@/shared/lib/i18n/dictionaries";
 import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
 import {
-  POSTER_BACKGROUND_OBJECT_POSITIONS,
   defaultImageRasterConfig,
+  POSTER_BACKGROUND_OBJECT_POSITIONS,
   type PosterBackgroundObjectPosition,
 } from "@/shared/lib/poster-background";
 import { DEFAULT_NEW_PROJECT_POSTER_PX } from "@/shared/lib/poster-print";
@@ -102,28 +102,19 @@ export function coerceImageElement(element: ImageElement): ImageElement {
 function defaultNewLayerName(type: ElementType, locale: Locale): string {
   const row = dictionaries[locale];
 
-  switch (type) {
-    case "star-map":
-      return row.addStarMap;
-    case "date":
-      return row.addDate;
-    case "divider":
-      return row.addDivider;
-    case "text":
-      return row.addText;
-    case "coordinates":
-      return row.addCoordinates;
-    case "canvas-frame":
-      return row.addCanvasFrame;
-    case "image":
-      return row.addImage;
+  // Typed as a full ElementType map so a new element type triggers a compile
+  // error here (exhaustiveness), while tolerating a missing dictionary entry.
+  const labels: Record<ElementType, string | undefined> = {
+    "star-map": row.addStarMap,
+    date: row.addDate,
+    divider: row.addDivider,
+    text: row.addText,
+    coordinates: row.addCoordinates,
+    "canvas-frame": row.addCanvasFrame,
+    image: row.addImage,
+  };
 
-    default: {
-      const _exhaustive: never = type;
-
-      return _exhaustive;
-    }
-  }
+  return labels[type] ?? type;
 }
 
 /**

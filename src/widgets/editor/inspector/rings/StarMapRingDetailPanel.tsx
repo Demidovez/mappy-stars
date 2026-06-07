@@ -20,12 +20,12 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-  Input as ShadcnInput,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Input as ShadcnInput,
 } from "@/shared/ui";
 
 import { RingField } from "./RingField";
@@ -33,11 +33,11 @@ import { RingField } from "./RingField";
 type StarMapRingDetailPanelProps = {
   element: StarMapElement;
   frame: StarMapRingFrame;
-  onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
   onBack: () => void;
+  onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
 };
 
-export function StarMapRingDetailPanel({ element, frame, onConfigChange, onBack }: StarMapRingDetailPanelProps) {
+export const StarMapRingDetailPanel = ({ element, frame, onConfigChange, onBack }: StarMapRingDetailPanelProps) => {
   const { t } = useLocale();
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameDraft, setRenameDraft] = useState(frame.name);
@@ -169,7 +169,7 @@ export function StarMapRingDetailPanel({ element, frame, onConfigChange, onBack 
     setRenameOpen(false);
   }, [patchFrame, renameDraft]);
 
-  const lineOptions: Array<{ value: StarMapRingLineStyle; label: string }> = [
+  const lineOptions: Array<{ label: string; value: StarMapRingLineStyle }> = [
     { value: "solid", label: t("starMapRingLineSolid") },
     { value: "dashed", label: t("starMapRingLineDashed") },
     { value: "dotted", label: t("starMapRingLineDotted") },
@@ -179,32 +179,32 @@ export function StarMapRingDetailPanel({ element, frame, onConfigChange, onBack 
     <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-4">
       <div className="flex shrink-0 items-center gap-2 px-4">
         <Button
+          aria-label={t("starMapRingBack")}
+          className="size-8 shrink-0"
+          onClick={onBack}
+          size="icon"
           type="button"
           variant="ghost"
-          size="icon"
-          className="size-8 shrink-0"
-          aria-label={t("starMapRingBack")}
-          onClick={onBack}
         >
-          <ArrowLeftIcon className="size-4" aria-hidden />
+          <ArrowLeftIcon aria-hidden className="size-4" />
         </Button>
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">{frame.name}</span>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
+              aria-label={t("starMapRingDetailMenuAria")}
+              className="size-8 shrink-0"
+              size="icon"
               type="button"
               variant="ghost"
-              size="icon"
-              className="size-8 shrink-0"
-              aria-label={t("starMapRingDetailMenuAria")}
             >
-              <MoreVerticalIcon className="size-4" aria-hidden />
+              <MoreVerticalIcon aria-hidden className="size-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={handleOpenRename}>{t("starMapRingRename")}</DropdownMenuItem>
             <DropdownMenuItem onSelect={duplicate}>{t("starMapRingDuplicate")}</DropdownMenuItem>
-            <DropdownMenuItem variant="destructive" onSelect={remove}>
+            <DropdownMenuItem onSelect={remove} variant="destructive">
               {t("starMapRingDelete")}
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -213,15 +213,15 @@ export function StarMapRingDetailPanel({ element, frame, onConfigChange, onBack 
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-y-contain px-4 py-2 pr-3 [scrollbar-gutter:stable]">
         <RingField label={t("frameColor")}>
-          <ColorInput value={frame.color} onChange={handleColorChange} />
+          <ColorInput onChange={handleColorChange} value={frame.color} />
         </RingField>
 
         <RingField label={t("starMapRingInset")}>
-          <CmBackedPosterPxInput px={frame.inset} onPxChange={handleInsetPxChange} onKeyDown={handleInsetKeyDown} />
+          <CmBackedPosterPxInput onKeyDown={handleInsetKeyDown} onPxChange={handleInsetPxChange} px={frame.inset} />
         </RingField>
 
         <RingField label={t("starMapRingLineStyle")}>
-          <Select value={frame.lineStyle} onValueChange={handleLineStyleChange}>
+          <Select onValueChange={handleLineStyleChange} value={frame.lineStyle}>
             <SelectTrigger className="w-full">
               <SelectValue />
             </SelectTrigger>
@@ -237,29 +237,29 @@ export function StarMapRingDetailPanel({ element, frame, onConfigChange, onBack 
 
         <RingField label={t("starMapRingStrokeWidth")}>
           <CmBackedPosterPxInput
-            px={frame.strokeWidth}
-            onPxChange={handleStrokeWidthPxChange}
             onKeyDown={handleStrokeWidthKeyDown}
+            onPxChange={handleStrokeWidthPxChange}
+            px={frame.strokeWidth}
           />
         </RingField>
       </div>
 
-      <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
+      <Dialog onOpenChange={setRenameOpen} open={renameOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{t("starMapRingRenameTitle")}</DialogTitle>
           </DialogHeader>
           <ShadcnInput
-            value={renameDraft}
-            placeholder={t("starMapRingNamePlaceholder")}
             onChange={handleRenameDraftChange}
             onKeyDown={handleRenameKeyDown}
+            placeholder={t("starMapRingNamePlaceholder")}
+            value={renameDraft}
           />
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={handleCloseRename}>
+            <Button onClick={handleCloseRename} type="button" variant="outline">
               {t("closeNotification")}
             </Button>
-            <Button type="button" onClick={handleSaveRename}>
+            <Button onClick={handleSaveRename} type="button">
               {t("save")}
             </Button>
           </DialogFooter>
@@ -267,4 +267,4 @@ export function StarMapRingDetailPanel({ element, frame, onConfigChange, onBack 
       </Dialog>
     </div>
   );
-}
+};

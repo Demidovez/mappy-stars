@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useState } from "react";
 
 import { dictionaries, type Locale } from "./dictionaries";
 import { LocaleContext, type LocaleContextValue } from "./locale-context-value";
@@ -44,7 +44,7 @@ type LocaleProviderProps = {
   initialLocale: Locale;
 };
 
-export function LocaleProvider({ children, cookiePresent, initialLocale }: LocaleProviderProps) {
+export const LocaleProvider = ({ children, cookiePresent, initialLocale }: LocaleProviderProps) => {
   const [locale, setLocaleState] = useState<Locale>(initialLocale);
 
   useLayoutEffect(() => {
@@ -97,4 +97,4 @@ export function LocaleProvider({ children, cookiePresent, initialLocale }: Local
   );
 
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
-}
+};

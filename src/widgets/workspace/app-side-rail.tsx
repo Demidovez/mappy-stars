@@ -24,7 +24,7 @@ import {
 
 const RAIL_TOOLTIP_DELAY_MS = 1000;
 
-function readStoredLastProjectId(): string | null {
+function readStoredLastProjectId(): null | string {
   if (typeof window === "undefined") {
     return null;
   }
@@ -39,7 +39,7 @@ function readStoredLastProjectId(): string | null {
   }
 }
 
-export function AppSideRail() {
+export const AppSideRail = () => {
   const pathname = usePathname();
   const { resolvedTheme } = useTheme();
   const { session, logout, isLoading: authLoading } = useAuth();
@@ -47,7 +47,7 @@ export function AppSideRail() {
   const homeLogoSrc = resolvedTheme === "light" ? "/logo-light.svg" : "/logo.svg";
 
   const editorProjectIdFromPath = useMemo(() => {
-    if (!pathname?.startsWith("/projects/")) {
+    if (!pathname.startsWith("/projects/")) {
       return null;
     }
 
@@ -58,7 +58,7 @@ export function AppSideRail() {
   }, [pathname]);
 
   /** Session storage is unavailable on the server; reading it on first paint causes SSR/client markup mismatch. */
-  const [lastEditorProjectIdFromStorage, setLastEditorProjectIdFromStorage] = useState<string | null>(null);
+  const [lastEditorProjectIdFromStorage, setLastEditorProjectIdFromStorage] = useState<null | string>(null);
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -92,22 +92,22 @@ export function AppSideRail() {
 
   return (
     <aside
-      className={cn("flex w-[52px] shrink-0 flex-col border-r border-border bg-card text-card-foreground")}
       aria-label={t("workspaceRailAriaLabel")}
+      className={cn("flex w-[52px] shrink-0 flex-col border-r border-border bg-card text-card-foreground")}
     >
       <div className="flex flex-col items-center gap-1.5 px-1 pt-2">
         <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
           <TooltipTrigger asChild>
-            <Button type="button" variant="ghost" size="icon" className={homeLogoButtonClass} asChild>
-              <Link href="/" aria-label={t("workspaceRailHomeAriaLabel")}>
+            <Button asChild className={homeLogoButtonClass} size="icon" type="button" variant="ghost">
+              <Link aria-label={t("workspaceRailHomeAriaLabel")} href="/">
                 <Image
-                  src={homeLogoSrc}
                   alt=""
-                  width={32}
-                  height={32}
-                  unoptimized
-                  className="size-5 shrink-0 object-contain"
                   aria-hidden
+                  className="size-5 shrink-0 object-contain"
+                  height={32}
+                  src={homeLogoSrc}
+                  unoptimized
+                  width={32}
                 />
               </Link>
             </Button>
@@ -118,18 +118,18 @@ export function AppSideRail() {
         <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
           <TooltipTrigger asChild>
             <Button
+              asChild
+              className={cn(navIconClass, projectsActive && "bg-muted text-foreground")}
+              size="icon"
               type="button"
               variant="ghost"
-              size="icon"
-              className={cn(navIconClass, projectsActive && "bg-muted text-foreground")}
-              asChild
             >
               <Link
-                href="/projects"
-                aria-label={t("workspaceRailProjectsAriaLabel")}
                 aria-current={projectsActive ? "page" : undefined}
+                aria-label={t("workspaceRailProjectsAriaLabel")}
+                href="/projects"
               >
-                <LayoutGrid className="size-4 shrink-0" aria-hidden />
+                <LayoutGrid aria-hidden className="size-4 shrink-0" />
               </Link>
             </Button>
           </TooltipTrigger>
@@ -140,18 +140,18 @@ export function AppSideRail() {
           <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
             <TooltipTrigger asChild>
               <Button
+                asChild
+                className={cn(navIconClass, editorActive && "bg-muted text-foreground")}
+                size="icon"
                 type="button"
                 variant="ghost"
-                size="icon"
-                className={cn(navIconClass, editorActive && "bg-muted text-foreground")}
-                asChild
               >
                 <Link
-                  href={editorHref}
-                  aria-label={t("workspaceRailEditorAriaLabel")}
                   aria-current={editorActive ? "page" : undefined}
+                  aria-label={t("workspaceRailEditorAriaLabel")}
+                  href={editorHref}
                 >
-                  <PencilLine className="size-4 shrink-0" aria-hidden />
+                  <PencilLine aria-hidden className="size-4 shrink-0" />
                 </Link>
               </Button>
             </TooltipTrigger>
@@ -162,14 +162,14 @@ export function AppSideRail() {
             <TooltipTrigger asChild>
               <span className="inline-flex">
                 <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
+                  aria-label={t("workspaceRailEditorDisabledAriaLabel")}
                   className={cn(navIconClass, "pointer-events-none opacity-40")}
                   disabled
-                  aria-label={t("workspaceRailEditorDisabledAriaLabel")}
+                  size="icon"
+                  type="button"
+                  variant="ghost"
                 >
-                  <PencilLine className="size-4 shrink-0" aria-hidden />
+                  <PencilLine aria-hidden className="size-4 shrink-0" />
                 </Button>
               </span>
             </TooltipTrigger>
@@ -185,51 +185,51 @@ export function AppSideRail() {
           <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
             <TooltipTrigger asChild>
               <Button
-                type="button"
-                variant="outline"
-                size="icon"
+                aria-label={t("workspaceRailGalleryAriaLabel")}
                 className="size-8 shrink-0 p-0"
                 onClick={handleOpenGallery}
-                aria-label={t("workspaceRailGalleryAriaLabel")}
+                size="icon"
+                type="button"
+                variant="outline"
               >
-                <Images className="size-3.5 shrink-0" aria-hidden />
+                <Images aria-hidden className="size-3.5 shrink-0" />
               </Button>
             </TooltipTrigger>
             <TooltipContent side="right">{t("workspaceRailGalleryTooltip")}</TooltipContent>
           </Tooltip>
         ) : null}
 
-        <UserImageGalleryDialog open={Boolean(session?.user) && galleryOpen} onOpenChange={setGalleryOpen} />
+        <UserImageGalleryDialog onOpenChange={setGalleryOpen} open={Boolean(session?.user) && galleryOpen} />
 
         <LocaleSwitcher
           currentLocale={locale}
+          menuAlign="start"
+          menuSide="right"
           onLocaleChange={setLocale}
           triggerAriaLabel={t("localeSwitcherAriaLabel")}
-          menuSide="right"
-          menuAlign="start"
         />
 
         <ThemeToggle
-          switchToLightThemeLabel={t("switchToLightTheme")}
           switchToDarkThemeLabel={t("switchToDarkTheme")}
+          switchToLightThemeLabel={t("switchToLightTheme")}
         />
 
         {authLoading ? (
           <div className="size-9 shrink-0 rounded-full border border-border bg-muted/40" />
         ) : session?.user ? (
-          <UserAccountMenu user={session.user} onLogout={logout} menuSide="right" menuAlign="start" />
+          <UserAccountMenu menuAlign="start" menuSide="right" onLogout={logout} user={session.user} />
         ) : (
           <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
             <TooltipTrigger asChild>
               <Button
+                asChild
+                className="size-9 shrink-0 rounded-full border border-border"
+                size="icon"
                 type="button"
                 variant="secondary"
-                size="icon"
-                className="size-9 shrink-0 rounded-full border border-border"
-                asChild
               >
-                <Link href="/auth" aria-label={t("auth")}>
-                  <LogIn className="size-4 shrink-0" aria-hidden />
+                <Link aria-label={t("auth")} href="/auth">
+                  <LogIn aria-hidden className="size-4 shrink-0" />
                 </Link>
               </Button>
             </TooltipTrigger>
@@ -239,4 +239,4 @@ export function AppSideRail() {
       </div>
     </aside>
   );
-}
+};

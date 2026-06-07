@@ -1,7 +1,7 @@
 "use client";
 
 import { Layers, Plus } from "lucide-react";
-import { useCallback, useState, type Dispatch, type SetStateAction } from "react";
+import { type Dispatch, type SetStateAction, useCallback, useState } from "react";
 
 import { type EditorElement, type ElementType } from "@/entities/project";
 import { useLocale } from "@/shared/lib/i18n";
@@ -20,38 +20,38 @@ import { useRevealLayerRow } from "./hooks/useRevealLayerRow";
 import { LayerListTab } from "./LayerListTab";
 
 interface ElementTreePanelProps {
-  projectId: string;
-  isAuthenticated: boolean;
-  onProjectMetaPatched: (patch: { name?: string; description?: string | null; updatedAt?: string }) => void;
-  projectName: string;
-  /** Shown under the title when non-empty after trim */
-  projectDescription: string | null;
-  feedback: string | null;
-  error: string | null;
   elements: EditorElement[];
+  error: null | string;
+  feedback: null | string;
+  isAuthenticated: boolean;
+  layerRename: null | { draft: string; elementId: string };
+  /** Shown under the title when non-empty after trim */
+  projectDescription: null | string;
+  projectId: string;
+  projectName: string;
   selectedElementIds: readonly string[];
-  onSelect: (elementId: string, additive: boolean) => void;
-  onAdd: (elementType: ElementType) => void;
-  onMoveLayerOrder: (activeIndex: number, overIndex: number) => void;
-  onRemove: (elementId: string) => void;
-  onDuplicateLayer: (elementId: string) => void;
-  layerRename: { elementId: string; draft: string } | null;
-  setLayerRename: Dispatch<SetStateAction<{ elementId: string; draft: string } | null>>;
-  onRenameLayer: (elementId: string, name: string) => void;
-  onToggleLayerVisibility: (elementId: string) => void;
+  setLayerRename: Dispatch<SetStateAction<null | { draft: string; elementId: string }>>;
   /** When set after a canvas selection, switches to the Layers tab and scrolls the row into view. */
-  revealLayerListRequest?: { elementId: string; requestId: number } | null;
-  onRevealLayerListRequestHandled?: () => void;
+  revealLayerListRequest?: null | { elementId: string; requestId: number };
+  onAdd: (elementType: ElementType) => void;
+  onDuplicateLayer: (elementId: string) => void;
+  onMoveLayerOrder: (activeIndex: number, overIndex: number) => void;
+  onProjectMetaPatched: (patch: { description?: null | string; name?: string; updatedAt?: string }) => void;
+  onRemove: (elementId: string) => void;
+  onRenameLayer: (elementId: string, name: string) => void;
+  onSelect: (elementId: string, additive: boolean) => void;
+  onToggleLayerVisibility: (elementId: string) => void;
   onDuplicateProject?: () => Promise<void>;
+  /** Which layer id is being reordered (for canvas 3D depth: only this layer follows preview Z). */
+  onLayerOrderDragActiveIdChange?: (elementId: null | string) => void;
   /** When the user starts/ends reordering layers in the list, the canvas can show a 3D stack preview. */
   onLayerOrderDragChange?: (active: boolean) => void;
   /** Live element order for the canvas while dragging (null = use project state). */
   onLayerOrderPreviewChange?: (elements: EditorElement[] | null) => void;
-  /** Which layer id is being reordered (for canvas 3D depth: only this layer follows preview Z). */
-  onLayerOrderDragActiveIdChange?: (elementId: string | null) => void;
+  onRevealLayerListRequestHandled?: () => void;
 }
 
-export function ElementTreePanel({
+export const ElementTreePanel = ({
   projectId,
   isAuthenticated,
   onProjectMetaPatched,
@@ -76,13 +76,13 @@ export function ElementTreePanel({
   onLayerOrderDragChange,
   onLayerOrderPreviewChange,
   onLayerOrderDragActiveIdChange,
-}: ElementTreePanelProps) {
+}: ElementTreePanelProps) => {
   const { t } = useLocale();
   const descriptionText = projectDescription?.trim() ?? "";
   const hasDescription = descriptionText.length > 0;
   const hasLayers = elements.length > 0;
-  const [panelTab, setPanelTab] = useState<"layers" | "add">("layers");
-  const panelTabValue: "layers" | "add" = hasLayers ? panelTab : "add";
+  const [panelTab, setPanelTab] = useState<"add" | "layers">("layers");
+  const panelTabValue: "add" | "layers" = hasLayers ? panelTab : "add";
 
   const projectMeta = useProjectMetaActions({
     projectId,
@@ -117,7 +117,7 @@ export function ElementTreePanel({
         return;
       }
 
-      setPanelTab(value as "layers" | "add");
+      setPanelTab(value as "add" | "layers");
     },
     [hasLayers],
   );
@@ -129,63 +129,63 @@ export function ElementTreePanel({
       )}
     >
       <ElementTreeHeader
-        projectName={projectName}
+        canDuplicateProject={onDuplicateProject != null}
+        deleteProjectSaving={projectMeta.deleteProjectSaving}
         descriptionText={descriptionText}
+        duplicateProjectPending={projectMeta.duplicateProjectPending}
+        error={error}
+        feedback={feedback}
         hasDescription={hasDescription}
         isAuthenticated={isAuthenticated}
-        feedback={feedback}
-        error={error}
-        canDuplicateProject={onDuplicateProject != null}
-        duplicateProjectPending={projectMeta.duplicateProjectPending}
-        deleteProjectSaving={projectMeta.deleteProjectSaving}
         onDuplicateProjectSelect={projectMeta.handleDuplicateProjectSelect}
-        onOpenRenameProjectSelect={projectMeta.handleOpenRenameProjectSelect}
-        onOpenDescriptionSelect={projectMeta.handleOpenDescriptionSelect}
         onOpenDeleteProjectSelect={projectMeta.handleOpenDeleteProjectSelect}
+        onOpenDescriptionSelect={projectMeta.handleOpenDescriptionSelect}
+        onOpenRenameProjectSelect={projectMeta.handleOpenRenameProjectSelect}
+        projectName={projectName}
         t={t}
       />
 
       <Tabs
-        value={panelTabValue}
-        onValueChange={handleTabsValueChange}
         className="flex min-h-0 flex-1 flex-col overflow-hidden"
+        onValueChange={handleTabsValueChange}
+        value={panelTabValue}
       >
         <div className="shrink-0 px-4 pt-3 pb-1.5">
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="layers" className="flex-1" disabled={!hasLayers}>
-              <Layers className="size-4 shrink-0" aria-hidden />
+            <TabsTrigger className="flex-1" disabled={!hasLayers} value="layers">
+              <Layers aria-hidden className="size-4 shrink-0" />
               {t("layersPanel")}
             </TabsTrigger>
-            <TabsTrigger value="add" className="flex-1">
-              <Plus className="size-4 shrink-0" aria-hidden />
+            <TabsTrigger className="flex-1" value="add">
+              <Plus aria-hidden className="size-4 shrink-0" />
               {t("editorTabAdd")}
             </TabsTrigger>
           </TabsList>
         </div>
 
         <ScrollArea className="min-h-0 flex-1 overflow-hidden">
-          <TabsContent value="layers" className="mt-0 px-4 pt-2 pb-4 outline-none">
+          <TabsContent className="mt-0 px-4 pt-2 pb-4 outline-none" value="layers">
             <LayerListTab
-              elements={elements}
-              selectedElementIds={selectedElementIds}
-              sensors={dnd.sensors}
-              layerIds={dnd.layerIds}
               activeDragElement={dnd.activeDragElement}
-              registerLayerRowRef={registerLayerRowRef}
+              elements={elements}
+              layerIds={dnd.layerIds}
+              onDragCancel={dnd.handleLayerDragCancel}
+              onDragEnd={dnd.handleLayerDragEnd}
+              onDragOver={dnd.handleLayerDragOver}
+              onDragStart={dnd.handleLayerDragStart}
+              onDuplicateLayer={onDuplicateLayer}
+              onOpenRename={setLayerRename}
+              onRemove={onRemove}
               onSelect={onSelect}
               onToggleLayerVisibility={onToggleLayerVisibility}
-              onDuplicateLayer={onDuplicateLayer}
-              onRemove={onRemove}
-              onOpenRename={setLayerRename}
-              onDragStart={dnd.handleLayerDragStart}
-              onDragOver={dnd.handleLayerDragOver}
-              onDragEnd={dnd.handleLayerDragEnd}
-              onDragCancel={dnd.handleLayerDragCancel}
+              registerLayerRowRef={registerLayerRowRef}
+              selectedElementIds={selectedElementIds}
+              sensors={dnd.sensors}
               t={t}
             />
           </TabsContent>
 
-          <TabsContent value="add" className="mt-0 px-4 pt-2 pb-4 outline-none">
+          <TabsContent className="mt-0 px-4 pt-2 pb-4 outline-none" value="add">
             <AddElementsTab isAuthenticated={isAuthenticated} onAdd={onAdd} t={t} />
           </TabsContent>
         </ScrollArea>
@@ -193,44 +193,44 @@ export function ElementTreePanel({
 
       <LayerRenameDialog
         layerRename={layerRename}
-        setLayerRename={setLayerRename}
         onRenameLayer={onRenameLayer}
+        setLayerRename={setLayerRename}
         t={t}
       />
 
       <ProjectRenameDialog
-        open={projectMeta.renameOpen}
-        name={projectMeta.renameName}
-        saving={projectMeta.renameSaving}
         error={projectMeta.projectDialogError}
-        onOpenChange={projectMeta.handleRenameProjectDialogOpenChange}
-        onNameChange={projectMeta.handleRenameProjectNameChange}
+        name={projectMeta.renameName}
         onCancel={projectMeta.handleRenameProjectCancelClick}
+        onNameChange={projectMeta.handleRenameProjectNameChange}
+        onOpenChange={projectMeta.handleRenameProjectDialogOpenChange}
         onSave={projectMeta.handleRenameProjectSaveClick}
+        open={projectMeta.renameOpen}
+        saving={projectMeta.renameSaving}
         t={t}
       />
 
       <ProjectDescriptionDialog
-        open={projectMeta.descriptionOpen}
         draft={projectMeta.descriptionDraft}
-        saving={projectMeta.descriptionSaving}
         error={projectMeta.projectDialogError}
-        onOpenChange={projectMeta.handleDescriptionDialogOpenChange}
-        onDraftChange={projectMeta.handleDescriptionDraftChange}
         onCancel={projectMeta.handleDescriptionCancelClick}
+        onDraftChange={projectMeta.handleDescriptionDraftChange}
+        onOpenChange={projectMeta.handleDescriptionDialogOpenChange}
         onSave={projectMeta.handleDescriptionSaveClick}
+        open={projectMeta.descriptionOpen}
+        saving={projectMeta.descriptionSaving}
         t={t}
       />
 
       <DeleteProjectDialog
-        open={projectMeta.deleteProjectDialogOpen}
-        saving={projectMeta.deleteProjectSaving}
         error={projectMeta.deleteProjectError}
-        onOpenChange={projectMeta.handleDeleteProjectDialogOpenChange}
         onCancel={projectMeta.handleDeleteProjectCancelClick}
         onConfirm={projectMeta.handleDeleteProjectConfirmClick}
+        onOpenChange={projectMeta.handleDeleteProjectDialogOpenChange}
+        open={projectMeta.deleteProjectDialogOpen}
+        saving={projectMeta.deleteProjectSaving}
         t={t}
       />
     </div>
   );
-}
+};

@@ -5,15 +5,15 @@ import { and, desc, eq, isNull, type SQL } from "drizzle-orm";
 import { hashGuestToken, verifyGuestToken } from "@/server/auth/guest-token";
 import { getEnv } from "@/server/config/env";
 import { db } from "@/server/db";
-import { projectElements, projects, type ProjectElementRow, type ProjectRow } from "@/server/db/schema";
+import { type ProjectElementRow, projectElements, type ProjectRow, projects } from "@/server/db/schema";
 import { ForbiddenError, NotFoundError, ServiceUnavailableError } from "@/server/http/errors";
 import { ProjectElementType } from "@/server/modules/common/enums";
 import {
   createStarterElements,
   normalizeCanvasSettings,
+  type NormalizedCanvasSettings,
   normalizeElements,
   normalizeStarMapElementConfig,
-  type NormalizedCanvasSettings,
 } from "@/server/modules/editor/editor-service";
 import { renderStarMapSkeleton } from "@/server/star-map";
 
@@ -96,7 +96,7 @@ function toEditorState(project: ProjectWithElements) {
   };
 }
 
-async function loadProject(where: SQL): Promise<ProjectWithElements | null> {
+async function loadProject(where: SQL): Promise<null | ProjectWithElements> {
   const row = await db.query.projects.findFirst({
     where,
     with: { elements: true },
@@ -182,9 +182,13 @@ export async function createForUser(userId: string, dto: CreateProjectInput) {
     })
     .returning({ id: projects.id });
 
-  await insertElements(created!.id, createStarterElements(canvas));
+  if (created == null) {
+    throw new Error("Failed to create project");
+  }
 
-  return toEditorState(await getOwnedProject(created!.id, userId));
+  await insertElements(created.id, createStarterElements(canvas));
+
+  return toEditorState(await getOwnedProject(created.id, userId));
 }
 
 export async function createGuestProject(dto: CreateProjectInput) {
@@ -208,9 +212,13 @@ export async function createGuestProject(dto: CreateProjectInput) {
     })
     .returning({ id: projects.id });
 
-  await insertElements(created!.id, createStarterElements(canvas));
+  if (created == null) {
+    throw new Error("Failed to create project");
+  }
 
-  const loaded = await loadProject(eq(projects.id, created!.id));
+  await insertElements(created.id, createStarterElements(canvas));
+
+  const loaded = await loadProject(eq(projects.id, created.id));
 
   return { ...toEditorState(loaded!), guestToken: plainToken };
 }
@@ -269,22 +277,13 @@ async function updateEditorStateOnEntity(project: ProjectWithElements, dto: Upda
       dto.posterBackgroundUserImageId !== undefined
         ? dto.posterBackgroundUserImageId
         : project.posterBackgroundUserImageId,
-    posterBackgroundObjectFit:
-      dto.posterBackgroundObjectFit !== undefined ? dto.posterBackgroundObjectFit : project.posterBackgroundObjectFit,
-    posterBackgroundObjectPosition:
-      dto.posterBackgroundObjectPosition !== undefined
-        ? dto.posterBackgroundObjectPosition
-        : project.posterBackgroundObjectPosition,
-    posterBackgroundImageVisible:
-      dto.posterBackgroundImageVisible !== undefined
-        ? dto.posterBackgroundImageVisible
-        : project.posterBackgroundImageVisible,
+    posterBackgroundObjectFit: dto.posterBackgroundObjectFit ?? project.posterBackgroundObjectFit,
+    posterBackgroundObjectPosition: dto.posterBackgroundObjectPosition ?? project.posterBackgroundObjectPosition,
+    posterBackgroundImageVisible: dto.posterBackgroundImageVisible ?? project.posterBackgroundImageVisible,
   });
 
   const name = dto.name?.trim() || project.name;
-
-  const description =
-    dto.description !== undefined && dto.description !== null ? dto.description.trim() || null : project.description;
+  const description = dto.description !== undefined ? dto.description.trim() || null : project.description;
 
   await db.transaction(async (tx) => {
     await tx
@@ -350,22 +349,13 @@ export async function updateProjectMetadata(projectId: string, userId: string, d
       dto.posterBackgroundUserImageId !== undefined
         ? dto.posterBackgroundUserImageId
         : project.posterBackgroundUserImageId,
-    posterBackgroundObjectFit:
-      dto.posterBackgroundObjectFit !== undefined ? dto.posterBackgroundObjectFit : project.posterBackgroundObjectFit,
-    posterBackgroundObjectPosition:
-      dto.posterBackgroundObjectPosition !== undefined
-        ? dto.posterBackgroundObjectPosition
-        : project.posterBackgroundObjectPosition,
-    posterBackgroundImageVisible:
-      dto.posterBackgroundImageVisible !== undefined
-        ? dto.posterBackgroundImageVisible
-        : project.posterBackgroundImageVisible,
+    posterBackgroundObjectFit: dto.posterBackgroundObjectFit ?? project.posterBackgroundObjectFit,
+    posterBackgroundObjectPosition: dto.posterBackgroundObjectPosition ?? project.posterBackgroundObjectPosition,
+    posterBackgroundImageVisible: dto.posterBackgroundImageVisible ?? project.posterBackgroundImageVisible,
   });
 
   const name = dto.name?.trim() || project.name;
-
-  const description =
-    dto.description !== undefined && dto.description !== null ? dto.description.trim() || null : project.description;
+  const description = dto.description !== undefined ? dto.description.trim() || null : project.description;
 
   await db
     .update(projects)
@@ -390,7 +380,7 @@ export async function removeProject(projectId: string, userId: string): Promise<
   await db.delete(projects).where(eq(projects.id, projectId));
 }
 
-async function findStarMapElement(projectId: string): Promise<ProjectElementRow | null> {
+async function findStarMapElement(projectId: string): Promise<null | ProjectElementRow> {
   const row = await db.query.projectElements.findFirst({
     where: and(eq(projectElements.projectId, projectId), eq(projectElements.type, ProjectElementType.StarMap)),
   });
@@ -399,10 +389,10 @@ async function findStarMapElement(projectId: string): Promise<ProjectElementRow 
 }
 
 async function getStarMapSkeletonRaw(
-  element: ProjectElementRow | null,
+  element: null | ProjectElementRow,
   overrides: Record<string, unknown> | undefined,
 ): Promise<string> {
-  const base = (element?.config as Record<string, unknown>) ?? {};
+  const base = element ? element.config : {};
   const merged: Record<string, unknown> = overrides ? { ...base, ...overrides } : { ...base };
   const payload = buildStarMapServicePayload(merged, element);
 
@@ -410,10 +400,10 @@ async function getStarMapSkeletonRaw(
 }
 
 async function renderStarMapSvgFor(
-  element: ProjectElementRow | null,
+  element: null | ProjectElementRow,
   overrides: Record<string, unknown> | undefined,
 ): Promise<string> {
-  const base = (element?.config as Record<string, unknown>) ?? {};
+  const base = element ? element.config : {};
   const merged: Record<string, unknown> = overrides ? { ...base, ...overrides } : { ...base };
   const svgRaw = await getStarMapSkeletonRaw(element, overrides);
   const normalized = normalizeStarMapElementConfig(merged);

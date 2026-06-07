@@ -9,36 +9,57 @@ import {
   type StarMapRingLineStyle,
 } from "./types";
 
+const HEX6_OR_8 = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
+
+function coerceTimeString(value: unknown): string {
+  if (typeof value !== "string" || !/^\d{2}:\d{2}/.test(value)) {
+    return "21:00:00";
+  }
+
+  return value.length === 5 ? `${value}:00` : value;
+}
+
+function coerceStarMapShape(value: unknown): StarMapConfig["shape"] {
+  return value === "rect" || value === "square" ? "rect" : "circle";
+}
+
+function coerceStarColorRaw(raw: Record<string, unknown>): string {
+  if (typeof raw.starColor === "string") {
+    return raw.starColor;
+  }
+
+  if (typeof raw.starsColor === "string") {
+    return raw.starsColor;
+  }
+
+  return "#FFFFFF";
+}
+
+function finiteNumberOr(value: unknown, fallback: number): number {
+  const n = Number(value);
+
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function numberFieldOr(value: unknown, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
 /** Aligns partial / legacy API config with star-map-service expectations (also used for controlled form fields). */
-export function normalizeStarMapConfig(config: StarMapElement["config"] | Record<string, unknown>): StarMapConfig {
+export function normalizeStarMapConfig(config: Record<string, unknown> | StarMapElement["config"]): StarMapConfig {
   const raw = config as Record<string, unknown>;
   const today = new Date().toISOString().slice(0, 10);
   const date = typeof raw.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.date) ? raw.date : today;
-
-  const time =
-    typeof raw.time === "string" && /^\d{2}:\d{2}/.test(raw.time)
-      ? raw.time.length === 5
-        ? `${raw.time}:00`
-        : raw.time
-      : "21:00:00";
-
-  const latNum = Number(raw.lat);
-  const lonNum = Number(raw.lon);
-  const lat = Number.isFinite(latNum) ? latNum : 55.7558;
-  const lon = Number.isFinite(lonNum) ? lonNum : 37.6173;
+  const time = coerceTimeString(raw.time);
+  const lat = finiteNumberOr(raw.lat, 55.7558);
+  const lon = finiteNumberOr(raw.lon, 37.6173);
   const lang = typeof raw.lang === "string" ? raw.lang : "ru";
-  const tzNum = Number(raw.timezone);
-  const timezone = Number.isFinite(tzNum) ? tzNum : 3;
-  const shape: StarMapConfig["shape"] = raw.shape === "rect" || raw.shape === "square" ? "rect" : "circle";
+  const timezone = finiteNumberOr(raw.timezone, 3);
+  const shape = coerceStarMapShape(raw.shape);
   const backgroundColorRaw = typeof raw.backgroundColor === "string" ? raw.backgroundColor : "#000000";
-
-  const starColorRaw =
-    typeof raw.starColor === "string" ? raw.starColor : typeof raw.starsColor === "string" ? raw.starsColor : "#FFFFFF";
-
-  const bool = (key: string, defaultValue: boolean) =>
-    typeof raw[key] === "boolean" ? (raw[key] as boolean) : defaultValue;
-
-  const hex6or8 = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
+  const starColorRaw = coerceStarColorRaw(raw);
+  const bool = (key: string, defaultValue: boolean) => (typeof raw[key] === "boolean" ? raw[key] : defaultValue);
+  const hex6or8 = HEX6_OR_8;
   const starColor = hex6or8.test(starColorRaw) ? starColorRaw : "#FFFFFF";
   const backgroundColor = hex6or8.test(backgroundColorRaw) ? backgroundColorRaw : "#000000";
   const mapRingFrames = normalizeMapRingFrames(raw.mapRingFrames);
@@ -77,7 +98,7 @@ export function normalizeStarMapConfig(config: StarMapElement["config"] | Record
     showConstellationLines: bool("showConstellationLines", true),
     showConstellationNames: bool("showConstellationNames", true),
     showConstellationBoundaries: bool("showConstellationBoundaries", false),
-    width: typeof raw.width === "number" && Number.isFinite(raw.width) ? raw.width : 600,
+    width: numberFieldOr(raw.width, 600),
     shape,
     starColor,
     backgroundColor,
@@ -88,6 +109,31 @@ export function normalizeStarMapConfig(config: StarMapElement["config"] | Record
   };
 }
 
+function normalizeRingFrame(item: unknown): null | StarMapRingFrame {
+  if (!item || typeof item !== "object") {
+    return null;
+  }
+
+  const row = item as Record<string, unknown>;
+  const id = typeof row.id === "string" && row.id.trim() ? row.id.trim() : "";
+
+  if (!id) {
+    return null;
+  }
+
+  const name = typeof row.name === "string" && row.name.trim() ? row.name.trim() : id;
+  const colorRaw = typeof row.color === "string" ? row.color : "#cbd5e1";
+  const color = HEX6_OR_8.test(colorRaw) ? colorRaw : "#cbd5e1";
+  const insetNum = Number(row.inset);
+  const inset = Number.isFinite(insetNum) ? Math.round(insetNum) : 0;
+  const swNum = Number(row.strokeWidth);
+  const strokeWidth = Number.isFinite(swNum) ? Math.min(256, Math.max(1, Math.round(swNum))) : 2;
+  const ls = row.lineStyle;
+  const lineStyle: StarMapRingLineStyle = ls === "dashed" || ls === "dotted" || ls === "solid" ? ls : "solid";
+
+  return { id, name, color, inset, strokeWidth, lineStyle };
+}
+
 function normalizeMapRingFrames(value: unknown): StarMapRingFrame[] {
   if (!Array.isArray(value)) {
     return [];
@@ -96,29 +142,11 @@ function normalizeMapRingFrames(value: unknown): StarMapRingFrame[] {
   const out: StarMapRingFrame[] = [];
 
   for (const item of value) {
-    if (!item || typeof item !== "object") {
-      continue;
+    const frame = normalizeRingFrame(item);
+
+    if (frame) {
+      out.push(frame);
     }
-
-    const row = item as Record<string, unknown>;
-    const id = typeof row.id === "string" && row.id.trim() ? row.id.trim() : "";
-
-    if (!id) {
-      continue;
-    }
-
-    const name = typeof row.name === "string" && row.name.trim() ? row.name.trim() : id;
-    const colorRaw = typeof row.color === "string" ? row.color : "#cbd5e1";
-    const hex6or8 = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
-    const color = hex6or8.test(colorRaw) ? colorRaw : "#cbd5e1";
-    const insetNum = Number(row.inset);
-    const inset = Number.isFinite(insetNum) ? Math.round(insetNum) : 0;
-    const swNum = Number(row.strokeWidth);
-    const strokeWidth = Number.isFinite(swNum) ? Math.min(256, Math.max(1, Math.round(swNum))) : 2;
-    const ls = row.lineStyle;
-    const lineStyle: StarMapRingLineStyle = ls === "dashed" || ls === "dotted" || ls === "solid" ? ls : "solid";
-
-    out.push({ id, name, color, inset, strokeWidth, lineStyle });
   }
 
   return out;

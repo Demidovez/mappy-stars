@@ -19,9 +19,9 @@ export class AppError extends Error {
   }
 
   get body(): {
-    statusCode: number;
-    message: string | string[];
     error: string;
+    message: string | string[];
+    statusCode: number;
   } {
     return {
       statusCode: this.status,

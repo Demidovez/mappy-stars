@@ -1,29 +1,29 @@
 import type { PosterBackgroundObjectFit, PosterBackgroundObjectPosition } from "../lib/poster-background";
 
-export type ElementType = "star-map" | "date" | "divider" | "text" | "coordinates" | "canvas-frame" | "image";
+export type ElementType = "canvas-frame" | "coordinates" | "date" | "divider" | "image" | "star-map" | "text";
 
-export type StarMapRingLineStyle = "solid" | "dashed" | "dotted";
+export type StarMapRingLineStyle = "dashed" | "dotted" | "solid";
 
 /** Decorative rings around the star map; stored inside `StarMapConfig` (not a separate layer). */
 export interface StarMapRingFrame {
-  id: string;
-  name: string;
   color: string;
+  id: string;
   /** Positive: inward from the reference circle; negative: outward. */
   inset: number;
-  strokeWidth: number;
   lineStyle: StarMapRingLineStyle;
+  name: string;
+  strokeWidth: number;
 }
 
 export interface MapLayerStyle {
+  color?: string;
   fill?: string;
-  stroke?: string;
-  strokeWidth?: number;
+  fillOpacity?: number;
   fontFamily?: string;
   fontSize?: number;
-  fontWeight?: string | number;
-  fillOpacity?: number;
-  color?: string;
+  fontWeight?: number | string;
+  stroke?: string;
+  strokeWidth?: number;
 }
 
 /** Per-layer styles for skeleton + bake (matches backend `map-theme/merge-defaults`). */
@@ -32,46 +32,46 @@ export interface MapTheme {
 }
 
 export interface StarMapConfig {
+  backgroundColor: string;
   date: string;
-  time: string;
+  lang: string;
   lat: number;
   lon: number;
-  lang: string;
-  showEquatorialLine: boolean;
-  showGalacticPlane: boolean;
-  showEclipticLine: boolean;
-  showSupergalacticPlane: boolean;
-  showMilkyWay: boolean;
-  showGrid: boolean;
-  showPlanets: boolean;
-  showStars: boolean;
-  showStarNames: boolean;
-  showPlanetNames: boolean;
-  showDSOs: boolean;
-  showDSONames: boolean;
-  showConstellationLines: boolean;
-  showConstellationNames: boolean;
-  showConstellationBoundaries: boolean;
-  width: number;
-  shape: "circle" | "rect";
-  starColor: string;
-  backgroundColor: string;
-  useSpectralColors: boolean;
-  timezone: number;
   mapRingFrames: StarMapRingFrame[];
   mapTheme: MapTheme;
+  shape: "circle" | "rect";
+  showConstellationBoundaries: boolean;
+  showConstellationLines: boolean;
+  showConstellationNames: boolean;
+  showDSONames: boolean;
+  showDSOs: boolean;
+  showEclipticLine: boolean;
+  showEquatorialLine: boolean;
+  showGalacticPlane: boolean;
+  showGrid: boolean;
+  showMilkyWay: boolean;
+  showPlanetNames: boolean;
+  showPlanets: boolean;
+  showStarNames: boolean;
+  showStars: boolean;
+  showSupergalacticPlane: boolean;
+  starColor: string;
+  time: string;
+  timezone: number;
+  useSpectralColors: boolean;
+  width: number;
 }
 
 export interface DateConfig {
-  date: string;
-  format: "long" | "short" | "numeric";
   color: string;
+  date: string;
   fontFamily: string;
   fontSize: number;
   fontWeight: number;
+  format: "long" | "numeric" | "short";
 }
 
-export type DividerLineStyle = "solid" | "dashed";
+export type DividerLineStyle = "dashed" | "solid";
 
 export interface DividerConfig {
   color: string;
@@ -81,49 +81,49 @@ export interface DividerConfig {
 }
 
 export interface TextConfig {
-  text: string;
+  align: "center" | "left" | "right";
   color: string;
   fontFamily: string;
   fontSize: number;
-  align: "left" | "center" | "right";
+  text: string;
 }
 
 export interface CoordinatesConfig {
-  lat: number;
-  lon: number;
+  align: "center" | "left" | "right";
   color: string;
   fontFamily: string;
   fontSize: number;
-  align: "left" | "center" | "right";
+  lat: number;
+  lon: number;
 }
 
 export interface CanvasFrameConfig {
-  color: string;
-  strokeWidth: number;
-  inset: number;
   borderRadius: number;
+  color: string;
+  inset: number;
+  strokeWidth: number;
 }
 
 export interface ImageConfig {
-  userImageId: string;
   objectFit: PosterBackgroundObjectFit;
   objectPosition: PosterBackgroundObjectPosition;
+  userImageId: string;
 }
 
 export interface BaseEditorElement<TConfig> {
+  config: TConfig;
+  height: number;
   id: string;
-  type: ElementType;
-  name: string;
   layerOrder: number;
+  locked: boolean;
+  name: string;
+  rotation: number;
+  type: ElementType;
+  visible: boolean;
+  width: number;
   x: number;
   y: number;
-  width: number;
-  height: number;
-  rotation: number;
-  locked: boolean;
-  visible: boolean;
   projectId?: string;
-  config: TConfig;
 }
 
 export type StarMapElement = BaseEditorElement<StarMapConfig> & {
@@ -155,61 +155,61 @@ export type ImageElement = BaseEditorElement<ImageConfig> & {
 };
 
 export type EditorElement =
-  | StarMapElement
+  | CanvasFrameElement
+  | CoordinatesElement
   | DateElement
   | DividerElement
-  | TextElement
-  | CoordinatesElement
-  | CanvasFrameElement
-  | ImageElement;
+  | ImageElement
+  | StarMapElement
+  | TextElement;
 
 export interface EditorProject {
+  backgroundColor: string;
+  description: null | string;
+  elements: EditorElement[];
   id: string;
   name: string;
-  description: string | null;
-  posterWidth: number;
-  posterHeight: number;
-  backgroundColor: string;
-  posterBackgroundUserImageId: string | null;
+  posterBackgroundImageVisible: boolean;
   posterBackgroundObjectFit: PosterBackgroundObjectFit;
   posterBackgroundObjectPosition: PosterBackgroundObjectPosition;
-  posterBackgroundImageVisible: boolean;
-  elements: EditorElement[];
+  posterBackgroundUserImageId: null | string;
+  posterHeight: number;
+  posterWidth: number;
   createdAt?: string;
   updatedAt?: string;
 }
 
 export interface ProjectSummary {
+  backgroundColor: string;
+  createdAt: string;
+  description: null | string;
+  elementCount: number;
   id: string;
   name: string;
-  description: string | null;
-  posterWidth: number;
   posterHeight: number;
-  backgroundColor: string;
-  elementCount: number;
-  createdAt: string;
+  posterWidth: number;
   updatedAt: string;
 }
 
 export interface ExportJob {
-  id: string;
-  projectId: string;
-  format: "png" | "pdf";
-  status: "processing" | "completed" | "failed";
-  fileName: string | null;
-  mimeType: string | null;
-  errorMessage: string | null;
   createdAt: string;
+  errorMessage: null | string;
+  fileName: null | string;
+  format: "pdf" | "png";
+  id: string;
+  mimeType: null | string;
+  projectId: string;
+  status: "completed" | "failed" | "processing";
   updatedAt: string;
 }
 
 export interface ApiUser {
-  id: string;
-  email: string;
-  displayName: string | null;
-  subscriptionTier: "FREE" | "PLUS" | "PRO";
-  promoCodeActivatedAt: string | null;
   createdAt: string;
+  displayName: null | string;
+  email: string;
+  id: string;
+  promoCodeActivatedAt: null | string;
+  subscriptionTier: "FREE" | "PLUS" | "PRO";
 }
 
 /** Refresh token is set only in an HttpOnly cookie; not present in JSON. */
@@ -222,9 +222,9 @@ export interface AuthResponse {
 export type ChangelogLocalizedLists = Record<string, string[]>;
 
 export interface ChangelogRelease {
-  version: string;
   fixes: ChangelogLocalizedLists;
   improvements: ChangelogLocalizedLists;
+  version: string;
 }
 
 export interface ChangelogResponse {
@@ -233,12 +233,12 @@ export interface ChangelogResponse {
 
 /** User-owned image in the gallery (`GET /user-images`). */
 export interface UserImageSummary {
-  id: string;
+  createdAt: string;
   displayName: string;
+  heightPx: null | number;
+  id: string;
   mimeType: string;
   sizeBytes: number;
-  widthPx: number | null;
-  heightPx: number | null;
-  createdAt: string;
   updatedAt: string;
+  widthPx: null | number;
 }

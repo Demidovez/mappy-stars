@@ -7,6 +7,7 @@ import { CmBackedPosterPxInput, ColorInput, Input as ShadcnInput } from "@/share
 import { Field } from "../ui/Field";
 import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
 import { SelectFieldMixed } from "../ui/SelectFieldMixed";
+import { pickUniform } from "../utils/pick-uniform";
 
 import type { DateElement } from "@/entities/project";
 
@@ -15,40 +16,15 @@ type DateFieldsMultiProps = {
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
 };
 
-export function DateFieldsMulti({ elements, onConfigChange }: DateFieldsMultiProps) {
+export const DateFieldsMulti = ({ elements, onConfigChange }: DateFieldsMultiProps) => {
   const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
-
-  const pickStr = (read: (e: DateElement) => string) => {
-    const first = elements[0];
-
-    if (first == null) {
-      return null;
-    }
-
-    const v0 = read(first);
-
-    return elements.every((e) => read(e) === v0) ? v0 : null;
-  };
-
-  const pickNum = (read: (e: DateElement) => number) => {
-    const first = elements[0];
-
-    if (first == null) {
-      return null;
-    }
-
-    const v0 = read(first);
-
-    return elements.every((e) => read(e) === v0) ? v0 : null;
-  };
-
-  const dateU = pickStr((e) => e.config.date);
-  const formatU = pickStr((e) => e.config.format);
-  const colorU = pickStr((e) => e.config.color);
-  const fontU = pickStr((e) => e.config.fontFamily);
-  const sizeU = pickNum((e) => e.config.fontSize);
-  const weightU = pickNum((e) => e.config.fontWeight);
+  const dateU = pickUniform(elements, (e) => e.config.date);
+  const formatU = pickUniform(elements, (e) => e.config.format);
+  const colorU = pickUniform(elements, (e) => e.config.color);
+  const fontU = pickUniform(elements, (e) => e.config.fontFamily);
+  const sizeU = pickUniform(elements, (e) => e.config.fontSize);
+  const weightU = pickUniform(elements, (e) => e.config.fontWeight);
 
   const patchAll = useCallback(
     (patch: Record<string, unknown>) => {
@@ -101,16 +77,15 @@ export function DateFieldsMulti({ elements, onConfigChange }: DateFieldsMultiPro
     <div className="flex flex-col gap-3">
       <Field label={t("dateField")}>
         <ShadcnInput
+          onChange={handleDateChange}
+          placeholder={dateU == null ? t("inspectorMixedValues") : undefined}
           type="date"
           value={dateU ?? ""}
-          placeholder={dateU == null ? t("inspectorMixedValues") : undefined}
-          onChange={handleDateChange}
         />
       </Field>
 
       <Field label={t("dateFormat")}>
         <SelectFieldMixed
-          value={formatU}
           mixedLabel={t("inspectorMixedValues")}
           onChange={handleFormatChange}
           options={[
@@ -118,43 +93,44 @@ export function DateFieldsMulti({ elements, onConfigChange }: DateFieldsMultiPro
             { value: "short", label: t("dateFormatShort") },
             { value: "numeric", label: t("dateFormatNumeric") },
           ]}
+          value={formatU}
         />
       </Field>
 
       <Field label={t("textColor")}>
         <ColorInput
           {...colorPickerSessionProps}
-          value={colorU ?? elements[0]?.config.color ?? ""}
           onChange={handleColorChange}
+          value={colorU ?? elements[0]?.config.color ?? ""}
         />
       </Field>
 
       <Field label={t("fontFamily")}>
         <ShadcnInput
-          value={fontU ?? ""}
-          placeholder={fontU == null ? t("inspectorMixedValues") : undefined}
           onChange={handleFontFamilyChange}
+          placeholder={fontU == null ? t("inspectorMixedValues") : undefined}
+          value={fontU ?? ""}
         />
       </Field>
 
       <Field label={t("fontSize")}>
         <CmBackedPosterPxInput
+          mixedPlaceholder={sizeU == null ? t("inspectorMixedValues") : undefined}
+          onKeyDown={handleFontSizeKeyDown}
+          onPxChange={handleFontSizePxChange}
           px={sizeU}
           pxRounding="font"
-          mixedPlaceholder={sizeU == null ? t("inspectorMixedValues") : undefined}
-          onPxChange={handleFontSizePxChange}
-          onKeyDown={handleFontSizeKeyDown}
         />
       </Field>
 
       <Field label={t("fontWeight")}>
         <ShadcnInput
+          onChange={handleFontWeightChange}
+          placeholder={weightU == null ? t("inspectorMixedValues") : undefined}
           type="number"
           value={weightU ?? ""}
-          placeholder={weightU == null ? t("inspectorMixedValues") : undefined}
-          onChange={handleFontWeightChange}
         />
       </Field>
     </div>
   );
-}
+};

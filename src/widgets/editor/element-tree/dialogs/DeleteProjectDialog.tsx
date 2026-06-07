@@ -3,16 +3,16 @@
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui";
 
 type DeleteProjectDialogProps = {
+  error: null | string;
   open: boolean;
   saving: boolean;
-  error: string | null;
-  onOpenChange: (open: boolean) => void;
   onCancel: () => void;
   onConfirm: () => void;
+  onOpenChange: (open: boolean) => void;
   t: (key: string) => string;
 };
 
-export function DeleteProjectDialog({
+export const DeleteProjectDialog = ({
   open,
   saving,
   error,
@@ -20,9 +20,9 @@ export function DeleteProjectDialog({
   onCancel,
   onConfirm,
   t,
-}: DeleteProjectDialogProps) {
+}: DeleteProjectDialogProps) => {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent showCloseButton={!saving}>
         <DialogHeader>
           <DialogTitle>{t("deleteProjectConfirmTitle")}</DialogTitle>
@@ -30,14 +30,14 @@ export function DeleteProjectDialog({
         </DialogHeader>
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
         <DialogFooter>
-          <Button type="button" variant="outline" disabled={saving} onClick={onCancel}>
+          <Button disabled={saving} onClick={onCancel} type="button" variant="outline">
             {t("cancel")}
           </Button>
-          <Button type="button" variant="destructive" disabled={saving} onClick={onConfirm}>
+          <Button disabled={saving} onClick={onConfirm} type="button" variant="destructive">
             {saving ? "…" : t("delete")}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
-}
+};

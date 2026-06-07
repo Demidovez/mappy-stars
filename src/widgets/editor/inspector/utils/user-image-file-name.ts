@@ -36,7 +36,7 @@ export function userImageFileNameWithExt(
 }
 
 export function userImageDisplayFileLabelFromSummary(
-  found: UserImageSummary | undefined,
+  found: undefined | UserImageSummary,
   fallbackBase: string,
 ): string {
   return userImageFileNameWithExt(found?.displayName, found?.mimeType, fallbackBase);

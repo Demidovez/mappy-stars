@@ -1,21 +1,21 @@
-import { useId, type ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 
 import { Label } from "@/shared/ui";
 
 type RingFieldProps = {
-  label: string;
   children: ReactNode;
+  label: string;
 };
 
-export function RingField({ label, children }: RingFieldProps) {
+export const RingField = ({ label, children }: RingFieldProps) => {
   const id = useId();
 
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id} className="text-xs text-muted-foreground">
+      <Label className="text-xs text-muted-foreground" htmlFor={id}>
         {label}
       </Label>
       {children}
     </div>
   );
-}
+};

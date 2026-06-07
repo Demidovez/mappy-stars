@@ -3,18 +3,18 @@
 import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Label, Textarea } from "@/shared/ui";
 
 type ProjectDescriptionDialogProps = {
-  open: boolean;
   draft: string;
+  error: null | string;
+  open: boolean;
   saving: boolean;
-  error: string | null;
-  onOpenChange: (open: boolean) => void;
-  onDraftChange: (event: React.ChangeEvent<HTMLTextAreaElement>) => void;
   onCancel: () => void;
+  onDraftChange: (event: React.ChangeEvent<HTMLTextAreaElement>) => void;
+  onOpenChange: (open: boolean) => void;
   onSave: () => void;
   t: (key: string) => string;
 };
 
-export function ProjectDescriptionDialog({
+export const ProjectDescriptionDialog = ({
   open,
   draft,
   saving,
@@ -24,9 +24,9 @@ export function ProjectDescriptionDialog({
   onCancel,
   onSave,
   t,
-}: ProjectDescriptionDialogProps) {
+}: ProjectDescriptionDialogProps) => {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent showCloseButton={!saving}>
         <DialogHeader>
           <DialogTitle>{t("editProjectDescription")}</DialogTitle>
@@ -34,24 +34,24 @@ export function ProjectDescriptionDialog({
         <div className="grid gap-2">
           <Label htmlFor="editor-project-description-input">{t("projectDescription")}</Label>
           <Textarea
+            disabled={saving}
             id="editor-project-description-input"
+            maxLength={300}
+            onChange={onDraftChange}
             rows={4}
             value={draft}
-            onChange={onDraftChange}
-            maxLength={300}
-            disabled={saving}
           />
         </div>
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
         <DialogFooter>
-          <Button type="button" variant="outline" disabled={saving} onClick={onCancel}>
+          <Button disabled={saving} onClick={onCancel} type="button" variant="outline">
             {t("cancel")}
           </Button>
-          <Button type="button" disabled={saving} onClick={onSave}>
+          <Button disabled={saving} onClick={onSave} type="button">
             {saving ? "…" : t("save")}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
-}
+};

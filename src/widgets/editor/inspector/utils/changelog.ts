@@ -1,6 +1,6 @@
 import type { ChangelogRelease, ChangelogResponse } from "@/shared/api";
 
-export function pickLatestVersion(data: ChangelogResponse | null): string | null {
+export function pickLatestVersion(data: ChangelogResponse | null): null | string {
   const v = data?.releases[0]?.version;
 
   return typeof v === "string" && v.trim() ? v.trim() : null;

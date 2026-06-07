@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, type Dispatch, type SetStateAction } from "react";
+import { type Dispatch, type SetStateAction, useCallback } from "react";
 
 import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, Label } from "@/shared/ui";
 
-type LayerRename = { elementId: string; draft: string } | null;
+type LayerRename = null | { draft: string; elementId: string };
 
 type LayerRenameDialogProps = {
   layerRename: LayerRename;
@@ -13,7 +13,7 @@ type LayerRenameDialogProps = {
   t: (key: string) => string;
 };
 
-export function LayerRenameDialog({ layerRename, setLayerRename, onRenameLayer, t }: LayerRenameDialogProps) {
+export const LayerRenameDialog = ({ layerRename, setLayerRename, onRenameLayer, t }: LayerRenameDialogProps) => {
   const handleOpenChange = useCallback(
     (open: boolean) => {
       if (!open) {
@@ -62,7 +62,7 @@ export function LayerRenameDialog({ layerRename, setLayerRename, onRenameLayer, 
   }, [layerRename, onRenameLayer, setLayerRename]);
 
   return (
-    <Dialog open={layerRename != null} onOpenChange={handleOpenChange}>
+    <Dialog onOpenChange={handleOpenChange} open={layerRename != null}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("renameLayerTitle")}</DialogTitle>
@@ -71,21 +71,21 @@ export function LayerRenameDialog({ layerRename, setLayerRename, onRenameLayer, 
           <Label htmlFor="editor-layer-rename-input">{t("layerName")}</Label>
           <Input
             id="editor-layer-rename-input"
-            value={layerRename?.draft ?? ""}
-            onChange={handleDraftChange}
             maxLength={120}
+            onChange={handleDraftChange}
             onKeyDown={handleKeyDown}
+            value={layerRename?.draft ?? ""}
           />
         </div>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={handleCancelClick}>
+          <Button onClick={handleCancelClick} type="button" variant="outline">
             {t("cancel")}
           </Button>
-          <Button type="button" disabled={!(layerRename?.draft.trim() ?? "")} onClick={handleSaveClick}>
+          <Button disabled={!(layerRename?.draft.trim() ?? "")} onClick={handleSaveClick} type="button">
             {t("save")}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
-}
+};

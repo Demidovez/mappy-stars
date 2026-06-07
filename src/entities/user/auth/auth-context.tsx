@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  type ReactNode,
   useCallback,
   useContext,
   useEffect,
@@ -9,24 +10,23 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
 } from "react";
 
 import {
   ApiRequestError,
+  type ApiUser,
+  type AuthResponse,
   getJwtExpirySeconds,
   getProfile,
   login as loginRequest,
   logout as logoutRequest,
   redeemPromoCode as redeemPromoCodeRequest,
   refreshSession,
-  refreshSessionWithLegacyToken,
-  register as registerRequest,
-  registerAuthSessionBridge,
-  unregisterAuthSessionBridge,
   refreshSessionSingleFlight,
-  type ApiUser,
-  type AuthResponse,
+  refreshSessionWithLegacyToken,
+  registerAuthSessionBridge,
+  register as registerRequest,
+  unregisterAuthSessionBridge,
 } from "@/shared/api";
 
 interface AuthSession {
@@ -35,14 +35,14 @@ interface AuthSession {
 }
 
 interface AuthContextValue {
-  session: AuthSession | null;
-  isLoading: boolean;
   isAuthenticated: boolean;
+  isLoading: boolean;
+  session: AuthSession | null;
   login: (payload: { email: string; password: string }) => Promise<void>;
-  register: (payload: { email: string; password: string; displayName?: string }) => Promise<void>;
   logout: () => void;
   redeemPromoCode: (code: string) => Promise<void>;
   refreshProfile: () => Promise<void>;
+  register: (payload: { email: string; password: string; displayName?: string }) => Promise<void>;
 }
 
 const SESSION_KEY = "mappy-stars-session";
@@ -73,7 +73,35 @@ function toSession(response: AuthResponse): AuthSession {
   };
 }
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+/** Parses a persisted session blob; returns null when the stored JSON is unusable. */
+function parseStoredSession(raw: string): null | { fallback: AuthSession; legacyRefresh: string | undefined } {
+  try {
+    const parsed = JSON.parse(raw) as AuthSession & { refreshToken?: string };
+    const rt = (parsed as { refreshToken?: string }).refreshToken;
+
+    return {
+      fallback: { accessToken: parsed.accessToken, user: parsed.user },
+      legacyRefresh: typeof rt === "string" && rt.trim() ? rt.trim() : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Refreshes the session, falling back to a legacy refresh token on a 401. */
+async function refreshWithLegacyFallback(legacyRefresh: string | undefined): Promise<AuthResponse> {
+  try {
+    return await refreshSession();
+  } catch (e) {
+    if (legacyRefresh && e instanceof ApiRequestError && e.status === 401) {
+      return await refreshSessionWithLegacyToken(legacyRefresh);
+    }
+
+    throw e;
+  }
+}
+
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const sessionRef = useRef(session);
@@ -108,40 +136,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       let legacyRefresh: string | undefined;
 
       if (raw) {
-        try {
-          const parsed = JSON.parse(raw) as AuthSession & {
-            refreshToken?: string;
-          };
+        const parsed = parseStoredSession(raw);
 
-          fallback = {
-            accessToken: parsed.accessToken,
-            user: parsed.user,
-          };
-
-          const rt = (parsed as { refreshToken?: string }).refreshToken;
-
-          legacyRefresh = typeof rt === "string" && rt.trim() ? rt.trim() : undefined;
-        } catch {
+        if (!parsed) {
           persistSession(null);
           setIsLoading(false);
 
           return;
         }
+
+        fallback = parsed.fallback;
+        legacyRefresh = parsed.legacyRefresh;
       }
 
       try {
-        let refreshed: AuthResponse;
-
-        try {
-          refreshed = await refreshSession();
-        } catch (e) {
-          if (legacyRefresh && e instanceof ApiRequestError && e.status === 401) {
-            refreshed = await refreshSessionWithLegacyToken(legacyRefresh);
-          } else {
-            throw e;
-          }
-        }
-
+        const refreshed = await refreshWithLegacyFallback(legacyRefresh);
         const nextSession = toSession(refreshed);
 
         setSession(nextSession);
@@ -258,6 +267,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const user = await getProfile();
       const base = sessionRef.current;
 
+      // The session ref can be cleared (e.g. logout) during the awaits above;
+      // TS keeps the earlier non-null narrowing, so re-check is necessary.
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       if (!base) {
         throw new Error("You need to sign in first");
       }
@@ -300,7 +312,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
+};
 
 export function useAuth() {
   const context = useContext(AuthContext);

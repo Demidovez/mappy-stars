@@ -1,12 +1,12 @@
 import { type ReactNode } from "react";
 
 type InspectorImageFieldRowProps = {
-  label: string;
   children: ReactNode;
+  label: string;
   labelEnd?: ReactNode;
 };
 
-export function InspectorImageFieldRow({ label, labelEnd, children }: InspectorImageFieldRowProps) {
+export const InspectorImageFieldRow = ({ label, labelEnd, children }: InspectorImageFieldRowProps) => {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex min-h-6 items-center justify-between gap-2">
@@ -16,4 +16,4 @@ export function InspectorImageFieldRow({ label, labelEnd, children }: InspectorI
       {children}
     </div>
   );
-}
+};

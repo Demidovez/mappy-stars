@@ -3,8 +3,8 @@ import { verifyAccessToken } from "@/server/auth/tokens";
 import { UnauthorizedError } from "./errors";
 
 export interface AuthenticatedUser {
-  userId: string;
   email: string;
+  userId: string;
 }
 
 /**

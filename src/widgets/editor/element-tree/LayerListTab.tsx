@@ -1,11 +1,11 @@
 "use client";
 
 import {
-  DndContext,
-  DragOverlay,
   closestCenter,
+  DndContext,
   type DragEndEvent,
   type DragOverEvent,
+  DragOverlay,
   type DragStartEvent,
   type SensorDescriptor,
   type SensorOptions,
@@ -18,25 +18,25 @@ import { LayerRowDragOverlay } from "./LayerRowDragOverlay";
 import { SortableLayerRow } from "./SortableLayerRow";
 
 type LayerListTabProps = {
+  activeDragElement: EditorElement | null;
   elements: EditorElement[];
+  layerIds: string[];
   selectedElementIds: readonly string[];
   sensors: Array<SensorDescriptor<SensorOptions>>;
-  layerIds: string[];
-  activeDragElement: EditorElement | null;
-  registerLayerRowRef: (elementId: string, node: HTMLDivElement | null) => void;
+  onDragCancel: () => void;
+  onDragEnd: (event: DragEndEvent) => void;
+  onDragOver: (event: DragOverEvent) => void;
+  onDragStart: (event: DragStartEvent) => void;
+  onDuplicateLayer: (elementId: string) => void;
+  onOpenRename: (payload: { draft: string; elementId: string }) => void;
+  onRemove: (elementId: string) => void;
   onSelect: (elementId: string, additive: boolean) => void;
   onToggleLayerVisibility: (elementId: string) => void;
-  onDuplicateLayer: (elementId: string) => void;
-  onRemove: (elementId: string) => void;
-  onOpenRename: (payload: { elementId: string; draft: string }) => void;
-  onDragStart: (event: DragStartEvent) => void;
-  onDragOver: (event: DragOverEvent) => void;
-  onDragEnd: (event: DragEndEvent) => void;
-  onDragCancel: () => void;
+  registerLayerRowRef: (elementId: string, node: HTMLDivElement | null) => void;
   t: (key: string) => string;
 };
 
-export function LayerListTab({
+export const LayerListTab = ({
   elements,
   selectedElementIds,
   sensors,
@@ -53,29 +53,29 @@ export function LayerListTab({
   onDragEnd,
   onDragCancel,
   t,
-}: LayerListTabProps) {
+}: LayerListTabProps) => {
   return (
     <DndContext
-      sensors={sensors}
       collisionDetection={closestCenter}
-      onDragStart={onDragStart}
-      onDragOver={onDragOver}
-      onDragEnd={onDragEnd}
       onDragCancel={onDragCancel}
+      onDragEnd={onDragEnd}
+      onDragOver={onDragOver}
+      onDragStart={onDragStart}
+      sensors={sensors}
     >
       <SortableContext items={layerIds} strategy={verticalListSortingStrategy}>
         <div className="flex flex-col gap-2">
           {elements.map((element) => (
             <SortableLayerRow
-              key={element.id}
               element={element}
-              selectedElementIds={selectedElementIds}
-              registerLayerRowRef={registerLayerRowRef}
+              key={element.id}
+              onDuplicateLayer={onDuplicateLayer}
+              onOpenRename={onOpenRename}
+              onRemove={onRemove}
               onSelect={onSelect}
               onToggleLayerVisibility={onToggleLayerVisibility}
-              onDuplicateLayer={onDuplicateLayer}
-              onRemove={onRemove}
-              onOpenRename={onOpenRename}
+              registerLayerRowRef={registerLayerRowRef}
+              selectedElementIds={selectedElementIds}
               t={t}
             />
           ))}
@@ -86,4 +86,4 @@ export function LayerListTab({
       </DragOverlay>
     </DndContext>
   );
-}
+};

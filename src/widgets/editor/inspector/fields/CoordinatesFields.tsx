@@ -16,7 +16,7 @@ type CoordinatesFieldsProps = {
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
 };
 
-export function CoordinatesFields({ element, onConfigChange }: CoordinatesFieldsProps) {
+export const CoordinatesFields = ({ element, onConfigChange }: CoordinatesFieldsProps) => {
   const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
 
@@ -63,41 +63,41 @@ export function CoordinatesFields({ element, onConfigChange }: CoordinatesFields
   return (
     <div className="flex flex-col gap-3">
       <Field label={t("latField")}>
-        <ShadcnInput type="number" step="any" value={element.config.lat} onChange={handleLatChange} />
+        <ShadcnInput onChange={handleLatChange} step="any" type="number" value={element.config.lat} />
       </Field>
 
       <Field label={t("lonField")}>
-        <ShadcnInput type="number" step="any" value={element.config.lon} onChange={handleLonChange} />
+        <ShadcnInput onChange={handleLonChange} step="any" type="number" value={element.config.lon} />
       </Field>
 
       <Field label={t("textColor")}>
-        <ColorInput {...colorPickerSessionProps} value={element.config.color} onChange={handleColorChange} />
+        <ColorInput {...colorPickerSessionProps} onChange={handleColorChange} value={element.config.color} />
       </Field>
 
       <Field label={t("fontFamily")}>
-        <ShadcnInput value={element.config.fontFamily} onChange={handleFontFamilyChange} />
+        <ShadcnInput onChange={handleFontFamilyChange} value={element.config.fontFamily} />
       </Field>
 
       <Field label={t("fontSize")}>
         <CmBackedPosterPxInput
+          onKeyDown={handleFontSizeKeyDown}
+          onPxChange={handleFontSizePxChange}
           px={element.config.fontSize}
           pxRounding="font"
-          onPxChange={handleFontSizePxChange}
-          onKeyDown={handleFontSizeKeyDown}
         />
       </Field>
 
       <Field label={t("align")}>
         <SelectField
-          value={element.config.align}
           onChange={handleAlignChange}
           options={[
             { value: "left", label: t("left") },
             { value: "center", label: t("center") },
             { value: "right", label: t("right") },
           ]}
+          value={element.config.align}
         />
       </Field>
     </div>
   );
-}
+};

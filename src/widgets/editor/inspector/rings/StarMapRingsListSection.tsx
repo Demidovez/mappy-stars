@@ -20,7 +20,7 @@ type RingRowProps = {
   onOpenRing: (frameId: string) => void;
 };
 
-function RingRow({ ring, onOpenRing }: RingRowProps) {
+const RingRow = ({ ring, onOpenRing }: RingRowProps) => {
   const handleClick = useCallback(() => {
     onOpenRing(ring.id);
   }, [onOpenRing, ring.id]);
@@ -28,25 +28,25 @@ function RingRow({ ring, onOpenRing }: RingRowProps) {
   return (
     <li key={ring.id}>
       <button
-        type="button"
         className={cn(
           "flex w-full items-center gap-2 rounded-md border border-border/80 bg-muted/30 px-2 py-1.5 text-left text-sm transition-colors",
           "hover:bg-muted/60",
         )}
         onClick={handleClick}
+        type="button"
       >
         <span
+          aria-hidden
           className="size-3 shrink-0 rounded-full border border-border/60"
           style={{ backgroundColor: ring.color }}
-          aria-hidden
         />
         <span className="min-w-0 flex-1 truncate">{ring.name}</span>
       </button>
     </li>
   );
-}
+};
 
-export function StarMapRingsListSection({ element, onConfigChange, onOpenRing }: StarMapRingsListSectionProps) {
+export const StarMapRingsListSection = ({ element, onConfigChange, onOpenRing }: StarMapRingsListSectionProps) => {
   const { t } = useLocale();
   const c = normalizeStarMapConfig(element.config);
 
@@ -75,14 +75,14 @@ export function StarMapRingsListSection({ element, onConfigChange, onOpenRing }:
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-medium">{t("starMapRingsSection")}</span>
         <Button
+          aria-label={t("starMapRingAddAria")}
+          className="size-8 shrink-0"
+          onClick={addRing}
+          size="icon"
           type="button"
           variant="outline"
-          size="icon"
-          className="size-8 shrink-0"
-          aria-label={t("starMapRingAddAria")}
-          onClick={addRing}
         >
-          <PlusIcon className="size-4" aria-hidden />
+          <PlusIcon aria-hidden className="size-4" />
         </Button>
       </div>
 
@@ -91,10 +91,10 @@ export function StarMapRingsListSection({ element, onConfigChange, onOpenRing }:
       ) : (
         <ul className="flex flex-col gap-1">
           {c.mapRingFrames.map((ring) => (
-            <RingRow key={ring.id} ring={ring} onOpenRing={onOpenRing} />
+            <RingRow key={ring.id} onOpenRing={onOpenRing} ring={ring} />
           ))}
         </ul>
       )}
     </div>
   );
-}
+};

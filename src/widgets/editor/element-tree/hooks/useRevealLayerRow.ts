@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef } from "react";
 
-type PanelTab = "layers" | "add";
+type PanelTab = "add" | "layers";
 
 type RevealLayerRowParams = {
-  revealLayerListRequest: { elementId: string; requestId: number } | null;
   hasLayers: boolean;
   panelTab: PanelTab;
+  revealLayerListRequest: null | { elementId: string; requestId: number };
   setPanelTab: (tab: PanelTab) => void;
   onRevealLayerListRequestHandled?: () => void;
 };

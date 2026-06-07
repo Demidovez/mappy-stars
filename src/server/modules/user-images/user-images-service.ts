@@ -6,7 +6,7 @@ import { and, desc, eq } from "drizzle-orm";
 
 import { getEnv } from "@/server/config/env";
 import { db } from "@/server/db";
-import { userImages, type UserImageRow } from "@/server/db/schema";
+import { type UserImageRow, userImages } from "@/server/db/schema";
 import { BadRequestError, NotFoundError } from "@/server/http/errors";
 
 import { extensionForMime, USER_IMAGE_ALLOWED_MIME_TYPES, USER_IMAGE_MAX_BYTES } from "./user-images.constants";
@@ -15,10 +15,10 @@ import type { Readable } from "node:stream";
 
 /** Minimal shape of a multipart upload (replaces Express.Multer.File). */
 export interface UploadFile {
-  originalname: string;
-  mimetype: string;
-  size: number;
   buffer: Buffer;
+  mimetype: string;
+  originalname: string;
+  size: number;
   path?: string;
 }
 
@@ -70,7 +70,7 @@ export async function listForUser(userId: string): Promise<UserImageRow[]> {
 }
 
 export async function createFromUpload(userId: string, file: UploadFile): Promise<UserImageRow> {
-  const mime = file.mimetype?.toLowerCase() ?? "";
+  const mime = file.mimetype.toLowerCase();
 
   if (!USER_IMAGE_ALLOWED_MIME_TYPES.has(mime)) {
     throw new BadRequestError("Unsupported image type");
@@ -93,7 +93,7 @@ export async function createFromUpload(userId: string, file: UploadFile): Promis
 
   const absolutePath = filePath(userId, storageFileName);
 
-  if (file.buffer && file.buffer.length > 0) {
+  if (file.buffer.length > 0) {
     await fs.writeFile(absolutePath, file.buffer);
   } else if (file.path) {
     await fs.copyFile(file.path, absolutePath);
@@ -114,7 +114,11 @@ export async function createFromUpload(userId: string, file: UploadFile): Promis
     })
     .returning();
 
-  return row!;
+  if (row == null) {
+    throw new Error("Failed to create image record");
+  }
+
+  return row;
 }
 
 export async function updateDisplayName(userId: string, imageId: string, displayName: string): Promise<UserImageRow> {
@@ -138,7 +142,11 @@ export async function updateDisplayName(userId: string, imageId: string, display
     .where(eq(userImages.id, imageId))
     .returning();
 
-  return updated!;
+  if (updated == null) {
+    throw new Error("Failed to update image record");
+  }
+
+  return updated;
 }
 
 export async function remove(userId: string, imageId: string): Promise<void> {
@@ -168,7 +176,7 @@ export async function remove(userId: string, imageId: string): Promise<void> {
 export async function getFileStreamForOwner(
   userId: string,
   imageId: string,
-): Promise<{ stream: Readable; mimeType: string; sizeBytes: number }> {
+): Promise<{ mimeType: string; sizeBytes: number; stream: Readable }> {
   const row = await db.query.userImages.findFirst({
     where: and(eq(userImages.id, imageId), eq(userImages.userId, userId)),
   });
@@ -197,7 +205,7 @@ export async function getFileStreamForOwner(
 export async function readFileBufferForOwner(
   userId: string,
   imageId: string,
-): Promise<{ buffer: Buffer; mimeType: string } | null> {
+): Promise<null | { buffer: Buffer; mimeType: string }> {
   if (!imageId.trim()) {
     return null;
   }

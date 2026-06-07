@@ -3,12 +3,12 @@ import { getEnv } from "@/server/config/env";
 const TELEGRAM_API_ORIGIN = "https://api.telegram.org";
 
 export interface TelegramConfig {
-  token: string;
   chatId: string;
+  token: string;
 }
 
 /** Reads bot credentials from env; returns null when delivery is not configured. */
-export function getTelegramConfig(): TelegramConfig | null {
+export function getTelegramConfig(): null | TelegramConfig {
   const token = getEnv("TELEGRAM_BOT_TOKEN");
   const chatId = getEnv("TELEGRAM_CONTACT_CHAT_ID");
 

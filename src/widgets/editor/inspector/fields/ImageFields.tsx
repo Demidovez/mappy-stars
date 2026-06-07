@@ -26,10 +26,10 @@ type ImageFieldsProps = {
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
 };
 
-export function ImageFields({ element, user, onConfigChange }: ImageFieldsProps) {
+export const ImageFields = ({ element, user, onConfigChange }: ImageFieldsProps) => {
   const { t } = useLocale();
   const [galleryOpen, setGalleryOpen] = useState(false);
-  const hasImage = Boolean(element.config.userImageId?.trim());
+  const hasImage = Boolean(element.config.userImageId.trim());
   const canFetch = Boolean(user);
   const fit = element.config.objectFit;
   const position = element.config.objectPosition;
@@ -77,32 +77,32 @@ export function ImageFields({ element, user, onConfigChange }: ImageFieldsProps)
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
             <UserImageInspectorSwatch
-              userImageId={element.config.userImageId || null}
               canFetch={canFetch}
               onOpenGallery={handleOpenGallery}
               openGalleryAriaLabel={t("posterBackgroundSwatchOpenGalleryAria")}
+              userImageId={element.config.userImageId || null}
             />
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               {!hasImage ? (
                 <Button
-                  type="button"
-                  variant="outline"
                   className="min-w-0 flex-1"
                   disabled={!user}
                   onClick={handleOpenGallery}
+                  type="button"
+                  variant="outline"
                 >
                   {t("posterBackgroundChooseFromGallery")}
                 </Button>
               ) : null}
               {hasImage && element.config.userImageId ? (
                 <UserImageInspectorNameBar
-                  imageId={element.config.userImageId}
                   canFetch={canFetch}
-                  loadingLabelKey="posterBackgroundImageLoading"
-                  removeAriaKey="posterBackgroundRemoveAria"
                   fallbackNameKey="posterBackgroundImageNameFallback"
-                  t={t}
+                  imageId={element.config.userImageId}
+                  loadingLabelKey="posterBackgroundImageLoading"
                   onRemove={handleRemoveImage}
+                  removeAriaKey="posterBackgroundRemoveAria"
+                  t={t}
                 />
               ) : null}
             </div>
@@ -113,11 +113,11 @@ export function ImageFields({ element, user, onConfigChange }: ImageFieldsProps)
 
       <div className="flex flex-col gap-1.5">
         <Label className="text-xs text-muted-foreground">{t("inspectorImageObjectFitLabel")}</Label>
-        <Select disabled={!hasImage} value={fit} onValueChange={handleObjectFitChange}>
+        <Select disabled={!hasImage} onValueChange={handleObjectFitChange} value={fit}>
           <SelectTrigger className="w-full">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent position="popper" side="bottom" sideOffset={4} align="start" avoidCollisions={false}>
+          <SelectContent align="start" avoidCollisions={false} position="popper" side="bottom" sideOffset={4}>
             {POSTER_BACKGROUND_OBJECT_FITS.map((f) => (
               <SelectItem key={f} value={f}>
                 {t(posterBackgroundFitTranslationKey(f))}
@@ -130,11 +130,11 @@ export function ImageFields({ element, user, onConfigChange }: ImageFieldsProps)
       {fit !== "fill" ? (
         <div className="flex flex-col gap-1.5">
           <Label className="text-xs text-muted-foreground">{t("posterBackgroundPositionLabel")}</Label>
-          <Select disabled={!hasImage} value={position} onValueChange={handleObjectPositionChange}>
+          <Select disabled={!hasImage} onValueChange={handleObjectPositionChange} value={position}>
             <SelectTrigger className="w-full">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent position="popper" side="bottom" sideOffset={4} align="start" avoidCollisions={false}>
+            <SelectContent align="start" avoidCollisions={false} position="popper" side="bottom" sideOffset={4}>
               {POSTER_BACKGROUND_OBJECT_POSITIONS.map((p) => (
                 <SelectItem key={p} value={p}>
                   {t(posterBackgroundPositionTranslationKey(p))}
@@ -145,7 +145,7 @@ export function ImageFields({ element, user, onConfigChange }: ImageFieldsProps)
         </div>
       ) : null}
 
-      <UserImageGalleryDialog open={galleryOpen} onOpenChange={setGalleryOpen} onSelectImage={handleSelectImage} />
+      <UserImageGalleryDialog onOpenChange={setGalleryOpen} onSelectImage={handleSelectImage} open={galleryOpen} />
     </div>
   );
-}
+};

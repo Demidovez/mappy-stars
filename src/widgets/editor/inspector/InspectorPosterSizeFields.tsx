@@ -2,23 +2,23 @@ import { useCallback, useMemo, useState } from "react";
 
 import { useLocale } from "@/shared/lib/i18n";
 import {
-  POSTER_FORMAT_BASES,
-  POSTER_PX_PER_CM,
-  POSTER_PRESET_CUSTOM_ID,
   cmToPosterPxPair,
   findPosterFormatBaseById,
   matchPosterToFormatBase,
   mmToPosterPxPair,
+  POSTER_FORMAT_BASES,
+  POSTER_PRESET_CUSTOM_ID,
+  POSTER_PX_PER_CM,
   posterMmForFormatBase,
 } from "@/shared/lib/poster-print";
 import {
   Button,
-  Input as ShadcnInput,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Input as ShadcnInput,
 } from "@/shared/ui";
 
 import { Field } from "./ui/Field";
@@ -32,7 +32,7 @@ type InspectorPosterSizeFieldsProps = {
   onPosterCanvasSizeChange: (posterWidth: number, posterHeight: number) => void;
 };
 
-export function InspectorPosterSizeFields({ project, onPosterCanvasSizeChange }: InspectorPosterSizeFieldsProps) {
+export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }: InspectorPosterSizeFieldsProps) => {
   const { t } = useLocale();
 
   const formatMatch = useMemo(
@@ -45,7 +45,7 @@ export function InspectorPosterSizeFields({ project, onPosterCanvasSizeChange }:
   const [customEditorOpen, setCustomEditorOpen] = useState(false);
   const [customWidthCm, setCustomWidthCm] = useState("");
   const [customHeightCm, setCustomHeightCm] = useState("");
-  const [customError, setCustomError] = useState<string | null>(null);
+  const [customError, setCustomError] = useState<null | string>(null);
 
   const selectValue =
     customEditorOpen && derivedFormatSelectId !== POSTER_PRESET_CUSTOM_ID
@@ -171,11 +171,11 @@ export function InspectorPosterSizeFields({ project, onPosterCanvasSizeChange }:
   return (
     <>
       <Field label={t("posterSizePresetLabel")}>
-        <Select value={selectValue} onValueChange={handleFormatSelectChange}>
+        <Select onValueChange={handleFormatSelectChange} value={selectValue}>
           <SelectTrigger className="w-full">
             <SelectValue placeholder={t("posterSizePresetLabel")} />
           </SelectTrigger>
-          <SelectContent position="popper" side="bottom" sideOffset={4} align="start" avoidCollisions={false}>
+          <SelectContent align="start" avoidCollisions={false} position="popper" side="bottom" sideOffset={4}>
             {POSTER_FORMAT_BASES.map((spec) => (
               <SelectItem key={spec.id} value={spec.id}>
                 {`${t(spec.i18nKey)} (${formatPosterEdgeCmFromMm(spec.shortEdgeMm)} × ${formatPosterEdgeCmFromMm(spec.longEdgeMm)} ${t("posterSizeCmUnit")})`}
@@ -188,8 +188,8 @@ export function InspectorPosterSizeFields({ project, onPosterCanvasSizeChange }:
 
       {formatMatch.kind === "format" && !showCustomFields ? (
         <StarMapBoolCheckbox
-          label={t("posterPortraitOrientationLabel")}
           checked={formatMatch.portrait}
+          label={t("posterPortraitOrientationLabel")}
           onCheckedChange={handlePortraitChange}
         />
       ) : null}
@@ -204,26 +204,26 @@ export function InspectorPosterSizeFields({ project, onPosterCanvasSizeChange }:
           <div className="grid grid-cols-2 gap-4">
             <Field label={t("posterCustomWidthCm")}>
               <ShadcnInput
-                type="number"
                 inputMode="decimal"
-                step="any"
                 min={0}
-                value={customWidthFieldValue}
                 onChange={handleCustomWidthChange}
+                step="any"
+                type="number"
+                value={customWidthFieldValue}
               />
             </Field>
             <Field label={t("posterCustomHeightCm")}>
               <ShadcnInput
-                type="number"
                 inputMode="decimal"
-                step="any"
                 min={0}
-                value={customHeightFieldValue}
                 onChange={handleCustomHeightChange}
+                step="any"
+                type="number"
+                value={customHeightFieldValue}
               />
             </Field>
           </div>
-          <Button type="button" variant="secondary" size="sm" className="self-start" onClick={handleApplyCustomSize}>
+          <Button className="self-start" onClick={handleApplyCustomSize} size="sm" type="button" variant="secondary">
             {t("posterCustomApply")}
           </Button>
           {customError ? <p className="text-xs text-destructive">{customError}</p> : null}
@@ -231,4 +231,4 @@ export function InspectorPosterSizeFields({ project, onPosterCanvasSizeChange }:
       ) : null}
     </>
   );
-}
+};

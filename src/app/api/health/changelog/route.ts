@@ -8,9 +8,9 @@ export const dynamic = "force-dynamic";
 
 interface ChangelogFileShape {
   releases: Array<{
-    version: string;
     fixes: Record<string, string[]>;
     improvements: Record<string, string[]>;
+    version: string;
   }>;
 }
 
@@ -33,7 +33,7 @@ export async function GET() {
 
     return NextResponse.json(parsed as ChangelogFileShape);
   } catch (err) {
-    console.warn(`changelog.json: ${String((err as Error)?.message ?? err)}`);
+    console.warn(`changelog.json: ${err instanceof Error ? err.message : String(err)}`);
 
     return NextResponse.json({ releases: [] });
   }

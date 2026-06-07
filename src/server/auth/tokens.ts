@@ -3,8 +3,8 @@ import { jwtVerify, SignJWT } from "jose";
 import { accessSecret, refreshSecret } from "./secrets";
 
 export interface AccessClaims {
-  sub: string;
   email: string;
+  sub: string;
 }
 
 export interface RefreshClaims extends AccessClaims {

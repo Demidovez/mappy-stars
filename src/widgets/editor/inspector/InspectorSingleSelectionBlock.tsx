@@ -1,5 +1,5 @@
 import { ArrowLeftIcon } from "lucide-react";
-import { type KeyboardEvent, type ChangeEvent, useCallback } from "react";
+import { type ChangeEvent, type KeyboardEvent, useCallback } from "react";
 
 import { normalizeStarMapConfig, patchStarMapDimensionsForResize } from "@/shared/api";
 import {
@@ -9,7 +9,7 @@ import {
   elementTopFromCenterOffsetY,
   handlePosterRoundedPxArrowKey,
 } from "@/shared/lib/poster-dimension-cm";
-import { Button, CmBackedPosterPxInput, Input as ShadcnInput, Separator } from "@/shared/ui";
+import { Button, CmBackedPosterPxInput, Separator, Input as ShadcnInput } from "@/shared/ui";
 
 import { CanvasFrameFields } from "./fields/CanvasFrameFields";
 import { CoordinatesFields } from "./fields/CoordinatesFields";
@@ -27,23 +27,23 @@ import type { EditorElement } from "@/entities/project";
 import type { ApiUser } from "@/shared/api";
 
 type InspectorSingleSelectionBlockProps = {
-  primaryElement: EditorElement;
-  posterWidth: number;
+  mapRingFrameEditor: null | { elementId: string; frameId: string };
   posterHeight: number;
+  posterWidth: number;
+  primaryElement: EditorElement;
   user: ApiUser | null;
-  t: (key: string) => string;
-  mapRingFrameEditor: { elementId: string; frameId: string } | null;
-  onMapRingFrameEditorChange: (next: { elementId: string; frameId: string } | null) => void;
-  onElementChange: (elementId: string, patch: Partial<EditorElement>) => void;
-  onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
   onClearSelection: () => void;
+  onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
   onDuplicateLayer: (elementId: string) => void;
+  onElementChange: (elementId: string, patch: Partial<EditorElement>) => void;
+  onMapRingFrameEditorChange: (next: null | { elementId: string; frameId: string }) => void;
+  onOpenLayerRename: (payload: { draft: string; elementId: string }) => void;
   onRemoveLayer: (elementId: string) => void;
   onToggleLayerVisibility: (elementId: string) => void;
-  onOpenLayerRename: (payload: { elementId: string; draft: string }) => void;
+  t: (key: string) => string;
 };
 
-export function InspectorSingleSelectionBlock({
+export const InspectorSingleSelectionBlock = ({
   primaryElement,
   posterWidth,
   posterHeight,
@@ -58,7 +58,7 @@ export function InspectorSingleSelectionBlock({
   onRemoveLayer,
   onToggleLayerVisibility,
   onOpenLayerRename,
-}: InspectorSingleSelectionBlockProps) {
+}: InspectorSingleSelectionBlockProps) => {
   const ringDetailFrame =
     primaryElement.type === "star-map" && mapRingFrameEditor?.elementId === primaryElement.id
       ? normalizeStarMapConfig(primaryElement.config).mapRingFrames.find((f) => f.id === mapRingFrameEditor.frameId)
@@ -220,8 +220,8 @@ export function InspectorSingleSelectionBlock({
         <StarMapRingDetailPanel
           element={primaryElement}
           frame={ringDetailFrame}
-          onConfigChange={onConfigChange}
           onBack={handleBack}
+          onConfigChange={onConfigChange}
         />
       </div>
     );
@@ -232,23 +232,23 @@ export function InspectorSingleSelectionBlock({
       <div className="flex flex-col gap-4 px-4">
         <div className="flex min-h-8 min-w-0 items-center gap-2">
           <Button
+            aria-label={t("inspectorClearSelectionAria")}
+            className="size-8 shrink-0"
+            onClick={handleClearSelection}
+            size="icon"
             type="button"
             variant="secondary"
-            size="icon"
-            className="size-8 shrink-0"
-            aria-label={t("inspectorClearSelectionAria")}
-            onClick={handleClearSelection}
           >
-            <ArrowLeftIcon className="size-4" aria-hidden />
+            <ArrowLeftIcon aria-hidden className="size-4" />
           </Button>
           <h3 className="min-w-0 flex-1 truncate font-semibold leading-none text-foreground">{primaryElement.name}</h3>
           <InspectorLayerActionsMenu
             element={primaryElement}
-            t={t}
             onDuplicateLayer={onDuplicateLayer}
+            onOpenLayerRename={onOpenLayerRename}
             onRemoveLayer={onRemoveLayer}
             onToggleLayerVisibility={onToggleLayerVisibility}
-            onOpenLayerRename={onOpenLayerRename}
+            t={t}
           />
         </div>
 
@@ -257,18 +257,18 @@ export function InspectorSingleSelectionBlock({
             <Field label={t("positionX")}>
               <CmBackedPosterPxInput
                 centerOffsetSnapMaxAbsPx={1}
-                px={elementCenterOffsetXFromPoster(primaryElement.x, primaryElement.width, posterWidth)}
-                onPxChange={handlePositionXChange}
                 onKeyDown={handlePositionXKeyDown}
+                onPxChange={handlePositionXChange}
+                px={elementCenterOffsetXFromPoster(primaryElement.x, primaryElement.width, posterWidth)}
               />
             </Field>
 
             <Field label={t("positionY")}>
               <CmBackedPosterPxInput
                 centerOffsetSnapMaxAbsPx={1}
-                px={elementCenterOffsetYFromPoster(primaryElement.y, primaryElement.height, posterHeight)}
-                onPxChange={handlePositionYChange}
                 onKeyDown={handlePositionYKeyDown}
+                onPxChange={handlePositionYChange}
+                px={elementCenterOffsetYFromPoster(primaryElement.y, primaryElement.height, posterHeight)}
               />
             </Field>
           </div>
@@ -283,19 +283,19 @@ export function InspectorSingleSelectionBlock({
             <div className="grid grid-cols-2 gap-4">
               <Field label={t("width")}>
                 <CmBackedPosterPxInput
-                  px={primaryElement.width}
-                  onPxChange={handleWidthChange}
                   onKeyDown={handleWidthKeyDown}
+                  onPxChange={handleWidthChange}
+                  px={primaryElement.width}
                 />
               </Field>
 
               <Field label={t("height")}>
                 <CmBackedPosterPxInput
-                  px={primaryElement.height}
-                  disabled={primaryIsCircleStarMap}
                   aria-disabled={primaryIsCircleStarMap}
-                  onPxChange={handleHeightChange}
+                  disabled={primaryIsCircleStarMap}
                   onKeyDown={handleHeightKeyDown}
+                  onPxChange={handleHeightChange}
+                  px={primaryElement.height}
                 />
               </Field>
             </div>
@@ -305,7 +305,7 @@ export function InspectorSingleSelectionBlock({
 
           <div className="flex flex-col gap-4 px-4">
             <Field label={t("rotation")}>
-              <ShadcnInput type="number" value={primaryElement.rotation} onChange={handleRotationChange} />
+              <ShadcnInput onChange={handleRotationChange} type="number" value={primaryElement.rotation} />
             </Field>
 
             {primaryElement.type === "star-map" && (
@@ -332,7 +332,7 @@ export function InspectorSingleSelectionBlock({
             <>
               <Separator />
               <div className="flex flex-col gap-4 px-4">
-                <ImageFields element={primaryElement} user={user} onConfigChange={onConfigChange} />
+                <ImageFields element={primaryElement} onConfigChange={onConfigChange} user={user} />
               </div>
             </>
           ) : null}
@@ -344,4 +344,4 @@ export function InspectorSingleSelectionBlock({
       )}
     </div>
   );
-}
+};

@@ -1,6 +1,6 @@
 import { defaultPosterBackgroundFields } from "@/shared/lib/poster-background";
 
-import { type EditorElement, type EditorProject, type ElementType, type DividerElement } from "../types";
+import { type DividerElement, type EditorElement, type EditorProject, type ElementType } from "../types";
 
 import {
   coerceDividerElement,
@@ -13,67 +13,69 @@ import {
 
 import type { Locale } from "@/shared/lib/i18n/dictionaries";
 
+const CANVAS_FRAME = "canvas-frame";
+
 export interface EditorState {
+  isDirty: boolean;
+  lastSavedAt: null | string;
   project: EditorProject;
   selectedElementIds: string[];
-  isDirty: boolean;
-  lastSavedAt: string | null;
 }
 
 export type EditorAction =
-  | { type: "load"; project: EditorProject }
-  | {
-      type: "syncProjectFromServer";
-      project: EditorProject;
-      selectedElementIds: string[];
-    }
-  | {
-      type: "restoreSnapshot";
-      project: EditorProject;
-      selectedElementIds: string[];
-    }
-  | { type: "setSelection"; elementIds: string[] }
-  | {
-      type: "setProjectField";
-      field: keyof Pick<
-        EditorProject,
-        | "posterWidth"
-        | "posterHeight"
-        | "backgroundColor"
-        | "posterBackgroundUserImageId"
-        | "posterBackgroundObjectFit"
-        | "posterBackgroundObjectPosition"
-        | "posterBackgroundImageVisible"
-      >;
-      value: string | number | null | boolean;
-    }
-  | {
-      type: "setPosterCanvasSize";
-      posterWidth: number;
-      posterHeight: number;
-    }
-  | { type: "addElement"; elementType: ElementType; locale: Locale }
-  | { type: "duplicateElement"; elementId: string; name: string }
-  | { type: "updateElement"; elementId: string; patch: Partial<EditorElement> }
+  | { activeIndex: number; overIndex: number; type: "moveElementLayerOrder" }
+  | { elementId: string; name: string; type: "duplicateElement" }
+  | { elementId: string; patch: Partial<EditorElement>; type: "resizeElement" }
+  | { elementId: string; patch: Partial<EditorElement>; type: "updateElement" }
+  | { elementId: string; patch: Record<string, unknown>; type: "updateConfig" }
+  | { elementId: string; type: "moveElement"; x: number; y: number }
+  | { elementId: string; type: "removeElement" }
+  | { elementIds: readonly string[]; type: "removeElements" }
+  | { elementIds: string[]; type: "setSelection" }
   /**
    * Live layout resize (e.g. star-map handle) — same merge semantics as {@link updateElement},
    * but dispatched on every pointermove without history snapshots (gesture uses move start snapshot).
    */
-  | { type: "resizeElement"; elementId: string; patch: Partial<EditorElement> }
-  | { type: "updateConfig"; elementId: string; patch: Record<string, unknown> }
-  | { type: "moveElement"; elementId: string; x: number; y: number }
+  | { elementType: ElementType; locale: Locale; type: "addElement" }
   | {
-      type: "moveElements";
-      moves: ReadonlyArray<{ elementId: string; x: number; y: number }>;
+      field: keyof Pick<
+        EditorProject,
+        | "backgroundColor"
+        | "posterBackgroundImageVisible"
+        | "posterBackgroundObjectFit"
+        | "posterBackgroundObjectPosition"
+        | "posterBackgroundUserImageId"
+        | "posterHeight"
+        | "posterWidth"
+      >;
+      type: "setProjectField";
+      value: boolean | null | number | string;
     }
-  | { type: "moveElementLayerOrder"; activeIndex: number; overIndex: number }
-  | { type: "removeElement"; elementId: string }
-  | { type: "removeElements"; elementIds: readonly string[] }
-  | { type: "markSaved" }
   | {
+      moves: ReadonlyArray<{ elementId: string; x: number; y: number }>;
+      type: "moveElements";
+    }
+  | {
+      patch: Partial<Pick<EditorProject, "description" | "name" | "updatedAt">>;
       type: "patchProjectMeta";
-      patch: Partial<Pick<EditorProject, "name" | "description" | "updatedAt">>;
-    };
+    }
+  | {
+      posterHeight: number;
+      posterWidth: number;
+      type: "setPosterCanvasSize";
+    }
+  | {
+      project: EditorProject;
+      selectedElementIds: string[];
+      type: "restoreSnapshot";
+    }
+  | {
+      project: EditorProject;
+      selectedElementIds: string[];
+      type: "syncProjectFromServer";
+    }
+  | { project: EditorProject; type: "load" }
+  | { type: "markSaved" };
 
 function normalizeProjectForState(project: EditorProject): EditorProject {
   const synced = syncCanvasFrameLayout(project.posterWidth, project.posterHeight, project.elements);
@@ -82,9 +84,8 @@ function normalizeProjectForState(project: EditorProject): EditorProject {
   return {
     ...project,
     posterBackgroundUserImageId: project.posterBackgroundUserImageId ?? posterBgDefaults.posterBackgroundUserImageId,
-    posterBackgroundObjectFit: project.posterBackgroundObjectFit ?? posterBgDefaults.posterBackgroundObjectFit,
-    posterBackgroundObjectPosition:
-      project.posterBackgroundObjectPosition ?? posterBgDefaults.posterBackgroundObjectPosition,
+    posterBackgroundObjectFit: project.posterBackgroundObjectFit,
+    posterBackgroundObjectPosition: project.posterBackgroundObjectPosition,
     posterBackgroundImageVisible: project.posterBackgroundImageVisible !== false,
     elements: synced.map((element) => {
       const next = {
@@ -239,11 +240,16 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       }
 
       const source = state.project.elements[index];
+
+      if (source == null) {
+        return state;
+      }
+
       const newId = crypto.randomUUID();
       const nudge = 16;
 
       const clone =
-        source.type === "canvas-frame"
+        source.type === CANVAS_FRAME
           ? ({
               ...source,
               id: newId,
@@ -289,7 +295,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
               return element;
             }
 
-            if (element.type === "canvas-frame") {
+            if (element.type === CANVAS_FRAME) {
               const rest = { ...action.patch };
 
               delete (rest as { x?: unknown }).x;
@@ -316,7 +322,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
               return element;
             }
 
-            if (element.type === "canvas-frame") {
+            if (element.type === CANVAS_FRAME) {
               const rest = { ...action.patch };
 
               delete (rest as { x?: unknown }).x;
@@ -362,7 +368,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
               return element;
             }
 
-            if (element.type === "canvas-frame") {
+            if (element.type === CANVAS_FRAME) {
               return element;
             }
 
@@ -390,7 +396,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
               return element;
             }
 
-            if (element.type === "canvas-frame") {
+            if (element.type === CANVAS_FRAME) {
               return element;
             }
 
@@ -417,6 +423,10 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
 
       const elements = [...state.project.elements];
       const [moved] = elements.splice(activeIndex, 1);
+
+      if (moved == null) {
+        return state;
+      }
 
       elements.splice(overIndex, 0, moved);
 

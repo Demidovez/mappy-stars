@@ -7,6 +7,7 @@ import { CmBackedPosterPxInput, ColorInput, Input as ShadcnInput, Textarea } fro
 import { Field } from "../ui/Field";
 import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
 import { SelectFieldMixed } from "../ui/SelectFieldMixed";
+import { pickUniform } from "../utils/pick-uniform";
 
 import type { TextElement } from "@/entities/project";
 
@@ -15,39 +16,14 @@ type TextFieldsMultiProps = {
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
 };
 
-export function TextFieldsMulti({ elements, onConfigChange }: TextFieldsMultiProps) {
+export const TextFieldsMulti = ({ elements, onConfigChange }: TextFieldsMultiProps) => {
   const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
-
-  const pickStr = (read: (e: TextElement) => string) => {
-    const first = elements[0];
-
-    if (first == null) {
-      return null;
-    }
-
-    const v0 = read(first);
-
-    return elements.every((e) => read(e) === v0) ? v0 : null;
-  };
-
-  const pickNum = (read: (e: TextElement) => number) => {
-    const first = elements[0];
-
-    if (first == null) {
-      return null;
-    }
-
-    const v0 = read(first);
-
-    return elements.every((e) => read(e) === v0) ? v0 : null;
-  };
-
-  const textU = pickStr((e) => e.config.text);
-  const colorU = pickStr((e) => e.config.color);
-  const fontU = pickStr((e) => e.config.fontFamily);
-  const sizeU = pickNum((e) => e.config.fontSize);
-  const alignU = pickStr((e) => e.config.align);
+  const textU = pickUniform(elements, (e) => e.config.text);
+  const colorU = pickUniform(elements, (e) => e.config.color);
+  const fontU = pickUniform(elements, (e) => e.config.fontFamily);
+  const sizeU = pickUniform(elements, (e) => e.config.fontSize);
+  const alignU = pickUniform(elements, (e) => e.config.align);
 
   const patchAll = useCallback(
     (patch: Record<string, unknown>) => {
@@ -96,42 +72,41 @@ export function TextFieldsMulti({ elements, onConfigChange }: TextFieldsMultiPro
     <div className="flex flex-col gap-3">
       <Field label={t("textField")}>
         <Textarea
+          onChange={handleTextChange}
+          placeholder={textU == null ? t("inspectorMixedValues") : undefined}
           rows={4}
           value={textU ?? ""}
-          placeholder={textU == null ? t("inspectorMixedValues") : undefined}
-          onChange={handleTextChange}
         />
       </Field>
 
       <Field label={t("textColor")}>
         <ColorInput
           {...colorPickerSessionProps}
-          value={colorU ?? elements[0]?.config.color ?? ""}
           onChange={handleColorChange}
+          value={colorU ?? elements[0]?.config.color ?? ""}
         />
       </Field>
 
       <Field label={t("fontFamily")}>
         <ShadcnInput
-          value={fontU ?? ""}
-          placeholder={fontU == null ? t("inspectorMixedValues") : undefined}
           onChange={handleFontFamilyChange}
+          placeholder={fontU == null ? t("inspectorMixedValues") : undefined}
+          value={fontU ?? ""}
         />
       </Field>
 
       <Field label={t("fontSize")}>
         <CmBackedPosterPxInput
+          mixedPlaceholder={sizeU == null ? t("inspectorMixedValues") : undefined}
+          onKeyDown={handleFontSizeKeyDown}
+          onPxChange={handleFontSizePxChange}
           px={sizeU}
           pxRounding="font"
-          mixedPlaceholder={sizeU == null ? t("inspectorMixedValues") : undefined}
-          onPxChange={handleFontSizePxChange}
-          onKeyDown={handleFontSizeKeyDown}
         />
       </Field>
 
       <Field label={t("align")}>
         <SelectFieldMixed
-          value={alignU}
           mixedLabel={t("inspectorMixedValues")}
           onChange={handleAlignChange}
           options={[
@@ -139,8 +114,9 @@ export function TextFieldsMulti({ elements, onConfigChange }: TextFieldsMultiPro
             { value: "center", label: t("center") },
             { value: "right", label: t("right") },
           ]}
+          value={alignU}
         />
       </Field>
     </div>
   );
-}
+};

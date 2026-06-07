@@ -1,7 +1,7 @@
 /** localStorage: last product changelog version the user acknowledged in the editor. */
 export const LAST_SEEN_APP_VERSION_KEY = "last_seen_app_version";
 
-export function readLastSeenAppVersion(): string | null {
+export function readLastSeenAppVersion(): null | string {
   if (typeof window === "undefined") {
     return null;
   }

@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Plus } from "lucide-react";
 import { Golos_Text } from "next/font/google";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/entities/user";
@@ -23,6 +23,53 @@ const golosText = Golos_Text({
   subsets: ["latin", "cyrillic"],
   weight: ["400", "500", "600", "700"],
 });
+
+/** Shared IntersectionObserver options for the scroll-reveal section animations. */
+const SCROLL_REVEAL_OBSERVER_INIT: IntersectionObserverInit = {
+  root: null,
+  rootMargin: "0px 0px -10% 0px",
+  threshold: 0.2,
+};
+
+const SCROLL_REVEAL_OBSERVER_INIT_EARLY: IntersectionObserverInit = {
+  root: null,
+  rootMargin: "0px 0px -8% 0px",
+  threshold: 0.15,
+};
+
+const SCROLL_REVEAL_OBSERVER_INIT_LATE: IntersectionObserverInit = {
+  root: null,
+  rootMargin: "0px 0px -12% 0px",
+  threshold: 0.25,
+};
+
+/** Reveals a section once when it first scrolls into view, then stops observing. */
+function useRevealOnceOnIntersect<T extends Element>(
+  ref: RefObject<null | T>,
+  setVisible: (visible: true) => void,
+  observerInit: IntersectionObserverInit,
+): void {
+  useEffect(() => {
+    const el = ref.current;
+
+    if (!el) return;
+
+    const io = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          io.disconnect();
+
+          return;
+        }
+      }
+    }, observerInit);
+
+    io.observe(el);
+
+    return () => io.disconnect();
+  }, [ref, setVisible, observerInit]);
+}
 
 /** Asset URLs from Figma MCP export (node 2003:425); expire after ~7 days on Figma CDN. */
 const ASSETS = {
@@ -50,42 +97,53 @@ const RESOURCE_EXAMPLE_IMAGES = [
 const CREAM = "#f7f6f4";
 const FORM_BG = "#fdf7f1";
 
-function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
+/** Renders `children` once a section has scrolled into view, else a layout-preserving fallback. */
+const RevealSwap = ({
+  children,
+  fallback = null,
+  visible,
+}: {
+  children: React.ReactNode;
+  visible: boolean;
+  fallback?: React.ReactNode;
+}) => (visible ? <>{children}</> : <>{fallback}</>);
+
+const NavLink = ({ href, children }: { children: React.ReactNode; href: string }) => {
   return (
     <a
-      href={href}
       className="cursor-pointer border-b-2 border-transparent pb-0.5 text-[18px] font-normal tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:border-[#00373e] focus-visible:outline-none focus-visible:border-[#00373e]"
+      href={href}
     >
       {children}
     </a>
   );
-}
+};
 
 type HeroHandUnderlineProps = {
   children: React.ReactNode;
   compact?: boolean;
+  strokeBottomOffsetPx?: number;
   /** When false, stroke stays hidden until true (e.g. after scroll into view). */
   strokeReady?: boolean;
-  strokeBottomOffsetPx?: number;
 };
 
 /** Loose marker-style stroke under emphasized text (`compact` avoids extra line gap in body copy). */
-function HeroHandUnderline({
+const HeroHandUnderline = ({
   children,
   compact = false,
   strokeReady = true,
   /** Moves the stroke down (px); positive = lower on screen. */
   strokeBottomOffsetPx = 0,
-}: HeroHandUnderlineProps) {
+}: HeroHandUnderlineProps) => {
   return (
     <span className={`relative inline-block overflow-visible ${compact ? "pb-0" : "pb-[0.4em]"}`}>
       {children}
       <svg
         aria-hidden
-        style={{ bottom: -strokeBottomOffsetPx }}
         className={`pointer-events-none absolute left-1/2 w-[calc(100%+0.4em)] min-w-[2.85em] -translate-x-1/2 overflow-visible ${compact ? "h-[0.36em]" : "h-[0.42em]"}`}
         fill="none"
         preserveAspectRatio="none"
+        style={{ bottom: -strokeBottomOffsetPx }}
         viewBox="-10 -6 180 36"
         xmlns="http://www.w3.org/2000/svg"
       >
@@ -105,22 +163,22 @@ function HeroHandUnderline({
       </svg>
     </span>
   );
-}
+};
 
 type PrimaryButtonProps = {
   children: React.ReactNode;
-  className?: string;
-  disabled?: boolean;
-  onClick?: React.MouseEventHandler<HTMLButtonElement>;
-  href?: string;
-  /** When `href` is set, open in a new tab with safe `rel`. */
-  external?: boolean;
-  type?: "button" | "submit";
   /** Optional accessible name (e.g. when visible label is shortened on narrow viewports). */
   ariaLabel?: string;
+  className?: string;
+  disabled?: boolean;
+  /** When `href` is set, open in a new tab with safe `rel`. */
+  external?: boolean;
+  href?: string;
+  onClick?: React.MouseEventHandler<HTMLButtonElement>;
+  type?: "button" | "submit";
 };
 
-function PrimaryButton({
+const PrimaryButton = ({
   children,
   className = "",
   disabled = false,
@@ -129,14 +187,14 @@ function PrimaryButton({
   external = false,
   type = "button",
   ariaLabel,
-}: PrimaryButtonProps) {
+}: PrimaryButtonProps) => {
   const classNameMerged = `relative inline-flex h-[54px] min-w-[160px] cursor-pointer items-center justify-center rounded-[100px] bg-[#00373e] px-10 text-[20px] font-semibold tracking-[0.5px] text-white transition-colors duration-200 ease-out hover:bg-[#0a4f58] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-60 ${className}`;
 
   if (href) {
     return (
       <a
-        href={href}
         className={classNameMerged}
+        href={href}
         {...(ariaLabel != null ? { "aria-label": ariaLabel } : {})}
         {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       >
@@ -147,54 +205,54 @@ function PrimaryButton({
 
   return (
     <button
-      type={type}
+      className={classNameMerged}
       disabled={disabled}
       onClick={onClick}
-      className={classNameMerged}
+      type={type}
       {...(ariaLabel != null ? { "aria-label": ariaLabel } : {})}
     >
       <span className="inline-flex items-center justify-center gap-2 -translate-y-px">{children}</span>
     </button>
   );
-}
+};
 
 type AccentButtonProps = {
-  children: React.ReactNode;
   bg: string;
+  children: React.ReactNode;
   className?: string;
   onClick?: () => void;
 };
 
-function AccentButton({ children, bg, className = "", onClick }: AccentButtonProps) {
+const AccentButton = ({ children, bg, className = "", onClick }: AccentButtonProps) => {
   return (
     <button
-      type="button"
-      onClick={onClick}
       className={`relative inline-flex h-[54px] min-w-[120px] cursor-pointer items-center justify-center rounded-[100px] px-10 text-[20px] font-semibold tracking-[0.5px] text-white transition-[filter] duration-200 ease-out hover:brightness-[0.97] ${className}`}
+      onClick={onClick}
       style={{ backgroundColor: bg }}
+      type="button"
     >
       {children}
     </button>
   );
-}
-
-type ResourceExampleThumbProps = {
-  src: string;
-  onOpen: (src: string) => void;
-  openLabel: string;
 };
 
-function ResourceExampleThumb({ src, onOpen, openLabel }: ResourceExampleThumbProps) {
+type ResourceExampleThumbProps = {
+  openLabel: string;
+  src: string;
+  onOpen: (src: string) => void;
+};
+
+const ResourceExampleThumb = ({ src, onOpen, openLabel }: ResourceExampleThumbProps) => {
   const handleClick = useCallback(() => {
     onOpen(src);
   }, [onOpen, src]);
 
   return (
     <button
-      type="button"
-      onClick={handleClick}
-      className="group mx-auto mt-6 w-3/4 cursor-zoom-in rounded-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00373e]"
       aria-label={openLabel}
+      className="group mx-auto mt-6 w-3/4 cursor-zoom-in rounded-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00373e]"
+      onClick={handleClick}
+      type="button"
     >
       <span className="block w-full shadow-[0_10px_36px_-4px_rgba(0,55,62,0.22)] transition-shadow duration-300 ease-out group-hover:shadow-[0_14px_44px_-2px_rgba(0,55,62,0.28)]">
         <img
@@ -206,7 +264,7 @@ function ResourceExampleThumb({ src, onOpen, openLabel }: ResourceExampleThumbPr
       </span>
     </button>
   );
-}
+};
 
 /** Prevents horizontal jump when `overflow: hidden` removes the vertical scrollbar. */
 function lockDocumentScroll(): () => void {
@@ -227,12 +285,12 @@ function lockDocumentScroll(): () => void {
 }
 
 type ResourceExampleLightboxProps = {
-  src: string | null;
-  onClose: () => void;
   closeLabel: string;
+  src: null | string;
+  onClose: () => void;
 };
 
-function ResourceExampleLightbox({ src, onClose, closeLabel }: ResourceExampleLightboxProps) {
+const ResourceExampleLightbox = ({ src, onClose, closeLabel }: ResourceExampleLightboxProps) => {
   useEffect(() => {
     if (!src) return;
 
@@ -253,12 +311,12 @@ function ResourceExampleLightbox({ src, onClose, closeLabel }: ResourceExampleLi
   if (!src) return null;
 
   return (
-    <div className="fixed inset-0 z-100" role="dialog" aria-modal="true">
+    <div aria-modal="true" className="fixed inset-0 z-100" role="dialog">
       <button
-        type="button"
-        className="resource-lightbox-backdrop-in absolute inset-0 bg-black/70"
         aria-label={closeLabel}
+        className="resource-lightbox-backdrop-in absolute inset-0 bg-black/70"
         onClick={onClose}
+        type="button"
       />
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4 pt-16 sm:p-6 sm:pt-20">
         <img
@@ -268,10 +326,10 @@ function ResourceExampleLightbox({ src, onClose, closeLabel }: ResourceExampleLi
         />
       </div>
       <button
-        type="button"
-        className="resource-lightbox-close-in absolute right-3 top-3 z-1 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:right-5 sm:top-5"
         aria-label={closeLabel}
+        className="resource-lightbox-close-in absolute right-3 top-3 z-1 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:right-5 sm:top-5"
         onClick={onClose}
+        type="button"
       >
         <svg aria-hidden className="h-6 w-6" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
           <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeLinecap="round" strokeWidth="2" />
@@ -279,22 +337,22 @@ function ResourceExampleLightbox({ src, onClose, closeLabel }: ResourceExampleLi
       </button>
     </div>
   );
-}
+};
 
 type TariffWaitlistModalProps = {
-  plan: "day_pass" | "plus" | null;
-  onDismiss: () => void;
   closeLabel: string;
-  waitlistContact: string;
-  setWaitlistContact: (value: string) => void;
-  waitlistNote: string;
-  setWaitlistNote: (value: string) => void;
-  onSubmit: (e: React.FormEvent<HTMLFormElement>) => void | Promise<void>;
+  plan: "day_pass" | "plus" | null;
   submitPending: boolean;
+  waitlistContact: string;
+  waitlistNote: string;
+  onDismiss: () => void;
+  onSubmit: (e: React.FormEvent<HTMLFormElement>) => Promise<void> | void;
+  setWaitlistContact: (value: string) => void;
+  setWaitlistNote: (value: string) => void;
 };
 
 /** Same scroll lock as `ResourceExampleLightbox` (body overflow only — no Radix RemoveScroll). */
-function TariffWaitlistModal({
+const TariffWaitlistModal = ({
   plan,
   onDismiss,
   closeLabel,
@@ -304,7 +362,7 @@ function TariffWaitlistModal({
   setWaitlistNote,
   onSubmit,
   submitPending,
-}: TariffWaitlistModalProps) {
+}: TariffWaitlistModalProps) => {
   const { t } = useLocale();
 
   const handleContactChange = useCallback(
@@ -341,18 +399,18 @@ function TariffWaitlistModal({
   if (!plan) return null;
 
   return (
-    <div className="fixed inset-0 z-100" role="dialog" aria-modal="true" aria-labelledby="tariff-waitlist-title">
+    <div aria-labelledby="tariff-waitlist-title" aria-modal="true" className="fixed inset-0 z-100" role="dialog">
       <button
-        type="button"
-        className="resource-lightbox-backdrop-in absolute inset-0 cursor-default bg-black/70"
         aria-label={closeLabel}
+        className="resource-lightbox-backdrop-in absolute inset-0 cursor-default bg-black/70"
         onClick={onDismiss}
+        type="button"
       />
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-y-auto p-4 pt-16 sm:p-6 sm:pt-20">
         <div className="resource-lightbox-image-in pointer-events-auto w-full max-w-lg rounded-[32px] bg-white p-8 text-[#00373e] shadow-2xl">
           <h2
-            id="tariff-waitlist-title"
             className="text-balance font-semibold tracking-[0.5px] text-[#00373e] sm:text-2xl"
+            id="tariff-waitlist-title"
           >
             {plan === "day_pass" ? t("homeTariffWaitlistTitleDay") : t("homeTariffWaitlistTitlePlus")}
           </h2>
@@ -368,17 +426,17 @@ function TariffWaitlistModal({
                 {t("homeFormContactLabel")}
               </label>
               <input
-                id="tariff-waitlist-contact"
-                name="tariffWaitlistContact"
-                type="text"
-                required
-                maxLength={100}
                 autoComplete="on"
-                value={waitlistContact}
+                className="w-full border-0 border-b border-[#00373e]/20 bg-transparent pb-2 text-base text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none disabled:opacity-60"
+                disabled={submitPending}
+                id="tariff-waitlist-contact"
+                maxLength={100}
+                name="tariffWaitlistContact"
                 onChange={handleContactChange}
                 placeholder={t("homePlaceholderContact")}
-                disabled={submitPending}
-                className="w-full border-0 border-b border-[#00373e]/20 bg-transparent pb-2 text-base text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none disabled:opacity-60"
+                required
+                type="text"
+                value={waitlistContact}
               />
             </div>
             <div>
@@ -389,28 +447,28 @@ function TariffWaitlistModal({
                 {t("homeTariffWaitlistNoteLabel")}
               </label>
               <textarea
+                className="w-full resize-none border-0 border-b border-[#00373e]/20 bg-transparent py-2 text-base text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none disabled:opacity-60"
+                disabled={submitPending}
                 id="tariff-waitlist-note"
-                name="tariffWaitlistNote"
-                rows={3}
                 maxLength={3000}
-                value={waitlistNote}
+                name="tariffWaitlistNote"
                 onChange={handleNoteChange}
                 placeholder={t("homeTariffWaitlistNotePlaceholder")}
-                disabled={submitPending}
-                className="w-full resize-none border-0 border-b border-[#00373e]/20 bg-transparent py-2 text-base text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none disabled:opacity-60"
+                rows={3}
+                value={waitlistNote}
               />
             </div>
             <div className="flex flex-row flex-wrap items-center justify-end gap-4 pt-2">
               <Button
-                type="button"
-                variant="link"
+                className="-translate-y-0.5 h-auto min-h-0 shrink-0 p-0 text-base font-medium text-[#00373e] underline decoration-[#00373e] underline-offset-4 hover:text-[#0a4f58] hover:decoration-[#0a4f58]"
                 disabled={submitPending}
                 onClick={onDismiss}
-                className="-translate-y-0.5 h-auto min-h-0 shrink-0 p-0 text-base font-medium text-[#00373e] underline decoration-[#00373e] underline-offset-4 hover:text-[#0a4f58] hover:decoration-[#0a4f58]"
+                type="button"
+                variant="link"
               >
                 {t("homeTariffWaitlistClose")}
               </Button>
-              <PrimaryButton type="submit" disabled={submitPending} className="!min-w-[140px] !text-[17px]">
+              <PrimaryButton className="!min-w-[140px] !text-[17px]" disabled={submitPending} type="submit">
                 {t("homeTariffWaitlistSubmit")}
               </PrimaryButton>
             </div>
@@ -418,10 +476,10 @@ function TariffWaitlistModal({
         </div>
       </div>
       <button
-        type="button"
-        className="resource-lightbox-close-in absolute right-3 top-3 z-1 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:right-5 sm:top-5"
         aria-label={closeLabel}
+        className="resource-lightbox-close-in absolute right-3 top-3 z-1 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:right-5 sm:top-5"
         onClick={onDismiss}
+        type="button"
       >
         <svg aria-hidden className="h-6 w-6" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
           <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeLinecap="round" strokeWidth="2" />
@@ -429,7 +487,7 @@ function TariffWaitlistModal({
       </button>
     </div>
   );
-}
+};
 
 const ABOUT_CONSTELLATION_MASK =
   "block h-full w-full bg-[#00373e] [-webkit-mask-image:url(/constellation-3.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/constellation-3.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]";
@@ -518,7 +576,7 @@ const HOME_REASONS_ROW_LAYOUT_CLASS =
   "flex w-full flex-col items-stretch gap-5 sm:grid sm:grid-cols-2 sm:items-stretch sm:gap-5 sm:justify-items-stretch";
 
 /** One carousel “page”: two full cards (fragment) so slide animations keep `> *` selectors. */
-function HomeReasonCardsRow({ pageIndex }: { pageIndex: number }) {
+const HomeReasonCardsRow = ({ pageIndex }: { pageIndex: number }) => {
   const { t } = useLocale();
   const reasonsOffset = pageIndex * 2;
   const cardKeys0 = HOME_REASON_CARD_KEYS[reasonsOffset];
@@ -543,7 +601,7 @@ function HomeReasonCardsRow({ pageIndex }: { pageIndex: number }) {
       </div>
     </>
   );
-}
+};
 
 export default function HomePage() {
   const { locale, t } = useLocale();
@@ -566,7 +624,7 @@ export default function HomePage() {
   const [communityDecorVisible, setCommunityDecorVisible] = useState(false);
   const footerDecorRef = useRef<HTMLDivElement>(null);
   const [footerDecorVisible, setFooterDecorVisible] = useState(false);
-  const [resourceLightboxSrc, setResourceLightboxSrc] = useState<string | null>(null);
+  const [resourceLightboxSrc, setResourceLightboxSrc] = useState<null | string>(null);
   const [formContact, setFormContact] = useState("");
   const [formMessage, setFormMessage] = useState("");
   const [contactSubmitPending, setContactSubmitPending] = useState(false);
@@ -582,7 +640,7 @@ export default function HomePage() {
   const reasonsIntroDecorRef = useRef<HTMLDivElement>(null);
   const [reasonsIntroDecorVisible, setReasonsIntroDecorVisible] = useState(false);
   const [reasonsPage, setReasonsPage] = useState(0);
-  const [reasonsEnterAnim, setReasonsEnterAnim] = useState<"none" | "next" | "prev">("none");
+  const [reasonsEnterAnim, setReasonsEnterAnim] = useState<"next" | "none" | "prev">("none");
   const reasonsCardsRef = useRef<HTMLDivElement>(null);
   const reasonsMeasureRowsRef = useRef<HTMLDivElement>(null);
   const [reasonsRowMinHeight, setReasonsRowMinHeight] = useState(0);
@@ -640,269 +698,17 @@ export default function HomePage() {
     setResourceLightboxSrc(src);
   }, []);
 
-  useEffect(() => {
-    const el = heroDecorRef.current;
-
-    if (!el) return;
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setHeroDecorVisible(true);
-            io.disconnect();
-
-            return;
-          }
-        }
-      },
-      { root: null, rootMargin: "0px 0px -8% 0px", threshold: 0.15 },
-    );
-
-    io.observe(el);
-
-    return () => io.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const el = aboutDecorRef.current;
-
-    if (!el) return;
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setAboutDecorVisible(true);
-            io.disconnect();
-
-            return;
-          }
-        }
-      },
-      { root: null, rootMargin: "0px 0px -12% 0px", threshold: 0.25 },
-    );
-
-    io.observe(el);
-
-    return () => io.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const el = faqExplosionDecorRef.current;
-
-    if (!el) return;
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setFaqExplosionDecorVisible(true);
-            io.disconnect();
-
-            return;
-          }
-        }
-      },
-      { root: null, rootMargin: "0px 0px -12% 0px", threshold: 0.25 },
-    );
-
-    io.observe(el);
-
-    return () => io.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const el = resourcesTitleRef.current;
-
-    if (!el) return;
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setResourcesTitleVisible(true);
-            io.disconnect();
-
-            return;
-          }
-        }
-      },
-      { root: null, rootMargin: "0px 0px -10% 0px", threshold: 0.2 },
-    );
-
-    io.observe(el);
-
-    return () => io.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const el = coachingTitleRef.current;
-
-    if (!el) return;
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setCoachingTitleVisible(true);
-            io.disconnect();
-
-            return;
-          }
-        }
-      },
-      { root: null, rootMargin: "0px 0px -10% 0px", threshold: 0.2 },
-    );
-
-    io.observe(el);
-
-    return () => io.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const el = servicesHeaderRef.current;
-
-    if (!el) return;
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setServicesHeaderInView(true);
-            io.disconnect();
-
-            return;
-          }
-        }
-      },
-      { root: null, rootMargin: "0px 0px -10% 0px", threshold: 0.2 },
-    );
-
-    io.observe(el);
-
-    return () => io.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const el = reasonsIntroDecorRef.current;
-
-    if (!el) return;
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setReasonsIntroDecorVisible(true);
-            io.disconnect();
-
-            return;
-          }
-        }
-      },
-      { root: null, rootMargin: "0px 0px -10% 0px", threshold: 0.2 },
-    );
-
-    io.observe(el);
-
-    return () => io.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const el = digitalNoticeRef.current;
-
-    if (!el) return;
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setDigitalNoticeVisible(true);
-            io.disconnect();
-
-            return;
-          }
-        }
-      },
-      { root: null, rootMargin: "0px 0px -10% 0px", threshold: 0.2 },
-    );
-
-    io.observe(el);
-
-    return () => io.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const el = communityDecorRef.current;
-
-    if (!el) return;
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setCommunityDecorVisible(true);
-            io.disconnect();
-
-            return;
-          }
-        }
-      },
-      { root: null, rootMargin: "0px 0px -10% 0px", threshold: 0.2 },
-    );
-
-    io.observe(el);
-
-    return () => io.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const el = footerDecorRef.current;
-
-    if (!el) return;
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setFooterDecorVisible(true);
-            io.disconnect();
-
-            return;
-          }
-        }
-      },
-      { root: null, rootMargin: "0px 0px -10% 0px", threshold: 0.2 },
-    );
-
-    io.observe(el);
-
-    return () => io.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const el = contactHeaderRef.current;
-
-    if (!el) return;
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setContactHeaderInView(true);
-            io.disconnect();
-
-            return;
-          }
-        }
-      },
-      { root: null, rootMargin: "0px 0px -8% 0px", threshold: 0.15 },
-    );
-
-    io.observe(el);
-
-    return () => io.disconnect();
-  }, []);
+  useRevealOnceOnIntersect(heroDecorRef, setHeroDecorVisible, SCROLL_REVEAL_OBSERVER_INIT_EARLY);
+  useRevealOnceOnIntersect(aboutDecorRef, setAboutDecorVisible, SCROLL_REVEAL_OBSERVER_INIT_LATE);
+  useRevealOnceOnIntersect(faqExplosionDecorRef, setFaqExplosionDecorVisible, SCROLL_REVEAL_OBSERVER_INIT_LATE);
+  useRevealOnceOnIntersect(resourcesTitleRef, setResourcesTitleVisible, SCROLL_REVEAL_OBSERVER_INIT);
+  useRevealOnceOnIntersect(coachingTitleRef, setCoachingTitleVisible, SCROLL_REVEAL_OBSERVER_INIT);
+  useRevealOnceOnIntersect(servicesHeaderRef, setServicesHeaderInView, SCROLL_REVEAL_OBSERVER_INIT);
+  useRevealOnceOnIntersect(reasonsIntroDecorRef, setReasonsIntroDecorVisible, SCROLL_REVEAL_OBSERVER_INIT);
+  useRevealOnceOnIntersect(digitalNoticeRef, setDigitalNoticeVisible, SCROLL_REVEAL_OBSERVER_INIT);
+  useRevealOnceOnIntersect(communityDecorRef, setCommunityDecorVisible, SCROLL_REVEAL_OBSERVER_INIT);
+  useRevealOnceOnIntersect(footerDecorRef, setFooterDecorVisible, SCROLL_REVEAL_OBSERVER_INIT);
+  useRevealOnceOnIntersect(contactHeaderRef, setContactHeaderInView, SCROLL_REVEAL_OBSERVER_INIT_EARLY);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 639px)");
@@ -1093,36 +899,32 @@ export default function HomePage() {
 
       <main className="mx-auto max-w-[1240px] space-y-20 px-4 pb-[max(30px,env(safe-area-inset-bottom))] pt-4 sm:px-6 lg:space-y-28 lg:px-8">
         {/* Hero */}
-        <section id="home" className="relative overflow-hidden rounded-[50px] bg-[#f9e6d0] lg:rounded-[70px]">
+        <section className="relative overflow-hidden rounded-[50px] bg-[#f9e6d0] lg:rounded-[70px]" id="home">
           <div
-            ref={heroDecorRef}
             className="relative z-10 grid min-h-[min(520px,88dvh)] grid-cols-1 items-center gap-8 px-5 py-10 sm:min-h-[520px] sm:gap-10 sm:px-8 sm:py-14 lg:min-h-[668px] lg:grid-cols-2 lg:gap-12 lg:px-14 xl:px-16"
+            ref={heroDecorRef}
           >
             <div
               aria-hidden
               className="pointer-events-none absolute left-3 top-4 z-20 h-12 w-12 max-[410px]:h-[2.1rem] max-[410px]:w-[2.1rem] sm:left-5 sm:top-4 sm:h-14 sm:w-14 lg:left-8 lg:top-4 lg:h-20 lg:w-20 xl:left-16 xl:h-[88px] xl:w-[88px] origin-top-left will-change-transform lg:scale-[1.38]"
             >
-              {heroDecorVisible ? (
+              <RevealSwap fallback={<div className="h-full w-full" />} visible={heroDecorVisible}>
                 <div className="hero-constellation-float-y h-full w-full">
                   <div className={`hero-constellation-pop-tl ${HERO_CONSTELLATION_2_MASK}`} />
                 </div>
-              ) : (
-                <div className="h-full w-full" />
-              )}
+              </RevealSwap>
             </div>
             <div
               aria-hidden
               className="pointer-events-none absolute left-[calc(50%-50px)] top-[calc(58%+175px)] z-20 hidden h-16 w-16 -translate-x-1/2 -translate-y-1/2 lg:block lg:h-20 lg:w-20 xl:h-[88px] xl:w-[88px]"
             >
-              {heroDecorVisible ? (
+              <RevealSwap fallback={<div className="h-full w-full" />} visible={heroDecorVisible}>
                 <div className="hero-constellation-float-y--opposite hero-constellation-float-y--late h-full w-full">
                   <div
                     className={`hero-constellation-pop-plain hero-constellation-pop-plain--late ${HERO_CONSTELLATION_1_MASK}`}
                   />
                 </div>
-              ) : (
-                <div className="h-full w-full" />
-              )}
+              </RevealSwap>
             </div>
             <div className="flex w-full flex-col items-start text-left max-lg:items-center max-lg:text-center">
               <h1 className="max-w-[640px] overflow-visible whitespace-pre-line text-balance text-4xl font-bold leading-tight tracking-[0.5px] text-[#00373e] sm:text-5xl lg:max-w-none lg:text-[56px] lg:leading-[1.08] xl:text-[64px]">
@@ -1143,15 +945,13 @@ export default function HomePage() {
                     aria-hidden
                     className="pointer-events-none absolute top-1/2 left-full z-10 ml-2 -translate-y-1/2 translate-x-[30px] sm:ml-3 lg:hidden h-12 w-12 max-[410px]:h-[2.1rem] max-[410px]:w-[2.1rem] sm:h-14 sm:w-14"
                   >
-                    {heroDecorVisible ? (
+                    <RevealSwap fallback={<div className="h-full w-full" />} visible={heroDecorVisible}>
                       <div className="hero-constellation-float-y--opposite hero-constellation-float-y--late h-full w-full">
                         <div
                           className={`hero-constellation-pop-plain hero-constellation-pop-plain--late ${HERO_CONSTELLATION_1_MASK}`}
                         />
                       </div>
-                    ) : (
-                      <div className="h-full w-full" />
-                    )}
+                    </RevealSwap>
                   </div>
                 </div>
               </div>
@@ -1160,10 +960,10 @@ export default function HomePage() {
               <img
                 alt={t("homeHeroPosterAlt")}
                 className={`block h-auto w-full max-w-[280px] object-contain sm:max-w-[320px] lg:max-w-[min(420px,100%)] ${heroDecorVisible ? "hero-poster-pop" : "hero-poster-pop-pending"}`}
+                decoding="async"
+                height={630}
                 src="/poster.png"
                 width={420}
-                height={630}
-                decoding="async"
               />
             </div>
           </div>
@@ -1171,9 +971,9 @@ export default function HomePage() {
 
         {/* About */}
         <section
+          className="scroll-mt-28 grid gap-12 overflow-x-clip lg:grid-cols-2 lg:items-center lg:gap-16"
           id="about"
           ref={aboutDecorRef}
-          className="scroll-mt-28 grid gap-12 overflow-x-clip lg:grid-cols-2 lg:items-center lg:gap-16"
         >
           <div className="relative mx-auto aspect-[550/564] w-full max-w-[550px] overflow-hidden rounded-[50px] bg-[#00373e] lg:rounded-[60px]">
             <div className="absolute bottom-0 left-1/2 h-[87.5%] -translate-x-1/2">
@@ -1183,15 +983,15 @@ export default function HomePage() {
                 <img
                   alt=""
                   className="max-h-full w-auto max-w-none object-contain object-bottom"
-                  src="/happy-moment.webp"
                   decoding="async"
+                  src="/happy-moment.webp"
                 />
               </div>
             </div>
           </div>
           <div
-            id="therapists"
             className="mx-0 max-w-xl scroll-mt-24 space-y-6 text-left max-lg:mx-auto max-lg:text-center"
+            id="therapists"
           >
             <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">{t("homeAboutEyebrow")}</p>
             <h2 className="text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px] lg:leading-tight">
@@ -1209,13 +1009,11 @@ export default function HomePage() {
                 aria-hidden
                 className={`pointer-events-none absolute right-0 top-full z-10 mt-3 h-10 w-10 max-sm:right-1 origin-top-right will-change-transform transition-opacity duration-300 sm:h-14 sm:w-14 lg:mt-4 lg:h-16 lg:w-16 lg:scale-[1.38] ${aboutDecorVisible ? "opacity-100" : "opacity-0"}`}
               >
-                {aboutDecorVisible ? (
+                <RevealSwap fallback={<div className="h-full w-full" />} visible={aboutDecorVisible}>
                   <div className="hero-constellation-float-y h-full w-full">
                     <div className={`hero-constellation-pop-tl ${ABOUT_CONSTELLATION_MASK}`} />
                   </div>
-                ) : (
-                  <div className="h-full w-full" />
-                )}
+                </RevealSwap>
               </div>
             </div>
             <PrimaryButton
@@ -1229,10 +1027,10 @@ export default function HomePage() {
         </section>
 
         {/* Digital-only notice (export quality; no print service) */}
-        <section ref={digitalNoticeRef} className="rounded-[50px] bg-white py-8 sm:py-10 lg:rounded-[60px]">
+        <section className="rounded-[50px] bg-white py-8 sm:py-10 lg:rounded-[60px]" ref={digitalNoticeRef}>
           <p className="mx-auto w-full max-w-full px-4 text-center text-pretty text-[20px] font-medium leading-snug tracking-[0.5px] text-[#00373e] sm:max-w-4xl sm:text-[26px] lg:text-[30px] xl:w-max xl:max-w-none xl:whitespace-nowrap">
             {t("homePartnersTitleBefore")}
-            <HeroHandUnderline compact strokeReady={digitalNoticeVisible} strokeBottomOffsetPx={5}>
+            <HeroHandUnderline compact strokeBottomOffsetPx={5} strokeReady={digitalNoticeVisible}>
               {t("homePartnersTitleEmphasis")}
             </HeroHandUnderline>
             {t("homePartnersTitleAfter")}
@@ -1241,7 +1039,7 @@ export default function HomePage() {
 
         {/* Testimonials */}
         <section className="grid gap-12 overflow-x-clip lg:grid-cols-2 lg:gap-16">
-          <div ref={reasonsIntroDecorRef} className="relative flex w-full min-w-0 flex-col gap-6 lg:max-w-xl">
+          <div className="relative flex w-full min-w-0 flex-col gap-6 lg:max-w-xl" ref={reasonsIntroDecorRef}>
             <p className="relative z-10 text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
               {t("homeTestimonialsEyebrow")}
             </p>
@@ -1253,20 +1051,20 @@ export default function HomePage() {
             </p>
             <div className="relative z-10 mt-auto flex gap-4 pt-8">
               <button
-                type="button"
-                className={REASON_CAROUSEL_ARROW_BTN_CLASS}
-                aria-label={t("homeAriaCarouselPrev")}
                 aria-controls="home-reasons-cards"
+                aria-label={t("homeAriaCarouselPrev")}
+                className={REASON_CAROUSEL_ARROW_BTN_CLASS}
                 onClick={showPrevReasons}
+                type="button"
               >
                 <ArrowLeft aria-hidden className="relative z-1 size-[17px] shrink-0 lg:size-5" strokeWidth={1.75} />
               </button>
               <button
-                type="button"
-                className={REASON_CAROUSEL_ARROW_BTN_NEXT_CLASS}
-                aria-label={t("homeAriaCarouselNext")}
                 aria-controls="home-reasons-cards"
+                aria-label={t("homeAriaCarouselNext")}
+                className={REASON_CAROUSEL_ARROW_BTN_NEXT_CLASS}
                 onClick={showNextReasons}
+                type="button"
               >
                 <ArrowRight aria-hidden className="relative z-1 size-[17px] shrink-0 lg:size-5" strokeWidth={1.75} />
               </button>
@@ -1275,30 +1073,28 @@ export default function HomePage() {
               aria-hidden
               className={`pointer-events-none absolute bottom-4 right-3 z-0 h-12 w-12 rotate-180 transition-opacity duration-300 max-sm:bottom-3 max-sm:right-2 sm:bottom-[30px] sm:right-[30px] sm:h-16 sm:w-16 lg:h-[72px] lg:w-[72px] ${reasonsIntroDecorVisible ? "opacity-100" : "opacity-0"}`}
             >
-              {reasonsIntroDecorVisible ? (
+              <RevealSwap fallback={<div className="h-full w-full" />} visible={reasonsIntroDecorVisible}>
                 <div className="h-full w-full origin-center will-change-transform lg:scale-[1.38]">
                   <div className="hero-constellation-float-y h-full w-full">
                     <div className={`hero-constellation-pop-tl ${HERO_CONSTELLATION_2_MASK}`} />
                   </div>
                 </div>
-              ) : (
-                <div className="h-full w-full" />
-              )}
+              </RevealSwap>
             </div>
           </div>
           <div
+            aria-live="polite"
+            className="relative min-w-0 overflow-hidden"
             id="home-reasons-cards"
             ref={reasonsCardsRef}
-            className="relative min-w-0 overflow-hidden"
-            aria-live="polite"
           >
             <div
-              ref={reasonsMeasureRowsRef}
               aria-hidden
               className="pointer-events-none invisible absolute -left-[9999px] top-0 w-full"
+              ref={reasonsMeasureRowsRef}
             >
               {Array.from({ length: HOME_REASON_PAGE_COUNT }, (_, pageIndex) => (
-                <div key={pageIndex} data-home-reasons-measure-row className={HOME_REASONS_ROW_LAYOUT_CLASS}>
+                <div className={HOME_REASONS_ROW_LAYOUT_CLASS} data-home-reasons-measure-row key={pageIndex}>
                   <HomeReasonCardsRow pageIndex={pageIndex} />
                 </div>
               ))}
@@ -1308,7 +1104,6 @@ export default function HomePage() {
               style={reasonsRowMinHeight > 0 ? { minHeight: reasonsRowMinHeight } : undefined}
             >
               <div
-                key={reasonsPage}
                 className={`${HOME_REASONS_ROW_LAYOUT_CLASS} min-h-0 flex-1 ${
                   reasonsEnterAnim === "next"
                     ? "home-reasons-slide-next"
@@ -1316,6 +1111,7 @@ export default function HomePage() {
                       ? "home-reasons-slide-prev"
                       : ""
                 }`}
+                key={reasonsPage}
               >
                 <HomeReasonCardsRow pageIndex={reasonsPage} />
               </div>
@@ -1324,12 +1120,12 @@ export default function HomePage() {
         </section>
 
         {/* Resources */}
-        <section id="resources" className="relative scroll-mt-28 overflow-x-clip">
+        <section className="relative scroll-mt-28 overflow-x-clip" id="resources">
           <article className="relative z-10 mb-10 overflow-hidden rounded-[50px] bg-white lg:flex lg:min-h-[455px] lg:rounded-[60px] lg:mb-12">
             <div className="flex w-full min-w-0 flex-col justify-center gap-6 p-8 lg:shrink-0 lg:basis-1/2 lg:p-12">
               <h3
-                ref={coachingTitleRef}
                 className="text-[26px] font-semibold tracking-[0.5px] text-[#00373e] lg:text-[34px]"
+                ref={coachingTitleRef}
               >
                 {t("homeSvcCoachingTitleBefore")}
                 <HeroHandUnderline compact strokeBottomOffsetPx={4} strokeReady={coachingTitleVisible}>
@@ -1354,45 +1150,41 @@ export default function HomePage() {
                 <video
                   aria-hidden
                   autoPlay
+                  className="h-auto w-full min-w-0 overflow-hidden object-contain rounded-[32px] max-lg:max-h-none lg:max-h-full lg:rounded-[40px]"
                   loop
                   muted
                   playsInline
                   preload="auto"
-                  className="h-auto w-full min-w-0 overflow-hidden object-contain rounded-[32px] max-lg:max-h-none lg:max-h-full lg:rounded-[40px]"
                 >
                   <source src="/video-1.mp4" type="video/mp4" />
                 </video>
               </div>
             </div>
           </article>
-          <div id="examples" className="relative z-10 scroll-mt-28 space-y-10 overflow-x-clip pt-[30px]">
+          <div className="relative z-10 scroll-mt-28 space-y-10 overflow-x-clip pt-[30px]" id="examples">
             <div
               aria-hidden
               className="pointer-events-none absolute left-2 z-0 block h-14 w-14 max-[1024px]:top-14 max-[1024px]:-translate-y-[75px] max-[1024px]:origin-top-left max-[1024px]:scale-[0.8] sm:max-[1024px]:top-20 sm:left-4 sm:h-16 sm:w-16 min-[1025px]:top-4 min-[1025px]:translate-y-[125px] min-[1025px]:sm:top-6 lg:left-0 lg:top-8 xl:left-2 xl:h-[88px] xl:w-[88px]"
             >
-              {resourcesTitleVisible ? (
+              <RevealSwap fallback={<div className="h-full w-full" />} visible={resourcesTitleVisible}>
                 <div className="hero-constellation-float-y h-full w-full">
                   <div className={`hero-constellation-pop-tl ${RESOURCES_CONSTELLATION_LEFT_MASK}`} />
                 </div>
-              ) : (
-                <div className="h-full w-full" />
-              )}
+              </RevealSwap>
             </div>
             <div
               aria-hidden
               className="pointer-events-none absolute right-2 top-14 z-0 block h-14 w-14 -translate-y-[75px] max-[1024px]:origin-top-right max-[1024px]:scale-[0.8] sm:right-4 sm:top-20 sm:h-16 sm:w-16 lg:right-0 lg:top-24 xl:right-2 xl:h-[88px] xl:w-[88px]"
             >
-              {resourcesTitleVisible ? (
+              <RevealSwap fallback={<div className="h-full w-full" />} visible={resourcesTitleVisible}>
                 <div className="hero-constellation-float-y--opposite hero-constellation-float-y--late h-full w-full">
                   <div
                     className={`hero-constellation-pop-plain hero-constellation-pop-plain--late ${RESOURCES_CONSTELLATION_RIGHT_MASK}`}
                   />
                 </div>
-              ) : (
-                <div className="h-full w-full" />
-              )}
+              </RevealSwap>
             </div>
-            <div ref={resourcesTitleRef} className="relative z-10 mx-auto max-w-3xl text-center">
+            <div className="relative z-10 mx-auto max-w-3xl text-center" ref={resourcesTitleRef}>
               <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">
                 {t("homeResourcesEyebrow")}
               </p>
@@ -1416,12 +1208,12 @@ export default function HomePage() {
                   {t("homeResArticlesDesc")}
                 </p>
                 <ResourceExampleThumb
+                  onOpen={openResourceLightbox}
                   openLabel={t("homeAriaOpenExamplePreview")}
                   src={RESOURCE_EXAMPLE_IMAGES[0]}
-                  onOpen={openResourceLightbox}
                 />
                 <div className="mt-8 flex justify-center">
-                  <AccentButton onClick={handleNoOp} bg="#efc01d">
+                  <AccentButton bg="#efc01d" onClick={handleNoOp}>
                     {t("homeBtnUse")}
                   </AccentButton>
                 </div>
@@ -1434,12 +1226,12 @@ export default function HomePage() {
                   {t("homeResMeditationDesc")}
                 </p>
                 <ResourceExampleThumb
+                  onOpen={openResourceLightbox}
                   openLabel={t("homeAriaOpenExamplePreview")}
                   src={RESOURCE_EXAMPLE_IMAGES[1]}
-                  onOpen={openResourceLightbox}
                 />
                 <div className="mt-8 flex justify-center">
-                  <AccentButton onClick={handleNoOp} bg="#efc01d">
+                  <AccentButton bg="#efc01d" onClick={handleNoOp}>
                     {t("homeBtnUse")}
                   </AccentButton>
                 </div>
@@ -1452,12 +1244,12 @@ export default function HomePage() {
                   {t("homeResWebinarsDesc")}
                 </p>
                 <ResourceExampleThumb
+                  onOpen={openResourceLightbox}
                   openLabel={t("homeAriaOpenExamplePreview")}
                   src={RESOURCE_EXAMPLE_IMAGES[2]}
-                  onOpen={openResourceLightbox}
                 />
                 <div className="mt-8 flex justify-center">
-                  <AccentButton onClick={handleNoOp} bg="#efc01d">
+                  <AccentButton bg="#efc01d" onClick={handleNoOp}>
                     {t("homeBtnUse")}
                   </AccentButton>
                 </div>
@@ -1470,12 +1262,12 @@ export default function HomePage() {
                   {t("homeResMinimalDesc")}
                 </p>
                 <ResourceExampleThumb
+                  onOpen={openResourceLightbox}
                   openLabel={t("homeAriaOpenExamplePreview")}
                   src={RESOURCE_EXAMPLE_IMAGES[3]}
-                  onOpen={openResourceLightbox}
                 />
                 <div className="mt-8 flex justify-center">
-                  <AccentButton onClick={handleNoOp} bg="#efc01d">
+                  <AccentButton bg="#efc01d" onClick={handleNoOp}>
                     {t("homeBtnUse")}
                   </AccentButton>
                 </div>
@@ -1488,12 +1280,12 @@ export default function HomePage() {
                   {t("homeResFocusDesc")}
                 </p>
                 <ResourceExampleThumb
+                  onOpen={openResourceLightbox}
                   openLabel={t("homeAriaOpenExamplePreview")}
                   src={RESOURCE_EXAMPLE_IMAGES[4]}
-                  onOpen={openResourceLightbox}
                 />
                 <div className="mt-8 flex justify-center">
-                  <AccentButton onClick={handleNoOp} bg="#efc01d">
+                  <AccentButton bg="#efc01d" onClick={handleNoOp}>
                     {t("homeBtnUse")}
                   </AccentButton>
                 </div>
@@ -1506,12 +1298,12 @@ export default function HomePage() {
                   {t("homeResKeepsakeDesc")}
                 </p>
                 <ResourceExampleThumb
+                  onOpen={openResourceLightbox}
                   openLabel={t("homeAriaOpenExamplePreview")}
                   src={RESOURCE_EXAMPLE_IMAGES[5]}
-                  onOpen={openResourceLightbox}
                 />
                 <div className="mt-8 flex justify-center">
-                  <AccentButton onClick={handleNoOp} bg="#efc01d">
+                  <AccentButton bg="#efc01d" onClick={handleNoOp}>
                     {t("homeBtnUse")}
                   </AccentButton>
                 </div>
@@ -1524,12 +1316,12 @@ export default function HomePage() {
                   {t("homeResAtlasDesc")}
                 </p>
                 <ResourceExampleThumb
+                  onOpen={openResourceLightbox}
                   openLabel={t("homeAriaOpenExamplePreview")}
                   src={RESOURCE_EXAMPLE_IMAGES[6]}
-                  onOpen={openResourceLightbox}
                 />
                 <div className="mt-8 flex justify-center">
-                  <AccentButton onClick={handleNoOp} bg="#efc01d">
+                  <AccentButton bg="#efc01d" onClick={handleNoOp}>
                     {t("homeBtnUse")}
                   </AccentButton>
                 </div>
@@ -1542,12 +1334,12 @@ export default function HomePage() {
                   {t("homeResMonogramDesc")}
                 </p>
                 <ResourceExampleThumb
+                  onOpen={openResourceLightbox}
                   openLabel={t("homeAriaOpenExamplePreview")}
                   src={RESOURCE_EXAMPLE_IMAGES[7]}
-                  onOpen={openResourceLightbox}
                 />
                 <div className="mt-8 flex justify-center">
-                  <AccentButton onClick={handleNoOp} bg="#efc01d">
+                  <AccentButton bg="#efc01d" onClick={handleNoOp}>
                     {t("homeBtnUse")}
                   </AccentButton>
                 </div>
@@ -1560,12 +1352,12 @@ export default function HomePage() {
                   {t("homeResHorizonDesc")}
                 </p>
                 <ResourceExampleThumb
+                  onOpen={openResourceLightbox}
                   openLabel={t("homeAriaOpenExamplePreview")}
                   src={RESOURCE_EXAMPLE_IMAGES[8]}
-                  onOpen={openResourceLightbox}
                 />
                 <div className="mt-8 flex justify-center">
-                  <AccentButton onClick={handleNoOp} bg="#efc01d">
+                  <AccentButton bg="#efc01d" onClick={handleNoOp}>
                     {t("homeBtnUse")}
                   </AccentButton>
                 </div>
@@ -1573,9 +1365,9 @@ export default function HomePage() {
             </div>
             <div className="-mb-[35px] flex justify-center pt-4">
               <button
-                type="button"
-                onClick={handleNoOp}
                 className="inline-flex h-[54px] min-w-[180px] cursor-pointer items-center justify-center rounded-[100px] bg-white px-10 text-[20px] font-semibold tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:bg-[#00373e]/[0.06]"
+                onClick={handleNoOp}
+                type="button"
               >
                 {t("homeResourcesMoreBtn")}
               </button>
@@ -1585,8 +1377,8 @@ export default function HomePage() {
 
         {/* Community */}
         <section
-          ref={communityDecorRef}
           className="grid grid-cols-1 overflow-hidden rounded-[50px] bg-white lg:min-h-[587px] lg:grid-cols-2 lg:rounded-[59px]"
+          ref={communityDecorRef}
         >
           <div className="flex flex-col justify-center gap-6 p-8 lg:p-12 xl:p-16">
             <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">{t("homeCommunityEyebrow")}</p>
@@ -1615,35 +1407,31 @@ export default function HomePage() {
         </section>
 
         {/* Services */}
-        <section id="services" className="relative scroll-mt-28 overflow-x-clip">
+        <section className="relative scroll-mt-28 overflow-x-clip" id="services">
           <div
             aria-hidden
             className="pointer-events-none absolute left-2 top-4 z-0 h-[calc(3.5rem*0.7)] w-[calc(3.5rem*0.7)] max-[1024px]:-translate-y-[55px] sm:left-4 sm:top-6 sm:h-[calc(4rem*0.7)] sm:w-[calc(4rem*0.7)] lg:left-4 lg:top-8 lg:h-[67px] lg:w-[67px] xl:left-6 xl:top-10 xl:h-[calc(88px*0.7*1.2)] xl:w-[calc(88px*0.7*1.2)]"
           >
-            {servicesHeaderInView ? (
+            <RevealSwap fallback={<div className="h-full w-full" />} visible={servicesHeaderInView}>
               <div className="hero-constellation-float-y h-full w-full">
                 <div className={`hero-constellation-pop-tl ${HERO_CONSTELLATION_1_MASK}`} />
               </div>
-            ) : (
-              <div className="h-full w-full" />
-            )}
+            </RevealSwap>
           </div>
           <div className="relative z-10 space-y-10">
             <div
               aria-hidden
               className="pointer-events-none absolute right-2 top-2 z-0 h-12 w-12 max-[1024px]:-translate-y-[55px] sm:right-4 sm:top-4 sm:h-14 sm:w-14 lg:right-4 lg:top-6 lg:h-[77px] lg:w-[77px] xl:right-6 xl:top-8 xl:h-[86px] xl:w-[86px]"
             >
-              {servicesHeaderInView ? (
+              <RevealSwap fallback={<div className="h-full w-full" />} visible={servicesHeaderInView}>
                 <div className="hero-constellation-float-y--opposite hero-constellation-float-y--late h-full w-full">
                   <div
                     className={`hero-constellation-pop-plain hero-constellation-pop-plain--late ${SERVICES_STARS_2_MASK}`}
                   />
                 </div>
-              ) : (
-                <div className="h-full w-full" />
-              )}
+              </RevealSwap>
             </div>
-            <div ref={servicesHeaderRef} className="mx-auto max-w-3xl text-center">
+            <div className="mx-auto max-w-3xl text-center" ref={servicesHeaderRef}>
               <p className="text-[12px] font-medium uppercase tracking-[0.5px] text-[#00373e]">
                 {t("homeServicesEyebrow")}
               </p>
@@ -1673,7 +1461,7 @@ export default function HomePage() {
                   <p className="text-[34px] font-semibold leading-tight tracking-[0.5px] text-[#00373e]">
                     {t("homeSvcPriceFree")}
                   </p>
-                  <div className={SERVICE_CARD_FREE_PRICE_NOTE_SPACER_CLASS} aria-hidden />
+                  <div aria-hidden className={SERVICE_CARD_FREE_PRICE_NOTE_SPACER_CLASS} />
                   <PrimaryButton className="-mt-[10px] !text-[17px]">{t("homeBtnChoose")}</PrimaryButton>
                 </div>
               </article>
@@ -1786,9 +1574,9 @@ export default function HomePage() {
 
         {/* FAQ */}
         <section
+          className="scroll-mt-28 grid gap-12 overflow-x-clip lg:grid-cols-2 lg:gap-16"
           id="faq"
           ref={faqExplosionDecorRef}
-          className="scroll-mt-28 grid gap-12 overflow-x-clip lg:grid-cols-2 lg:gap-16"
         >
           <div className="space-y-6">
             <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">{t("homeFaqEyebrow")}</p>
@@ -1806,7 +1594,7 @@ export default function HomePage() {
                 aria-hidden
                 className={`pointer-events-none absolute right-0 top-full z-10 mt-3 h-12 w-12 translate-x-6 -translate-y-10 transition-opacity duration-300 max-sm:right-2 max-sm:mt-1 max-sm:translate-x-[-8px] max-sm:-translate-y-[264px] sm:translate-x-10 sm:-translate-y-12 md:translate-x-[80px] md:-translate-y-[80px] sm:h-14 sm:w-14 lg:mt-4 lg:h-[77px] lg:w-[77px] ${faqExplosionDecorVisible ? "opacity-100" : "opacity-0"}`}
               >
-                {faqExplosionDecorVisible ? (
+                <RevealSwap fallback={<div className="h-full w-full" />} visible={faqExplosionDecorVisible}>
                   <div className="h-full w-full origin-top-right will-change-transform lg:scale-[1.38]">
                     <div className="faq-constellation-sway-x h-full w-full">
                       <div className="h-full w-full origin-center rotate-30">
@@ -1816,9 +1604,7 @@ export default function HomePage() {
                       </div>
                     </div>
                   </div>
-                ) : (
-                  <div className="h-full w-full" />
-                )}
+                </RevealSwap>
               </div>
             </div>
             <div className="relative mt-8 overflow-hidden rounded-[50px] bg-[#f9e6d0] lg:rounded-[60px]">
@@ -1830,8 +1616,8 @@ export default function HomePage() {
                   <img
                     alt=""
                     className="h-auto max-h-full w-full max-w-[380px] object-contain object-bottom"
-                    src="/stars-explosion.png"
                     decoding="async"
+                    src="/stars-explosion.png"
                   />
                 </div>
               </div>
@@ -1850,8 +1636,8 @@ export default function HomePage() {
               ] as const
             ).map(([questionKey, answerKey]) => (
               <details
-                key={questionKey}
                 className="group rounded-[30px] bg-white px-6 py-5 [&_summary::-webkit-details-marker]:hidden"
+                key={questionKey}
               >
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl text-lg font-medium tracking-[0.5px] text-[#00373e]">
                   <span>{t(questionKey)}</span>
@@ -1868,12 +1654,12 @@ export default function HomePage() {
         </section>
 
         {/* Contact */}
-        <section id="contact" className="relative scroll-mt-28 space-y-10 overflow-x-clip">
+        <section className="relative scroll-mt-28 space-y-10 overflow-x-clip" id="contact">
           <div
             aria-hidden
             className="pointer-events-none absolute right-2 top-3 z-10 h-12 w-12 sm:right-6 sm:top-6 sm:h-16 sm:w-16 lg:right-8 lg:top-8 lg:h-24 lg:w-24 xl:h-[106px] xl:w-[106px]"
           >
-            {contactHeaderInView ? (
+            <RevealSwap fallback={<div className="h-full w-full" />} visible={contactHeaderInView}>
               <div className="h-full w-full max-lg:origin-top-right max-lg:-translate-y-[30px] max-lg:scale-[0.8]">
                 <div className="h-full w-full origin-top-right will-change-transform lg:scale-[1.38]">
                   <div className="hero-constellation-float-y h-full w-full">
@@ -1881,12 +1667,10 @@ export default function HomePage() {
                   </div>
                 </div>
               </div>
-            ) : (
-              <div className="h-full w-full" />
-            )}
+            </RevealSwap>
           </div>
 
-          <div ref={contactHeaderRef} className="mx-auto max-w-3xl text-center">
+          <div className="mx-auto max-w-3xl text-center" ref={contactHeaderRef}>
             <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">{t("homeContactEyebrow")}</p>
             <h2 className="mt-4 text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px]">
               {t("homeContactTitle")}
@@ -1950,19 +1734,19 @@ export default function HomePage() {
                     </label>
                     <div>
                       <input
-                        id="contact-field"
-                        name="contact"
-                        type="text"
-                        required
-                        maxLength={100}
                         autoComplete="on"
-                        value={formContact}
+                        className="w-full border-0 border-b border-[#00373e]/20 bg-transparent pb-2 text-xl text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none disabled:opacity-60"
+                        disabled={contactSubmitPending}
+                        id="contact-field"
+                        maxLength={100}
+                        name="contact"
                         onChange={handleFormContactChange}
                         placeholder={
                           contactFieldPlaceholderShort ? t("homePlaceholderContactShort") : t("homePlaceholderContact")
                         }
-                        disabled={contactSubmitPending}
-                        className="w-full border-0 border-b border-[#00373e]/20 bg-transparent pb-2 text-xl text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none disabled:opacity-60"
+                        required
+                        type="text"
+                        value={formContact}
                       />
                     </div>
                   </div>
@@ -1972,16 +1756,16 @@ export default function HomePage() {
                     </label>
                     <div>
                       <textarea
+                        className="w-full resize-none border-0 border-b border-[#00373e]/20 bg-transparent pb-2 text-xl text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none disabled:opacity-60"
+                        disabled={contactSubmitPending}
                         id="contact-message"
-                        name="message"
-                        rows={4}
-                        required
                         maxLength={3000}
-                        value={formMessage}
+                        name="message"
                         onChange={handleFormMessageChange}
                         placeholder={t("homePlaceholderMessage")}
-                        disabled={contactSubmitPending}
-                        className="w-full resize-none border-0 border-b border-[#00373e]/20 bg-transparent pb-2 text-xl text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none disabled:opacity-60"
+                        required
+                        rows={4}
+                        value={formMessage}
                       />
                     </div>
                     <p className="mt-2 text-sm tracking-[0.5px] text-[#00373e]/60">{t("homeFormMessageHint")}</p>
@@ -2039,18 +1823,18 @@ export default function HomePage() {
           </div>
 
           <div
-            ref={footerDecorRef}
             className="relative flex w-full min-w-0 overflow-hidden rounded-[50px] bg-[#00373e] p-6 sm:p-8 lg:min-h-[460px] lg:max-w-[620px] lg:p-12"
+            ref={footerDecorRef}
           >
             <div className="relative z-10 flex max-w-[260px] flex-col justify-center sm:max-w-[280px]">
               <p className="text-balance text-3xl font-bold leading-tight tracking-[0.5px] text-white lg:text-[44px]">
                 {t("homeFooterCtaTitle")}
               </p>
               <button
-                type="button"
+                className="relative mt-10 inline-flex h-[54px] w-fit min-w-[160px] shrink-0 cursor-pointer items-center justify-center self-start rounded-[100px] bg-white px-10 text-[20px] font-semibold tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:bg-[#f4f4f2] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-60"
                 disabled={isHeroCreatePending}
                 onClick={handleHeroCreateProjectClick}
-                className="relative mt-10 inline-flex h-[54px] w-fit min-w-[160px] shrink-0 cursor-pointer items-center justify-center self-start rounded-[100px] bg-white px-10 text-[20px] font-semibold tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:bg-[#f4f4f2] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-60"
+                type="button"
               >
                 {t("homeHeroCta")}
               </button>
@@ -2093,15 +1877,15 @@ export default function HomePage() {
         </p>
       </main>
       <TariffWaitlistModal
-        plan={tariffWaitlistPlan}
         closeLabel={t("homeAriaCloseLightbox")}
+        onDismiss={dismissTariffWaitlist}
+        onSubmit={handleTariffWaitlistSubmit}
+        plan={tariffWaitlistPlan}
+        setWaitlistContact={setWaitlistContact}
+        setWaitlistNote={setWaitlistNote}
         submitPending={waitlistSubmitPending}
         waitlistContact={waitlistContact}
         waitlistNote={waitlistNote}
-        onDismiss={dismissTariffWaitlist}
-        onSubmit={handleTariffWaitlistSubmit}
-        setWaitlistContact={setWaitlistContact}
-        setWaitlistNote={setWaitlistNote}
       />
       <ResourceExampleLightbox
         closeLabel={t("homeAriaCloseLightbox")}

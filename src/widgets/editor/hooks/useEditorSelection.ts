@@ -1,0 +1,125 @@
+import { type RefObject, useCallback, useRef, useState } from "react";
+
+import { type EditorAction, type EditorState } from "@/entities/project";
+
+type EditorSelectionParams = {
+  stateRef: RefObject<EditorState>;
+  dispatchWithHistory: (action: EditorAction) => void;
+};
+
+/**
+ * Selection commands shared by the layer list, canvas clicks and marquee, plus the
+ * "reveal in layer list" request raised after a canvas selection.
+ */
+export function useEditorSelection({ stateRef, dispatchWithHistory }: EditorSelectionParams) {
+  const revealLayerListSeqRef = useRef(0);
+
+  const [revealLayerListRequest, setRevealLayerListRequest] = useState<null | {
+    elementId: string;
+    requestId: number;
+  }>(null);
+
+  const applySelection = useCallback(
+    (elementIds: string[], revealLayerId: null | string) => {
+      dispatchWithHistory({ type: "setSelection", elementIds });
+
+      if (revealLayerId != null) {
+        revealLayerListSeqRef.current += 1;
+        setRevealLayerListRequest({
+          elementId: revealLayerId,
+          requestId: revealLayerListSeqRef.current,
+        });
+      }
+    },
+    [dispatchWithHistory],
+  );
+
+  const handleLayerSelect = useCallback(
+    (elementId: string, additive: boolean) => {
+      if (!additive) {
+        applySelection([elementId], elementId);
+
+        return;
+      }
+
+      const cur = stateRef.current.selectedElementIds;
+      const next = new Set(cur);
+
+      if (next.has(elementId)) {
+        next.delete(elementId);
+      } else {
+        next.add(elementId);
+      }
+
+      applySelection([...next], null);
+    },
+    [applySelection, stateRef],
+  );
+
+  const handleCanvasSelect = useCallback(
+    (elementId: null | string, additive = false) => {
+      if (elementId === null) {
+        dispatchWithHistory({ type: "setSelection", elementIds: [] });
+
+        return;
+      }
+
+      if (!additive) {
+        applySelection([elementId], elementId);
+
+        return;
+      }
+
+      const cur = stateRef.current.selectedElementIds;
+      const next = new Set(cur);
+
+      if (next.has(elementId)) {
+        next.delete(elementId);
+      } else {
+        next.add(elementId);
+      }
+
+      applySelection([...next], null);
+    },
+    [applySelection, dispatchWithHistory, stateRef],
+  );
+
+  const handleMarqueeSelect = useCallback(
+    (elementIds: readonly string[], additive: boolean, additiveMergeBase?: null | readonly string[]) => {
+      const ids = [...elementIds];
+
+      if (additive) {
+        const base = additiveMergeBase ?? stateRef.current.selectedElementIds;
+        const next = new Set(base);
+
+        for (const id of ids) {
+          next.add(id);
+        }
+
+        applySelection([...next], null);
+
+        return;
+      }
+
+      applySelection(ids, ids[0] ?? null);
+    },
+    [applySelection, stateRef],
+  );
+
+  const handleRevealLayerListRequestHandled = useCallback(() => {
+    setRevealLayerListRequest(null);
+  }, []);
+
+  const handleClearSelection = useCallback(() => {
+    handleCanvasSelect(null);
+  }, [handleCanvasSelect]);
+
+  return {
+    revealLayerListRequest,
+    handleRevealLayerListRequestHandled,
+    handleLayerSelect,
+    handleCanvasSelect,
+    handleMarqueeSelect,
+    handleClearSelection,
+  };
+}

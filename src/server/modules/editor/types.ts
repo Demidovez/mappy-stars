@@ -2,32 +2,32 @@ import type { ProjectElementType } from "@/server/modules/common/enums";
 
 /** Input element from the client (mirrors the old ProjectElementInputDto). */
 export interface ProjectElementInput {
-  id?: string;
+  height: number;
   type: ProjectElementType;
-  name?: string;
+  width: number;
   x: number;
   y: number;
-  width: number;
-  height: number;
-  rotation?: number;
-  locked?: boolean;
-  visible?: boolean;
   config?: Record<string, unknown>;
+  id?: string;
+  locked?: boolean;
+  name?: string;
+  rotation?: number;
+  visible?: boolean;
 }
 
 /** Element after normalization, ready to persist (projectId assigned later). */
 export interface NormalizedElement {
+  config: Record<string, unknown>;
+  height: number;
   id: string;
-  type: ProjectElementType;
-  name: string;
   layerOrder: number;
+  locked: boolean;
+  name: string;
+  rotation: number;
+  type: ProjectElementType;
+  visible: boolean;
+  width: number;
   x: number;
   y: number;
-  width: number;
-  height: number;
-  rotation: number;
-  locked: boolean;
-  visible: boolean;
-  config: Record<string, unknown>;
   projectId?: string;
 }

@@ -12,8 +12,8 @@ import {
   duplicateEditorProject,
   getEditorState,
   listProjects,
-  updateProject,
   type ProjectSummary,
+  updateProject,
 } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
 import {
@@ -42,24 +42,24 @@ import {
 } from "@/shared/ui";
 
 type ProjectCardProps = {
-  project: ProjectSummary;
-  duplicatingProjectId: string | null;
-  deleteSaving: boolean;
-  onDuplicate: (project: ProjectSummary) => void;
-  onRename: (project: ProjectSummary) => void;
-  onEditDescription: (project: ProjectSummary) => void;
-  onDelete: (project: ProjectSummary) => void;
-  layerCountUnit: string;
-  lastSavedLabel: string;
-  duplicateLabel: string;
-  renameLabel: string;
-  editDescriptionLabel: string;
   deleteLabel: string;
+  deleteSaving: boolean;
+  duplicateLabel: string;
+  duplicatingProjectId: null | string;
+  editDescriptionLabel: string;
   editorLabel: string;
+  lastSavedLabel: string;
+  layerCountUnit: string;
   menuAriaLabel: string;
+  project: ProjectSummary;
+  renameLabel: string;
+  onDelete: (project: ProjectSummary) => void;
+  onDuplicate: (project: ProjectSummary) => void;
+  onEditDescription: (project: ProjectSummary) => void;
+  onRename: (project: ProjectSummary) => void;
 };
 
-function ProjectCard({
+const ProjectCard = ({
   project,
   duplicatingProjectId,
   deleteSaving,
@@ -75,7 +75,7 @@ function ProjectCard({
   deleteLabel,
   editorLabel,
   menuAriaLabel,
-}: ProjectCardProps) {
+}: ProjectCardProps) => {
   const handleDuplicate = useCallback(() => {
     onDuplicate(project);
   }, [onDuplicate, project]);
@@ -97,8 +97,8 @@ function ProjectCard({
       <CardHeader className="space-y-4 pb-4">
         <div className="flex items-start gap-2">
           <Link
-            href={`/projects/${project.id}`}
             className="min-w-0 flex-1 space-y-1 rounded-md outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+            href={`/projects/${project.id}`}
           >
             <CardTitle>{project.name}</CardTitle>
             {project.description ? (
@@ -110,31 +110,31 @@ function ProjectCard({
           </Link>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button type="button" variant="ghost" size="icon" className="size-9 shrink-0" aria-label={menuAriaLabel}>
+              <Button aria-label={menuAriaLabel} className="size-9 shrink-0" size="icon" type="button" variant="ghost">
                 <EllipsisVerticalIcon className="size-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-48">
               <DropdownMenuItem disabled={duplicatingProjectId !== null || deleteSaving} onSelect={handleDuplicate}>
-                <Copy className="size-4" aria-hidden />
+                <Copy aria-hidden className="size-4" />
                 {duplicateLabel}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem disabled={deleteSaving} onSelect={handleRename}>
-                <PencilLine className="size-4" aria-hidden />
+                <PencilLine aria-hidden className="size-4" />
                 {renameLabel}
               </DropdownMenuItem>
               <DropdownMenuItem disabled={deleteSaving} onSelect={handleEditDescription}>
-                <FileText className="size-4" aria-hidden />
+                <FileText aria-hidden className="size-4" />
                 {editDescriptionLabel}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                variant="destructive"
                 disabled={duplicatingProjectId !== null || deleteSaving}
                 onSelect={handleDelete}
+                variant="destructive"
               >
-                <Trash2 className="size-4" aria-hidden />
+                <Trash2 aria-hidden className="size-4" />
                 {deleteLabel}
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -144,14 +144,14 @@ function ProjectCard({
           <Badge variant="secondary">
             {project.elementCount} {layerCountUnit}
           </Badge>
-          <Button variant="ghost" size="sm" asChild>
+          <Button asChild size="sm" variant="ghost">
             <Link href={`/projects/${project.id}`}>{editorLabel}</Link>
           </Button>
         </div>
       </CardHeader>
     </Card>
   );
-}
+};
 
 export default function ProjectsListPage() {
   const router = useRouter();
@@ -159,15 +159,15 @@ export default function ProjectsListPage() {
   const { t, locale } = useLocale();
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [renameTarget, setRenameTarget] = useState<ProjectSummary | null>(null);
+  const [renameTarget, setRenameTarget] = useState<null | ProjectSummary>(null);
   const [renameName, setRenameName] = useState("");
   const [renameSaving, setRenameSaving] = useState(false);
-  const [descriptionTarget, setDescriptionTarget] = useState<ProjectSummary | null>(null);
+  const [descriptionTarget, setDescriptionTarget] = useState<null | ProjectSummary>(null);
   const [descriptionDraft, setDescriptionDraft] = useState("");
   const [descriptionSaving, setDescriptionSaving] = useState(false);
-  const [projectDialogError, setProjectDialogError] = useState<string | null>(null);
-  const [duplicatingProjectId, setDuplicatingProjectId] = useState<string | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<ProjectSummary | null>(null);
+  const [projectDialogError, setProjectDialogError] = useState<null | string>(null);
+  const [duplicatingProjectId, setDuplicatingProjectId] = useState<null | string>(null);
+  const [deleteTarget, setDeleteTarget] = useState<null | ProjectSummary>(null);
   const [deleteSaving, setDeleteSaving] = useState(false);
 
   useEffect(() => {
@@ -180,7 +180,7 @@ export default function ProjectsListPage() {
     let cancelled = false;
 
     setIsLoading(true);
-    listProjects()
+    void listProjects()
       .then((data) => {
         if (!cancelled) {
           setProjects(data);
@@ -407,28 +407,28 @@ export default function ProjectsListPage() {
           <div className="grid gap-4">
             {projects.map((project) => (
               <ProjectCard
-                key={project.id}
-                project={project}
-                duplicatingProjectId={duplicatingProjectId}
-                deleteSaving={deleteSaving}
-                onDuplicate={handleCardDuplicate}
-                onRename={handleCardRename}
-                onEditDescription={handleCardEditDescription}
-                onDelete={handleCardDelete}
-                layerCountUnit={t("layerCountUnit")}
-                lastSavedLabel={t("lastSaved")}
-                duplicateLabel={t("duplicateProject")}
-                renameLabel={t("renameProject")}
-                editDescriptionLabel={t("editProjectDescription")}
                 deleteLabel={t("deleteProject")}
+                deleteSaving={deleteSaving}
+                duplicateLabel={t("duplicateProject")}
+                duplicatingProjectId={duplicatingProjectId}
+                editDescriptionLabel={t("editProjectDescription")}
                 editorLabel={t("editor")}
+                key={project.id}
+                lastSavedLabel={t("lastSaved")}
+                layerCountUnit={t("layerCountUnit")}
                 menuAriaLabel={t("projectMenuAriaLabel")}
+                onDelete={handleCardDelete}
+                onDuplicate={handleCardDuplicate}
+                onEditDescription={handleCardEditDescription}
+                onRename={handleCardRename}
+                project={project}
+                renameLabel={t("renameProject")}
               />
             ))}
           </div>
         )}
 
-        <Dialog open={renameTarget !== null} onOpenChange={handleRenameDialogOpenChange}>
+        <Dialog onOpenChange={handleRenameDialogOpenChange} open={renameTarget !== null}>
           <DialogContent showCloseButton={!renameSaving}>
             <DialogHeader>
               <DialogTitle>{t("renameProject")}</DialogTitle>
@@ -436,26 +436,26 @@ export default function ProjectsListPage() {
             <div className="grid gap-2">
               <Label htmlFor="project-rename-input">{t("projectName")}</Label>
               <Input
-                id="project-rename-input"
-                value={renameName}
-                onChange={handleRenameNameChange}
-                maxLength={120}
                 disabled={renameSaving}
+                id="project-rename-input"
+                maxLength={120}
+                onChange={handleRenameNameChange}
+                value={renameName}
               />
             </div>
             {projectDialogError ? <p className="text-sm text-destructive">{projectDialogError}</p> : null}
             <DialogFooter>
-              <Button type="button" variant="outline" disabled={renameSaving} onClick={handleRenameCancelClick}>
+              <Button disabled={renameSaving} onClick={handleRenameCancelClick} type="button" variant="outline">
                 {t("cancel")}
               </Button>
-              <Button type="button" disabled={!renameName.trim() || renameSaving} onClick={handleRenameSaveClick}>
+              <Button disabled={!renameName.trim() || renameSaving} onClick={handleRenameSaveClick} type="button">
                 {renameSaving ? "…" : t("save")}
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
 
-        <Dialog open={descriptionTarget !== null} onOpenChange={handleDescriptionDialogOpenChange}>
+        <Dialog onOpenChange={handleDescriptionDialogOpenChange} open={descriptionTarget !== null}>
           <DialogContent showCloseButton={!descriptionSaving}>
             <DialogHeader>
               <DialogTitle>{t("editProjectDescription")}</DialogTitle>
@@ -463,42 +463,42 @@ export default function ProjectsListPage() {
             <div className="grid gap-2">
               <Label htmlFor="project-description-input">{t("projectDescription")}</Label>
               <Textarea
+                disabled={descriptionSaving}
                 id="project-description-input"
+                maxLength={300}
+                onChange={handleDescriptionDraftChange}
                 rows={4}
                 value={descriptionDraft}
-                onChange={handleDescriptionDraftChange}
-                maxLength={300}
-                disabled={descriptionSaving}
               />
             </div>
             {projectDialogError ? <p className="text-sm text-destructive">{projectDialogError}</p> : null}
             <DialogFooter>
               <Button
-                type="button"
-                variant="outline"
                 disabled={descriptionSaving}
                 onClick={handleDescriptionCancelClick}
+                type="button"
+                variant="outline"
               >
                 {t("cancel")}
               </Button>
-              <Button type="button" disabled={descriptionSaving} onClick={handleDescriptionSaveClick}>
+              <Button disabled={descriptionSaving} onClick={handleDescriptionSaveClick} type="button">
                 {descriptionSaving ? "…" : t("save")}
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
 
-        <Dialog open={deleteTarget !== null} onOpenChange={handleDeleteDialogOpenChange}>
+        <Dialog onOpenChange={handleDeleteDialogOpenChange} open={deleteTarget !== null}>
           <DialogContent showCloseButton={!deleteSaving}>
             <DialogHeader>
               <DialogTitle>{t("deleteProjectConfirmTitle")}</DialogTitle>
               <DialogDescription>{t("deleteProjectConfirmDescription")}</DialogDescription>
             </DialogHeader>
             <DialogFooter>
-              <Button type="button" variant="outline" disabled={deleteSaving} onClick={handleDeleteCancelClick}>
+              <Button disabled={deleteSaving} onClick={handleDeleteCancelClick} type="button" variant="outline">
                 {t("cancel")}
               </Button>
-              <Button type="button" variant="destructive" disabled={deleteSaving} onClick={handleDeleteConfirmClick}>
+              <Button disabled={deleteSaving} onClick={handleDeleteConfirmClick} type="button" variant="destructive">
                 {deleteSaving ? "…" : t("delete")}
               </Button>
             </DialogFooter>

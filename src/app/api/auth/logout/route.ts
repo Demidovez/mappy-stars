@@ -6,10 +6,10 @@ import { withErrorHandling } from "@/server/http/errors";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export const POST = withErrorHandling(async () => {
+export const POST = withErrorHandling(() => {
   const res = NextResponse.json({ success: true });
 
   clearRefreshTokenCookie(res);
 
-  return res;
+  return Promise.resolve(res);
 });

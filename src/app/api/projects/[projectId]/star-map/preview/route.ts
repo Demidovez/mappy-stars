@@ -49,7 +49,7 @@ function starMapPreviewEtag(projectId: string, config: string): string {
   return `"${hash}"`;
 }
 
-function ifNoneMatchSatisfies(header: string | null, etag: string): boolean {
+function ifNoneMatchSatisfies(header: null | string, etag: string): boolean {
   if (!header?.trim()) {
     return false;
   }

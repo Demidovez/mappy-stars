@@ -17,6 +17,6 @@ export function verifyGuestToken(token: string, expectedHash: string): boolean {
   return timingSafeEqual(actual, expected);
 }
 
-export function readGuestTokenHeader(req: Request): string | null {
+export function readGuestTokenHeader(req: Request): null | string {
   return req.headers.get("x-guest-token");
 }

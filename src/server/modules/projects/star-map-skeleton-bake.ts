@@ -1,8 +1,8 @@
 import {
   DOMParser,
-  XMLSerializer,
   type Document as XmldomDocument,
   type Element as XmldomElement,
+  XMLSerializer,
 } from "@xmldom/xmldom";
 
 import { mergeStarMapThemeDefaults } from "@/server/modules/map-theme/merge-defaults";
@@ -36,7 +36,7 @@ function walkElements(node: XmldomElement, visit: (el: XmldomElement) => void): 
   }
 }
 
-function paintStrokeShapes(group: XmldomElement | null, style: MapLayerStyle): void {
+function paintStrokeShapes(group: null | XmldomElement, style: MapLayerStyle): void {
   if (!group) {
     return;
   }
@@ -55,7 +55,7 @@ function paintStrokeShapes(group: XmldomElement | null, style: MapLayerStyle): v
   });
 }
 
-function paintFillShapes(group: XmldomElement | null, style: MapLayerStyle): void {
+function paintFillShapes(group: null | XmldomElement, style: MapLayerStyle): void {
   if (!group) {
     return;
   }
@@ -83,6 +83,10 @@ function bakeLabels(doc: XmldomDocument, layers: Record<string, MapLayerStyle>):
 
   for (let i = 0; i < roots.length; i++) {
     const g = roots[i];
+
+    if (g == null) {
+      continue;
+    }
 
     if (g.getAttribute("data-label-kind") && g.getAttribute("data-text") !== null) {
       toProcess.push(g);

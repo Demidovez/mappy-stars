@@ -16,11 +16,11 @@ export const POSTER_DIMENSION_TOLERANCE_PX = 2;
 export const POSTER_PRESET_CUSTOM_ID = "custom";
 
 export interface PosterPreset {
-  id: string;
+  heightMm: number;
   /** Key in i18n dictionaries (e.g. posterPresetA4Portrait). */
   i18nKey: string;
+  id: string;
   widthMm: number;
-  heightMm: number;
 }
 
 /** ISO A0–A5, portrait and landscape. */
@@ -103,8 +103,8 @@ export function mmToPosterPxPair(
   widthMm: number,
   heightMm: number,
 ): {
-  posterWidth: number;
   posterHeight: number;
+  posterWidth: number;
 } {
   return {
     posterWidth: Math.max(
@@ -137,17 +137,17 @@ export const POSTER_FORMAT_BASES = [
 export type PosterFormatBaseId = (typeof POSTER_FORMAT_BASES)[number]["id"];
 
 export type PosterFormatMatch =
+  | { kind: "custom" }
   | {
       kind: "format";
-      spec: (typeof POSTER_FORMAT_BASES)[number];
       portrait: boolean;
-    }
-  | { kind: "custom" };
+      spec: (typeof POSTER_FORMAT_BASES)[number];
+    };
 
 export function posterMmForFormatBase(
-  spec: { shortEdgeMm: number; longEdgeMm: number },
+  spec: { longEdgeMm: number; shortEdgeMm: number },
   portrait: boolean,
-): { widthMm: number; heightMm: number } {
+): { heightMm: number; widthMm: number } {
   return portrait
     ? { widthMm: spec.shortEdgeMm, heightMm: spec.longEdgeMm }
     : { widthMm: spec.longEdgeMm, heightMm: spec.shortEdgeMm };
@@ -180,8 +180,8 @@ export function cmToPosterPxPair(
   widthCm: number,
   heightCm: number,
 ): {
-  posterWidth: number;
   posterHeight: number;
+  posterWidth: number;
 } {
   return mmToPosterPxPair(widthCm * 10, heightCm * 10);
 }

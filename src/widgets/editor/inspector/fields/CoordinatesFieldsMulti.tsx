@@ -7,6 +7,7 @@ import { CmBackedPosterPxInput, ColorInput, Input as ShadcnInput } from "@/share
 import { Field } from "../ui/Field";
 import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
 import { SelectFieldMixed } from "../ui/SelectFieldMixed";
+import { pickUniform } from "../utils/pick-uniform";
 
 import type { CoordinatesElement } from "@/entities/project";
 import type { KeyboardEvent } from "react";
@@ -16,7 +17,7 @@ type CoordinatesFieldsMultiProps = {
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
 };
 
-export function CoordinatesFieldsMulti({ elements, onConfigChange }: CoordinatesFieldsMultiProps) {
+export const CoordinatesFieldsMulti = ({ elements, onConfigChange }: CoordinatesFieldsMultiProps) => {
   const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
 
@@ -29,36 +30,12 @@ export function CoordinatesFieldsMulti({ elements, onConfigChange }: Coordinates
     [onConfigChange, elements],
   );
 
-  const pickStr = (read: (e: CoordinatesElement) => string) => {
-    const first = elements[0];
-
-    if (first == null) {
-      return null;
-    }
-
-    const v0 = read(first);
-
-    return elements.every((e) => read(e) === v0) ? v0 : null;
-  };
-
-  const pickNum = (read: (e: CoordinatesElement) => number) => {
-    const first = elements[0];
-
-    if (first == null) {
-      return null;
-    }
-
-    const v0 = read(first);
-
-    return elements.every((e) => read(e) === v0) ? v0 : null;
-  };
-
-  const latU = pickNum((e) => e.config.lat);
-  const lonU = pickNum((e) => e.config.lon);
-  const colorU = pickStr((e) => e.config.color);
-  const fontU = pickStr((e) => e.config.fontFamily);
-  const sizeU = pickNum((e) => e.config.fontSize);
-  const alignU = pickStr((e) => e.config.align);
+  const latU = pickUniform(elements, (e) => e.config.lat);
+  const lonU = pickUniform(elements, (e) => e.config.lon);
+  const colorU = pickUniform(elements, (e) => e.config.color);
+  const fontU = pickUniform(elements, (e) => e.config.fontFamily);
+  const sizeU = pickUniform(elements, (e) => e.config.fontSize);
+  const alignU = pickUniform(elements, (e) => e.config.align);
 
   const handleLatChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => patchAll({ lat: Number(event.target.value) }),
@@ -103,53 +80,52 @@ export function CoordinatesFieldsMulti({ elements, onConfigChange }: Coordinates
     <div className="flex flex-col gap-3">
       <Field label={t("latField")}>
         <ShadcnInput
-          type="number"
-          step="any"
-          value={latU ?? ""}
-          placeholder={latU == null ? t("inspectorMixedValues") : undefined}
           onChange={handleLatChange}
+          placeholder={latU == null ? t("inspectorMixedValues") : undefined}
+          step="any"
+          type="number"
+          value={latU ?? ""}
         />
       </Field>
 
       <Field label={t("lonField")}>
         <ShadcnInput
-          type="number"
-          step="any"
-          value={lonU ?? ""}
-          placeholder={lonU == null ? t("inspectorMixedValues") : undefined}
           onChange={handleLonChange}
+          placeholder={lonU == null ? t("inspectorMixedValues") : undefined}
+          step="any"
+          type="number"
+          value={lonU ?? ""}
         />
       </Field>
 
       <Field label={t("textColor")}>
         <ColorInput
           {...colorPickerSessionProps}
-          value={colorU ?? elements[0]?.config.color ?? ""}
           onChange={handleColorChange}
+          value={colorU ?? elements[0]?.config.color ?? ""}
         />
       </Field>
 
       <Field label={t("fontFamily")}>
         <ShadcnInput
-          value={fontU ?? ""}
-          placeholder={fontU == null ? t("inspectorMixedValues") : undefined}
           onChange={handleFontFamilyChange}
+          placeholder={fontU == null ? t("inspectorMixedValues") : undefined}
+          value={fontU ?? ""}
         />
       </Field>
 
       <Field label={t("fontSize")}>
         <CmBackedPosterPxInput
+          mixedPlaceholder={sizeU == null ? t("inspectorMixedValues") : undefined}
+          onKeyDown={handleFontSizeKeyDown}
+          onPxChange={handleFontSizePxChange}
           px={sizeU}
           pxRounding="font"
-          mixedPlaceholder={sizeU == null ? t("inspectorMixedValues") : undefined}
-          onPxChange={handleFontSizePxChange}
-          onKeyDown={handleFontSizeKeyDown}
         />
       </Field>
 
       <Field label={t("align")}>
         <SelectFieldMixed
-          value={alignU}
           mixedLabel={t("inspectorMixedValues")}
           onChange={handleAlignChange}
           options={[
@@ -157,8 +133,9 @@ export function CoordinatesFieldsMulti({ elements, onConfigChange }: Coordinates
             { value: "center", label: t("center") },
             { value: "right", label: t("right") },
           ]}
+          value={alignU}
         />
       </Field>
     </div>
   );
-}
+};

@@ -5,14 +5,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 const INSPECTOR_SELECT_MIXED = "__inspector_select_mixed__";
 
 type SelectFieldMixedProps = {
-  value: string | null;
   mixedLabel: string;
+  options: Array<{ label: string; value: string }>;
+  value: null | string;
   onChange: (value: string) => void;
-  options: Array<{ value: string; label: string }>;
 };
 
-export function SelectFieldMixed({ value, mixedLabel, onChange, options }: SelectFieldMixedProps) {
-  const selectValue = value === null ? INSPECTOR_SELECT_MIXED : value;
+export const SelectFieldMixed = ({ value, mixedLabel, onChange, options }: SelectFieldMixedProps) => {
+  const selectValue = value ?? INSPECTOR_SELECT_MIXED;
 
   const handleValueChange = useCallback(
     (next: string) => {
@@ -26,7 +26,7 @@ export function SelectFieldMixed({ value, mixedLabel, onChange, options }: Selec
   );
 
   return (
-    <Select value={selectValue} onValueChange={handleValueChange}>
+    <Select onValueChange={handleValueChange} value={selectValue}>
       <SelectTrigger className="w-full">
         <SelectValue />
       </SelectTrigger>
@@ -40,4 +40,4 @@ export function SelectFieldMixed({ value, mixedLabel, onChange, options }: Selec
       </SelectContent>
     </Select>
   );
-}
+};

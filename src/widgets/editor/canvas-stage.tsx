@@ -1,21 +1,22 @@
 import { Fullscreen, ImageIcon, Loader2Icon, Redo2, Trash2, Undo2 } from "lucide-react";
 import Image from "next/image";
 import {
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
-  useEffect,
-  useLayoutEffect,
-  useCallback,
-  type CSSProperties,
-  type PointerEvent as ReactPointerEvent,
 } from "react";
 
 import {
   type CanvasFrameElement,
+  type CoordinatesElement,
   type DateElement,
   type DividerElement,
-  type CoordinatesElement,
   type EditorElement,
   type EditorProject,
   type ImageElement,
@@ -23,11 +24,11 @@ import {
   type TextElement,
 } from "@/entities/project";
 import {
+  DIVIDER_CANVAS_RESIZE_MIN_HEIGHT_PX,
+  DIVIDER_CANVAS_RESIZE_MIN_WIDTH_PX,
   fetchStarMapPreview,
   fetchUserImageBlob,
   getStarMapImage,
-  DIVIDER_CANVAS_RESIZE_MIN_HEIGHT_PX,
-  DIVIDER_CANVAS_RESIZE_MIN_WIDTH_PX,
   normalizeStarMapConfig,
   patchDividerDimensionsForFreeResizeAnchorTopLeft,
   patchDividerDimensionsResizeFromCenter,
@@ -35,9 +36,9 @@ import {
   patchImageDimensionsForProportionalResize,
   patchStarMapDimensionsForFreeResizeAnchorTopLeft,
   patchStarMapDimensionsForResize,
+  type StarMapConfig,
   starMapGeometryConfigJson,
   starMapPreviewConfigJson,
-  type StarMapConfig,
 } from "@/shared/api";
 import { isPosterBackgroundSimilarToEditorSelectionAccent } from "@/shared/lib/color";
 import { formatCoordinatesLabel } from "@/shared/lib/format-coordinates";
@@ -58,6 +59,7 @@ import {
 import { cn } from "@/shared/lib/utils";
 import { Button, Slider } from "@/shared/ui";
 
+const CANVAS_FRAME = "canvas-frame";
 const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 8;
 /** User-facing zoom range relative to “fit poster in viewport” (percent). */
@@ -125,7 +127,7 @@ function layerOuterFramePlacementStyle(
   stackIndex: number,
   zoom: number,
   layerOrderDragPreview: boolean,
-  layerOrderDragActiveId: string | null,
+  layerOrderDragActiveId: null | string,
   committedVisibleStackIndexById: Map<string, number>,
 ): CSSProperties {
   const isActiveDragTarget =
@@ -180,6 +182,101 @@ function topmostVisibleElementFromIdSet(
   return found;
 }
 
+function isElementDraggable(elements: readonly EditorElement[], id: string): boolean {
+  const el = elements.find((e) => e.id === id);
+
+  return Boolean(el && !el.locked && el.type !== CANVAS_FRAME);
+}
+
+/**
+ * When overlapping selected layers are clicked, drag the topmost selected one
+ * actually under the pointer instead of the raw DOM hit target.
+ */
+function resolveDragTargetElement(
+  element: EditorElement,
+  poster: { x: number; y: number },
+  ctx: {
+    elements: readonly EditorElement[];
+    selectedElementIds: readonly string[];
+    sortedElements: readonly EditorElement[];
+  },
+): EditorElement {
+  const hitSelectedIds = new Set<string>();
+
+  for (const id of ctx.selectedElementIds) {
+    const el = ctx.elements.find((e) => e.id === id);
+
+    if (!el || el.visible === false || !isElementDraggable(ctx.elements, id)) {
+      continue;
+    }
+
+    if (posterPointInRotatedElementBounds(poster.x, poster.y, el)) {
+      hitSelectedIds.add(id);
+    }
+  }
+
+  if (hitSelectedIds.size === 0) {
+    return element;
+  }
+
+  const topmost = topmostVisibleElementFromIdSet(ctx.sortedElements, hitSelectedIds);
+
+  return topmost && topmost.id !== element.id ? topmost : element;
+}
+
+/** Computes the layer ids to move and applies the resulting selection change. */
+function computeDragMemberIds(
+  element: EditorElement,
+  dragTargetElement: EditorElement,
+  additive: boolean,
+  selectedElementIds: readonly string[],
+  elements: readonly EditorElement[],
+  onSelect: (elementId: string, additive: boolean) => void,
+): string[] {
+  const draggable = (id: string) => isElementDraggable(elements, id);
+
+  if (additive) {
+    const nextSel = new Set(selectedElementIds);
+
+    if (nextSel.has(element.id)) {
+      nextSel.delete(element.id);
+    } else {
+      nextSel.add(element.id);
+    }
+
+    onSelect(element.id, true);
+
+    return [...nextSel].filter(draggable);
+  }
+
+  if (selectedElementIds.includes(dragTargetElement.id) && selectedElementIds.length > 1) {
+    return selectedElementIds.filter(draggable);
+  }
+
+  if (!selectedElementIds.includes(dragTargetElement.id)) {
+    onSelect(dragTargetElement.id, false);
+  }
+
+  return [dragTargetElement.id].filter(draggable);
+}
+
+function collectInitialPositions(
+  memberIds: readonly string[],
+  elements: readonly EditorElement[],
+): Record<string, { x: number; y: number }> {
+  const initialPositions: Record<string, { x: number; y: number }> = {};
+
+  for (const id of memberIds) {
+    const el = elements.find((e) => e.id === id);
+
+    if (el) {
+      initialPositions[id] = { x: el.x, y: el.y };
+    }
+  }
+
+  return initialPositions;
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
@@ -228,7 +325,7 @@ function computeFitFromViewportRect(
   rect: DOMRectReadOnly,
   posterWidth: number,
   posterHeight: number,
-): { zoom: number; panX: number; panY: number } {
+): { panX: number; panY: number; zoom: number } {
   const nextZoom = computeFitZoom(rect.width, rect.height, posterWidth, posterHeight);
 
   return {
@@ -247,7 +344,7 @@ function spaceKeyActivatesCanvasPan(target: EventTarget | null, canvasRoot: HTML
     return false;
   }
 
-  if (!canvasRoot || !canvasRoot.contains(target)) {
+  if (!canvasRoot?.contains(target)) {
     return false;
   }
 
@@ -303,23 +400,23 @@ function posterOverflowMaskStyle(
 }
 
 interface DragState {
-  /** Element under the pointer (snap + drag leader). */
-  primaryId: string;
-  offsetX: number;
-  offsetY: number;
-  /** Unlocked elements that move together (includes primary). */
-  memberIds: readonly string[];
   /** Poster-space positions when the gesture started. */
   initialPositions: Record<string, { x: number; y: number }>;
+  /** Unlocked elements that move together (includes primary). */
+  memberIds: readonly string[];
+  offsetX: number;
+  offsetY: number;
+  /** Element under the pointer (snap + drag leader). */
+  primaryId: string;
 }
 
 interface StarMapResizeGesture {
   elementId: string;
+  resizeMode: "divider" | "image" | "star-map-circle" | "star-map-rect";
+  rotationDeg: number;
+  startHeight: number;
   startPointerPoster: { x: number; y: number };
   startWidth: number;
-  startHeight: number;
-  rotationDeg: number;
-  resizeMode: "star-map-circle" | "star-map-rect" | "image" | "divider";
   /** Poster-space layout top-left at gesture start; used for free resize without aspect lock (image or star-map). */
   imageAnchorPosterX?: number;
   imageAnchorPosterY?: number;
@@ -333,13 +430,176 @@ function pointerEventResizeLocksAspectRatio(event: ReactPointerEvent<Element>): 
 
   const native = event.nativeEvent;
 
-  if (native instanceof PointerEvent) {
-    if (typeof native.getModifierState === "function") {
-      return native.getModifierState("Meta") || native.getModifierState("Control") || native.getModifierState("OS");
-    }
+  if (native instanceof PointerEvent && typeof native.getModifierState === "function") {
+    return native.getModifierState("Meta") || native.getModifierState("Control") || native.getModifierState("OS");
   }
 
   return false;
+}
+
+type ResizeMetrics = { dh: number; dw: number; lockAspect: boolean; maxDim: number; minSide: number };
+
+function freeResizeDim(start: number, delta: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, start + delta));
+}
+
+function computeDividerResizePatch(
+  el: DividerElement,
+  g: StarMapResizeGesture,
+  m: ResizeMetrics,
+): Partial<EditorElement> {
+  let nextW: number;
+  let nextH: number;
+
+  if (m.lockAspect) {
+    ({ nextW, nextH } = computeProportionalResizeDimensions(
+      g.startWidth,
+      g.startHeight,
+      m.dw,
+      m.dh,
+      DIVIDER_CANVAS_RESIZE_MIN_WIDTH_PX,
+      m.maxDim,
+    ));
+  } else {
+    nextW = freeResizeDim(g.startWidth, m.dw, DIVIDER_CANVAS_RESIZE_MIN_WIDTH_PX, m.maxDim);
+    nextH = freeResizeDim(g.startHeight, m.dh, DIVIDER_CANVAS_RESIZE_MIN_HEIGHT_PX, m.maxDim);
+  }
+
+  return m.lockAspect
+    ? patchDividerDimensionsResizeFromCenter(el, nextW, nextH)
+    : patchDividerDimensionsForFreeResizeAnchorTopLeft(
+        nextW,
+        nextH,
+        g.imageAnchorPosterX ?? el.x,
+        g.imageAnchorPosterY ?? el.y,
+      );
+}
+
+function computeImageResizePatch(el: ImageElement, g: StarMapResizeGesture, m: ResizeMetrics): Partial<EditorElement> {
+  let nextW: number;
+  let nextH: number;
+
+  if (m.lockAspect) {
+    ({ nextW, nextH } = computeProportionalResizeDimensions(
+      g.startWidth,
+      g.startHeight,
+      m.dw,
+      m.dh,
+      m.minSide,
+      m.maxDim,
+    ));
+  } else {
+    nextW = freeResizeDim(g.startWidth, m.dw, m.minSide, m.maxDim);
+    nextH = freeResizeDim(g.startHeight, m.dh, m.minSide, m.maxDim);
+  }
+
+  return m.lockAspect
+    ? patchImageDimensionsForProportionalResize(el, nextW, nextH)
+    : patchImageDimensionsForFreeResizeAnchorTopLeft(
+        nextW,
+        nextH,
+        g.imageAnchorPosterX ?? el.x,
+        g.imageAnchorPosterY ?? el.y,
+      );
+}
+
+function computeStarMapResizePatch(
+  el: StarMapElement,
+  g: StarMapResizeGesture,
+  m: ResizeMetrics,
+): Partial<EditorElement> {
+  let nextW: number;
+  let nextH: number;
+
+  if (g.resizeMode === "star-map-circle" && m.lockAspect) {
+    nextW = nextH = freeResizeDim(g.startWidth, (m.dw + m.dh) / 2, m.minSide, m.maxDim);
+  } else if (m.lockAspect && g.resizeMode !== "star-map-circle") {
+    ({ nextW, nextH } = computeProportionalResizeDimensions(
+      g.startWidth,
+      g.startHeight,
+      m.dw,
+      m.dh,
+      m.minSide,
+      m.maxDim,
+    ));
+  } else {
+    nextW = freeResizeDim(g.startWidth, m.dw, m.minSide, m.maxDim);
+    nextH = freeResizeDim(g.startHeight, m.dh, m.minSide, m.maxDim);
+  }
+
+  return m.lockAspect
+    ? patchStarMapDimensionsForResize(el, nextW, nextH)
+    : patchStarMapDimensionsForFreeResizeAnchorTopLeft(
+        el,
+        nextW,
+        nextH,
+        g.imageAnchorPosterX ?? el.x,
+        g.imageAnchorPosterY ?? el.y,
+      );
+}
+
+/** Dispatches a resize gesture to the per-element patch builder, or null when the element type mismatches. */
+function computeResizePatch(
+  el: EditorElement,
+  g: StarMapResizeGesture,
+  m: ResizeMetrics,
+): null | Partial<EditorElement> {
+  if (g.resizeMode === "divider") {
+    return el.type === "divider" ? computeDividerResizePatch(el, g, m) : null;
+  }
+
+  if (g.resizeMode === "image") {
+    return el.type === "image" ? computeImageResizePatch(el, g, m) : null;
+  }
+
+  return el.type === "star-map" ? computeStarMapResizePatch(el, g, m) : null;
+}
+
+/** Poster-space bounds of the rendered map (the inscribed square in circle mode). */
+function starMapMapBounds(
+  isCircle: boolean,
+  origin: { x: number; y: number },
+  w: number,
+  h: number,
+  minSide: number,
+): { h: number; w: number; x: number; y: number } {
+  if (isCircle) {
+    return { x: origin.x + (w - minSide) / 2, y: origin.y + (h - minSide) / 2, w: minSide, h: minSide };
+  }
+
+  return { x: origin.x, y: origin.y, w, h };
+}
+
+function starMapRingCenter(isCircle: boolean, w: number, h: number, minSide: number): { cx: number; cy: number } {
+  return isCircle ? { cx: minSide / 2, cy: minSide / 2 } : { cx: w / 2, cy: h / 2 };
+}
+
+function resizeHandleLabelKey(elementType: EditorElement["type"]): string {
+  if (elementType === "star-map") {
+    return "editorStarMapResizeHandleAria";
+  }
+
+  if (elementType === "image") {
+    return "editorImageResizeHandleAria";
+  }
+
+  return "editorDividerResizeHandleAria";
+}
+
+function layerElementCursorClass(dragActive: boolean, element: EditorElement, spaceHeld: boolean): string {
+  if (dragActive) {
+    return "cursor-grabbing";
+  }
+
+  if (element.locked || element.type === CANVAS_FRAME) {
+    return "cursor-default";
+  }
+
+  if (spaceHeld) {
+    return "cursor-grab";
+  }
+
+  return "cursor-move";
 }
 
 function computeProportionalResizeDimensions(
@@ -349,7 +609,7 @@ function computeProportionalResizeDimensions(
   dh: number,
   minSide: number,
   maxDim: number,
-): { nextW: number; nextH: number } {
+): { nextH: number; nextW: number } {
   const ratio = startHeight > 1e-6 ? startWidth / startHeight : 1;
   const delta = (dw + dh) / 2;
 
@@ -380,8 +640,8 @@ function computeProportionalResizeDimensions(
 }
 
 interface AlignmentGuides {
-  verticalX: number | null;
-  horizontalY: number | null;
+  horizontalY: null | number;
+  verticalX: null | number;
 }
 
 function buildAlignmentTargets(
@@ -398,7 +658,7 @@ function buildAlignmentTargets(
       continue;
     }
 
-    if (el.type === "canvas-frame") {
+    if (el.type === CANVAS_FRAME) {
       continue;
     }
 
@@ -421,13 +681,13 @@ function snapScalarAxis(
   size: number,
   targets: readonly number[],
   threshold: number,
-): { value: number; guide: number | null } {
+): { guide: null | number; value: number } {
   let bestDist = threshold;
   let result = rawStart;
-  let guide: number | null = null;
+  let guide: null | number = null;
 
   for (const t of targets) {
-    const candidates: Array<{ pos: number; dist: number }> = [
+    const candidates: Array<{ dist: number; pos: number }> = [
       { pos: t, dist: Math.abs(rawStart - t) },
       { pos: t - size, dist: Math.abs(rawStart + size - t) },
       { pos: t - size / 2, dist: Math.abs(rawStart + size / 2 - t) },
@@ -447,10 +707,10 @@ function snapScalarAxis(
 
 /** Axis-aligned bounds of an element in poster space (accounts for rotation). */
 function posterAabbForElement(element: EditorElement): {
-  minX: number;
-  minY: number;
   maxX: number;
   maxY: number;
+  minX: number;
+  minY: number;
 } {
   const el = element;
   const rad = (el.rotation * Math.PI) / 180;
@@ -483,15 +743,15 @@ function posterAabbForElement(element: EditorElement): {
 }
 
 function aabbsIntersect(
-  a: { minX: number; minY: number; maxX: number; maxY: number },
-  b: { minX: number; minY: number; maxX: number; maxY: number },
+  a: { maxX: number; maxY: number; minX: number; minY: number },
+  b: { maxX: number; maxY: number; minX: number; minY: number },
 ): boolean {
   return !(a.maxX < b.minX || a.minX > b.maxX || a.maxY < b.minY || a.minY > b.maxY);
 }
 
 function collectElementsInMarquee(
   elements: readonly EditorElement[],
-  marqueePoster: { minX: number; minY: number; maxX: number; maxY: number },
+  marqueePoster: { maxX: number; maxY: number; minX: number; minY: number },
 ): string[] {
   const ids: string[] = [];
 
@@ -500,7 +760,7 @@ function collectElementsInMarquee(
       continue;
     }
 
-    if (el.type === "canvas-frame") {
+    if (el.type === CANVAS_FRAME) {
       continue;
     }
 
@@ -523,55 +783,265 @@ interface ViewportPanDrag {
 }
 
 interface MarqueePointerSession {
+  active: boolean;
+  additive: boolean;
   pointerId: number;
+  root: "stage" | "viewport";
   startClientX: number;
   startClientY: number;
-  additive: boolean;
-  active: boolean;
-  root: "viewport" | "stage";
 }
 
 interface CanvasStageProps {
+  isAuthenticated: boolean;
   project: EditorProject;
   selectedElementIds: readonly string[];
-  isAuthenticated: boolean;
-  onSelect: (elementId: string | null, additive?: boolean) => void;
+  canRedo?: boolean;
+  canUndo?: boolean;
+  /** Undo/redo in the bottom floating HUD; hidden when false. */
+  historyHudVisible?: boolean;
+  /** Layer being reordered in the tree; only this layer uses preview depth in 3D mode. */
+  layerOrderDragActiveId?: null | string;
+  /** Rotate the poster horizontally and separate layers in Z while reordering in the left panel. */
+  layerOrderDragPreview?: boolean;
+  /** While reordering layers in the tree, draw stack using this order (null = project.elements). */
+  layerOrderPreviewElements?: null | readonly EditorElement[];
   onMarqueeSelect: (
     elementIds: readonly string[],
     additive: boolean,
     /** Selection at marquee start; required for correct additive live preview. */
-    additiveMergeBase?: readonly string[] | null,
+    additiveMergeBase?: null | readonly string[],
   ) => void;
   onMoveElements: (moves: ReadonlyArray<{ elementId: string; x: number; y: number }>) => void;
+  onRemoveSelected: () => void;
+  onSelect: (elementId: null | string, additive?: boolean) => void;
   /** Live resize on canvas (not recorded per-frame in undo; use move-gesture snapshot). */
   onStarMapResize: (elementId: string, patch: Partial<EditorElement>) => void;
-  /** After pointer-up commit; e.g. flag server star-map raster refresh after save. */
-  onStarMapResizeGestureEnd?: () => void;
-  onRemoveSelected: () => void;
-  /** Called once when the user starts dragging an element (for undo grouping). */
-  onMoveGestureStart?: () => void;
-  /** Pointer went down on a draggable layer (before the first move). */
-  onCanvasElementDragStart?: () => void;
   /**
    * Pointer released or drag ended. `scheduleAutosave === false` when the pointer
    * leaves the stage (debounce must not restart).
    */
   onCanvasElementDragEnd?: (scheduleAutosave: boolean) => void;
-  /** Undo/redo in the bottom floating HUD; hidden when false. */
-  historyHudVisible?: boolean;
-  canUndo?: boolean;
-  canRedo?: boolean;
-  onUndo?: () => void;
+  /** Pointer went down on a draggable layer (before the first move). */
+  onCanvasElementDragStart?: () => void;
+  /** Called once when the user starts dragging an element (for undo grouping). */
+  onMoveGestureStart?: () => void;
   onRedo?: () => void;
-  /** Rotate the poster horizontally and separate layers in Z while reordering in the left panel. */
-  layerOrderDragPreview?: boolean;
-  /** While reordering layers in the tree, draw stack using this order (null = project.elements). */
-  layerOrderPreviewElements?: readonly EditorElement[] | null;
-  /** Layer being reordered in the tree; only this layer uses preview depth in 3D mode. */
-  layerOrderDragActiveId?: string | null;
+  /** After pointer-up commit; e.g. flag server star-map raster refresh after save. */
+  onStarMapResizeGestureEnd?: () => void;
+  onUndo?: () => void;
 }
 
-export function CanvasStage({
+const AlignmentGuidesOverlay = ({
+  guides,
+  posterHeight,
+  posterWidth,
+  zoom,
+}: {
+  guides: AlignmentGuides | null;
+  posterHeight: number;
+  posterWidth: number;
+  zoom: number;
+}) => {
+  if (!guides || (guides.verticalX === null && guides.horizontalY === null)) {
+    return null;
+  }
+
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 z-15">
+      {guides.verticalX !== null ? (
+        <div
+          className="absolute top-0"
+          style={{
+            left: guides.verticalX * zoom,
+            width: 1,
+            height: posterHeight * zoom,
+            backgroundColor:
+              Math.abs(guides.verticalX - posterWidth / 2) < 1e-3 ? POSTER_CENTER_GUIDE_COLOR : ALIGN_GUIDE_COLOR,
+            boxShadow: "0 0 0 0.5px rgba(255,255,255,0.35)",
+          }}
+        />
+      ) : null}
+      {guides.horizontalY !== null ? (
+        <div
+          className="absolute left-0"
+          style={{
+            top: guides.horizontalY * zoom,
+            height: 1,
+            width: posterWidth * zoom,
+            backgroundColor: ALIGN_GUIDE_COLOR,
+            boxShadow: "0 0 0 0.5px rgba(255,255,255,0.35)",
+          }}
+        />
+      ) : null}
+    </div>
+  );
+};
+
+const MarqueeOverlay = ({
+  box,
+  selectionChromeLight,
+  stroke,
+}: {
+  box: null | { h: number; w: number; x: number; y: number };
+  selectionChromeLight: boolean;
+  stroke: string;
+}) => {
+  if (!box || box.w <= 0 || box.h <= 0) {
+    return null;
+  }
+
+  return (
+    <div
+      aria-hidden
+      className={cn("pointer-events-none absolute z-25", selectionChromeLight ? "bg-white/15" : "bg-[#2198ed]/15")}
+      style={{
+        left: box.x,
+        top: box.y,
+        width: box.w,
+        height: box.h,
+        boxShadow: `inset 0 0 0 1px ${stroke}`,
+      }}
+    />
+  );
+};
+
+interface CanvasZoomHudProps {
+  canRedo: boolean;
+  canUndo: boolean;
+  hasSelection: boolean;
+  historyControlsVisible: boolean;
+  isMultiSelection: boolean;
+  zoomHudRef: RefObject<HTMLDivElement | null>;
+  zoomPercent: number;
+  zoomSliderOpen: boolean;
+  onDeleteSelected: () => void;
+  onFit: () => void;
+  onZoomPanelWheel: (event: React.WheelEvent<HTMLDivElement>) => void;
+  onZoomPercentButtonClick: () => void;
+  onZoomSliderChange: (value: number[]) => void;
+  t: (key: string) => string;
+  onRedo?: () => void;
+  onUndo?: () => void;
+}
+
+const CanvasZoomHud = ({
+  canRedo,
+  canUndo,
+  hasSelection,
+  historyControlsVisible,
+  isMultiSelection,
+  onDeleteSelected,
+  onFit,
+  onRedo,
+  onUndo,
+  onZoomPanelWheel,
+  onZoomPercentButtonClick,
+  onZoomSliderChange,
+  t,
+  zoomHudRef,
+  zoomPercent,
+  zoomSliderOpen,
+}: CanvasZoomHudProps) => (
+  <div
+    className="pointer-events-none absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center"
+    ref={zoomHudRef}
+    role="status"
+  >
+    {zoomSliderOpen ? (
+      <div
+        className="pointer-events-auto mb-2 flex w-48 flex-col gap-1 rounded-lg border border-border/80 bg-background/95 px-3 py-2.5 shadow-lg backdrop-blur-sm"
+        onWheel={onZoomPanelWheel}
+      >
+        <Slider
+          aria-label={t("editorCanvasZoomSliderAria")}
+          max={ZOOM_HUD_MAX_PERCENT_OF_FIT}
+          min={ZOOM_HUD_MIN_PERCENT_OF_FIT}
+          onValueChange={onZoomSliderChange}
+          step={1}
+          value={[zoomPercent]}
+        />
+      </div>
+    ) : null}
+    <div
+      className={cn(
+        "pointer-events-auto flex items-center gap-2 rounded-lg border border-border/80 bg-background/95 px-2.5 py-1.5 text-sm shadow-lg backdrop-blur-sm",
+        "text-foreground",
+      )}
+    >
+      {historyControlsVisible && onUndo && onRedo ? (
+        <>
+          <Button
+            aria-label={t("editorUndoAria")}
+            className="size-7"
+            disabled={!canUndo}
+            onClick={onUndo}
+            size="icon-sm"
+            title={t("editorUndoAria")}
+            type="button"
+            variant="secondary"
+          >
+            <Undo2 aria-hidden className="size-3.5 opacity-80" />
+          </Button>
+          <Button
+            aria-label={t("editorRedoAria")}
+            className="size-7"
+            disabled={!canRedo}
+            onClick={onRedo}
+            size="icon-sm"
+            title={t("editorRedoAria")}
+            type="button"
+            variant="secondary"
+          >
+            <Redo2 aria-hidden className="size-3.5 opacity-80" />
+          </Button>
+          <div aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-border" />
+        </>
+      ) : null}
+      <button
+        aria-expanded={zoomSliderOpen}
+        aria-label={t("editorCanvasZoomPercentAria")}
+        className={cn(
+          "min-w-11 rounded-md px-1 py-0.5 text-left tabular-nums text-muted-foreground transition-colors",
+          "hover:bg-muted/80 hover:text-foreground",
+          zoomSliderOpen && "bg-muted/60 text-foreground",
+        )}
+        onClick={onZoomPercentButtonClick}
+        type="button"
+      >
+        {zoomPercent}%
+      </button>
+      <Button
+        aria-label={t("editorCanvasZoomFitAria")}
+        className="size-7"
+        onClick={onFit}
+        size="icon-sm"
+        title={t("editorCanvasZoomFitAria")}
+        type="button"
+        variant="secondary"
+      >
+        <Fullscreen aria-hidden className="size-3.5 opacity-80" />
+      </Button>
+      {hasSelection ? (
+        <>
+          <div aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-border" />
+          <Button
+            aria-label={isMultiSelection ? t("editorCanvasDeleteSelectedAria") : t("delete")}
+            className="size-7 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            onClick={onDeleteSelected}
+            size="icon-sm"
+            title={isMultiSelection ? t("editorCanvasDeleteSelectedAria") : t("delete")}
+            type="button"
+            variant="secondary"
+          >
+            <Trash2 aria-hidden className="size-3.5" />
+          </Button>
+        </>
+      ) : null}
+    </div>
+  </div>
+);
+
+export const CanvasStage = ({
   project,
   selectedElementIds,
   isAuthenticated,
@@ -592,45 +1062,45 @@ export function CanvasStage({
   layerOrderDragPreview = false,
   layerOrderPreviewElements = null,
   layerOrderDragActiveId = null,
-}: CanvasStageProps) {
+}: CanvasStageProps) => {
   const { t } = useLocale();
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const viewRef = useRef({ zoom: 1, panX: 0, panY: 0 });
-  const panDragRef = useRef<ViewportPanDrag | null>(null);
-  const fittedForRef = useRef<string | null>(null);
+  const panDragRef = useRef<null | ViewportPanDrag>(null);
+  const fittedForRef = useRef<null | string>(null);
   /** Avoid re-fitting on every frame while layer-order drag preview stays active. */
   const layerOrderDragFitLatchRef = useRef(false);
 
   /** View before auto-fit on layer-order drag; restored when drag preview ends. */
-  const viewBeforeLayerOrderDragRef = useRef<{
-    zoom: number;
+  const viewBeforeLayerOrderDragRef = useRef<null | {
     panX: number;
     panY: number;
-  } | null>(null);
+    zoom: number;
+  }>(null);
 
   const [zoom, setZoom] = useState(1);
   const [panX, setPanX] = useState(0);
   const [panY, setPanY] = useState(0);
   const [spaceHeld, setSpaceHeld] = useState(false);
-  const [viewportPanPointerId, setViewportPanPointerId] = useState<number | null>(null);
+  const [viewportPanPointerId, setViewportPanPointerId] = useState<null | number>(null);
   const [dragState, setDragState] = useState<DragState | null>(null);
   const [alignmentGuides, setAlignmentGuides] = useState<AlignmentGuides | null>(null);
   const [zoomSliderOpen, setZoomSliderOpen] = useState(false);
   const zoomHudRef = useRef<HTMLDivElement | null>(null);
   const suppressNextStageClickClearRef = useRef(false);
 
-  const [marqueeBox, setMarqueeBox] = useState<{
+  const [marqueeBox, setMarqueeBox] = useState<null | {
+    h: number;
+    w: number;
     x: number;
     y: number;
-    w: number;
-    h: number;
-  } | null>(null);
+  }>(null);
 
   /** Viewport size for zoom HUD: percent is relative to fit-to-viewport zoom. */
   const [hudViewportSize, setHudViewportSize] = useState<{
-    w: number;
     h: number;
+    w: number;
   }>({ w: 0, h: 0 });
 
   const marqueeSessionRef = useRef<MarqueePointerSession | null>(null);
@@ -639,8 +1109,8 @@ export function CanvasStage({
   const moveHistoryPrimedRef = useRef(false);
   const dragStateRef = useRef<DragState | null>(null);
   /** Viewport capture so move/up work over the grey area outside the poster. */
-  const elementDragPointerIdRef = useRef<number | null>(null);
-  const starMapResizeRef = useRef<StarMapResizeGesture | null>(null);
+  const elementDragPointerIdRef = useRef<null | number>(null);
+  const starMapResizeRef = useRef<null | StarMapResizeGesture>(null);
   /**
    * `releasePointerCapture` fires a synchronous `lostpointercapture`; we must not
    * run that handler during intentional release or it will nest `endElementDrag(false)`
@@ -1077,7 +1547,7 @@ export function CanvasStage({
   const endViewportPan = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = panDragRef.current;
 
-    if (!drag || drag.pointerId !== event.pointerId) {
+    if (drag?.pointerId !== event.pointerId) {
       return;
     }
 
@@ -1180,124 +1650,18 @@ export function CanvasStage({
       const rad = (g.rotationDeg * Math.PI) / 180;
       const cos = Math.cos(rad);
       const sin = Math.sin(rad);
-      const dw = dpx * cos + dpy * sin;
-      const dh = -dpx * sin + dpy * cos;
-      const minSide = 32;
-      const maxDim = Math.max(project.posterWidth, project.posterHeight) * 8;
 
-      if (g.resizeMode === "divider") {
-        if (el.type !== "divider") {
-          return;
-        }
+      const patch = computeResizePatch(el, g, {
+        dw: dpx * cos + dpy * sin,
+        dh: -dpx * sin + dpy * cos,
+        lockAspect: pointerEventResizeLocksAspectRatio(event),
+        maxDim: Math.max(project.posterWidth, project.posterHeight) * 8,
+        minSide: 32,
+      });
 
-        const lockAspect = pointerEventResizeLocksAspectRatio(event);
-        const minDividerProportionalSide = DIVIDER_CANVAS_RESIZE_MIN_WIDTH_PX;
-
-        let nextW: number;
-        let nextH: number;
-
-        if (lockAspect) {
-          ({ nextW, nextH } = computeProportionalResizeDimensions(
-            g.startWidth,
-            g.startHeight,
-            dw,
-            dh,
-            minDividerProportionalSide,
-            maxDim,
-          ));
-        } else {
-          nextW = Math.min(maxDim, Math.max(DIVIDER_CANVAS_RESIZE_MIN_WIDTH_PX, g.startWidth + dw));
-          nextH = Math.min(maxDim, Math.max(DIVIDER_CANVAS_RESIZE_MIN_HEIGHT_PX, g.startHeight + dh));
-        }
-
-        const patch = lockAspect
-          ? patchDividerDimensionsResizeFromCenter(el, nextW, nextH)
-          : patchDividerDimensionsForFreeResizeAnchorTopLeft(
-              nextW,
-              nextH,
-              g.imageAnchorPosterX ?? el.x,
-              g.imageAnchorPosterY ?? el.y,
-            );
-
+      if (patch) {
         onStarMapResize(el.id, patch);
-
-        return;
       }
-
-      if (g.resizeMode === "image") {
-        if (el.type !== "image") {
-          return;
-        }
-
-        const lockAspect = pointerEventResizeLocksAspectRatio(event);
-
-        let nextW: number;
-        let nextH: number;
-
-        if (lockAspect) {
-          ({ nextW, nextH } = computeProportionalResizeDimensions(
-            g.startWidth,
-            g.startHeight,
-            dw,
-            dh,
-            minSide,
-            maxDim,
-          ));
-        } else {
-          nextW = Math.min(maxDim, Math.max(minSide, g.startWidth + dw));
-          nextH = Math.min(maxDim, Math.max(minSide, g.startHeight + dh));
-        }
-
-        const patch = lockAspect
-          ? patchImageDimensionsForProportionalResize(el, nextW, nextH)
-          : patchImageDimensionsForFreeResizeAnchorTopLeft(
-              nextW,
-              nextH,
-              g.imageAnchorPosterX ?? el.x,
-              g.imageAnchorPosterY ?? el.y,
-            );
-
-        onStarMapResize(el.id, patch);
-
-        return;
-      }
-
-      if (el.type !== "star-map") {
-        return;
-      }
-
-      const aspectLock = pointerEventResizeLocksAspectRatio(event);
-
-      let nextW: number;
-      let nextH: number;
-
-      if (g.resizeMode === "star-map-circle") {
-        if (aspectLock) {
-          const side = Math.min(maxDim, Math.max(minSide, g.startWidth + (dw + dh) / 2));
-
-          nextW = nextH = side;
-        } else {
-          nextW = Math.min(maxDim, Math.max(minSide, g.startWidth + dw));
-          nextH = Math.min(maxDim, Math.max(minSide, g.startHeight + dh));
-        }
-      } else if (aspectLock) {
-        ({ nextW, nextH } = computeProportionalResizeDimensions(g.startWidth, g.startHeight, dw, dh, minSide, maxDim));
-      } else {
-        nextW = Math.min(maxDim, Math.max(minSide, g.startWidth + dw));
-        nextH = Math.min(maxDim, Math.max(minSide, g.startHeight + dh));
-      }
-
-      const patch = aspectLock
-        ? patchStarMapDimensionsForResize(el, nextW, nextH)
-        : patchStarMapDimensionsForFreeResizeAnchorTopLeft(
-            el,
-            nextW,
-            nextH,
-            g.imageAnchorPosterX ?? el.x,
-            g.imageAnchorPosterY ?? el.y,
-          );
-
-      onStarMapResize(el.id, patch);
     },
     [onStarMapResize, project.elements, project.posterHeight, project.posterWidth],
   );
@@ -1425,7 +1789,7 @@ export function CanvasStage({
 
       const session = marqueeSessionRef.current;
 
-      if (!session || session.pointerId !== event.pointerId) {
+      if (session?.pointerId !== event.pointerId) {
         return false;
       }
 
@@ -1472,7 +1836,7 @@ export function CanvasStage({
 
       const ms = marqueeSessionRef.current;
 
-      if (ms && ms.root === "viewport" && ms.pointerId === event.pointerId) {
+      if (ms?.root === "viewport" && ms.pointerId === event.pointerId) {
         updateMarqueeBoxFromClient(ms, event.clientX, event.clientY);
 
         return;
@@ -1480,7 +1844,7 @@ export function CanvasStage({
 
       const drag = panDragRef.current;
 
-      if (!drag || drag.pointerId !== event.pointerId) {
+      if (drag?.pointerId !== event.pointerId) {
         return;
       }
 
@@ -1542,7 +1906,7 @@ export function CanvasStage({
 
       const session = marqueeSessionRef.current;
 
-      if (session && session.root === "viewport" && session.pointerId === event.pointerId) {
+      if (session?.root === "viewport" && session.pointerId === event.pointerId) {
         abortMarqueeSession();
 
         return;
@@ -1569,7 +1933,7 @@ export function CanvasStage({
 
       const session = marqueeSessionRef.current;
 
-      if (session && session.root === "viewport" && session.pointerId === event.pointerId) {
+      if (session?.root === "viewport" && session.pointerId === event.pointerId) {
         abortMarqueeSession();
 
         return;
@@ -1615,7 +1979,7 @@ export function CanvasStage({
 
       const session = marqueeSessionRef.current;
 
-      if (session && session.pointerId === event.pointerId && session.root === "stage") {
+      if (session?.pointerId === event.pointerId && session.root === "stage") {
         updateMarqueeBoxFromClient(session, event.clientX, event.clientY);
 
         return;
@@ -1665,7 +2029,7 @@ export function CanvasStage({
 
       const session = marqueeSessionRef.current;
 
-      if (session && session.root === "stage" && session.pointerId === event.pointerId) {
+      if (session?.root === "stage" && session.pointerId === event.pointerId) {
         abortMarqueeSession();
 
         return;
@@ -1678,11 +2042,7 @@ export function CanvasStage({
 
   const handleStagePointerLeave = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (
-        marqueeSessionRef.current &&
-        marqueeSessionRef.current.pointerId === event.pointerId &&
-        marqueeSessionRef.current.root === "stage"
-      ) {
+      if (marqueeSessionRef.current?.pointerId === event.pointerId && marqueeSessionRef.current.root === "stage") {
         return;
       }
 
@@ -1699,7 +2059,7 @@ export function CanvasStage({
     (event: ReactPointerEvent<HTMLDivElement>) => {
       const session = marqueeSessionRef.current;
 
-      if (!session || session.pointerId !== event.pointerId || session.root !== "stage") {
+      if (session?.pointerId !== event.pointerId || session.root !== "stage") {
         return;
       }
 
@@ -1816,67 +2176,26 @@ export function CanvasStage({
       const { zoom: z, panX: px, panY: py } = viewRef.current;
       const p = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
 
-      const isDraggable = (id: string) => {
-        const el = project.elements.find((e) => e.id === id);
-
-        return Boolean(el && !el.locked && el.type !== "canvas-frame");
-      };
-
-      let dragTargetElement = element;
-
       // When several selected layers overlap, prefer dragging the topmost hit
       // among the selection. Do not steal pointer targets from an unselected
       // layer that is visually above a selected one (DOM hit target is `element`).
-      if (!additive && selectedElementIds.length > 0 && selectedIdSet.has(element.id)) {
-        const hitSelectedIds = new Set<string>();
+      const dragTargetElement =
+        !additive && selectedElementIds.length > 0 && selectedIdSet.has(element.id)
+          ? resolveDragTargetElement(element, p, {
+              elements: project.elements,
+              selectedElementIds,
+              sortedElements,
+            })
+          : element;
 
-        for (const id of selectedElementIds) {
-          const el = project.elements.find((e) => e.id === id);
-
-          if (!el || el.visible === false) {
-            continue;
-          }
-
-          if (!isDraggable(id)) {
-            continue;
-          }
-
-          if (posterPointInRotatedElementBounds(p.x, p.y, el)) {
-            hitSelectedIds.add(id);
-          }
-        }
-
-        if (hitSelectedIds.size > 0) {
-          const topmost = topmostVisibleElementFromIdSet(sortedElements, hitSelectedIds);
-
-          if (topmost && topmost.id !== element.id) {
-            dragTargetElement = topmost;
-          }
-        }
-      }
-
-      let memberIds: string[];
-
-      if (additive) {
-        const nextSel = new Set(selectedElementIds);
-
-        if (nextSel.has(element.id)) {
-          nextSel.delete(element.id);
-        } else {
-          nextSel.add(element.id);
-        }
-
-        memberIds = [...nextSel].filter(isDraggable);
-        onSelect(element.id, true);
-      } else if (selectedElementIds.includes(dragTargetElement.id) && selectedElementIds.length > 1) {
-        memberIds = selectedElementIds.filter(isDraggable);
-      } else {
-        if (!selectedElementIds.includes(dragTargetElement.id)) {
-          onSelect(dragTargetElement.id, false);
-        }
-
-        memberIds = [dragTargetElement.id].filter(isDraggable);
-      }
+      const memberIds = computeDragMemberIds(
+        element,
+        dragTargetElement,
+        additive,
+        selectedElementIds,
+        project.elements,
+        onSelect,
+      );
 
       if (memberIds.length === 0) {
         return;
@@ -1886,15 +2205,7 @@ export function CanvasStage({
         return;
       }
 
-      const initialPositions: Record<string, { x: number; y: number }> = {};
-
-      for (const id of memberIds) {
-        const el = project.elements.find((e) => e.id === id);
-
-        if (el) {
-          initialPositions[id] = { x: el.x, y: el.y };
-        }
-      }
+      const initialPositions = collectInitialPositions(memberIds, project.elements);
 
       const nextDrag: DragState = {
         primaryId: dragTargetElement.id,
@@ -1910,7 +2221,7 @@ export function CanvasStage({
       elementDragPointerIdRef.current = event.pointerId;
 
       try {
-        viewportRef.current?.setPointerCapture(event.pointerId);
+        viewportRef.current.setPointerCapture(event.pointerId);
       } catch {
         /* capture may fail in edge environments */
       }
@@ -2144,7 +2455,7 @@ export function CanvasStage({
 
   return (
     <div
-      ref={viewportRef}
+      aria-label="Poster canvas"
       className={cn(
         "relative h-full min-h-0 min-w-0 touch-none overflow-hidden bg-[#ebebeb] select-none dark:bg-[#232323]",
         spaceHeld && viewportPanPointerId === null && "cursor-grab",
@@ -2152,12 +2463,12 @@ export function CanvasStage({
         marqueeBox != null && "cursor-crosshair",
         dragState != null && "cursor-grabbing",
       )}
-      aria-label="Poster canvas"
+      onLostPointerCapture={handleViewportLostPointerCapture}
+      onPointerCancel={handleViewportPointerCancel}
       onPointerDownCapture={handleViewportPointerDownCapture}
       onPointerMove={handleViewportPointerMove}
       onPointerUp={handleViewportPointerUp}
-      onPointerCancel={handleViewportPointerCancel}
-      onLostPointerCapture={handleViewportLostPointerCapture}
+      ref={viewportRef}
     >
       <div
         className="pointer-events-none absolute left-0 top-0 origin-top-left will-change-transform"
@@ -2166,14 +2477,21 @@ export function CanvasStage({
         }}
       >
         <div
-          ref={stageRef}
-          role="button"
-          tabIndex={0}
           className={cn(
             "pointer-events-auto relative shrink-0 overflow-visible outline-none focus-visible:ring-2 focus-visible:ring-ring",
             layerOrderDragPreview && "transform-3d",
             dragState != null && "cursor-grabbing",
           )}
+          onClick={handleStageClick}
+          onKeyDown={handleStageKeyDown}
+          onLostPointerCapture={handleStageLostPointerCapture}
+          onPointerCancel={handleStagePointerCancel}
+          onPointerDown={handleStagePointerDown}
+          onPointerLeave={handleStagePointerLeave}
+          onPointerMove={handleStagePointerMove}
+          onPointerUp={handleStagePointerUp}
+          ref={stageRef}
+          role="button"
           style={{
             width: `${project.posterWidth * zoom}px`,
             height: `${project.posterHeight * zoom}px`,
@@ -2192,42 +2510,35 @@ export function CanvasStage({
                   transition: "transform 300ms cubic-bezier(0.4, 0, 0.2, 1)",
                 }),
           }}
-          onPointerDown={handleStagePointerDown}
-          onPointerMove={handleStagePointerMove}
-          onPointerUp={handleStagePointerUp}
-          onPointerCancel={handleStagePointerCancel}
-          onPointerLeave={handleStagePointerLeave}
-          onLostPointerCapture={handleStageLostPointerCapture}
-          onClick={handleStageClick}
-          onKeyDown={handleStageKeyDown}
+          tabIndex={0}
         >
           <div
+            aria-hidden
             className="pointer-events-none absolute inset-0 z-0"
             style={{ backgroundColor: project.backgroundColor }}
-            aria-hidden
           />
           <PosterCanvasBackground
             isAuthenticated={isAuthenticated}
-            userImageId={project.posterBackgroundImageVisible === false ? null : project.posterBackgroundUserImageId}
             objectFit={project.posterBackgroundObjectFit}
             objectPosition={project.posterBackgroundObjectPosition}
+            userImageId={project.posterBackgroundImageVisible === false ? null : project.posterBackgroundUserImageId}
           />
           {sortedElements.map((element, stackIndex) => (
             <CanvasElementLayer
-              key={element.id}
-              element={element}
-              stackIndex={stackIndex}
-              zoom={zoom}
-              layerOrderDragPreview={layerOrderDragPreview}
-              layerOrderDragActiveId={layerOrderDragActiveId}
               committedVisibleStackIndexById={committedVisibleStackIndexById}
-              project={project}
-              isAuthenticated={isAuthenticated}
               dragState={dragState}
-              spaceHeld={spaceHeld}
+              element={element}
+              isAuthenticated={isAuthenticated}
               isSelected={selectedIdSet.has(element.id)}
+              key={element.id}
+              layerOrderDragActiveId={layerOrderDragActiveId}
+              layerOrderDragPreview={layerOrderDragPreview}
               onLayerPointerDown={handleLayerPointerDown}
               onSelect={onSelect}
+              project={project}
+              spaceHeld={spaceHeld}
+              stackIndex={stackIndex}
+              zoom={zoom}
             />
           ))}
 
@@ -2240,190 +2551,74 @@ export function CanvasStage({
 
                 return (
                   <CanvasSelectionChrome
-                    key={`selection-chrome-${element.id}`}
+                    committedVisibleStackIndexById={committedVisibleStackIndexById}
                     element={element}
+                    key={`selection-chrome-${element.id}`}
+                    layerOrderDragActiveId={layerOrderDragActiveId}
+                    layerOrderDragPreview={layerOrderDragPreview}
+                    onDividerResizeHandlePointerDown={handleDividerResizeHandlePointerDown}
+                    onImageResizeHandlePointerDown={handleImageResizeHandlePointerDown}
+                    onStarMapResizeHandlePointerDown={handleStarMapResizeHandlePointerDown}
+                    selectedElementIdsLength={selectedElementIds.length}
+                    selectionChromeLight={selectionChromeLight}
                     stackIndex={stackIndex}
                     zoom={zoom}
-                    layerOrderDragPreview={layerOrderDragPreview}
-                    layerOrderDragActiveId={layerOrderDragActiveId}
-                    committedVisibleStackIndexById={committedVisibleStackIndexById}
-                    selectionChromeLight={selectionChromeLight}
-                    selectedElementIdsLength={selectedElementIds.length}
-                    onStarMapResizeHandlePointerDown={handleStarMapResizeHandlePointerDown}
-                    onImageResizeHandlePointerDown={handleImageResizeHandlePointerDown}
-                    onDividerResizeHandlePointerDown={handleDividerResizeHandlePointerDown}
                   />
                 );
               })}
             </div>
           ) : null}
 
-          {alignmentGuides && (alignmentGuides.verticalX !== null || alignmentGuides.horizontalY !== null) ? (
-            <div className="pointer-events-none absolute inset-0 z-15" aria-hidden>
-              {alignmentGuides.verticalX !== null ? (
-                <div
-                  className="absolute top-0"
-                  style={{
-                    left: alignmentGuides.verticalX * zoom,
-                    width: 1,
-                    height: project.posterHeight * zoom,
-                    backgroundColor:
-                      Math.abs(alignmentGuides.verticalX - project.posterWidth / 2) < 1e-3
-                        ? POSTER_CENTER_GUIDE_COLOR
-                        : ALIGN_GUIDE_COLOR,
-                    boxShadow: "0 0 0 0.5px rgba(255,255,255,0.35)",
-                  }}
-                />
-              ) : null}
-              {alignmentGuides.horizontalY !== null ? (
-                <div
-                  className="absolute left-0"
-                  style={{
-                    top: alignmentGuides.horizontalY * zoom,
-                    height: 1,
-                    width: project.posterWidth * zoom,
-                    backgroundColor: ALIGN_GUIDE_COLOR,
-                    boxShadow: "0 0 0 0.5px rgba(255,255,255,0.35)",
-                  }}
-                />
-              ) : null}
-            </div>
-          ) : null}
+          <AlignmentGuidesOverlay
+            guides={alignmentGuides}
+            posterHeight={project.posterHeight}
+            posterWidth={project.posterWidth}
+            zoom={zoom}
+          />
         </div>
       </div>
 
-      {marqueeBox != null && marqueeBox.w > 0 && marqueeBox.h > 0 ? (
-        <div
-          className={cn("pointer-events-none absolute z-25", selectionChromeLight ? "bg-white/15" : "bg-[#2198ed]/15")}
-          style={{
-            left: marqueeBox.x,
-            top: marqueeBox.y,
-            width: marqueeBox.w,
-            height: marqueeBox.h,
-            boxShadow: `inset 0 0 0 1px ${marqueeStroke}`,
-          }}
-          aria-hidden
-        />
-      ) : null}
+      <MarqueeOverlay box={marqueeBox} selectionChromeLight={selectionChromeLight} stroke={marqueeStroke} />
 
-      <div
-        ref={zoomHudRef}
-        className="pointer-events-none absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center"
-        role="status"
-      >
-        {zoomSliderOpen ? (
-          <div
-            className="pointer-events-auto mb-2 flex w-48 flex-col gap-1 rounded-lg border border-border/80 bg-background/95 px-3 py-2.5 shadow-lg backdrop-blur-sm"
-            onWheel={handleZoomPanelWheel}
-          >
-            <Slider
-              aria-label={t("editorCanvasZoomSliderAria")}
-              min={ZOOM_HUD_MIN_PERCENT_OF_FIT}
-              max={ZOOM_HUD_MAX_PERCENT_OF_FIT}
-              step={1}
-              value={[zoomPercentForHud]}
-              onValueChange={handleZoomSliderChange}
-            />
-          </div>
-        ) : null}
-        <div
-          className={cn(
-            "pointer-events-auto flex items-center gap-2 rounded-lg border border-border/80 bg-background/95 px-2.5 py-1.5 text-sm shadow-lg backdrop-blur-sm",
-            "text-foreground",
-          )}
-        >
-          {historyHudVisible && onUndo && onRedo ? (
-            <>
-              <Button
-                type="button"
-                variant="secondary"
-                size="icon-sm"
-                className="size-7"
-                disabled={!canUndo}
-                aria-label={t("editorUndoAria")}
-                title={t("editorUndoAria")}
-                onClick={onUndo}
-              >
-                <Undo2 className="size-3.5 opacity-80" aria-hidden />
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="icon-sm"
-                className="size-7"
-                disabled={!canRedo}
-                aria-label={t("editorRedoAria")}
-                title={t("editorRedoAria")}
-                onClick={onRedo}
-              >
-                <Redo2 className="size-3.5 opacity-80" aria-hidden />
-              </Button>
-              <div className="mx-0.5 h-5 w-px shrink-0 bg-border" aria-hidden />
-            </>
-          ) : null}
-          <button
-            type="button"
-            className={cn(
-              "min-w-11 rounded-md px-1 py-0.5 text-left tabular-nums text-muted-foreground transition-colors",
-              "hover:bg-muted/80 hover:text-foreground",
-              zoomSliderOpen && "bg-muted/60 text-foreground",
-            )}
-            aria-expanded={zoomSliderOpen}
-            aria-label={t("editorCanvasZoomPercentAria")}
-            onClick={handleZoomPercentButtonClick}
-          >
-            {zoomPercentForHud}%
-          </button>
-          <Button
-            type="button"
-            variant="secondary"
-            size="icon-sm"
-            className="size-7"
-            aria-label={t("editorCanvasZoomFitAria")}
-            title={t("editorCanvasZoomFitAria")}
-            onClick={applyFitToViewport}
-          >
-            <Fullscreen className="size-3.5 opacity-80" aria-hidden />
-          </Button>
-          {selectedElementIds.length > 0 ? (
-            <>
-              <div className="mx-0.5 h-5 w-px shrink-0 bg-border" aria-hidden />
-              <Button
-                type="button"
-                variant="secondary"
-                size="icon-sm"
-                className="size-7 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                aria-label={selectedElementIds.length > 1 ? t("editorCanvasDeleteSelectedAria") : t("delete")}
-                title={selectedElementIds.length > 1 ? t("editorCanvasDeleteSelectedAria") : t("delete")}
-                onClick={handleDeleteSelectedClick}
-              >
-                <Trash2 className="size-3.5" aria-hidden />
-              </Button>
-            </>
-          ) : null}
-        </div>
-      </div>
+      <CanvasZoomHud
+        canRedo={canRedo}
+        canUndo={canUndo}
+        hasSelection={selectedElementIds.length > 0}
+        historyControlsVisible={historyHudVisible}
+        isMultiSelection={selectedElementIds.length > 1}
+        onDeleteSelected={handleDeleteSelectedClick}
+        onFit={applyFitToViewport}
+        onRedo={onRedo}
+        onUndo={onUndo}
+        onZoomPanelWheel={handleZoomPanelWheel}
+        onZoomPercentButtonClick={handleZoomPercentButtonClick}
+        onZoomSliderChange={handleZoomSliderChange}
+        t={t}
+        zoomHudRef={zoomHudRef}
+        zoomPercent={zoomPercentForHud}
+        zoomSliderOpen={zoomSliderOpen}
+      />
     </div>
   );
-}
+};
 
 interface CanvasElementLayerProps {
+  committedVisibleStackIndexById: Map<string, number>;
+  dragState: DragState | null;
   element: EditorElement;
+  isAuthenticated: boolean;
+  isSelected: boolean;
+  layerOrderDragActiveId: null | string;
+  layerOrderDragPreview: boolean;
+  project: EditorProject;
+  spaceHeld: boolean;
   stackIndex: number;
   zoom: number;
-  layerOrderDragPreview: boolean;
-  layerOrderDragActiveId: string | null;
-  committedVisibleStackIndexById: Map<string, number>;
-  project: EditorProject;
-  isAuthenticated: boolean;
-  dragState: DragState | null;
-  spaceHeld: boolean;
-  isSelected: boolean;
   onLayerPointerDown: (element: EditorElement, event: ReactPointerEvent<HTMLDivElement | SVGRectElement>) => void;
-  onSelect: (elementId: string | null, additive?: boolean) => void;
+  onSelect: (elementId: null | string, additive?: boolean) => void;
 }
 
-function CanvasElementLayer({
+const CanvasElementLayer = ({
   element,
   stackIndex,
   zoom,
@@ -2437,19 +2632,12 @@ function CanvasElementLayer({
   isSelected,
   onLayerPointerDown,
   onSelect,
-}: CanvasElementLayerProps) {
+}: CanvasElementLayerProps) => {
   const isLayerOrderHiddenGhost =
     layerOrderDragPreview && layerOrderDragActiveId === element.id && element.visible === false;
 
-  let elementCursorClass = "cursor-move";
-
-  if (dragState != null) {
-    elementCursorClass = "cursor-grabbing";
-  } else if (element.locked || element.type === "canvas-frame") {
-    elementCursorClass = "cursor-default";
-  } else if (spaceHeld) {
-    elementCursorClass = "cursor-grab";
-  }
+  const isNonInteractive = element.type === CANVAS_FRAME || isLayerOrderHiddenGhost;
+  const elementCursorClass = layerElementCursorClass(dragState != null, element, spaceHeld);
 
   const handlePointerDown = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -2484,16 +2672,18 @@ function CanvasElementLayer({
 
   return (
     <div
-      role="button"
-      tabIndex={element.type === "canvas-frame" || isLayerOrderHiddenGhost ? -1 : 0}
       className={cn(
         "absolute outline-none",
         layerOrderDragPreview && "transform-3d",
         !isSelected && "focus-visible:ring-2 focus-visible:ring-ring",
-        element.type === "canvas-frame" && "pointer-events-none",
+        element.type === CANVAS_FRAME && "pointer-events-none",
         isLayerOrderHiddenGhost && "pointer-events-none opacity-50",
         elementCursorClass,
       )}
+      onClick={isNonInteractive ? undefined : handleClick}
+      onKeyDown={isLayerOrderHiddenGhost ? undefined : handleKeyDown}
+      onPointerDown={isNonInteractive ? undefined : handlePointerDown}
+      role="button"
       style={layerOuterFramePlacementStyle(
         element,
         stackIndex,
@@ -2502,16 +2692,14 @@ function CanvasElementLayer({
         layerOrderDragActiveId,
         committedVisibleStackIndexById,
       )}
-      onPointerDown={element.type === "canvas-frame" || isLayerOrderHiddenGhost ? undefined : handlePointerDown}
-      onClick={element.type === "canvas-frame" || isLayerOrderHiddenGhost ? undefined : handleClick}
-      onKeyDown={isLayerOrderHiddenGhost ? undefined : handleKeyDown}
+      tabIndex={isNonInteractive ? -1 : 0}
     >
       <div className="relative h-full w-full">
         <div
           className={cn(
             "h-full w-full transition-none",
             element.type === "star-map" ? "overflow-visible" : "overflow-hidden",
-            element.type === "canvas-frame" && "pointer-events-none",
+            element.type === CANVAS_FRAME && "pointer-events-none",
           )}
           style={
             element.type === "star-map"
@@ -2532,29 +2720,29 @@ function CanvasElementLayer({
             project,
             isAuthenticated,
             zoom,
-            element.type === "canvas-frame" ? handleCanvasFrameStrokePointerDown : undefined,
+            element.type === CANVAS_FRAME ? handleCanvasFrameStrokePointerDown : undefined,
           )}
         </div>
       </div>
     </div>
   );
-}
+};
 
 interface CanvasSelectionChromeProps {
+  committedVisibleStackIndexById: Map<string, number>;
   element: EditorElement;
+  layerOrderDragActiveId: null | string;
+  layerOrderDragPreview: boolean;
+  selectedElementIdsLength: number;
+  selectionChromeLight: boolean;
   stackIndex: number;
   zoom: number;
-  layerOrderDragPreview: boolean;
-  layerOrderDragActiveId: string | null;
-  committedVisibleStackIndexById: Map<string, number>;
-  selectionChromeLight: boolean;
-  selectedElementIdsLength: number;
-  onStarMapResizeHandlePointerDown: (element: StarMapElement, event: ReactPointerEvent<HTMLButtonElement>) => void;
-  onImageResizeHandlePointerDown: (element: ImageElement, event: ReactPointerEvent<HTMLButtonElement>) => void;
   onDividerResizeHandlePointerDown: (element: DividerElement, event: ReactPointerEvent<HTMLButtonElement>) => void;
+  onImageResizeHandlePointerDown: (element: ImageElement, event: ReactPointerEvent<HTMLButtonElement>) => void;
+  onStarMapResizeHandlePointerDown: (element: StarMapElement, event: ReactPointerEvent<HTMLButtonElement>) => void;
 }
 
-function CanvasSelectionChrome({
+const CanvasSelectionChrome = ({
   element,
   stackIndex,
   zoom,
@@ -2566,7 +2754,7 @@ function CanvasSelectionChrome({
   onStarMapResizeHandlePointerDown,
   onImageResizeHandlePointerDown,
   onDividerResizeHandlePointerDown,
-}: CanvasSelectionChromeProps) {
+}: CanvasSelectionChromeProps) => {
   const { t } = useLocale();
   const selectionChromePad = selectionChromePadForElement(element);
 
@@ -2576,9 +2764,9 @@ function CanvasSelectionChrome({
   const handleResizeHandlePointerDown = useCallback(
     (event: ReactPointerEvent<HTMLButtonElement>) => {
       if (element.type === "star-map") {
-        onStarMapResizeHandlePointerDown(element as StarMapElement, event);
+        onStarMapResizeHandlePointerDown(element, event);
       } else if (element.type === "image") {
-        onImageResizeHandlePointerDown(element as ImageElement, event);
+        onImageResizeHandlePointerDown(element, event);
       } else {
         onDividerResizeHandlePointerDown(element as DividerElement, event);
       }
@@ -2603,11 +2791,11 @@ function CanvasSelectionChrome({
           "absolute z-10 max-w-48 translate-y-px truncate rounded-t-[3px] px-1.5 py-0.5 text-left text-[11px] font-medium leading-tight shadow-sm",
           selectionChromeLight ? "bg-white text-neutral-900" : "bg-[#2198ed] text-white",
         )}
-        title={element.name}
         style={{
           left: `${-selectionChromePad.padX * zoom}px`,
           bottom: `calc(100% + ${selectionChromePad.padY * zoom}px)`,
         }}
+        title={element.name}
       >
         {element.name}
       </span>
@@ -2630,50 +2818,29 @@ function CanvasSelectionChrome({
         >
           {showResizeHandle ? (
             <button
-              type="button"
+              aria-label={t(resizeHandleLabelKey(element.type))}
               className={cn(
                 "pointer-events-auto absolute bottom-0 right-0 z-2 size-2.5 translate-x-1/2 translate-y-1/2 rounded-full border-2 bg-white shadow-sm touch-none cursor-nwse-resize",
                 selectionChromeLight ? "border-neutral-900" : "border-[#2198ed]",
               )}
-              aria-label={
-                element.type === "star-map"
-                  ? t("editorStarMapResizeHandleAria")
-                  : element.type === "image"
-                    ? t("editorImageResizeHandleAria")
-                    : t("editorDividerResizeHandleAria")
-              }
-              title={
-                element.type === "star-map"
-                  ? t("editorStarMapResizeHandleAria")
-                  : element.type === "image"
-                    ? t("editorImageResizeHandleAria")
-                    : t("editorDividerResizeHandleAria")
-              }
               onPointerDown={handleResizeHandlePointerDown}
+              title={t(resizeHandleLabelKey(element.type))}
+              type="button"
             />
           ) : null}
         </div>
       </div>
     </div>
   );
-}
+};
 
-function PosterCanvasBackground({
-  userImageId,
-  objectFit,
-  objectPosition,
-  isAuthenticated,
-}: {
-  userImageId: string | null;
-  objectFit: PosterBackgroundObjectFit;
-  objectPosition: PosterBackgroundObjectPosition;
-  isAuthenticated: boolean;
-}) {
-  const id = userImageId?.trim() ?? "";
-  const cssObjectPosition = posterBackgroundCssObjectPosition(objectPosition);
-  const cssObjectFit: CSSProperties["objectFit"] = objectFit === "fill" ? "fill" : objectFit;
-  const [url, setUrl] = useState<string | null>(null);
-  const blobUrlRef = useRef<string | null>(null);
+/**
+ * Loads a user image into an object URL, refreshing when `id` / auth changes and
+ * revoking the previous URL on cleanup. Returns null until loaded (or disabled).
+ */
+function useUserImageObjectUrl(id: string, isAuthenticated: boolean): null | string {
+  const [url, setUrl] = useState<null | string>(null);
+  const blobUrlRef = useRef<null | string>(null);
 
   useEffect(() => {
     if (!isAuthenticated || !id) {
@@ -2730,6 +2897,25 @@ function PosterCanvasBackground({
       }
     };
   }, [id, isAuthenticated]);
+
+  return url;
+}
+
+const PosterCanvasBackground = ({
+  userImageId,
+  objectFit,
+  objectPosition,
+  isAuthenticated,
+}: {
+  isAuthenticated: boolean;
+  objectFit: PosterBackgroundObjectFit;
+  objectPosition: PosterBackgroundObjectPosition;
+  userImageId: null | string;
+}) => {
+  const id = userImageId?.trim() ?? "";
+  const cssObjectPosition = posterBackgroundCssObjectPosition(objectPosition);
+  const cssObjectFit: CSSProperties["objectFit"] = objectFit === "fill" ? "fill" : objectFit;
+  const url = useUserImageObjectUrl(id, isAuthenticated);
 
   if (!url) {
     return null;
@@ -2739,83 +2925,26 @@ function PosterCanvasBackground({
     // eslint-disable-next-line @next/next/no-img-element -- object/data URL from an authorized fetch; next/image can't optimize it
     <img
       alt=""
-      src={url}
       className="pointer-events-none absolute inset-0 z-1 size-full max-h-none max-w-none select-none"
+      src={url}
       style={{
         objectFit: cssObjectFit,
         objectPosition: cssObjectPosition,
       }}
     />
   );
-}
+};
 
-function ImagePreview({ element, isAuthenticated }: { element: ImageElement; isAuthenticated: boolean }) {
-  const id = element.config.userImageId?.trim() ?? "";
+const ImagePreview = ({ element, isAuthenticated }: { element: ImageElement; isAuthenticated: boolean }) => {
+  const id = element.config.userImageId.trim();
 
   const objectFit: PosterBackgroundObjectFit =
     element.config.objectFit === "contain" || element.config.objectFit === "fill" ? element.config.objectFit : "cover";
 
-  const objectPosition: PosterBackgroundObjectPosition = element.config.objectPosition ?? "center";
+  const objectPosition: PosterBackgroundObjectPosition = element.config.objectPosition;
   const cssObjectPosition = posterBackgroundCssObjectPosition(objectPosition);
   const cssObjectFit: CSSProperties["objectFit"] = objectFit === "fill" ? "fill" : objectFit;
-  const [url, setUrl] = useState<string | null>(null);
-  const blobUrlRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!isAuthenticated || !id) {
-      queueMicrotask(() => {
-        if (blobUrlRef.current) {
-          URL.revokeObjectURL(blobUrlRef.current);
-          blobUrlRef.current = null;
-        }
-
-        setUrl(null);
-      });
-
-      return;
-    }
-
-    let cancelled = false;
-
-    const loadImage = async () => {
-      try {
-        const blob = await fetchUserImageBlob(id);
-
-        if (cancelled) {
-          return;
-        }
-
-        if (blobUrlRef.current) {
-          URL.revokeObjectURL(blobUrlRef.current);
-        }
-
-        const objectUrl = URL.createObjectURL(blob);
-
-        blobUrlRef.current = objectUrl;
-        setUrl(objectUrl);
-      } catch {
-        if (!cancelled) {
-          if (blobUrlRef.current) {
-            URL.revokeObjectURL(blobUrlRef.current);
-            blobUrlRef.current = null;
-          }
-
-          setUrl(null);
-        }
-      }
-    };
-
-    void loadImage();
-
-    return () => {
-      cancelled = true;
-
-      if (blobUrlRef.current) {
-        URL.revokeObjectURL(blobUrlRef.current);
-        blobUrlRef.current = null;
-      }
-    };
-  }, [id, isAuthenticated]);
+  const url = useUserImageObjectUrl(id, isAuthenticated);
 
   const handleDragStart = useCallback((e: React.DragEvent<HTMLImageElement>) => {
     e.preventDefault();
@@ -2823,8 +2952,8 @@ function ImagePreview({ element, isAuthenticated }: { element: ImageElement; isA
 
   if (!url) {
     return (
-      <div className="flex size-full items-center justify-center bg-muted/30" role="img" aria-label={element.name}>
-        <ImageIcon className="size-10 shrink-0 text-muted-foreground/50" aria-hidden />
+      <div aria-label={element.name} className="flex size-full items-center justify-center bg-muted/30" role="img">
+        <ImageIcon aria-hidden className="size-10 shrink-0 text-muted-foreground/50" />
       </div>
     );
   }
@@ -2832,22 +2961,22 @@ function ImagePreview({ element, isAuthenticated }: { element: ImageElement; isA
   return (
     <div className="relative size-full select-none overflow-hidden">
       <Image
-        src={url}
         alt=""
-        fill
-        draggable={false}
-        onDragStart={handleDragStart}
         className="pointer-events-none max-h-none max-w-none select-none"
+        draggable={false}
+        fill
+        onDragStart={handleDragStart}
+        sizes="512px"
+        src={url}
         style={{
           objectFit: cssObjectFit,
           objectPosition: cssObjectPosition,
         }}
-        sizes="512px"
         unoptimized
       />
     </div>
   );
-}
+};
 
 function renderElementPreview(
   element: EditorElement,
@@ -2863,21 +2992,21 @@ function renderElementPreview(
           element={element}
           isAuthenticated={isAuthenticated}
           layoutZoom={layoutZoom}
-          posterWidth={project.posterWidth}
           posterHeight={project.posterHeight}
+          posterWidth={project.posterWidth}
         />
       );
     case "date":
       return <DatePreview element={element} layoutZoom={layoutZoom} />;
     case "divider":
       return <DividerPreview element={element} />;
-    case "canvas-frame":
+    case CANVAS_FRAME:
       return (
         <CanvasFramePreview
           element={element}
-          posterWidth={project.posterWidth}
-          posterHeight={project.posterHeight}
           onStrokePointerDown={onCanvasFrameStrokePointerDown}
+          posterHeight={project.posterHeight}
+          posterWidth={project.posterWidth}
         />
       );
     case "text":
@@ -2889,7 +3018,7 @@ function renderElementPreview(
   }
 }
 
-function StarMapPreview({
+const StarMapPreview = ({
   element,
   isAuthenticated,
   layoutZoom,
@@ -2899,9 +3028,9 @@ function StarMapPreview({
   element: StarMapElement;
   isAuthenticated: boolean;
   layoutZoom: number;
-  posterWidth: number;
   posterHeight: number;
-}) {
+  posterWidth: number;
+}) => {
   const normalized = useMemo(() => normalizeStarMapConfig(element.config), [element.config]);
   const previewKey = useMemo(() => starMapPreviewConfigJson(normalized), [normalized]);
   const geoDate = normalized.date;
@@ -2926,7 +3055,7 @@ function StarMapPreview({
     [geoDate, geoTime, geoLat, geoLon, geoTimezone, geoShape, geoLang],
   );
 
-  const [skeletonSvg, setSkeletonSvg] = useState<string | null>(null);
+  const [skeletonSvg, setSkeletonSvg] = useState<null | string>(null);
   const [isPreviewRefreshing, setIsPreviewRefreshing] = useState(false);
 
   const bakedPreview = useMemo(() => {
@@ -3019,18 +3148,18 @@ function StarMapPreview({
     [isCircle, w, h, minSide, normalized.mapRingFrames],
   );
 
-  const ringCx = isCircle ? minSide / 2 : w / 2;
-  const ringCy = isCircle ? minSide / 2 : h / 2;
+  const { cx: ringCx, cy: ringCy } = starMapRingCenter(isCircle, w, h, minSide);
+  const mapBounds = starMapMapBounds(isCircle, element, w, h, minSide);
 
   /** Poster fade mask applies only to the clipped map (not ring SVG), so rings can extend past the layer without being masked away. */
   const mapPosterMaskStyle = posterOverflowMaskStyle(
     layoutZoom,
     posterWidth,
     posterHeight,
-    isCircle ? element.x + (w - minSide) / 2 : element.x,
-    isCircle ? element.y + (h - minSide) / 2 : element.y,
-    isCircle ? minSide : w,
-    isCircle ? minSide : h,
+    mapBounds.x,
+    mapBounds.y,
+    mapBounds.w,
+    mapBounds.h,
   );
 
   return (
@@ -3049,29 +3178,29 @@ function StarMapPreview({
         {imageSrc && (
           <div
             className="absolute inset-0 w-full h-full transition-[filter] duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[filter] [&_svg]:h-full [&_svg]:w-full [&_svg]:block"
+            dangerouslySetInnerHTML={{ __html: imageSrc }}
             style={{
               filter: isPreviewRefreshing ? `blur(${2 * layoutZoom}px)` : "none",
             }}
-            dangerouslySetInnerHTML={{ __html: imageSrc }}
           />
         )}
         {isPreviewRefreshing ? (
-          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center" aria-hidden>
-            <Loader2Icon className="size-10 animate-spin text-foreground motion-reduce:animate-none" aria-hidden />
+          <div aria-hidden className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+            <Loader2Icon aria-hidden className="size-10 animate-spin text-foreground motion-reduce:animate-none" />
           </div>
         ) : null}
       </div>
       {ringsSorted.length > 0 ? (
         <svg
+          aria-hidden
           className="pointer-events-none absolute z-2"
-          viewBox={ringViewBox}
-          preserveAspectRatio="xMidYMid meet"
           overflow="visible"
+          preserveAspectRatio="xMidYMid meet"
           style={{
             overflow: "visible",
             ...(isCircle && circleBoxPct != null ? circleBoxPct : { inset: 0, width: "100%", height: "100%" }),
           }}
-          aria-hidden
+          viewBox={ringViewBox}
         >
           {ringsSorted.map((ring) => {
             const r = starMapRingStrokeCenterRadius(w, h, ring.inset, ring.strokeWidth);
@@ -3079,11 +3208,11 @@ function StarMapPreview({
 
             return (
               <circle
-                key={ring.id}
                 cx={ringCx}
                 cy={ringCy}
-                r={Math.max(0, r)}
                 fill="none"
+                key={ring.id}
+                r={Math.max(0, r)}
                 stroke={ring.color}
                 strokeWidth={ring.strokeWidth}
                 {...dash}
@@ -3094,9 +3223,9 @@ function StarMapPreview({
       ) : null}
     </div>
   );
-}
+};
 
-function DatePreview({ element, layoutZoom }: { element: DateElement; layoutZoom: number }) {
+const DatePreview = ({ element, layoutZoom }: { element: DateElement; layoutZoom: number }) => {
   const formattedDate = new Intl.DateTimeFormat("en-US", {
     dateStyle: element.config.format === "numeric" ? undefined : element.config.format === "short" ? undefined : "long",
     month: element.config.format === "short" ? "short" : undefined,
@@ -3117,19 +3246,19 @@ function DatePreview({ element, layoutZoom }: { element: DateElement; layoutZoom
       {formattedDate}
     </div>
   );
-}
+};
 
-function CanvasFramePreview({
+const CanvasFramePreview = ({
   element,
   posterWidth,
   posterHeight,
   onStrokePointerDown,
 }: {
   element: CanvasFrameElement;
-  posterWidth: number;
   posterHeight: number;
+  posterWidth: number;
   onStrokePointerDown?: (event: ReactPointerEvent<SVGRectElement>) => void;
-}) {
+}) => {
   const pw = posterWidth;
   const ph = posterHeight;
   const { color, strokeWidth, inset, borderRadius } = element.config;
@@ -3153,40 +3282,40 @@ function CanvasFramePreview({
   return (
     <svg
       className="block h-full w-full"
-      viewBox={`0 0 ${pw} ${ph}`}
       preserveAspectRatio="none"
       style={{ pointerEvents: "none" }}
+      viewBox={`0 0 ${pw} ${ph}`}
     >
       <rect
-        x={x}
-        y={y}
-        width={innerW}
+        fill="none"
         height={innerH}
+        onPointerDown={handleStrokePointerDown}
         rx={rx}
         ry={rx}
-        fill="none"
         stroke={color}
         strokeWidth={sw}
         style={{ pointerEvents: "stroke", cursor: "default" }}
-        onPointerDown={handleStrokePointerDown}
+        width={innerW}
+        x={x}
+        y={y}
       />
     </svg>
   );
-}
+};
 
-function DividerPreview({ element }: { element: DividerElement }) {
+const DividerPreview = ({ element }: { element: DividerElement }) => {
   const w = Math.max(1, element.width);
   const h = Math.max(1, element.height);
   const color = element.config.color;
-  const opacity = (element.config.opacity ?? 100) / 100;
+  const opacity = element.config.opacity / 100;
   const lineStyle = element.config.lineStyle === "dashed" ? "dashed" : "solid";
   const r = Math.min(w, h) / 2;
 
   if (lineStyle === "solid") {
     return (
-      <svg width="100%" height="100%" className="block" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
+      <svg className="block" height="100%" preserveAspectRatio="none" viewBox={`0 0 ${w} ${h}`} width="100%">
         <title>{element.name}</title>
-        <rect x={0} y={0} width={w} height={h} rx={r} ry={r} fill={color} opacity={opacity} />
+        <rect fill={color} height={h} opacity={opacity} rx={r} ry={r} width={w} x={0} y={0} />
       </svg>
     );
   }
@@ -3196,24 +3325,24 @@ function DividerPreview({ element }: { element: DividerElement }) {
   const gap = Math.max(2, dash * 0.45);
 
   return (
-    <svg width="100%" height="100%" className="block" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
+    <svg className="block" height="100%" preserveAspectRatio="none" viewBox={`0 0 ${w} ${h}`} width="100%">
       <title>{element.name}</title>
       <line
-        x1={r}
-        y1={cy}
-        x2={w - r}
-        y2={cy}
-        stroke={color}
-        strokeWidth={h}
-        strokeLinecap="round"
-        strokeDasharray={`${dash} ${gap}`}
         opacity={opacity}
+        stroke={color}
+        strokeDasharray={`${dash} ${gap}`}
+        strokeLinecap="round"
+        strokeWidth={h}
+        x1={r}
+        x2={w - r}
+        y1={cy}
+        y2={cy}
       />
     </svg>
   );
-}
+};
 
-function TextPreview({ element, layoutZoom }: { element: TextElement; layoutZoom: number }) {
+const TextPreview = ({ element, layoutZoom }: { element: TextElement; layoutZoom: number }) => {
   const pad = 8 * layoutZoom;
 
   return (
@@ -3237,9 +3366,9 @@ function TextPreview({ element, layoutZoom }: { element: TextElement; layoutZoom
       {element.config.text}
     </div>
   );
-}
+};
 
-function CoordinatesPreview({ element, layoutZoom }: { element: CoordinatesElement; layoutZoom: number }) {
+const CoordinatesPreview = ({ element, layoutZoom }: { element: CoordinatesElement; layoutZoom: number }) => {
   const pad = 8 * layoutZoom;
   const label = formatCoordinatesLabel(element.config.lat, element.config.lon);
 
@@ -3264,4 +3393,4 @@ function CoordinatesPreview({ element, layoutZoom }: { element: CoordinatesEleme
       {label}
     </div>
   );
-}
+};

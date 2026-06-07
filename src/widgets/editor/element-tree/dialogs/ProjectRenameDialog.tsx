@@ -3,18 +3,18 @@
 import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, Label } from "@/shared/ui";
 
 type ProjectRenameDialogProps = {
-  open: boolean;
+  error: null | string;
   name: string;
+  open: boolean;
   saving: boolean;
-  error: string | null;
-  onOpenChange: (open: boolean) => void;
-  onNameChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onCancel: () => void;
+  onNameChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onOpenChange: (open: boolean) => void;
   onSave: () => void;
   t: (key: string) => string;
 };
 
-export function ProjectRenameDialog({
+export const ProjectRenameDialog = ({
   open,
   name,
   saving,
@@ -24,9 +24,9 @@ export function ProjectRenameDialog({
   onCancel,
   onSave,
   t,
-}: ProjectRenameDialogProps) {
+}: ProjectRenameDialogProps) => {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent showCloseButton={!saving}>
         <DialogHeader>
           <DialogTitle>{t("renameProject")}</DialogTitle>
@@ -34,23 +34,23 @@ export function ProjectRenameDialog({
         <div className="grid gap-2">
           <Label htmlFor="editor-project-rename-input">{t("projectName")}</Label>
           <Input
-            id="editor-project-rename-input"
-            value={name}
-            onChange={onNameChange}
-            maxLength={120}
             disabled={saving}
+            id="editor-project-rename-input"
+            maxLength={120}
+            onChange={onNameChange}
+            value={name}
           />
         </div>
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
         <DialogFooter>
-          <Button type="button" variant="outline" disabled={saving} onClick={onCancel}>
+          <Button disabled={saving} onClick={onCancel} type="button" variant="outline">
             {t("cancel")}
           </Button>
-          <Button type="button" disabled={!name.trim() || saving} onClick={onSave}>
+          <Button disabled={!name.trim() || saving} onClick={onSave} type="button">
             {saving ? "…" : t("save")}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
-}
+};

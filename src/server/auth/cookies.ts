@@ -5,7 +5,7 @@ export const REFRESH_COOKIE_PATH = "/api/auth";
 const DEFAULT_REFRESH_COOKIE_NAME = "mappy_refresh";
 const REFRESH_TTL_SECONDS = 30 * 24 * 60 * 60; // NextResponse maxAge is SECONDS.
 
-type SameSite = "lax" | "strict" | "none";
+type SameSite = "lax" | "none" | "strict";
 
 function cookieName(): string {
   return process.env.REFRESH_COOKIE_NAME ?? DEFAULT_REFRESH_COOKIE_NAME;

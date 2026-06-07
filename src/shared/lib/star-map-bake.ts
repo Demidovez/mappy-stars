@@ -21,7 +21,7 @@ function walkElements(node: Element, visit: (el: Element) => void): void {
   for (let i = 0; i < children.length; i++) {
     const c = children[i];
 
-    if (c && c.nodeType === 1) {
+    if (c?.nodeType === 1) {
       walkElements(c as Element, visit);
     }
   }
@@ -176,7 +176,7 @@ export function bakeStarMapSkeleton(svgMarkup: string, config: Record<string, un
   const doc = parser.parseFromString(svgMarkup, "image/svg+xml");
   const root = doc.documentElement;
 
-  if (!root || root.nodeName.toLowerCase() !== "svg") {
+  if (root.nodeName.toLowerCase() !== "svg") {
     return svgMarkup;
   }
 

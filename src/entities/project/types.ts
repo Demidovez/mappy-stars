@@ -1,28 +1,28 @@
 import type { PosterBackgroundObjectFit, PosterBackgroundObjectPosition } from "@/shared/lib/poster-background";
 
-export type ElementType = "star-map" | "date" | "divider" | "text" | "coordinates" | "canvas-frame" | "image";
+export type ElementType = "canvas-frame" | "coordinates" | "date" | "divider" | "image" | "star-map" | "text";
 
-export type StarMapRingLineStyle = "solid" | "dashed" | "dotted";
+export type StarMapRingLineStyle = "dashed" | "dotted" | "solid";
 
 /** Decorative rings around the star map; part of element config (not canvas-frame). */
 export interface StarMapRingFrame {
-  id: string;
-  name: string;
   color: string;
+  id: string;
   inset: number;
-  strokeWidth: number;
   lineStyle: StarMapRingLineStyle;
+  name: string;
+  strokeWidth: number;
 }
 
 export interface MapLayerStyle {
+  color?: string;
   fill?: string;
-  stroke?: string;
-  strokeWidth?: number;
+  fillOpacity?: number;
   fontFamily?: string;
   fontSize?: number;
-  fontWeight?: string | number;
-  fillOpacity?: number;
-  color?: string;
+  fontWeight?: number | string;
+  stroke?: string;
+  strokeWidth?: number;
 }
 
 export interface MapTheme {
@@ -30,46 +30,46 @@ export interface MapTheme {
 }
 
 export interface StarMapConfig {
+  backgroundColor: string;
   date: string;
-  time: string;
+  lang: string;
   lat: number;
   lon: number;
-  lang: string;
-  showEquatorialLine: boolean;
-  showGalacticPlane: boolean;
-  showEclipticLine: boolean;
-  showSupergalacticPlane: boolean;
-  showMilkyWay: boolean;
-  showGrid: boolean;
-  showPlanets: boolean;
-  showStars: boolean;
-  showStarNames: boolean;
-  showPlanetNames: boolean;
-  showDSOs: boolean;
-  showDSONames: boolean;
-  showConstellationLines: boolean;
-  showConstellationNames: boolean;
-  showConstellationBoundaries: boolean;
-  width: number;
-  shape: "circle" | "rect";
-  starColor: string;
-  backgroundColor: string;
-  useSpectralColors: boolean;
-  timezone: number;
   mapRingFrames: StarMapRingFrame[];
   mapTheme: MapTheme;
+  shape: "circle" | "rect";
+  showConstellationBoundaries: boolean;
+  showConstellationLines: boolean;
+  showConstellationNames: boolean;
+  showDSONames: boolean;
+  showDSOs: boolean;
+  showEclipticLine: boolean;
+  showEquatorialLine: boolean;
+  showGalacticPlane: boolean;
+  showGrid: boolean;
+  showMilkyWay: boolean;
+  showPlanetNames: boolean;
+  showPlanets: boolean;
+  showStarNames: boolean;
+  showStars: boolean;
+  showSupergalacticPlane: boolean;
+  starColor: string;
+  time: string;
+  timezone: number;
+  useSpectralColors: boolean;
+  width: number;
 }
 
 export interface DateConfig {
-  date: string;
-  format: "long" | "short" | "numeric";
   color: string;
+  date: string;
   fontFamily: string;
   fontSize: number;
   fontWeight: number;
+  format: "long" | "numeric" | "short";
 }
 
-export type DividerLineStyle = "solid" | "dashed";
+export type DividerLineStyle = "dashed" | "solid";
 
 export interface DividerConfig {
   color: string;
@@ -79,54 +79,54 @@ export interface DividerConfig {
 }
 
 export interface TextConfig {
-  text: string;
+  align: "center" | "left" | "right";
   color: string;
   fontFamily: string;
   fontSize: number;
-  align: "left" | "center" | "right";
+  text: string;
 }
 
 /** Latitude/longitude label; typography matches {@link TextConfig} (more fields later). */
 export interface CoordinatesConfig {
-  lat: number;
-  lon: number;
+  align: "center" | "left" | "right";
   color: string;
   fontFamily: string;
   fontSize: number;
-  align: "left" | "center" | "right";
+  lat: number;
+  lon: number;
 }
 
 /** Decorative frame along the poster inner edge; position is always full-canvas. */
 export interface CanvasFrameConfig {
+  borderRadius: number;
   color: string;
-  strokeWidth: number;
   /** Distance from poster edge to the outer side of the stroke. */
   inset: number;
-  borderRadius: number;
+  strokeWidth: number;
 }
 
 /** User gallery raster; `userImageId` is empty until the user picks an image in the inspector. */
 export interface ImageConfig {
-  userImageId: string;
   objectFit: PosterBackgroundObjectFit;
   objectPosition: PosterBackgroundObjectPosition;
+  userImageId: string;
 }
 
 export interface BaseEditorElement<TConfig> {
-  id: string;
-  type: ElementType;
-  name: string;
-  layerOrder: number;
-  x: number;
-  y: number;
-  width: number;
+  config: TConfig;
   height: number;
-  rotation: number;
+  id: string;
+  layerOrder: number;
   locked: boolean;
+  name: string;
+  rotation: number;
+  type: ElementType;
   /** When false, the layer is omitted from the canvas and export; default true. */
   visible: boolean;
+  width: number;
+  x: number;
+  y: number;
   projectId?: string;
-  config: TConfig;
 }
 
 export type StarMapElement = BaseEditorElement<StarMapConfig> & {
@@ -158,51 +158,51 @@ export type ImageElement = BaseEditorElement<ImageConfig> & {
 };
 
 export type EditorElement =
-  | StarMapElement
+  | CanvasFrameElement
+  | CoordinatesElement
   | DateElement
   | DividerElement
-  | TextElement
-  | CoordinatesElement
-  | CanvasFrameElement
-  | ImageElement;
+  | ImageElement
+  | StarMapElement
+  | TextElement;
 
 export interface EditorProject {
+  backgroundColor: string;
+  description: null | string;
+  elements: EditorElement[];
   id: string;
   name: string;
-  description: string | null;
-  posterWidth: number;
-  posterHeight: number;
-  backgroundColor: string;
-  posterBackgroundUserImageId: string | null;
-  posterBackgroundObjectFit: PosterBackgroundObjectFit;
-  posterBackgroundObjectPosition: PosterBackgroundObjectPosition;
   /** When false, image id is kept but not drawn on canvas or export. */
   posterBackgroundImageVisible: boolean;
-  elements: EditorElement[];
+  posterBackgroundObjectFit: PosterBackgroundObjectFit;
+  posterBackgroundObjectPosition: PosterBackgroundObjectPosition;
+  posterBackgroundUserImageId: null | string;
+  posterHeight: number;
+  posterWidth: number;
   createdAt?: string;
   updatedAt?: string;
 }
 
 export interface ProjectSummary {
+  backgroundColor: string;
+  createdAt: string;
+  description: null | string;
+  elementCount: number;
   id: string;
   name: string;
-  description: string | null;
-  posterWidth: number;
   posterHeight: number;
-  backgroundColor: string;
-  elementCount: number;
-  createdAt: string;
+  posterWidth: number;
   updatedAt: string;
 }
 
 export interface ExportJob {
-  id: string;
-  projectId: string;
-  format: "png" | "pdf";
-  status: "processing" | "completed" | "failed";
-  fileName: string | null;
-  mimeType: string | null;
-  errorMessage: string | null;
   createdAt: string;
+  errorMessage: null | string;
+  fileName: null | string;
+  format: "pdf" | "png";
+  id: string;
+  mimeType: null | string;
+  projectId: string;
+  status: "completed" | "failed" | "processing";
   updatedAt: string;
 }

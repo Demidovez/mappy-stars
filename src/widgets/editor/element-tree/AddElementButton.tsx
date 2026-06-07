@@ -9,22 +9,22 @@ import { Button } from "@/shared/ui";
 import { LAYER_TYPE_ICONS } from "../layer-type-icons";
 
 export type AddElementLabelKey =
-  | "addStarMap"
+  | "addCanvasFrame"
+  | "addCoordinates"
   | "addDate"
   | "addDivider"
-  | "addText"
-  | "addCoordinates"
-  | "addCanvasFrame"
-  | "addImage";
+  | "addImage"
+  | "addStarMap"
+  | "addText";
 
 type AddElementButtonProps = {
-  type: ElementType;
   labelKey: AddElementLabelKey;
+  type: ElementType;
   onAdd: (elementType: ElementType) => void;
   t: (key: string) => string;
 };
 
-export function AddElementButton({ type, labelKey, onAdd, t }: AddElementButtonProps) {
+export const AddElementButton = ({ type, labelKey, onAdd, t }: AddElementButtonProps) => {
   const AddTypeIcon = LAYER_TYPE_ICONS[type];
 
   const handleClick = useCallback(() => {
@@ -34,15 +34,15 @@ export function AddElementButton({ type, labelKey, onAdd, t }: AddElementButtonP
   return (
     <li key={type}>
       <Button
-        type="button"
-        variant="outline"
         className="flex h-auto w-full items-center gap-3 px-4 py-3 font-medium"
         onClick={handleClick}
+        type="button"
+        variant="outline"
       >
-        <AddTypeIcon className="size-5 shrink-0 text-primary" aria-hidden strokeWidth={2} />
+        <AddTypeIcon aria-hidden className="size-5 shrink-0 text-primary" strokeWidth={2} />
         <span className="min-w-0 flex-1 text-left">{t(labelKey)}</span>
-        <Plus className="size-5 shrink-0 text-primary" aria-hidden strokeWidth={2} />
+        <Plus aria-hidden className="size-5 shrink-0 text-primary" strokeWidth={2} />
       </Button>
     </li>
   );
-}
+};

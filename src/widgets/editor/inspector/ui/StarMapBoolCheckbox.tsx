@@ -3,16 +3,16 @@ import { useCallback, useId } from "react";
 import { Checkbox, Label } from "@/shared/ui";
 
 type StarMapBoolCheckboxProps = {
+  checked: "indeterminate" | boolean;
   label: string;
-  checked: boolean | "indeterminate";
   onCheckedChange: (next: boolean) => void;
 };
 
-export function StarMapBoolCheckbox({ label, checked, onCheckedChange }: StarMapBoolCheckboxProps) {
+export const StarMapBoolCheckbox = ({ label, checked, onCheckedChange }: StarMapBoolCheckboxProps) => {
   const inputId = useId();
 
   const handleCheckedChange = useCallback(
-    (state: boolean | "indeterminate") => {
+    (state: "indeterminate" | boolean) => {
       if (state === "indeterminate") {
         return;
       }
@@ -24,13 +24,13 @@ export function StarMapBoolCheckbox({ label, checked, onCheckedChange }: StarMap
 
   return (
     <div className="flex items-center space-x-2">
-      <Checkbox id={inputId} checked={checked} onCheckedChange={handleCheckedChange} />
+      <Checkbox checked={checked} id={inputId} onCheckedChange={handleCheckedChange} />
       <Label
-        htmlFor={inputId}
         className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+        htmlFor={inputId}
       >
         {label}
       </Label>
     </div>
   );
-}
+};

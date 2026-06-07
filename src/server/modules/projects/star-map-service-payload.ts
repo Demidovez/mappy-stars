@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-type StarMapElementLike = { config?: Record<string, unknown> } | null;
+type StarMapElementLike = null | { config?: Record<string, unknown> };
 
 /**
  * Fixed raster width passed to the star-map renderer for every render.
@@ -10,13 +10,13 @@ export const STAR_MAP_SERVICE_MASTER_WIDTH_PX = 600;
 
 export type StarMapGeometry = {
   date: string;
-  time: string;
+  lang: string;
   lat: number;
   lon: number;
-  timezone: number;
   shape: "circle" | "rect";
+  time: string;
+  timezone: number;
   width: number;
-  lang: string;
 };
 
 export function resolveStarMapGeometry(merged: Record<string, unknown>, _element: StarMapElementLike): StarMapGeometry {

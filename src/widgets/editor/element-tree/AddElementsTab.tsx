@@ -5,8 +5,8 @@ import { type ElementType } from "@/entities/project";
 import { AddElementButton, type AddElementLabelKey } from "./AddElementButton";
 
 const ADD_CANVAS_ELEMENT_TYPES: Array<{
-  type: ElementType;
   labelKey: AddElementLabelKey;
+  type: ElementType;
 }> = [
   { type: "star-map", labelKey: "addStarMap" },
   { type: "date", labelKey: "addDate" },
@@ -23,15 +23,15 @@ type AddElementsTabProps = {
   t: (key: string) => string;
 };
 
-export function AddElementsTab({ isAuthenticated, onAdd, t }: AddElementsTabProps) {
+export const AddElementsTab = ({ isAuthenticated, onAdd, t }: AddElementsTabProps) => {
   return (
     <ul className="flex flex-col gap-2">
       {(isAuthenticated
         ? ADD_CANVAS_ELEMENT_TYPES
         : ADD_CANVAS_ELEMENT_TYPES.filter((entry) => entry.type !== "image")
       ).map(({ type, labelKey }) => (
-        <AddElementButton key={type} type={type} labelKey={labelKey} onAdd={onAdd} t={t} />
+        <AddElementButton key={type} labelKey={labelKey} onAdd={onAdd} t={t} type={type} />
       ))}
     </ul>
   );
-}
+};

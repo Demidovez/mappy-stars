@@ -6,8 +6,8 @@ export function nextDuplicateElementName(sourceName: string): string {
   const m = sourceName.match(/^(.*?)(\s*\((\d+)\))$/);
 
   if (m) {
-    const base = m[1];
-    const n = Number.parseInt(m[3], 10);
+    const base = m[1] ?? "";
+    const n = Number.parseInt(m[3] ?? "", 10);
 
     if (!Number.isFinite(n)) {
       return `${sourceName} (2)`;

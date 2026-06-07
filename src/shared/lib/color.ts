@@ -2,12 +2,12 @@ const HEX3 = /^#([0-9a-f]{3})$/i;
 const HEX6 = /^#([0-9a-f]{6})$/i;
 const HEX8 = /^#([0-9a-f]{8})$/i;
 
-export function parseHexColor(input: string): {
-  r: number;
-  g: number;
-  b: number;
+export function parseHexColor(input: string): null | {
   a: number;
-} | null {
+  b: number;
+  g: number;
+  r: number;
+} {
   if (typeof input !== "string") {
     return null;
   }
@@ -26,11 +26,19 @@ export function parseHexColor(input: string): {
     }
 
     const h = match[1];
-    const r = parseInt(h[0] + h[0], 16);
-    const g = parseInt(h[1] + h[1], 16);
-    const b = parseInt(h[2] + h[2], 16);
 
-    return { r, g, b, a: 1 };
+    if (h == null) {
+      return null;
+    }
+
+    const full = h.replace(/(.)/g, "$1$1");
+
+    return {
+      r: parseInt(full.slice(0, 2), 16),
+      g: parseInt(full.slice(2, 4), 16),
+      b: parseInt(full.slice(4, 6), 16),
+      a: 1,
+    };
   }
 
   if (HEX6.test(s)) {

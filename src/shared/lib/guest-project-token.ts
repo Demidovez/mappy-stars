@@ -4,7 +4,7 @@ export function guestProjectTokenStorageKey(projectId: string): string {
   return `${PREFIX}${projectId}`;
 }
 
-export function readGuestProjectToken(projectId: string): string | null {
+export function readGuestProjectToken(projectId: string): null | string {
   if (typeof window === "undefined") {
     return null;
   }

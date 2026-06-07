@@ -21,26 +21,26 @@ import type { ApiUser } from "@/shared/api";
 
 export type PosterProjectField = keyof Pick<
   EditorProject,
-  | "posterWidth"
-  | "posterHeight"
   | "backgroundColor"
-  | "posterBackgroundUserImageId"
+  | "posterBackgroundImageVisible"
   | "posterBackgroundObjectFit"
   | "posterBackgroundObjectPosition"
-  | "posterBackgroundImageVisible"
+  | "posterBackgroundUserImageId"
+  | "posterHeight"
+  | "posterWidth"
 >;
 
 type InspectorPosterBackgroundFieldsProps = {
   project: EditorProject;
   user: ApiUser | null;
-  onProjectFieldChange: (field: PosterProjectField, value: string | number | null | boolean) => void;
+  onProjectFieldChange: (field: PosterProjectField, value: boolean | null | number | string) => void;
 };
 
-export function InspectorPosterBackgroundFields({
+export const InspectorPosterBackgroundFields = ({
   project,
   user,
   onProjectFieldChange,
-}: InspectorPosterBackgroundFieldsProps) {
+}: InspectorPosterBackgroundFieldsProps) => {
   const { t } = useLocale();
   const [posterBackgroundGalleryOpen, setPosterBackgroundGalleryOpen] = useState(false);
   const hasPosterBackgroundImage = Boolean(project.posterBackgroundUserImageId?.trim());
@@ -87,22 +87,22 @@ export function InspectorPosterBackgroundFields({
         labelEnd={
           hasPosterBackgroundImage ? (
             <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
-              aria-pressed={project.posterBackgroundImageVisible !== false}
               aria-label={
                 project.posterBackgroundImageVisible !== false
                   ? t("posterBackgroundImageVisibilityAriaHide")
                   : t("posterBackgroundImageVisibilityAriaShow")
               }
+              aria-pressed={project.posterBackgroundImageVisible !== false}
+              className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
               onClick={handleToggleVisibility}
+              size="icon"
+              type="button"
+              variant="ghost"
             >
               {project.posterBackgroundImageVisible !== false ? (
-                <Eye className="size-4" aria-hidden />
+                <Eye aria-hidden className="size-4" />
               ) : (
-                <EyeOff className="size-4" aria-hidden />
+                <EyeOff aria-hidden className="size-4" />
               )}
             </Button>
           ) : null
@@ -111,33 +111,33 @@ export function InspectorPosterBackgroundFields({
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
             <UserImageInspectorSwatch
-              userImageId={project.posterBackgroundUserImageId}
               canFetch={Boolean(user)}
               dimmed={hasPosterBackgroundImage && project.posterBackgroundImageVisible === false}
               onOpenGallery={handleOpenGallery}
               openGalleryAriaLabel={t("posterBackgroundSwatchOpenGalleryAria")}
+              userImageId={project.posterBackgroundUserImageId}
             />
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               {!hasPosterBackgroundImage ? (
                 <Button
-                  type="button"
-                  variant="outline"
                   className="min-w-0 flex-1"
                   disabled={!user}
                   onClick={handleOpenGallery}
+                  type="button"
+                  variant="outline"
                 >
                   {t("posterBackgroundChooseFromGallery")}
                 </Button>
               ) : null}
               {hasPosterBackgroundImage && project.posterBackgroundUserImageId ? (
                 <UserImageInspectorNameBar
-                  imageId={project.posterBackgroundUserImageId}
                   canFetch={Boolean(user)}
-                  loadingLabelKey="posterBackgroundImageLoading"
-                  removeAriaKey="posterBackgroundRemoveAria"
                   fallbackNameKey="posterBackgroundImageNameFallback"
-                  t={t}
+                  imageId={project.posterBackgroundUserImageId}
+                  loadingLabelKey="posterBackgroundImageLoading"
                   onRemove={handleRemoveBackgroundImage}
+                  removeAriaKey="posterBackgroundRemoveAria"
+                  t={t}
                 />
               ) : null}
             </div>
@@ -149,13 +149,13 @@ export function InspectorPosterBackgroundFields({
       <Field label={t("posterBackgroundObjectFitLabel")}>
         <Select
           disabled={!hasPosterBackgroundImage}
-          value={project.posterBackgroundObjectFit}
           onValueChange={handleObjectFitChange}
+          value={project.posterBackgroundObjectFit}
         >
           <SelectTrigger className="w-full">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent position="popper" side="bottom" sideOffset={4} align="start" avoidCollisions={false}>
+          <SelectContent align="start" avoidCollisions={false} position="popper" side="bottom" sideOffset={4}>
             {POSTER_BACKGROUND_OBJECT_FITS.map((fit) => (
               <SelectItem key={fit} value={fit}>
                 {t(posterBackgroundFitTranslationKey(fit))}
@@ -169,13 +169,13 @@ export function InspectorPosterBackgroundFields({
         <Field label={t("posterBackgroundPositionLabel")}>
           <Select
             disabled={!hasPosterBackgroundImage}
-            value={project.posterBackgroundObjectPosition}
             onValueChange={handleObjectPositionChange}
+            value={project.posterBackgroundObjectPosition}
           >
             <SelectTrigger className="w-full">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent position="popper" side="bottom" sideOffset={4} align="start" avoidCollisions={false}>
+            <SelectContent align="start" avoidCollisions={false} position="popper" side="bottom" sideOffset={4}>
               {POSTER_BACKGROUND_OBJECT_POSITIONS.map((position) => (
                 <SelectItem key={position} value={position}>
                   {t(posterBackgroundPositionTranslationKey(position))}
@@ -187,10 +187,10 @@ export function InspectorPosterBackgroundFields({
       ) : null}
 
       <UserImageGalleryDialog
-        open={posterBackgroundGalleryOpen}
         onOpenChange={setPosterBackgroundGalleryOpen}
         onSelectImage={handleSelectImage}
+        open={posterBackgroundGalleryOpen}
       />
     </>
   );
-}
+};

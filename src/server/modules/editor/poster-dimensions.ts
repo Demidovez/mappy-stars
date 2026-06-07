@@ -8,7 +8,7 @@ export const POSTER_MAX_EDGE_PX = 100_000;
 
 export const POSTER_MIN_EDGE_PX = 1;
 
-export function mmToPosterPxPair(widthMm: number, heightMm: number): { posterWidth: number; posterHeight: number } {
+export function mmToPosterPxPair(widthMm: number, heightMm: number): { posterHeight: number; posterWidth: number } {
   return {
     posterWidth: Math.max(
       POSTER_MIN_EDGE_PX,

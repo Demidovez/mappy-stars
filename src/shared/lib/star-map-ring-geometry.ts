@@ -69,7 +69,7 @@ export function starMapRingStrokeCenterRadius(
 export function starMapRingLineDash(
   lineStyle: StarMapRingLineStyle,
   strokeWidth: number,
-): { strokeDasharray?: string; strokeLinecap?: "round" | "butt" } {
+): { strokeDasharray?: string; strokeLinecap?: "butt" | "round" } {
   const sw = Math.max(0.5, strokeWidth);
 
   switch (lineStyle) {
@@ -77,6 +77,8 @@ export function starMapRingLineDash(
       return { strokeDasharray: `${3 * sw} ${2 * sw}`, strokeLinecap: "butt" };
     case "dotted":
       return { strokeDasharray: `0 ${2 * sw}`, strokeLinecap: "round" };
+    case "solid":
+      return {};
     default:
       return {};
   }

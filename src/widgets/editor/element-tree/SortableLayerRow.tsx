@@ -38,16 +38,115 @@ const LAYER_ROW_TOOLBAR_BUTTON_CLASS =
 export type SortableLayerRowProps = {
   element: EditorElement;
   selectedElementIds: readonly string[];
-  registerLayerRowRef: (elementId: string, node: HTMLDivElement | null) => void;
+  onDuplicateLayer: (elementId: string) => void;
+  onOpenRename: (payload: { draft: string; elementId: string }) => void;
+  onRemove: (elementId: string) => void;
   onSelect: (elementId: string, additive: boolean) => void;
   onToggleLayerVisibility: (elementId: string) => void;
-  onDuplicateLayer: (elementId: string) => void;
-  onRemove: (elementId: string) => void;
-  onOpenRename: (payload: { elementId: string; draft: string }) => void;
+  registerLayerRowRef: (elementId: string, node: HTMLDivElement | null) => void;
   t: (key: string) => string;
 };
 
-export function SortableLayerRow({
+type LayerRowActions = {
+  layerVisible: boolean;
+  onDuplicate: () => void;
+  onOpenRename: () => void;
+  onRemove: () => void;
+  onToggleVisibility: () => void;
+  t: (key: string) => string;
+};
+
+const LayerRowToolbar = ({
+  layerVisible,
+  onDuplicate,
+  onOpenRename,
+  onPointerDownStop,
+  onRemove,
+  onToggleVisibility,
+  onVisibilityButtonClick,
+  t,
+}: LayerRowActions & {
+  onPointerDownStop: (event: React.PointerEvent) => void;
+  onVisibilityButtonClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
+}) => (
+  <div className="relative z-10 flex shrink-0 items-center pr-1.5">
+    <Button
+      aria-label={layerVisible ? t("layerVisibilityHideAriaLabel") : t("layerVisibilityShowAriaLabel")}
+      className={cn("size-8 shrink-0 text-muted-foreground", LAYER_ROW_TOOLBAR_BUTTON_CLASS)}
+      onClick={onVisibilityButtonClick}
+      onPointerDown={onPointerDownStop}
+      size="icon"
+      type="button"
+      variant="ghost"
+    >
+      {layerVisible ? <Eye aria-hidden className="size-4" /> : <EyeOff aria-hidden className="size-4" />}
+    </Button>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          aria-label={t("layerActionsMenuAriaLabel")}
+          className={cn("size-8 shrink-0 text-muted-foreground", LAYER_ROW_TOOLBAR_BUTTON_CLASS)}
+          onPointerDown={onPointerDownStop}
+          size="icon"
+          type="button"
+          variant="ghost"
+        >
+          <EllipsisVerticalIcon aria-hidden className="size-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-40">
+        <DropdownMenuItem onSelect={onDuplicate}>
+          <Copy aria-hidden className="size-4" />
+          {t("duplicateLayer")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onOpenRename}>
+          <PencilLine aria-hidden className="size-4" />
+          {t("renameLayer")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onToggleVisibility}>
+          {layerVisible ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
+          {layerVisible ? t("layerHideFromCanvas") : t("layerShowOnCanvas")}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={onRemove} variant="destructive">
+          <Trash2 aria-hidden className="size-4" />
+          {t("delete")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  </div>
+);
+
+const LayerRowContextItems = ({
+  layerVisible,
+  onDuplicate,
+  onOpenRename,
+  onRemove,
+  onToggleVisibility,
+  t,
+}: LayerRowActions) => (
+  <>
+    <ContextMenuItem onSelect={onDuplicate}>
+      <Copy aria-hidden className="size-4" />
+      {t("duplicateLayer")}
+    </ContextMenuItem>
+    <ContextMenuItem onSelect={onOpenRename}>
+      <PencilLine aria-hidden className="size-4" />
+      {t("renameLayer")}
+    </ContextMenuItem>
+    <ContextMenuItem onSelect={onToggleVisibility}>
+      {layerVisible ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
+      {layerVisible ? t("layerHideFromCanvas") : t("layerShowOnCanvas")}
+    </ContextMenuItem>
+    <ContextMenuSeparator />
+    <ContextMenuItem onSelect={onRemove} variant="destructive">
+      <Trash2 aria-hidden className="size-4" />
+      {t("delete")}
+    </ContextMenuItem>
+  </>
+);
+
+export const SortableLayerRow = ({
   element,
   selectedElementIds,
   registerLayerRowRef,
@@ -57,7 +156,7 @@ export function SortableLayerRow({
   onRemove,
   onOpenRename,
   t,
-}: SortableLayerRowProps) {
+}: SortableLayerRowProps) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: element.id });
   const LayerTypeIcon = LAYER_TYPE_ICONS[element.type];
   const layerVisible = element.visible !== false;
@@ -126,14 +225,15 @@ export function SortableLayerRow({
 
   return (
     <div
+      className={cn("min-w-0 cursor-grab", isDragging && "relative z-50 cursor-grabbing")}
       ref={setWrapperRef}
       style={style}
-      className={cn("min-w-0 cursor-grab", isDragging && "relative z-50 cursor-grabbing")}
       {...attributes}
       {...listeners}
     >
       {isDragging ? (
         <div
+          aria-hidden
           className={cn(
             "flex w-full shrink-0 flex-row items-stretch rounded-xl border-border bg-muted/30 py-0 shadow-xs",
             LAYER_ROW_BORDER,
@@ -144,7 +244,6 @@ export function SortableLayerRow({
             height: LAYER_ROW_HEIGHT_PX,
             minHeight: LAYER_ROW_HEIGHT_PX,
           }}
-          aria-hidden
         />
       ) : (
         <ContextMenu>
@@ -168,21 +267,21 @@ export function SortableLayerRow({
               }}
             >
               <div
-                role="button"
-                tabIndex={0}
                 aria-label={element.name}
                 className={cn(
                   "relative z-10 flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-2.5 py-1.5 pr-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                 )}
                 onClick={handleRowClick}
                 onKeyDown={handleRowKeyDown}
+                role="button"
+                tabIndex={0}
               >
                 <LayerTypeIcon
+                  aria-hidden
                   className={cn(
                     "size-4 shrink-0 text-muted-foreground transition-[color] duration-150 ease-out",
                     !isSelected && "group-hover:text-foreground",
                   )}
-                  aria-hidden
                 />
                 <p
                   className={cn(
@@ -193,79 +292,30 @@ export function SortableLayerRow({
                   {element.name}
                 </p>
               </div>
-              <div className="relative z-10 flex shrink-0 items-center pr-1.5">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className={cn("size-8 shrink-0 text-muted-foreground", LAYER_ROW_TOOLBAR_BUTTON_CLASS)}
-                  aria-label={layerVisible ? t("layerVisibilityHideAriaLabel") : t("layerVisibilityShowAriaLabel")}
-                  onClick={handleVisibilityButtonClick}
-                  onPointerDown={handlePointerDownStopPropagation}
-                >
-                  {layerVisible ? <Eye className="size-4" aria-hidden /> : <EyeOff className="size-4" aria-hidden />}
-                </Button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className={cn("size-8 shrink-0 text-muted-foreground", LAYER_ROW_TOOLBAR_BUTTON_CLASS)}
-                      aria-label={t("layerActionsMenuAriaLabel")}
-                      onPointerDown={handlePointerDownStopPropagation}
-                    >
-                      <EllipsisVerticalIcon className="size-4" aria-hidden />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="min-w-40">
-                    <DropdownMenuItem onSelect={handleDuplicateLayerSelect}>
-                      <Copy className="size-4" aria-hidden />
-                      {t("duplicateLayer")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={handleOpenRenameSelect}>
-                      <PencilLine className="size-4" aria-hidden />
-                      {t("renameLayer")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={handleToggleVisibilitySelect}>
-                      {layerVisible ? (
-                        <EyeOff className="size-4" aria-hidden />
-                      ) : (
-                        <Eye className="size-4" aria-hidden />
-                      )}
-                      {layerVisible ? t("layerHideFromCanvas") : t("layerShowOnCanvas")}
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem variant="destructive" onSelect={handleRemoveSelect}>
-                      <Trash2 className="size-4" aria-hidden />
-                      {t("delete")}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
+              <LayerRowToolbar
+                layerVisible={layerVisible}
+                onDuplicate={handleDuplicateLayerSelect}
+                onOpenRename={handleOpenRenameSelect}
+                onPointerDownStop={handlePointerDownStopPropagation}
+                onRemove={handleRemoveSelect}
+                onToggleVisibility={handleToggleVisibilitySelect}
+                onVisibilityButtonClick={handleVisibilityButtonClick}
+                t={t}
+              />
             </Card>
           </ContextMenuTrigger>
           <ContextMenuContent className="min-w-40">
-            <ContextMenuItem onSelect={handleDuplicateLayerSelect}>
-              <Copy className="size-4" aria-hidden />
-              {t("duplicateLayer")}
-            </ContextMenuItem>
-            <ContextMenuItem onSelect={handleOpenRenameSelect}>
-              <PencilLine className="size-4" aria-hidden />
-              {t("renameLayer")}
-            </ContextMenuItem>
-            <ContextMenuItem onSelect={handleToggleVisibilitySelect}>
-              {layerVisible ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
-              {layerVisible ? t("layerHideFromCanvas") : t("layerShowOnCanvas")}
-            </ContextMenuItem>
-            <ContextMenuSeparator />
-            <ContextMenuItem variant="destructive" onSelect={handleRemoveSelect}>
-              <Trash2 className="size-4" aria-hidden />
-              {t("delete")}
-            </ContextMenuItem>
+            <LayerRowContextItems
+              layerVisible={layerVisible}
+              onDuplicate={handleDuplicateLayerSelect}
+              onOpenRename={handleOpenRenameSelect}
+              onRemove={handleRemoveSelect}
+              onToggleVisibility={handleToggleVisibilitySelect}
+              t={t}
+            />
           </ContextMenuContent>
         </ContextMenu>
       )}
     </div>
   );
-}
+};

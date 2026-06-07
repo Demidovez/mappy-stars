@@ -9,13 +9,13 @@ export type AuthBridgeSession = {
 };
 
 type AuthBridgeHandlers = {
-  getSession: () => AuthBridgeSession | null;
   applySession: (session: AuthBridgeSession) => void;
   clearSession: () => void;
+  getSession: () => AuthBridgeSession | null;
 };
 
 let handlers: AuthBridgeHandlers | null = null;
-let refreshInFlight: Promise<AuthBridgeSession> | null = null;
+let refreshInFlight: null | Promise<AuthBridgeSession> = null;
 
 export function registerAuthSessionBridge(next: AuthBridgeHandlers): void {
   handlers = next;

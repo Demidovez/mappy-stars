@@ -2,7 +2,7 @@ import { formatHexColor, parseHexColor } from "@/shared/lib/color";
 
 export function dividerInspectorColorValue(hexRgb: string, opacityPercent: number): string {
   const p = parseHexColor(hexRgb);
-  const a = Math.min(1, Math.max(0, (opacityPercent ?? 100) / 100));
+  const a = Math.min(1, Math.max(0, opacityPercent / 100));
 
   if (!p) {
     return formatHexColor(0, 0, 0, a);

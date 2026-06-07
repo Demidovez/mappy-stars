@@ -34,13 +34,13 @@ export function posterBackgroundSvgPreserveAspectRatio(
     return "none";
   }
 
-  const align = POSITION_TO_SVG_ALIGN[position] ?? "xMidYMid";
+  const align = POSITION_TO_SVG_ALIGN[position];
   const meetOrSlice = fit === "contain" ? "meet" : "slice";
 
   return `${align} ${meetOrSlice}`;
 }
 
-export function normalizePosterBackgroundUserImageId(value: unknown): string | null {
+export function normalizePosterBackgroundUserImageId(value: unknown): null | string {
   if (value === null || value === undefined) {
     return null;
   }

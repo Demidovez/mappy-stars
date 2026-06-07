@@ -2,12 +2,12 @@ import { getApiBaseUrl } from "./api-base-url";
 import { authorizedFetch, postRefreshViaCookie, postRefreshWithLegacyBody } from "./auth-bridge";
 import { ApiRequestError, toErrorMessage } from "./http-error";
 import {
+  type ApiUser,
   type AuthResponse,
   type ChangelogResponse,
   type EditorProject,
   type ExportJob,
   type ProjectSummary,
-  type ApiUser,
   type UserImageSummary,
 } from "./types";
 
@@ -112,14 +112,14 @@ async function authorizedJsonRequest<T>(path: string, init: RequestInit = {}): P
 
 export { ApiRequestError } from "./http-error";
 
-export function register(payload: { email: string; password: string; displayName?: string }) {
+export async function register(payload: { email: string; password: string; displayName?: string }) {
   return publicJsonRequest<AuthResponse>("/auth/register", {
     method: "POST",
     body: JSON.stringify(payload),
   });
 }
 
-export function login(payload: { email: string; password: string }) {
+export async function login(payload: { email: string; password: string }) {
   return publicJsonRequest<AuthResponse>("/auth/login", {
     method: "POST",
     body: JSON.stringify(payload),
@@ -127,33 +127,33 @@ export function login(payload: { email: string; password: string }) {
 }
 
 /** Public refresh via HttpOnly cookie. Used on bootstrap and inside the auth bridge. */
-export function refreshSession() {
+export async function refreshSession() {
   return postRefreshViaCookie();
 }
 
 /** Migrate sessions that still have a refresh JWT in localStorage. */
-export function refreshSessionWithLegacyToken(refreshToken: string) {
+export async function refreshSessionWithLegacyToken(refreshToken: string) {
   return postRefreshWithLegacyBody(refreshToken);
 }
 
-export function logout() {
+export async function logout() {
   return publicJsonRequest<{ success: boolean }>("/auth/logout", {
     method: "POST",
     body: JSON.stringify({}),
   });
 }
 
-export function getProfile() {
+export async function getProfile() {
   return authorizedJsonRequest<ApiUser>("/auth/me", { method: "GET" });
 }
 
-export function listProjects() {
+export async function listProjects() {
   return authorizedJsonRequest<ProjectSummary[]>("/projects", {
     method: "GET",
   });
 }
 
-export function createProject(payload?: { name?: string; description?: string }) {
+export async function createProject(payload?: { description?: string; name?: string }) {
   return authorizedJsonRequest<EditorProject>("/projects", {
     method: "POST",
     body: JSON.stringify(payload ?? {}),
@@ -162,18 +162,18 @@ export function createProject(payload?: { name?: string; description?: string })
 
 export type CreateGuestProjectResponse = EditorProject & { guestToken: string };
 
-export function createGuestProject(payload?: { name?: string; description?: string }) {
+export async function createGuestProject(payload?: { description?: string; name?: string }) {
   return publicJsonRequest<CreateGuestProjectResponse>("/projects/guest", {
     method: "POST",
     body: JSON.stringify(payload ?? {}),
   });
 }
 
-export function getGuestEditorState(projectId: string, guestToken: string) {
+export async function getGuestEditorState(projectId: string, guestToken: string) {
   return guestJsonRequest<EditorProject>(`/projects/guest/${projectId}/editor-state`, guestToken, { method: "GET" });
 }
 
-export function claimGuestProject(projectId: string, guestToken: string) {
+export async function claimGuestProject(projectId: string, guestToken: string) {
   return authorizedJsonRequest<EditorProject>(`/projects/guest/${projectId}/claim`, {
     method: "POST",
     body: JSON.stringify({ guestToken }),
@@ -215,30 +215,30 @@ export async function duplicateEditorProject(source: EditorProject, duplicateNam
   return saveEditorState(duplicated);
 }
 
-export function deleteProject(projectId: string) {
+export async function deleteProject(projectId: string) {
   return authorizedJsonRequest<{ success: boolean }>(`/projects/${projectId}`, {
     method: "DELETE",
   });
 }
 
-export function updateProject(projectId: string, payload: { name?: string; description?: string | null }) {
+export async function updateProject(projectId: string, payload: { description?: null | string; name?: string }) {
   return authorizedJsonRequest<ProjectSummary>(`/projects/${projectId}`, {
     method: "PATCH",
     body: JSON.stringify(payload),
   });
 }
 
-export function getEditorState(projectId: string) {
+export async function getEditorState(projectId: string) {
   return authorizedJsonRequest<EditorProject>(`/projects/${projectId}/editor-state`, { method: "GET" });
 }
 
-export function getAppVersion() {
+export async function getAppVersion() {
   return publicJsonRequest<{ version: string }>("/health/version", {
     method: "GET",
   });
 }
 
-export function getChangelog() {
+export async function getChangelog() {
   return publicJsonRequest<ChangelogResponse>("/health/changelog", {
     method: "GET",
   });
@@ -270,7 +270,7 @@ function base64UrlEncodeUtf8(plain: string): string {
 export async function fetchStarMapPreview(
   projectId: string,
   normalizedConfigJson: string,
-  init?: { signal?: AbortSignal; clientBake?: boolean },
+  init?: { clientBake?: boolean; signal?: AbortSignal },
 ): Promise<string> {
   const configParam = base64UrlEncodeUtf8(normalizedConfigJson);
 
@@ -316,7 +316,7 @@ export async function refreshProjectStarMapImage(projectId: string): Promise<voi
   await response.text();
 }
 
-export function saveEditorState(project: EditorProject, guestToken?: string | null) {
+export async function saveEditorState(project: EditorProject, guestToken?: null | string) {
   if (guestToken) {
     return guestJsonRequest<EditorProject>(`/projects/guest/${project.id}/editor-state`, guestToken, {
       method: "PUT",
@@ -330,27 +330,27 @@ export function saveEditorState(project: EditorProject, guestToken?: string | nu
   });
 }
 
-export function redeemPromoCode(code: string) {
+export async function redeemPromoCode(code: string) {
   return authorizedJsonRequest<{
-    success: boolean;
+    activatedAt: string;
     currentTier: string;
     promoCode: string;
-    activatedAt: string;
+    success: boolean;
   }>("/billing/promo-codes/redeem", {
     method: "POST",
     body: JSON.stringify({ code }),
   });
 }
 
-export function getBillingState() {
+export async function getBillingState() {
   return authorizedJsonRequest<{
-    currentTier: string;
-    promoCodeActivatedAt: string | null;
     availableTiers: string[];
+    currentTier: string;
+    promoCodeActivatedAt: null | string;
   }>("/billing/me", { method: "GET" });
 }
 
-export function createExportJob(projectId: string, format: "png" | "pdf") {
+export async function createExportJob(projectId: string, format: "pdf" | "png") {
   return authorizedJsonRequest<ExportJob>(`/exports/projects/${projectId}/jobs`, {
     method: "POST",
     body: JSON.stringify({ format }),
@@ -374,14 +374,14 @@ export async function downloadExportJob(jobId: string, fileName: string) {
   URL.revokeObjectURL(url);
 }
 
-export function submitContactMessage(payload: { contact: string; message: string; locale: "en" | "ru" }) {
+export async function submitContactMessage(payload: { contact: string; locale: "en" | "ru"; message: string }) {
   return publicJsonRequest<{ ok: true }>("/contact", {
     method: "POST",
     body: JSON.stringify(payload),
   });
 }
 
-export function listUserImages() {
+export async function listUserImages() {
   return authorizedJsonRequest<UserImageSummary[]>("/user-images", {
     method: "GET",
   });
@@ -407,14 +407,14 @@ export async function uploadUserImage(file: File): Promise<UserImageSummary> {
   return body as UserImageSummary;
 }
 
-export function renameUserImage(imageId: string, displayName: string) {
+export async function renameUserImage(imageId: string, displayName: string) {
   return authorizedJsonRequest<UserImageSummary>(`/user-images/${imageId}`, {
     method: "PATCH",
     body: JSON.stringify({ displayName }),
   });
 }
 
-export function deleteUserImage(imageId: string) {
+export async function deleteUserImage(imageId: string) {
   return authorizedJsonRequest<{ success: true }>(`/user-images/${imageId}`, {
     method: "DELETE",
   });

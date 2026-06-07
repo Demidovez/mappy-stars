@@ -1,14 +1,14 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
 
 type SelectFieldProps = {
+  options: Array<{ label: string; value: string }>;
   value: string;
   onChange: (value: string) => void;
-  options: Array<{ value: string; label: string }>;
 };
 
-export function SelectField({ value, onChange, options }: SelectFieldProps) {
+export const SelectField = ({ value, onChange, options }: SelectFieldProps) => {
   return (
-    <Select value={value} onValueChange={onChange}>
+    <Select onValueChange={onChange} value={value}>
       <SelectTrigger className="w-full">
         <SelectValue />
       </SelectTrigger>
@@ -21,4 +21,4 @@ export function SelectField({ value, onChange, options }: SelectFieldProps) {
       </SelectContent>
     </Select>
   );
-}
+};

@@ -15,7 +15,7 @@ type CanvasFrameFieldsProps = {
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
 };
 
-export function CanvasFrameFields({ element, onConfigChange }: CanvasFrameFieldsProps) {
+export const CanvasFrameFields = ({ element, onConfigChange }: CanvasFrameFieldsProps) => {
   const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
 
@@ -72,34 +72,34 @@ export function CanvasFrameFields({ element, onConfigChange }: CanvasFrameFields
   return (
     <div className="flex flex-col gap-3">
       <Field label={t("frameColor")}>
-        <ColorInput {...colorPickerSessionProps} value={element.config.color} onChange={handleColorChange} />
+        <ColorInput {...colorPickerSessionProps} onChange={handleColorChange} value={element.config.color} />
       </Field>
 
-      <div className="-mx-4 h-px shrink-0 bg-border" aria-hidden />
+      <div aria-hidden className="-mx-4 h-px shrink-0 bg-border" />
 
       <Field label={t("frameStrokeWidth")}>
         <CmBackedPosterPxInput
-          px={element.config.strokeWidth}
-          onPxChange={handleStrokeWidthPxChange}
           onKeyDown={handleStrokeWidthKeyDown}
+          onPxChange={handleStrokeWidthPxChange}
+          px={element.config.strokeWidth}
         />
       </Field>
 
       <Field label={t("frameInset")}>
         <CmBackedPosterPxInput
-          px={element.config.inset}
-          onPxChange={handleInsetPxChange}
           onKeyDown={handleInsetKeyDown}
+          onPxChange={handleInsetPxChange}
+          px={element.config.inset}
         />
       </Field>
 
       <Field label={t("frameCornerRadius")}>
         <CmBackedPosterPxInput
-          px={element.config.borderRadius}
-          onPxChange={handleBorderRadiusPxChange}
           onKeyDown={handleBorderRadiusKeyDown}
+          onPxChange={handleBorderRadiusPxChange}
+          px={element.config.borderRadius}
         />
       </Field>
     </div>
   );
-}
+};

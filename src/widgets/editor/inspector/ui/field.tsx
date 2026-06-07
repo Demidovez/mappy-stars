@@ -3,13 +3,13 @@ import { type ReactNode } from "react";
 import { Label } from "@/shared/ui";
 
 type FieldProps = {
-  label: string;
   children: ReactNode;
+  label: string;
   /** Optional control aligned to the right of the label row (e.g. visibility). */
   labelEnd?: ReactNode;
 };
 
-export function Field({ label, children, labelEnd }: FieldProps) {
+export const Field = ({ label, children, labelEnd }: FieldProps) => {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
@@ -19,4 +19,4 @@ export function Field({ label, children, labelEnd }: FieldProps) {
       {children}
     </div>
   );
-}
+};

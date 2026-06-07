@@ -13,17 +13,46 @@ import { Alert, AlertDescription, Button, Skeleton } from "@/shared/ui";
 import { EditorShell } from "@/widgets/editor";
 
 type ProjectEditorLoadedProps = {
-  projectId: string;
   /** Non-null only when editing as a guest (no session). */
-  guestAccessToken: string | null;
+  guestAccessToken: null | string;
+  projectId: string;
 };
 
-function ProjectEditorLoaded({ projectId, guestAccessToken }: ProjectEditorLoadedProps) {
+/** Loads the editor state for an authenticated user (claiming any guest draft) or a guest viewer. */
+async function fetchProjectEditorState(
+  hasSession: boolean,
+  projectId: string,
+  guestAccessToken: null | string,
+): Promise<EditorProject> {
+  if (hasSession) {
+    const storedGuest = readGuestProjectToken(projectId);
+
+    if (storedGuest) {
+      try {
+        await claimGuestProject(projectId, storedGuest);
+      } catch {
+        // Claiming is best-effort; the token is cleared either way below.
+      }
+
+      clearGuestProjectToken(projectId);
+    }
+
+    return getEditorState(projectId);
+  }
+
+  if (!guestAccessToken) {
+    throw new Error("Missing guest access");
+  }
+
+  return getGuestEditorState(projectId, guestAccessToken);
+}
+
+const ProjectEditorLoaded = ({ projectId, guestAccessToken }: ProjectEditorLoadedProps) => {
   const { t } = useLocale();
   const { session } = useAuth();
   const [project, setProject] = useState<EditorProject | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<null | string>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -33,33 +62,10 @@ function ProjectEditorLoaded({ projectId, guestAccessToken }: ProjectEditorLoade
       setError(null);
 
       try {
-        if (session) {
-          const storedGuest = readGuestProjectToken(projectId);
+        const data = await fetchProjectEditorState(session != null, projectId, guestAccessToken);
 
-          if (storedGuest) {
-            try {
-              await claimGuestProject(projectId, storedGuest);
-              clearGuestProjectToken(projectId);
-            } catch {
-              clearGuestProjectToken(projectId);
-            }
-          }
-
-          const data = await getEditorState(projectId);
-
-          if (!cancelled) {
-            setProject(data);
-          }
-        } else {
-          if (!guestAccessToken) {
-            throw new Error("Missing guest access");
-          }
-
-          const data = await getGuestEditorState(projectId, guestAccessToken);
-
-          if (!cancelled) {
-            setProject(data);
-          }
+        if (!cancelled) {
+          setProject(data);
         }
       } catch (err) {
         if (!cancelled) {
@@ -104,7 +110,7 @@ function ProjectEditorLoaded({ projectId, guestAccessToken }: ProjectEditorLoade
   if (error) {
     return (
       <div className="flex h-full min-h-0 flex-1 items-center justify-center p-8">
-        <Alert variant="destructive" className="max-w-md">
+        <Alert className="max-w-md" variant="destructive">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       </div>
@@ -119,17 +125,17 @@ function ProjectEditorLoaded({ projectId, guestAccessToken }: ProjectEditorLoade
     );
   }
 
-  return <EditorShell initialProject={project} guestToken={session ? null : guestAccessToken} />;
-}
+  return <EditorShell guestToken={session ? null : guestAccessToken} initialProject={project} />;
+};
 
 export default function ProjectEditorPage() {
   const params = useParams();
   const router = useRouter();
-  const projectId = typeof params?.projectId === "string" ? params.projectId : undefined;
+  const projectId = typeof params.projectId === "string" ? params.projectId : undefined;
   const { session, isLoading: authLoading } = useAuth();
   const { t } = useLocale();
   const [guestTokenResolved, setGuestTokenResolved] = useState(false);
-  const [guestToken, setGuestToken] = useState<string | null>(null);
+  const [guestToken, setGuestToken] = useState<null | string>(null);
 
   useLayoutEffect(() => {
     if (!projectId) {
@@ -152,7 +158,9 @@ export default function ProjectEditorPage() {
   }, [projectId, session]);
 
   const handleGoToAuth = useCallback(() => {
-    router.push(`/auth?redirect=${encodeURIComponent(`/projects/${projectId}`)}`);
+    const target = `/projects/${projectId}`;
+
+    router.push(`/auth?redirect=${encodeURIComponent(target)}`);
   }, [router, projectId]);
 
   if (!projectId) {
@@ -183,9 +191,9 @@ export default function ProjectEditorPage() {
 
   return (
     <ProjectEditorLoaded
+      guestAccessToken={guestToken}
       key={`${projectId}-${session?.user.id ?? "guest"}`}
       projectId={projectId}
-      guestAccessToken={guestToken}
     />
   );
 }

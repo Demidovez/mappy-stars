@@ -1,13 +1,13 @@
 export interface MapLayerStyle {
-  fill?: string;
-  stroke?: string;
-  strokeWidth?: number;
-  fontFamily?: string;
-  fontSize?: number;
-  fontWeight?: string | number;
-  fillOpacity?: number;
   /** Preferred for label / text layers */
   color?: string;
+  fill?: string;
+  fillOpacity?: number;
+  fontFamily?: string;
+  fontSize?: number;
+  fontWeight?: number | string;
+  stroke?: string;
+  strokeWidth?: number;
 }
 
 export interface MapTheme {
@@ -53,7 +53,7 @@ function normalizeLayerStyle(raw: unknown): MapLayerStyle {
   }
 
   if (raw.fontWeight !== undefined) {
-    s.fontWeight = raw.fontWeight as string | number;
+    s.fontWeight = raw.fontWeight as number | string;
   }
 
   if (typeof raw.fillOpacity === "number" && Number.isFinite(raw.fillOpacity)) {
@@ -109,9 +109,7 @@ export function mergeStarMapThemeDefaults(config: Record<string, unknown>): MapT
     grid.stroke = starColor;
   }
 
-  if (grid.strokeWidth === undefined) {
-    grid.strokeWidth = 0.6;
-  }
+  grid.strokeWidth ??= 0.6;
 
   const stars = ensure("stars");
 
@@ -121,18 +119,14 @@ export function mergeStarMapThemeDefaults(config: Record<string, unknown>): MapT
 
   milky.fill = starColor;
 
-  if (milky.fillOpacity === undefined) {
-    milky.fillOpacity = 0.85;
-  }
+  milky.fillOpacity ??= 0.85;
 
   // Engine paints `milkyWayBg` with background fill (reversed polygon = sky outside MW band).
   const milkyBg = ensure("milky-way-bg");
 
   milkyBg.fill = bg.fill ?? backgroundColor;
 
-  if (milkyBg.fillOpacity === undefined) {
-    milkyBg.fillOpacity = bg.fillOpacity !== undefined ? bg.fillOpacity : 1;
-  }
+  milkyBg.fillOpacity ??= bg.fillOpacity ?? 1;
 
   const constLines = ensure("const-lines");
 
@@ -140,9 +134,7 @@ export function mergeStarMapThemeDefaults(config: Record<string, unknown>): MapT
     constLines.stroke = starColor;
   }
 
-  if (constLines.strokeWidth === undefined) {
-    constLines.strokeWidth = 0.8;
-  }
+  constLines.strokeWidth ??= 0.8;
 
   const constBoundaries = ensure("const-boundaries");
 
@@ -150,9 +142,7 @@ export function mergeStarMapThemeDefaults(config: Record<string, unknown>): MapT
     constBoundaries.stroke = starColor;
   }
 
-  if (constBoundaries.strokeWidth === undefined) {
-    constBoundaries.strokeWidth = 0.4;
-  }
+  constBoundaries.strokeWidth ??= 0.4;
 
   const planes = ["plane-equatorial", "plane-ecliptic", "plane-galactic", "plane-supergalactic"];
 
@@ -163,9 +153,7 @@ export function mergeStarMapThemeDefaults(config: Record<string, unknown>): MapT
       p.stroke = starColor;
     }
 
-    if (p.strokeWidth === undefined) {
-      p.strokeWidth = 1.3;
-    }
+    p.strokeWidth ??= 1.3;
   }
 
   const labelDefaults = (id: string) => {
@@ -179,13 +167,8 @@ export function mergeStarMapThemeDefaults(config: Record<string, unknown>): MapT
       L.fontFamily = DEFAULT_LABEL_FONT;
     }
 
-    if (L.fontSize === undefined) {
-      L.fontSize = DEFAULT_LABEL_SIZE;
-    }
-
-    if (L.fontWeight === undefined) {
-      L.fontWeight = 400;
-    }
+    L.fontSize ??= DEFAULT_LABEL_SIZE;
+    L.fontWeight ??= 400;
   };
 
   labelDefaults("star-names");

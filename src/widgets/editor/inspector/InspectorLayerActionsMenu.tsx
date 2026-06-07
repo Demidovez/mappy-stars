@@ -14,21 +14,21 @@ import type { EditorElement } from "@/entities/project";
 
 type InspectorLayerActionsMenuProps = {
   element: EditorElement;
-  t: (key: string) => string;
   onDuplicateLayer: (elementId: string) => void;
+  onOpenLayerRename: (payload: { draft: string; elementId: string }) => void;
   onRemoveLayer: (elementId: string) => void;
   onToggleLayerVisibility: (elementId: string) => void;
-  onOpenLayerRename: (payload: { elementId: string; draft: string }) => void;
+  t: (key: string) => string;
 };
 
-export function InspectorLayerActionsMenu({
+export const InspectorLayerActionsMenu = ({
   element,
   t,
   onDuplicateLayer,
   onRemoveLayer,
   onToggleLayerVisibility,
   onOpenLayerRename,
-}: InspectorLayerActionsMenuProps) {
+}: InspectorLayerActionsMenuProps) => {
   const layerVisible = element.visible !== false;
 
   const handleDuplicate = useCallback(() => {
@@ -51,34 +51,34 @@ export function InspectorLayerActionsMenu({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
+          aria-label={t("layerActionsMenuAriaLabel")}
+          className="size-8 shrink-0 text-muted-foreground"
+          size="icon"
           type="button"
           variant="ghost"
-          size="icon"
-          className="size-8 shrink-0 text-muted-foreground"
-          aria-label={t("layerActionsMenuAriaLabel")}
         >
-          <EllipsisVerticalIcon className="size-4" aria-hidden />
+          <EllipsisVerticalIcon aria-hidden className="size-4" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-40">
         <DropdownMenuItem onSelect={handleDuplicate}>
-          <Copy className="size-4" aria-hidden />
+          <Copy aria-hidden className="size-4" />
           {t("duplicateLayer")}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={handleRename}>
-          <PencilLine className="size-4" aria-hidden />
+          <PencilLine aria-hidden className="size-4" />
           {t("renameLayer")}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={handleToggleVisibility}>
-          {layerVisible ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+          {layerVisible ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
           {layerVisible ? t("layerHideFromCanvas") : t("layerShowOnCanvas")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive" onSelect={handleRemove}>
-          <Trash2 className="size-4" aria-hidden />
+        <DropdownMenuItem onSelect={handleRemove} variant="destructive">
+          <Trash2 aria-hidden className="size-4" />
           {t("delete")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
-}
+};

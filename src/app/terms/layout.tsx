@@ -5,6 +5,6 @@ export const metadata: Metadata = {
   description: "Terms of use for the Mappy Stars online star map poster editor and related services.",
 };
 
-export default function TermsLayout({ children }: { children: React.ReactNode }) {
+export default async function TermsLayout({ children }: { children: React.ReactNode }) {
   return children;
 }

@@ -5,6 +5,6 @@ export const metadata: Metadata = {
   description: "Privacy policy for the Mappy Stars online star map poster editor and related services.",
 };
 
-export default function PrivacyLayout({ children }: { children: React.ReactNode }) {
+export default async function PrivacyLayout({ children }: { children: React.ReactNode }) {
   return children;
 }

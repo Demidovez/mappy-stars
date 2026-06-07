@@ -26,16 +26,53 @@ import type { ApiUser } from "@/shared/api";
 
 type InspectorMultiSelectionBlockProps = {
   elements: EditorElement[];
-  posterWidth: number;
   posterHeight: number;
+  posterWidth: number;
   user: ApiUser | null;
-  t: (key: string) => string;
   onClearSelection: () => void;
-  onElementChange: (elementId: string, patch: Partial<EditorElement>) => void;
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
+  onElementChange: (elementId: string, patch: Partial<EditorElement>) => void;
+  t: (key: string) => string;
 };
 
-export function InspectorMultiSelectionBlock({
+/** Renders the per-type multi-edit fields for non-image, non-canvas-frame selections (or the mixed hint). */
+const InspectorMultiNonImageFields = ({
+  elements,
+  layerType,
+  mixedHint,
+  onConfigChange,
+  sameType,
+}: {
+  elements: EditorElement[];
+  layerType: EditorElement["type"] | undefined;
+  mixedHint: string;
+  sameType: boolean;
+  onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
+}) => {
+  if (!sameType) {
+    return <p className="text-sm text-muted-foreground">{mixedHint}</p>;
+  }
+
+  switch (layerType) {
+    case "star-map":
+      return <StarMapFieldsMulti elements={elements as StarMapElement[]} onConfigChange={onConfigChange} />;
+    case "date":
+      return <DateFieldsMulti elements={elements as DateElement[]} onConfigChange={onConfigChange} />;
+    case "divider":
+      return <DividerFieldsMulti elements={elements as DividerElement[]} onConfigChange={onConfigChange} />;
+    case "text":
+      return <TextFieldsMulti elements={elements as TextElement[]} onConfigChange={onConfigChange} />;
+    case "coordinates":
+      return <CoordinatesFieldsMulti elements={elements as CoordinatesElement[]} onConfigChange={onConfigChange} />;
+    // Image fields render after a separator, canvas-frame in its own branch.
+    case "canvas-frame":
+    case "image":
+    case undefined:
+      return null;
+  }
+};
+
+export const InspectorMultiSelectionBlock = ({
   elements,
   posterWidth,
   posterHeight,
@@ -44,7 +81,7 @@ export function InspectorMultiSelectionBlock({
   onClearSelection,
   onElementChange,
   onConfigChange,
-}: InspectorMultiSelectionBlockProps) {
+}: InspectorMultiSelectionBlockProps) => {
   const firstElement = elements[0];
   const sameType = firstElement != null && elements.every((e) => e.type === firstElement.type);
   const layerType = firstElement?.type;
@@ -58,17 +95,17 @@ export function InspectorMultiSelectionBlock({
       <div className="flex flex-col gap-4 px-4">
         <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-2">
           <Button
+            aria-label={t("inspectorClearSelectionAria")}
+            className="size-8 shrink-0"
+            onClick={handleClearSelection}
+            size="icon"
             type="button"
             variant="secondary"
-            size="icon"
-            className="size-8 shrink-0"
-            aria-label={t("inspectorClearSelectionAria")}
-            onClick={handleClearSelection}
           >
-            <ArrowLeftIcon className="size-4" aria-hidden />
+            <ArrowLeftIcon aria-hidden className="size-4" />
           </Button>
           <h3 className="font-semibold leading-none text-foreground">{t("inspectorMultipleSelectionTitle")}</h3>
-          <Badge variant="secondary" className="tabular-nums">
+          <Badge className="tabular-nums" variant="secondary">
             {elements.length}
           </Badge>
         </div>
@@ -78,45 +115,35 @@ export function InspectorMultiSelectionBlock({
         <>
           <InspectorMultiLayoutFields
             elements={elements}
-            posterWidth={posterWidth}
-            posterHeight={posterHeight}
             layerType={layerType}
             onElementChange={onElementChange}
+            posterHeight={posterHeight}
+            posterWidth={posterWidth}
             t={t}
           />
 
           <div className="flex flex-col gap-4 px-4">
-            {sameType && layerType === "star-map" ? (
-              <StarMapFieldsMulti elements={elements as StarMapElement[]} onConfigChange={onConfigChange} />
-            ) : null}
-            {sameType && layerType === "date" ? (
-              <DateFieldsMulti elements={elements as DateElement[]} onConfigChange={onConfigChange} />
-            ) : null}
-            {sameType && layerType === "divider" ? (
-              <DividerFieldsMulti elements={elements as DividerElement[]} onConfigChange={onConfigChange} />
-            ) : null}
-            {sameType && layerType === "text" ? (
-              <TextFieldsMulti elements={elements as TextElement[]} onConfigChange={onConfigChange} />
-            ) : null}
-            {sameType && layerType === "coordinates" ? (
-              <CoordinatesFieldsMulti elements={elements as CoordinatesElement[]} onConfigChange={onConfigChange} />
-            ) : null}
-
-            {!sameType ? <p className="text-sm text-muted-foreground">{t("inspectorMultiMixedTypesHint")}</p> : null}
+            <InspectorMultiNonImageFields
+              elements={elements}
+              layerType={layerType}
+              mixedHint={t("inspectorMultiMixedTypesHint")}
+              onConfigChange={onConfigChange}
+              sameType={sameType}
+            />
           </div>
 
           {sameType && layerType === "image" ? (
             <>
               <Separator />
               <div className="flex flex-col gap-4 px-4">
-                <ImageFieldsMulti elements={elements as ImageElement[]} user={user} onConfigChange={onConfigChange} />
+                <ImageFieldsMulti elements={elements as ImageElement[]} onConfigChange={onConfigChange} user={user} />
               </div>
             </>
           ) : null}
         </>
       ) : (
         <div className="flex flex-col gap-4 px-4">
-          {sameType && layerType === "canvas-frame" ? (
+          {sameType ? (
             <CanvasFrameFieldsMulti elements={elements as CanvasFrameElement[]} onConfigChange={onConfigChange} />
           ) : null}
 
@@ -125,4 +152,4 @@ export function InspectorMultiSelectionBlock({
       )}
     </div>
   );
-}
+};

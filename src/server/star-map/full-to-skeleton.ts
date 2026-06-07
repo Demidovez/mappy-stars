@@ -47,7 +47,7 @@ function removeEmbeddedStyles(svg: Element): void {
   styleNodes.forEach((n) => n.parentNode?.removeChild(n));
 }
 
-function approxRadiusFromPath(d: string | null): string {
+function approxRadiusFromPath(d: null | string): string {
   if (!d) {
     return "1";
   }
@@ -55,13 +55,13 @@ function approxRadiusFromPath(d: string | null): string {
   const arc = d.match(/a\s+([\d.]+)\s*,\s*([\d.]+)/i);
 
   if (arc) {
-    return String(Math.max(parseFloat(arc[1]!), parseFloat(arc[2]!)));
+    return String(Math.max(parseFloat(arc[1] ?? "0"), parseFloat(arc[2] ?? "0")));
   }
 
   const nums = d.match(/[\d.]+/g);
 
   if (nums?.length) {
-    const v = parseFloat(nums[nums.length - 1]!);
+    const v = parseFloat(nums[nums.length - 1] ?? "");
 
     return Number.isFinite(v) ? String(v) : "1";
   }
@@ -69,8 +69,8 @@ function approxRadiusFromPath(d: string | null): string {
   return "1";
 }
 
-function spectralTenthsFromStarClass(className: string | null): string | null {
-  if (!className || !className.startsWith("stars")) {
+function spectralTenthsFromStarClass(className: null | string): null | string {
+  if (!className?.startsWith("stars")) {
     return null;
   }
 
@@ -174,7 +174,7 @@ function textToLabelPlaceholders(doc: Document, groupId: string, labelKind: stri
   const texts = Array.from(group.querySelectorAll("text"));
 
   for (const text of texts) {
-    const content = (text.textContent ?? "").trim();
+    const content = text.textContent.trim();
     const transform = text.getAttribute("transform") ?? "";
     const dy = text.getAttribute("dy") ?? "";
     const dx = text.getAttribute("dx") ?? "";

@@ -25,8 +25,8 @@ export default function TermsPage() {
     >
       <header className="mx-auto flex max-w-[720px] items-center justify-between gap-4 px-4 py-6 sm:px-6">
         <Link
-          href="/"
           className="cursor-pointer border-b-2 border-transparent pb-0.5 text-[18px] font-normal tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:border-[#00373e] focus-visible:outline-none focus-visible:border-[#00373e]"
+          href="/"
         >
           {t("termsBackHome")}
         </Link>
@@ -49,8 +49,8 @@ export default function TermsPage() {
                 {t(bodyKey)
                   .split(/\n\n+/)
                   .filter(Boolean)
-                  .map((para, i) => (
-                    <p key={`${bodyKey}-${i}`}>{para}</p>
+                  .map((para) => (
+                    <p key={`${bodyKey}-${para}`}>{para}</p>
                   ))}
               </div>
             </section>

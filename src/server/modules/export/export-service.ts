@@ -4,7 +4,7 @@ import { PDFDocument } from "pdf-lib";
 
 import { getEnvNumber } from "@/server/config/env";
 import { db } from "@/server/db";
-import { exportJobs, type ExportJobRow, type ProjectElementRow, type ProjectRow } from "@/server/db/schema";
+import { type ExportJobRow, exportJobs, type ProjectElementRow, type ProjectRow } from "@/server/db/schema";
 import { AppError, BadRequestError, ForbiddenError, NotFoundError } from "@/server/http/errors";
 import { ProjectElementType, SubscriptionTier } from "@/server/modules/common/enums";
 import {
@@ -71,7 +71,7 @@ function clampOpacity(value: number): number {
   return Math.round(t * 1000) / 1000;
 }
 
-function getTextAnchor(element: ProjectElementRow, align: string): { anchor: "start" | "middle" | "end"; x: number } {
+function getTextAnchor(element: ProjectElementRow, align: string): { anchor: "end" | "middle" | "start"; x: number } {
   if (align === "left") {
     return { anchor: "start", x: element.x };
   }
@@ -117,9 +117,9 @@ function formatDateLabel(rawDate: string, format: string): string {
 }
 
 function starMapRingDashAttributes(
-  lineStyle: "solid" | "dashed" | "dotted",
+  lineStyle: "dashed" | "dotted" | "solid",
   strokeWidth: number,
-): { strokeDasharray?: string; strokeLinecap?: "round" | "butt" } {
+): { strokeDasharray?: string; strokeLinecap?: "butt" | "round" } {
   const sw = Math.max(0.5, strokeWidth);
 
   if (lineStyle === "dashed") {
@@ -192,11 +192,11 @@ function renderStarMapRingOverlays(element: ProjectElementRow): string {
   const R0 = Math.min(w, h) / 2;
 
   type Parsed = {
-    inset: number;
-    strokeWidth: number;
     color: string;
-    lineStyle: "solid" | "dashed" | "dotted";
+    inset: number;
+    lineStyle: "dashed" | "dotted" | "solid";
     rCenter: number;
+    strokeWidth: number;
   };
 
   const parsed: Parsed[] = [];
@@ -594,6 +594,10 @@ export async function createJob(userId: string, projectId: string, format: Expor
     .values({ userId, projectId: project.id, format, status: "processing" })
     .returning();
 
+  if (job == null) {
+    throw new AppError(500, "Failed to create export job", "Internal Server Error");
+  }
+
   try {
     const artifact = await generateArtifact(project, format);
 
@@ -607,19 +611,23 @@ export async function createJob(userId: string, projectId: string, format: Expor
         errorMessage: null,
         updatedAt: new Date(),
       })
-      .where(eq(exportJobs.id, job!.id))
+      .where(eq(exportJobs.id, job.id))
       .returning();
+
+    if (savedJob == null) {
+      throw new AppError(500, "Failed to update export job", "Internal Server Error");
+    }
 
     await sendExportReadyEmail(user.email, artifact.fileName);
 
-    return toJobResponse(savedJob!);
+    return toJobResponse(savedJob);
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : "Export failed";
 
     await db
       .update(exportJobs)
       .set({ status: "failed", errorMessage, updatedAt: new Date() })
-      .where(eq(exportJobs.id, job!.id));
+      .where(eq(exportJobs.id, job.id));
     throw new AppError(500, errorMessage, "Internal Server Error");
   }
 }

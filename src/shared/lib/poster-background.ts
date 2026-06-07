@@ -40,10 +40,10 @@ export function posterBackgroundCssObjectPosition(position: PosterBackgroundObje
 }
 
 export function defaultPosterBackgroundFields(): {
-  posterBackgroundUserImageId: string | null;
+  posterBackgroundImageVisible: boolean;
   posterBackgroundObjectFit: PosterBackgroundObjectFit;
   posterBackgroundObjectPosition: PosterBackgroundObjectPosition;
-  posterBackgroundImageVisible: boolean;
+  posterBackgroundUserImageId: null | string;
 } {
   return {
     posterBackgroundUserImageId: null,

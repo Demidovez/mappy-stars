@@ -36,7 +36,7 @@ export function cmInputNumberFromPx(px: number): number {
   return Number(posterPxToCm(px).toFixed(2));
 }
 
-export function parseCmNumberInput(raw: string): number | null {
+export function parseCmNumberInput(raw: string): null | number {
   const n = Number.parseFloat(raw.replace(",", ".").trim());
 
   return Number.isFinite(n) ? n : null;
@@ -45,7 +45,7 @@ export function parseCmNumberInput(raw: string): number | null {
 /** DOM keyboard event shape for {@link handlePosterRoundedPxArrowKey}. */
 export type PosterPxArrowKeyEvent = Pick<
   KeyboardEvent,
-  "key" | "shiftKey" | "altKey" | "metaKey" | "ctrlKey" | "preventDefault"
+  "altKey" | "ctrlKey" | "key" | "metaKey" | "preventDefault" | "shiftKey"
 >;
 
 /**
@@ -57,14 +57,14 @@ export type PosterPxArrowKeyEvent = Pick<
 export function handlePosterRoundedPxArrowKey(
   event: PosterPxArrowKeyEvent,
   options: {
-    readPx: () => number;
-    applyPx: (nextPx: number) => void;
-    minPx?: number;
     maxPx?: number;
+    minPx?: number;
     /** Arrow step in px when Shift is not held (default 1). */
     pxStep?: number;
     /** Multiplier for Shift+Arrow (default 10). */
     shiftPxStepMultiplier?: number;
+    applyPx: (nextPx: number) => void;
+    readPx: () => number;
   },
 ): boolean {
   if (event.key !== "ArrowUp" && event.key !== "ArrowDown") {

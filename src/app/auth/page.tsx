@@ -39,7 +39,77 @@ function isSafeInternalRedirect(path: string): boolean {
   return isRootRelative && !isProtocolRelative && !hasProtocol && !hasNewlines;
 }
 
-function AuthPageContent() {
+/** Returns the translation key for the first validation failure, or null when valid. */
+function validateAuthInput(
+  mode: "login" | "register",
+  email: string,
+  password: string,
+  passwordConfirm: string,
+): null | string {
+  if (!email) return "authEmailRequired";
+  if (!EMAIL_PATTERN.test(email)) return "authEmailInvalid";
+  if (!password) return "authPasswordRequired";
+  if (password.length < 8) return "authPasswordTooShort";
+
+  if (mode === "register") {
+    if (!passwordConfirm) return "authPasswordConfirmRequired";
+    if (password !== passwordConfirm) return "authPasswordMismatch";
+  }
+
+  return null;
+}
+
+const AuthBrandHeader = ({
+  authLoading,
+  isAuthenticated,
+  t,
+}: {
+  authLoading: boolean;
+  isAuthenticated: boolean;
+  t: (key: string) => string;
+}) => (
+  <header className="relative z-50 mx-auto max-w-[1240px] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-6 lg:px-8">
+    <div className="relative flex h-[91px] items-center justify-between gap-4">
+      <div className="hidden flex-1 items-center lg:flex">
+        <Link aria-label={t("workspaceRailHomeAriaLabel")} className={mobileBackClass} href="/">
+          <ArrowLeft className="size-5 shrink-0" strokeWidth={1.75} />
+        </Link>
+      </div>
+
+      <div className="hidden w-full min-w-0 items-center justify-between max-lg:flex">
+        <Link aria-label={t("workspaceRailHomeAriaLabel")} className={mobileBackClass} href="/">
+          <ArrowLeft className="size-5 shrink-0" strokeWidth={1.75} />
+        </Link>
+        <p className="pointer-events-none absolute left-1/2 top-1/2 max-w-[calc(100%-5rem)] -translate-x-1/2 -translate-y-1/2 truncate text-center text-[28px] font-bold tracking-[0.5px] text-[#00373e]">
+          Mappy Stars
+        </p>
+        {!authLoading ? (
+          <div className="flex shrink-0 items-center gap-1">
+            <HeaderLocaleMenu variant="icon" />
+            {isAuthenticated ? <HeaderAuthControl variant="icon" /> : null}
+          </div>
+        ) : null}
+      </div>
+
+      <div className="pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 lg:block">
+        <p className="text-center text-[40px] font-bold capitalize leading-[91px] tracking-[0.5px] text-[#00373e] lg:text-[50px]">
+          Mappy Stars
+        </p>
+      </div>
+
+      <div className="hidden flex-1 items-center justify-end lg:flex">
+        {!authLoading ? (
+          <div className="flex items-center gap-3">
+            <HeaderLocaleMenu />
+            {isAuthenticated ? <HeaderAuthControl /> : null}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  </header>
+);
+
+const AuthPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { register, login, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -49,7 +119,7 @@ function AuthPageContent() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<null | string>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   const submit = useCallback(async () => {
@@ -57,43 +127,12 @@ function AuthPageContent() {
 
     const normalizedEmail = email.trim();
     const normalizedDisplayName = displayName.trim();
+    const validationKey = validateAuthInput(mode, normalizedEmail, password, passwordConfirm);
 
-    if (!normalizedEmail) {
-      setError(t("authEmailRequired"));
-
-      return;
-    }
-
-    if (!EMAIL_PATTERN.test(normalizedEmail)) {
-      setError(t("authEmailInvalid"));
+    if (validationKey) {
+      setError(t(validationKey));
 
       return;
-    }
-
-    if (!password) {
-      setError(t("authPasswordRequired"));
-
-      return;
-    }
-
-    if (password.length < 8) {
-      setError(t("authPasswordTooShort"));
-
-      return;
-    }
-
-    if (mode === "register") {
-      if (!passwordConfirm) {
-        setError(t("authPasswordConfirmRequired"));
-
-        return;
-      }
-
-      if (password !== passwordConfirm) {
-        setError(t("authPasswordMismatch"));
-
-        return;
-      }
     }
 
     setIsLoading(true);
@@ -165,56 +204,18 @@ function AuthPageContent() {
       className={`${golosText.className} min-h-screen overflow-x-clip text-[#00373e] antialiased`}
       style={{ backgroundColor: CREAM }}
     >
-      <header className="relative z-50 mx-auto max-w-[1240px] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-6 lg:px-8">
-        <div className="relative flex h-[91px] items-center justify-between gap-4">
-          <div className="hidden flex-1 items-center lg:flex">
-            <Link href="/" className={mobileBackClass} aria-label={t("workspaceRailHomeAriaLabel")}>
-              <ArrowLeft className="size-5 shrink-0" strokeWidth={1.75} />
-            </Link>
-          </div>
-
-          <div className="hidden w-full min-w-0 items-center justify-between max-lg:flex">
-            <Link href="/" className={mobileBackClass} aria-label={t("workspaceRailHomeAriaLabel")}>
-              <ArrowLeft className="size-5 shrink-0" strokeWidth={1.75} />
-            </Link>
-            <p className="pointer-events-none absolute left-1/2 top-1/2 max-w-[calc(100%-5rem)] -translate-x-1/2 -translate-y-1/2 truncate text-center text-[28px] font-bold tracking-[0.5px] text-[#00373e]">
-              Mappy Stars
-            </p>
-            {!authLoading ? (
-              <div className="flex shrink-0 items-center gap-1">
-                <HeaderLocaleMenu variant="icon" />
-                {isAuthenticated ? <HeaderAuthControl variant="icon" /> : null}
-              </div>
-            ) : null}
-          </div>
-
-          <div className="pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 lg:block">
-            <p className="text-center text-[40px] font-bold capitalize leading-[91px] tracking-[0.5px] text-[#00373e] lg:text-[50px]">
-              Mappy Stars
-            </p>
-          </div>
-
-          <div className="hidden flex-1 items-center justify-end lg:flex">
-            {!authLoading ? (
-              <div className="flex items-center gap-3">
-                <HeaderLocaleMenu />
-                {isAuthenticated ? <HeaderAuthControl /> : null}
-              </div>
-            ) : null}
-          </div>
-        </div>
-      </header>
+      <AuthBrandHeader authLoading={authLoading} isAuthenticated={isAuthenticated} t={t} />
 
       <main className="mx-auto max-w-[1240px] px-4 pb-[max(3rem,env(safe-area-inset-bottom))] pt-[30px] sm:px-6 lg:px-8">
         <div className="mx-auto w-full max-w-[480px]">
           <section
-            className="overflow-hidden rounded-[36px] bg-white px-5 py-10 shadow-[0_24px_60px_-28px_rgba(0,55,62,0.18)] ring-1 ring-[#00373e]/10 sm:rounded-[50px] sm:px-8 sm:py-12"
             aria-labelledby="auth-form-title"
+            className="overflow-hidden rounded-[36px] bg-white px-5 py-10 shadow-[0_24px_60px_-28px_rgba(0,55,62,0.18)] ring-1 ring-[#00373e]/10 sm:rounded-[50px] sm:px-8 sm:py-12"
           >
             <div className="flex flex-col gap-2 text-center sm:text-left">
               <h1
-                id="auth-form-title"
                 className="text-balance text-3xl font-bold leading-tight tracking-[0.5px] text-[#00373e] sm:text-4xl"
+                id="auth-form-title"
               >
                 {mode === "login" ? t("login") : t("register")}
               </h1>
@@ -236,31 +237,31 @@ function AuthPageContent() {
             </div>
 
             <div
+              aria-label={`${t("login")} / ${t("register")}`}
               className="mt-8 flex rounded-full bg-[#f4f4f2] p-1.5 ring-1 ring-[#00373e]/10"
               role="tablist"
-              aria-label={`${t("login")} / ${t("register")}`}
             >
               <button
-                type="button"
-                role="tab"
                 aria-selected={mode === "login"}
-                onClick={handleSelectLogin}
                 className={cn(
                   "relative flex-1 rounded-full py-3 text-center text-[17px] font-semibold tracking-[0.4px] transition-colors duration-200 ease-out",
                   mode === "login" ? "bg-[#00373e] text-white shadow-sm" : "text-[#00373e]/75 hover:text-[#00373e]",
                 )}
+                onClick={handleSelectLogin}
+                role="tab"
+                type="button"
               >
                 {t("login")}
               </button>
               <button
-                type="button"
-                role="tab"
                 aria-selected={mode === "register"}
-                onClick={handleSelectRegister}
                 className={cn(
                   "relative flex-1 rounded-full py-3 text-center text-[17px] font-semibold tracking-[0.4px] transition-colors duration-200 ease-out",
                   mode === "register" ? "bg-[#00373e] text-white shadow-sm" : "text-[#00373e]/75 hover:text-[#00373e]",
                 )}
+                onClick={handleSelectRegister}
+                role="tab"
+                type="button"
               >
                 {t("register")}
               </button>
@@ -270,56 +271,56 @@ function AuthPageContent() {
               {mode === "register" ? (
                 <Input
                   autoComplete="name"
+                  className={inputLandingClass}
+                  onChange={handleDisplayNameChange}
                   placeholder={t("displayName")}
                   value={displayName}
-                  onChange={handleDisplayNameChange}
-                  className={inputLandingClass}
                 />
               ) : null}
 
               <Input
-                type="email"
                 autoComplete="email"
-                placeholder={t("email")}
-                value={email}
-                onChange={handleEmailChange}
                 className={inputLandingClass}
+                onChange={handleEmailChange}
+                placeholder={t("email")}
+                type="email"
+                value={email}
               />
 
               <Input
-                type="password"
                 autoComplete={mode === "login" ? "current-password" : "new-password"}
+                className={inputLandingClass}
                 minLength={8}
                 name="password"
-                placeholder={t("password")}
-                value={password}
                 onChange={handlePasswordChange}
-                className={inputLandingClass}
+                placeholder={t("password")}
+                type="password"
+                value={password}
               />
 
               {mode === "register" ? (
                 <Input
-                  type="password"
                   autoComplete="new-password"
+                  className={inputLandingClass}
                   minLength={8}
                   name="passwordConfirm"
-                  placeholder={t("authPasswordConfirm")}
-                  value={passwordConfirm}
                   onChange={handlePasswordConfirmChange}
-                  className={inputLandingClass}
+                  placeholder={t("authPasswordConfirm")}
+                  type="password"
+                  value={passwordConfirm}
                 />
               ) : null}
 
               {error ? (
                 <div
-                  role="alert"
                   className="rounded-[20px] border border-red-500/25 bg-red-500/10 px-4 py-3 text-[15px] leading-snug tracking-[0.2px] text-red-950/90"
+                  role="alert"
                 >
                   <span className="whitespace-pre-wrap">{error}</span>
                 </div>
               ) : null}
 
-              <button type="submit" disabled={isLoading} className={primarySubmitClass}>
+              <button className={primarySubmitClass} disabled={isLoading} type="submit">
                 <span className="inline-flex items-center justify-center gap-2 -translate-y-px">
                   {isLoading ? "…" : mode === "login" ? t("login") : t("register")}
                 </span>
@@ -330,7 +331,7 @@ function AuthPageContent() {
       </main>
     </div>
   );
-}
+};
 
 export default function AuthPage() {
   return (

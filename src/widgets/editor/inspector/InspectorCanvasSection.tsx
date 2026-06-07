@@ -14,16 +14,16 @@ import type { ApiUser } from "@/shared/api";
 type InspectorCanvasSectionProps = {
   project: EditorProject;
   user: ApiUser | null;
-  onProjectFieldChange: (field: PosterProjectField, value: string | number | null | boolean) => void;
   onPosterCanvasSizeChange: (posterWidth: number, posterHeight: number) => void;
+  onProjectFieldChange: (field: PosterProjectField, value: boolean | null | number | string) => void;
 };
 
-export function InspectorCanvasSection({
+export const InspectorCanvasSection = ({
   project,
   user,
   onProjectFieldChange,
   onPosterCanvasSizeChange,
-}: InspectorCanvasSectionProps) {
+}: InspectorCanvasSectionProps) => {
   const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
 
@@ -40,22 +40,22 @@ export function InspectorCanvasSection({
         <h3 className="font-semibold leading-none text-foreground">{t("inspectorCanvasSection")}</h3>
       </div>
 
-      <InspectorPosterSizeFields project={project} onPosterCanvasSizeChange={onPosterCanvasSizeChange} />
+      <InspectorPosterSizeFields onPosterCanvasSizeChange={onPosterCanvasSizeChange} project={project} />
 
-      <div className="-mx-4 h-px shrink-0 bg-border" aria-hidden />
+      <div aria-hidden className="-mx-4 h-px shrink-0 bg-border" />
 
-      <InspectorPosterBackgroundFields project={project} user={user} onProjectFieldChange={onProjectFieldChange} />
+      <InspectorPosterBackgroundFields onProjectFieldChange={onProjectFieldChange} project={project} user={user} />
 
-      <div className="-mx-4 h-px shrink-0 bg-border" aria-hidden />
+      <div aria-hidden className="-mx-4 h-px shrink-0 bg-border" />
 
       <Field label={t("backgroundColor")}>
         <ColorInput
           {...colorPickerSessionProps}
           hideOpacity
-          value={project.backgroundColor}
           onChange={handleBackgroundColorChange}
+          value={project.backgroundColor}
         />
       </Field>
     </div>
   );
-}
+};

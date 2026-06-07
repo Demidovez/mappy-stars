@@ -6,6 +6,7 @@ import { CmBackedPosterPxInput, ColorInput } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
 import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
+import { pickUniform } from "../utils/pick-uniform";
 
 import type { CanvasFrameElement } from "@/entities/project";
 import type { KeyboardEvent } from "react";
@@ -15,7 +16,7 @@ type CanvasFrameFieldsMultiProps = {
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
 };
 
-export function CanvasFrameFieldsMulti({ elements, onConfigChange }: CanvasFrameFieldsMultiProps) {
+export const CanvasFrameFieldsMulti = ({ elements, onConfigChange }: CanvasFrameFieldsMultiProps) => {
   const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
 
@@ -28,34 +29,10 @@ export function CanvasFrameFieldsMulti({ elements, onConfigChange }: CanvasFrame
     [onConfigChange, elements],
   );
 
-  const pickStr = (read: (e: CanvasFrameElement) => string) => {
-    const first = elements[0];
-
-    if (first == null) {
-      return null;
-    }
-
-    const v0 = read(first);
-
-    return elements.every((e) => read(e) === v0) ? v0 : null;
-  };
-
-  const pickNum = (read: (e: CanvasFrameElement) => number) => {
-    const first = elements[0];
-
-    if (first == null) {
-      return null;
-    }
-
-    const v0 = read(first);
-
-    return elements.every((e) => read(e) === v0) ? v0 : null;
-  };
-
-  const colorU = pickStr((e) => e.config.color);
-  const strokeU = pickNum((e) => e.config.strokeWidth);
-  const insetU = pickNum((e) => e.config.inset);
-  const radiusU = pickNum((e) => e.config.borderRadius);
+  const colorU = pickUniform(elements, (e) => e.config.color);
+  const strokeU = pickUniform(elements, (e) => e.config.strokeWidth);
+  const insetU = pickUniform(elements, (e) => e.config.inset);
+  const radiusU = pickUniform(elements, (e) => e.config.borderRadius);
   const handleColorChange = useCallback((next: string) => patchAll({ color: next }), [patchAll]);
 
   const handleStrokeWidthPxChange = useCallback(
@@ -120,39 +97,39 @@ export function CanvasFrameFieldsMulti({ elements, onConfigChange }: CanvasFrame
       <Field label={t("frameColor")}>
         <ColorInput
           {...colorPickerSessionProps}
-          value={colorU ?? elements[0]?.config.color ?? ""}
           onChange={handleColorChange}
+          value={colorU ?? elements[0]?.config.color ?? ""}
         />
       </Field>
 
-      <div className="-mx-4 h-px shrink-0 bg-border" aria-hidden />
+      <div aria-hidden className="-mx-4 h-px shrink-0 bg-border" />
 
       <Field label={t("frameStrokeWidth")}>
         <CmBackedPosterPxInput
-          px={strokeU}
           mixedPlaceholder={strokeU == null ? t("inspectorMixedValues") : undefined}
-          onPxChange={handleStrokeWidthPxChange}
           onKeyDown={handleStrokeWidthKeyDown}
+          onPxChange={handleStrokeWidthPxChange}
+          px={strokeU}
         />
       </Field>
 
       <Field label={t("frameInset")}>
         <CmBackedPosterPxInput
-          px={insetU}
           mixedPlaceholder={insetU == null ? t("inspectorMixedValues") : undefined}
-          onPxChange={handleInsetPxChange}
           onKeyDown={handleInsetKeyDown}
+          onPxChange={handleInsetPxChange}
+          px={insetU}
         />
       </Field>
 
       <Field label={t("frameCornerRadius")}>
         <CmBackedPosterPxInput
-          px={radiusU}
           mixedPlaceholder={radiusU == null ? t("inspectorMixedValues") : undefined}
-          onPxChange={handleBorderRadiusPxChange}
           onKeyDown={handleBorderRadiusKeyDown}
+          onPxChange={handleBorderRadiusPxChange}
+          px={radiusU}
         />
       </Field>
     </div>
   );
-}
+};

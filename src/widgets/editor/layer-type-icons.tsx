@@ -15,7 +15,7 @@ export const LAYER_TYPE_ICON_LIST = [
   { type: "image" as const, Icon: ImageIcon },
   { type: "coordinates" as const, Icon: Globe },
   { type: "canvas-frame" as const, Icon: Frame },
-] as const satisfies ReadonlyArray<{ type: ElementType; Icon: LucideIcon }>;
+] as const satisfies ReadonlyArray<{ Icon: LucideIcon; type: ElementType }>;
 
 export const LAYER_TYPE_ICONS: Record<ElementType, LucideIcon> = LAYER_TYPE_ICON_LIST.reduce(
   (acc, { type, Icon }) => {

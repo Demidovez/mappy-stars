@@ -15,7 +15,7 @@ type DividerFieldsProps = {
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
 };
 
-export function DividerFields({ element, onConfigChange }: DividerFieldsProps) {
+export const DividerFields = ({ element, onConfigChange }: DividerFieldsProps) => {
   const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
 
@@ -37,28 +37,28 @@ export function DividerFields({ element, onConfigChange }: DividerFieldsProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="-mx-4 h-px shrink-0 bg-border" aria-hidden />
+      <div aria-hidden className="-mx-4 h-px shrink-0 bg-border" />
 
       <Field label={t("dividerShape")}>
         <SelectField
-          value={element.config.lineStyle}
           onChange={handleLineStyleChange}
           options={[
             { value: "solid", label: t("dividerLineSolidRounded") },
             { value: "dashed", label: t("dividerLineDashedRounded") },
           ]}
+          value={element.config.lineStyle}
         />
       </Field>
 
-      <div className="-mx-4 h-px shrink-0 bg-border" aria-hidden />
+      <div aria-hidden className="-mx-4 h-px shrink-0 bg-border" />
 
       <Field label={t("elementColor")}>
         <ColorInput
           {...colorPickerSessionProps}
-          value={dividerInspectorColorValue(element.config.color, element.config.opacity ?? 100)}
           onChange={handleColorChange}
+          value={dividerInspectorColorValue(element.config.color, element.config.opacity)}
         />
       </Field>
     </div>
   );
-}
+};
