@@ -10,9 +10,8 @@ import { useAuth } from "@/entities/user";
 import { cn, EMAIL_PATTERN } from "@/shared/lib";
 import { useLocale } from "@/shared/lib/i18n";
 import { Input, Skeleton } from "@/shared/ui";
-
-import { HeaderAuthControl } from "../header-auth-control";
-import { HeaderLocaleMenu } from "../header-locale-menu";
+import { HeaderAuthControl } from "@/widgets/header/HeaderAuthControl";
+import { HeaderLocaleMenu } from "@/widgets/header/HeaderLocaleMenu";
 
 const golosText = Golos_Text({
   subsets: ["latin", "cyrillic"],

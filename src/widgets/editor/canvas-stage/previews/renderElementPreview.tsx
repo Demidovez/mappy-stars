@@ -1,0 +1,53 @@
+import { type PointerEvent as ReactPointerEvent } from "react";
+
+import { type EditorElement, type EditorProject } from "@/entities/project";
+
+import { CANVAS_FRAME } from "../utils/constants";
+
+import { CanvasFramePreview } from "./CanvasFramePreview";
+import { CoordinatesPreview } from "./CoordinatesPreview";
+import { DatePreview } from "./DatePreview";
+import { DividerPreview } from "./DividerPreview";
+import { ImagePreview } from "./ImagePreview";
+import { StarMapPreview } from "./StarMapPreview";
+import { TextPreview } from "./TextPreview";
+
+export function renderElementPreview(
+  element: EditorElement,
+  project: EditorProject,
+  isAuthenticated: boolean,
+  layoutZoom: number,
+  onCanvasFrameStrokePointerDown?: (event: ReactPointerEvent<SVGRectElement>) => void,
+) {
+  switch (element.type) {
+    case "star-map":
+      return (
+        <StarMapPreview
+          element={element}
+          isAuthenticated={isAuthenticated}
+          layoutZoom={layoutZoom}
+          posterHeight={project.posterHeight}
+          posterWidth={project.posterWidth}
+        />
+      );
+    case "date":
+      return <DatePreview element={element} layoutZoom={layoutZoom} />;
+    case "divider":
+      return <DividerPreview element={element} />;
+    case CANVAS_FRAME:
+      return (
+        <CanvasFramePreview
+          element={element}
+          onStrokePointerDown={onCanvasFrameStrokePointerDown}
+          posterHeight={project.posterHeight}
+          posterWidth={project.posterWidth}
+        />
+      );
+    case "text":
+      return <TextPreview element={element} layoutZoom={layoutZoom} />;
+    case "coordinates":
+      return <CoordinatesPreview element={element} layoutZoom={layoutZoom} />;
+    case "image":
+      return <ImagePreview element={element} isAuthenticated={isAuthenticated} />;
+  }
+}

@@ -1,0 +1,95 @@
+import { type EditorElement, type EditorProject } from "@/entities/project";
+
+/** Authoritative current view (mutated synchronously by pointer/wheel handlers; state mirrors it for renders). */
+export interface ViewState {
+  panX: number;
+  panY: number;
+  zoom: number;
+}
+
+export interface DragState {
+  /** Poster-space positions when the gesture started. */
+  initialPositions: Record<string, { x: number; y: number }>;
+  /** Unlocked elements that move together (includes primary). */
+  memberIds: readonly string[];
+  offsetX: number;
+  offsetY: number;
+  /** Element under the pointer (snap + drag leader). */
+  primaryId: string;
+}
+
+export interface StarMapResizeGesture {
+  elementId: string;
+  resizeMode: "divider" | "image" | "star-map-circle" | "star-map-rect";
+  rotationDeg: number;
+  startHeight: number;
+  startPointerPoster: { x: number; y: number };
+  startWidth: number;
+  /** Poster-space layout top-left at gesture start; used for free resize without aspect lock (image or star-map). */
+  imageAnchorPosterX?: number;
+  imageAnchorPosterY?: number;
+}
+
+export type ResizeMetrics = { dh: number; dw: number; lockAspect: boolean; maxDim: number; minSide: number };
+
+export interface AlignmentGuides {
+  horizontalY: null | number;
+  verticalX: null | number;
+}
+
+export interface ViewportPanDrag {
+  pointerId: number;
+  startClientX: number;
+  startClientY: number;
+  startPanX: number;
+  startPanY: number;
+}
+
+export interface MarqueePointerSession {
+  active: boolean;
+  additive: boolean;
+  pointerId: number;
+  root: "stage" | "viewport";
+  startClientX: number;
+  startClientY: number;
+}
+
+export interface CanvasStageProps {
+  isAuthenticated: boolean;
+  project: EditorProject;
+  selectedElementIds: readonly string[];
+  canRedo?: boolean;
+  canUndo?: boolean;
+  /** Undo/redo in the bottom floating HUD; hidden when false. */
+  historyHudVisible?: boolean;
+  /** Layer being reordered in the tree; only this layer uses preview depth in 3D mode. */
+  layerOrderDragActiveId?: null | string;
+  /** Rotate the poster horizontally and separate layers in Z while reordering in the left panel. */
+  layerOrderDragPreview?: boolean;
+  /** While reordering layers in the tree, draw stack using this order (null = project.elements). */
+  layerOrderPreviewElements?: null | readonly EditorElement[];
+  onMarqueeSelect: (
+    elementIds: readonly string[],
+    additive: boolean,
+    /** Selection at marquee start; required for correct additive live preview. */
+    additiveMergeBase?: null | readonly string[],
+  ) => void;
+  onMoveElements: (moves: ReadonlyArray<{ elementId: string; x: number; y: number }>) => void;
+  onRemoveSelected: () => void;
+  onSelect: (elementId: null | string, additive?: boolean) => void;
+  /** Live resize on canvas (not recorded per-frame in undo; use move-gesture snapshot). */
+  onStarMapResize: (elementId: string, patch: Partial<EditorElement>) => void;
+  /**
+   * Pointer released or drag ended. `scheduleAutosave === false` when the pointer
+   * leaves the stage (debounce must not restart).
+   */
+  onCanvasElementDragEnd?: (scheduleAutosave: boolean) => void;
+  /** Pointer went down on a draggable layer (before the first move). */
+  onCanvasElementDragStart?: () => void;
+  /** Called once when the user starts dragging an element (for undo grouping). */
+  onMoveGestureStart?: () => void;
+  onRedo?: () => void;
+  /** After pointer-up commit; e.g. flag server star-map raster refresh after save. */
+  onStarMapResizeGestureEnd?: () => void;
+  onUndo?: () => void;
+}

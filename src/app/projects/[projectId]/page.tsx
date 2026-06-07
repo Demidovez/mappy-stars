@@ -10,7 +10,7 @@ import { clearGuestProjectToken, readGuestProjectToken } from "@/shared/lib/gues
 import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
 import { Alert, AlertDescription, Button, Skeleton } from "@/shared/ui";
-import { EditorShell } from "@/widgets/editor";
+import { EditorShell } from "@/widgets/editor/EditorShell";
 
 type ProjectEditorLoadedProps = {
   /** Non-null only when editing as a guest (no session). */

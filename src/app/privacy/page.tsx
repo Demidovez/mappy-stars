@@ -5,8 +5,7 @@ import Link from "next/link";
 
 import { useLocale } from "@/shared/lib/i18n";
 import { PRIVACY_SECTION_KEYS } from "@/shared/lib/i18n/privacy-legal";
-
-import { HeaderLocaleMenu } from "../header-locale-menu";
+import { HeaderLocaleMenu } from "@/widgets/header/HeaderLocaleMenu";
 
 const golosText = Golos_Text({
   subsets: ["latin", "cyrillic"],

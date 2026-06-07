@@ -1,0 +1,236 @@
+import { type PointerEvent as ReactPointerEvent, type RefObject, useCallback, useRef } from "react";
+
+import {
+  type DividerElement,
+  type EditorElement,
+  type EditorProject,
+  type ImageElement,
+  type StarMapElement,
+} from "@/entities/project";
+import { normalizeStarMapConfig } from "@/shared/api";
+
+import { computeResizePatch, pointerEventResizeLocksAspectRatio } from "../utils/resize";
+import { type StarMapResizeGesture, type ViewState } from "../utils/types";
+import { clientToPoster } from "../utils/view-math";
+
+interface UseElementResizeArgs {
+  elementDragPointerIdRef: RefObject<null | number>;
+  project: EditorProject;
+  spaceHeld: boolean;
+  suppressViewportLostCaptureRef: RefObject<boolean>;
+  viewportRef: RefObject<HTMLDivElement | null>;
+  viewRef: RefObject<ViewState>;
+  onStarMapResize: (elementId: string, patch: Partial<EditorElement>) => void;
+  onCanvasElementDragEnd?: (scheduleAutosave: boolean) => void;
+  onCanvasElementDragStart?: () => void;
+  onMoveGestureStart?: () => void;
+  onStarMapResizeGestureEnd?: () => void;
+}
+
+/** Corner-handle resize gesture for star-map, image, and divider layers. */
+export function useElementResize({
+  project,
+  spaceHeld,
+  viewportRef,
+  viewRef,
+  elementDragPointerIdRef,
+  suppressViewportLostCaptureRef,
+  onStarMapResize,
+  onStarMapResizeGestureEnd,
+  onMoveGestureStart,
+  onCanvasElementDragStart,
+  onCanvasElementDragEnd,
+}: UseElementResizeArgs) {
+  const starMapResizeRef = useRef<null | StarMapResizeGesture>(null);
+
+  const endStarMapResize = useCallback(
+    (scheduleAutosave: boolean) => {
+      const had = starMapResizeRef.current !== null;
+
+      starMapResizeRef.current = null;
+
+      const capturePid = elementDragPointerIdRef.current;
+
+      if (capturePid !== null && viewportRef.current) {
+        suppressViewportLostCaptureRef.current = true;
+
+        try {
+          viewportRef.current.releasePointerCapture(capturePid);
+        } catch {
+          /* */
+        } finally {
+          suppressViewportLostCaptureRef.current = false;
+        }
+      }
+
+      elementDragPointerIdRef.current = null;
+
+      if (had) {
+        onStarMapResizeGestureEnd?.();
+        onCanvasElementDragEnd?.(scheduleAutosave);
+      }
+    },
+    [
+      onCanvasElementDragEnd,
+      onStarMapResizeGestureEnd,
+      elementDragPointerIdRef,
+      suppressViewportLostCaptureRef,
+      viewportRef,
+    ],
+  );
+
+  const handleStarMapResizePointerMove = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      const g = starMapResizeRef.current;
+
+      if (!g || !viewportRef.current) {
+        return;
+      }
+
+      const el = project.elements.find((e) => e.id === g.elementId);
+
+      if (!el) {
+        return;
+      }
+
+      const rect = viewportRef.current.getBoundingClientRect();
+      const { zoom: z, panX: px, panY: py } = viewRef.current;
+      const p = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
+      const dpx = p.x - g.startPointerPoster.x;
+      const dpy = p.y - g.startPointerPoster.y;
+      const rad = (g.rotationDeg * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+
+      const patch = computeResizePatch(el, g, {
+        dw: dpx * cos + dpy * sin,
+        dh: -dpx * sin + dpy * cos,
+        lockAspect: pointerEventResizeLocksAspectRatio(event),
+        maxDim: Math.max(project.posterWidth, project.posterHeight) * 8,
+        minSide: 32,
+      });
+
+      if (patch) {
+        onStarMapResize(el.id, patch);
+      }
+    },
+    [onStarMapResize, project.elements, project.posterHeight, project.posterWidth, viewRef, viewportRef],
+  );
+
+  const beginResizeGesture = useCallback(
+    (gesture: StarMapResizeGesture, event: ReactPointerEvent<HTMLButtonElement>) => {
+      starMapResizeRef.current = gesture;
+
+      onMoveGestureStart?.();
+      onCanvasElementDragStart?.();
+      elementDragPointerIdRef.current = event.pointerId;
+
+      try {
+        viewportRef.current?.setPointerCapture(event.pointerId);
+      } catch {
+        /* */
+      }
+    },
+    [onMoveGestureStart, onCanvasElementDragStart, elementDragPointerIdRef, viewportRef],
+  );
+
+  const handleStarMapResizeHandlePointerDown = useCallback(
+    (element: StarMapElement, event: ReactPointerEvent<HTMLButtonElement>) => {
+      if (spaceHeld || element.locked || !viewportRef.current) {
+        return;
+      }
+
+      event.stopPropagation();
+      event.preventDefault();
+
+      const normalized = normalizeStarMapConfig(element.config);
+      const rect = viewportRef.current.getBoundingClientRect();
+      const { zoom: z, panX: px, panY: py } = viewRef.current;
+      const p = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
+
+      beginResizeGesture(
+        {
+          elementId: element.id,
+          startPointerPoster: { x: p.x, y: p.y },
+          startWidth: element.width,
+          startHeight: element.height,
+          rotationDeg: element.rotation,
+          resizeMode: normalized.shape === "circle" ? "star-map-circle" : "star-map-rect",
+          imageAnchorPosterX: element.x,
+          imageAnchorPosterY: element.y,
+        },
+        event,
+      );
+    },
+    [spaceHeld, viewRef, viewportRef, beginResizeGesture],
+  );
+
+  const handleImageResizeHandlePointerDown = useCallback(
+    (element: ImageElement, event: ReactPointerEvent<HTMLButtonElement>) => {
+      if (spaceHeld || element.locked || !viewportRef.current) {
+        return;
+      }
+
+      event.stopPropagation();
+      event.preventDefault();
+
+      const rect = viewportRef.current.getBoundingClientRect();
+      const { zoom: z, panX: px, panY: py } = viewRef.current;
+      const p = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
+
+      beginResizeGesture(
+        {
+          elementId: element.id,
+          startPointerPoster: { x: p.x, y: p.y },
+          startWidth: element.width,
+          startHeight: element.height,
+          rotationDeg: element.rotation,
+          resizeMode: "image",
+          imageAnchorPosterX: element.x,
+          imageAnchorPosterY: element.y,
+        },
+        event,
+      );
+    },
+    [spaceHeld, viewRef, viewportRef, beginResizeGesture],
+  );
+
+  const handleDividerResizeHandlePointerDown = useCallback(
+    (element: DividerElement, event: ReactPointerEvent<HTMLButtonElement>) => {
+      if (spaceHeld || element.locked || !viewportRef.current) {
+        return;
+      }
+
+      event.stopPropagation();
+      event.preventDefault();
+
+      const rect = viewportRef.current.getBoundingClientRect();
+      const { zoom: z, panX: px, panY: py } = viewRef.current;
+      const p = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
+
+      beginResizeGesture(
+        {
+          elementId: element.id,
+          startPointerPoster: { x: p.x, y: p.y },
+          startWidth: element.width,
+          startHeight: element.height,
+          rotationDeg: element.rotation,
+          resizeMode: "divider",
+          imageAnchorPosterX: element.x,
+          imageAnchorPosterY: element.y,
+        },
+        event,
+      );
+    },
+    [spaceHeld, viewRef, viewportRef, beginResizeGesture],
+  );
+
+  return {
+    endStarMapResize,
+    handleDividerResizeHandlePointerDown,
+    handleImageResizeHandlePointerDown,
+    handleStarMapResizeHandlePointerDown,
+    handleStarMapResizePointerMove,
+    starMapResizeRef,
+  };
+}

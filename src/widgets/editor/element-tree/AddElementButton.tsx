@@ -6,7 +6,7 @@ import { useCallback } from "react";
 import { type ElementType } from "@/entities/project";
 import { Button } from "@/shared/ui";
 
-import { LAYER_TYPE_ICONS } from "../layer-type-icons";
+import { LAYER_TYPE_ICONS } from "../constants";
 
 export type AddElementLabelKey =
   | "addCanvasFrame"

@@ -4,7 +4,7 @@ import { type EditorElement } from "@/entities/project";
 import { cn } from "@/shared/lib/utils";
 import { Card } from "@/shared/ui";
 
-import { LAYER_TYPE_ICONS } from "../layer-type-icons";
+import { LAYER_TYPE_ICONS } from "../constants";
 
 import { LAYER_ROW_BORDER, LAYER_ROW_HEIGHT_PX } from "./layer-row-metrics";
 

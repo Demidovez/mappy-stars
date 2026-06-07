@@ -1,0 +1,270 @@
+import {
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+
+import { type EditorProject } from "@/entities/project";
+
+import { ZOOM_WHEEL_SENSITIVITY } from "../utils/constants";
+import { type ViewportPanDrag, type ViewState } from "../utils/types";
+import { clampZoomToFitHudRange, computeFitFromViewportRect, spaceKeyActivatesCanvasPan } from "../utils/view-math";
+
+interface UseCanvasViewArgs {
+  project: EditorProject;
+  viewportRef: RefObject<HTMLDivElement | null>;
+  viewRef: RefObject<ViewState>;
+}
+
+/** Owns zoom/pan state + viewRef sync, fit-to-viewport, wheel zoom/pan, space-to-pan, and viewport panning. */
+export function useCanvasView({ project, viewRef, viewportRef }: UseCanvasViewArgs) {
+  const [zoom, setZoom] = useState(1);
+  const [panX, setPanX] = useState(0);
+  const [panY, setPanY] = useState(0);
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const [viewportPanPointerId, setViewportPanPointerId] = useState<null | number>(null);
+  const [hudViewportSize, setHudViewportSize] = useState<{ h: number; w: number }>({ w: 0, h: 0 });
+  const fittedForRef = useRef<null | string>(null);
+  const panDragRef = useRef<null | ViewportPanDrag>(null);
+
+  useLayoutEffect(() => {
+    viewRef.current = { zoom, panX, panY };
+  }, [zoom, panX, panY, viewRef]);
+
+  useLayoutEffect(() => {
+    fittedForRef.current = null;
+  }, [project.id, project.posterWidth, project.posterHeight]);
+
+  useLayoutEffect(() => {
+    const el = viewportRef.current;
+
+    if (!el) {
+      return;
+    }
+
+    const fitKey = `${project.id}:${project.posterWidth}x${project.posterHeight}`;
+
+    const tryFit = () => {
+      if (fittedForRef.current === fitKey) {
+        return;
+      }
+
+      const r = el.getBoundingClientRect();
+
+      if (r.width < 8 || r.height < 8) {
+        return;
+      }
+
+      const next = computeFitFromViewportRect(r, project.posterWidth, project.posterHeight);
+
+      fittedForRef.current = fitKey;
+      setZoom(next.zoom);
+      setPanX(next.panX);
+      setPanY(next.panY);
+    };
+
+    const clampToHudZoom = () => {
+      const r = el.getBoundingClientRect();
+
+      if (r.width < 8 || r.height < 8) {
+        return;
+      }
+
+      const v = viewRef.current;
+      const nextZ = clampZoomToFitHudRange(v.zoom, r.width, r.height, project.posterWidth, project.posterHeight);
+
+      if (Math.abs(nextZ - v.zoom) <= 1e-9) {
+        return;
+      }
+
+      const cx = r.width / 2;
+      const cy = r.height / 2;
+      const ox = (cx - v.panX) / v.zoom;
+      const oy = (cy - v.panY) / v.zoom;
+      const newPanX = cx - ox * nextZ;
+      const newPanY = cy - oy * nextZ;
+
+      viewRef.current = { zoom: nextZ, panX: newPanX, panY: newPanY };
+      setZoom(nextZ);
+      setPanX(newPanX);
+      setPanY(newPanY);
+    };
+
+    const ro = new ResizeObserver(() => {
+      requestAnimationFrame(() => {
+        const r = el.getBoundingClientRect();
+
+        setHudViewportSize({ w: r.width, h: r.height });
+        tryFit();
+        clampToHudZoom();
+      });
+    });
+
+    ro.observe(el);
+    requestAnimationFrame(() => {
+      const r = el.getBoundingClientRect();
+
+      setHudViewportSize({ w: r.width, h: r.height });
+      tryFit();
+      clampToHudZoom();
+    });
+
+    return () => ro.disconnect();
+  }, [project.id, project.posterHeight, project.posterWidth, viewRef, viewportRef]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== "Space") {
+        return;
+      }
+
+      if (!spaceKeyActivatesCanvasPan(event.target, viewportRef.current)) {
+        return;
+      }
+
+      event.preventDefault();
+      setSpaceHeld(true);
+    };
+
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.code !== "Space") {
+        return;
+      }
+
+      setSpaceHeld(false);
+    };
+
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("keyup", onKeyUp, true);
+
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("keyup", onKeyUp, true);
+    };
+  }, [viewportRef]);
+
+  useEffect(() => {
+    const el = viewportRef.current;
+
+    if (!el) {
+      return;
+    }
+
+    const onWheel = (event: WheelEvent) => {
+      const rect = el.getBoundingClientRect();
+      const { zoom: z, panX: px, panY: py } = viewRef.current;
+
+      let deltaX = event.deltaX;
+      let deltaY = event.deltaY;
+
+      if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) {
+        deltaX *= 16;
+        deltaY *= 16;
+      } else if (event.deltaMode === WheelEvent.DOM_DELTA_PAGE) {
+        deltaX *= rect.width;
+        deltaY *= rect.height;
+      }
+
+      const zoomGesture = event.ctrlKey || event.metaKey;
+
+      if (zoomGesture) {
+        event.preventDefault();
+
+        const mx = event.clientX - rect.left;
+        const my = event.clientY - rect.top;
+        const ox = (mx - px) / z;
+        const oy = (my - py) / z;
+        const factor = Math.exp(-deltaY * ZOOM_WHEEL_SENSITIVITY);
+
+        const newZoom = clampZoomToFitHudRange(
+          z * factor,
+          rect.width,
+          rect.height,
+          project.posterWidth,
+          project.posterHeight,
+        );
+
+        const newPanX = mx - ox * newZoom;
+        const newPanY = my - oy * newZoom;
+
+        viewRef.current = { zoom: newZoom, panX: newPanX, panY: newPanY };
+        setZoom(newZoom);
+        setPanX(newPanX);
+        setPanY(newPanY);
+
+        return;
+      }
+
+      event.preventDefault();
+
+      const nextPanX = px - deltaX;
+      const nextPanY = py - deltaY;
+
+      viewRef.current = { zoom: z, panX: nextPanX, panY: nextPanY };
+      setPanX(nextPanX);
+      setPanY(nextPanY);
+    };
+
+    el.addEventListener("wheel", onWheel, { passive: false });
+
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [project.posterHeight, project.posterWidth, viewRef, viewportRef]);
+
+  const endViewportPan = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = panDragRef.current;
+
+    if (drag?.pointerId !== event.pointerId) {
+      return;
+    }
+
+    panDragRef.current = null;
+    setViewportPanPointerId(null);
+
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    } catch {
+      /* capture may already be released */
+    }
+  }, []);
+
+  const applyFitToViewport = useCallback(() => {
+    const el = viewportRef.current;
+
+    if (!el) {
+      return;
+    }
+
+    const r = el.getBoundingClientRect();
+
+    if (r.width < 8 || r.height < 8) {
+      return;
+    }
+
+    const next = computeFitFromViewportRect(r, project.posterWidth, project.posterHeight);
+
+    viewRef.current = { zoom: next.zoom, panX: next.panX, panY: next.panY };
+    setZoom(next.zoom);
+    setPanX(next.panX);
+    setPanY(next.panY);
+  }, [project.posterHeight, project.posterWidth, viewRef, viewportRef]);
+
+  return {
+    applyFitToViewport,
+    endViewportPan,
+    hudViewportSize,
+    panDragRef,
+    panX,
+    panY,
+    setPanX,
+    setPanY,
+    setViewportPanPointerId,
+    setZoom,
+    spaceHeld,
+    viewportPanPointerId,
+    zoom,
+  };
+}

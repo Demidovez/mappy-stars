@@ -277,6 +277,8 @@ export default defineConfig(
   // convention; the arrow-only component style does not apply to them.
   {
     files: [
+      "src/app/page.tsx",
+      "src/app/layout.tsx",
       "src/app/**/page.tsx",
       "src/app/**/layout.tsx",
       "src/app/**/template.tsx",
