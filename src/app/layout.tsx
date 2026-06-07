@@ -19,7 +19,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: "Mappy Stars",
-  description: "Поддержка психологического благополучия: специалисты, терапия и материалы.",
+  description: "Service for creating star map posters",
   icons: {
     icon: "/favicon.ico",
   },

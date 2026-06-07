@@ -48,10 +48,14 @@ export const TariffWaitlistModal = ({
   );
 
   useEffect(() => {
-    if (!plan) return;
+    if (!plan) {
+      return;
+    }
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onDismiss();
+      if (e.key === "Escape") {
+        onDismiss();
+      }
     };
 
     document.addEventListener("keydown", onKey);
@@ -64,7 +68,9 @@ export const TariffWaitlistModal = ({
     };
   }, [plan, onDismiss]);
 
-  if (!plan) return null;
+  if (!plan) {
+    return null;
+  }
 
   return (
     <div aria-labelledby="tariff-waitlist-title" aria-modal="true" className="fixed inset-0 z-100" role="dialog">
@@ -136,7 +142,7 @@ export const TariffWaitlistModal = ({
               >
                 {t("homeTariffWaitlistClose")}
               </Button>
-              <PrimaryButton className="!min-w-[140px] !text-[17px]" disabled={submitPending} type="submit">
+              <PrimaryButton className="min-w-[140px]! text-[17px]!" disabled={submitPending} type="submit">
                 {t("homeTariffWaitlistSubmit")}
               </PrimaryButton>
             </div>

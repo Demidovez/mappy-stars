@@ -1,6 +1,6 @@
 "use client";
 
-import { AppSideRail } from "./app-side-rail";
+import { AppSideRail } from "./AppSideRail";
 
 import type { ReactNode } from "react";
 

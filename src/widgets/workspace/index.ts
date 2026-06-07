@@ -1,1 +1,1 @@
-export { ProjectsWorkspaceLayout } from "./projects-workspace-layout";
+export { ProjectsWorkspaceLayout } from "./ProjectsWorkspaceLayout";

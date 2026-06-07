@@ -12,7 +12,9 @@ export function verifyGuestToken(token: string, expectedHash: string): boolean {
   const actual = Buffer.from(hashGuestToken(token), "utf8");
   const expected = Buffer.from(expectedHash, "utf8");
 
-  if (actual.length !== expected.length) return false;
+  if (actual.length !== expected.length) {
+    return false;
+  }
 
   return timingSafeEqual(actual, expected);
 }

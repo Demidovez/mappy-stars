@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element -- Figma MCP CDN assets; switch to next/image after hosts are configured */
 import { useRef, useState } from "react";
 
 import { useLocale } from "@/shared/lib/i18n";
@@ -88,7 +87,7 @@ export const ServicesSection = ({ onChooseDayPass, onChoosePlus }: ServicesSecti
                 {t("homeSvcPriceFree")}
               </p>
               <div aria-hidden className={SERVICE_CARD_FREE_PRICE_NOTE_SPACER_CLASS} />
-              <PrimaryButton className="-mt-[10px] !text-[17px]">{t("homeBtnChoose")}</PrimaryButton>
+              <PrimaryButton className="-mt-[10px] text-[17px]!">{t("homeBtnChoose")}</PrimaryButton>
             </div>
           </article>
 
@@ -116,7 +115,8 @@ export const ServicesSection = ({ onChooseDayPass, onChoosePlus }: ServicesSecti
                 </p>
                 <div className="flex flex-col items-center gap-2 pt-1">
                   <span className="relative mb-[10px] mt-[30px] inline-flex overflow-visible">
-                    <PrimaryButton className="relative z-0 !text-[17px]">{t("homeBtnChoose")}</PrimaryButton>
+                    <PrimaryButton className="relative z-0 text-[17px]!">{t("homeBtnChoose")}</PrimaryButton>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       alt=""
                       className="home-service-pencil-line-in pointer-events-none absolute left-1/2 top-1/2 z-10 h-auto w-[min(242px,calc(100vw-2.5rem))] max-w-[calc(100vw-2.5rem)] select-none"
@@ -158,7 +158,7 @@ export const ServicesSection = ({ onChooseDayPass, onChoosePlus }: ServicesSecti
                   {t("homeSvcPriceDayPassPeriod")}
                 </span>
               </p>
-              <PrimaryButton className="-mt-[10px] !text-[17px]" onClick={onChooseDayPass}>
+              <PrimaryButton className="-mt-[10px] text-[17px]!" onClick={onChooseDayPass}>
                 {t("homeBtnChoose")}
               </PrimaryButton>
             </div>
@@ -189,7 +189,7 @@ export const ServicesSection = ({ onChooseDayPass, onChoosePlus }: ServicesSecti
                   {t("homeSvcPricePlusPeriod")}
                 </span>
               </p>
-              <PrimaryButton className="-mt-[10px] !text-[17px]" onClick={onChoosePlus}>
+              <PrimaryButton className="-mt-[10px] text-[17px]!" onClick={onChoosePlus}>
                 {t("homeBtnChoose")}
               </PrimaryButton>
             </div>

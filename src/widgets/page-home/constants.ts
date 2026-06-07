@@ -17,14 +17,9 @@ export const SCROLL_REVEAL_OBSERVER_INIT_LATE: IntersectionObserverInit = {
   threshold: 0.25,
 };
 
-/** Asset URLs from Figma MCP export (node 2003:425); expire after ~7 days on Figma CDN. */
 export const ASSETS = {
   /** Decorative stroke above the highlighted pricing CTA (`public/pencil-line.svg`). */
   aroundLine: "/pencil-line.svg",
-  vector5: "https://www.figma.com/api/mcp/asset/85f56426-886e-42b5-a607-034a3042f713",
-  vector6: "https://www.figma.com/api/mcp/asset/600b90c3-a1dd-416c-988b-d2914125b476",
-  vector7: "https://www.figma.com/api/mcp/asset/c807bc0e-2bf1-4a1d-9e32-a334f0cd0004",
-  vector8: "https://www.figma.com/api/mcp/asset/6124b8fd-171c-46f5-a55e-093432f3a29d",
 } as const;
 
 /** Poster previews in the Resources section (`public/examples/`). */

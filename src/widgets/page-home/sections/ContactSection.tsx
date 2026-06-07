@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element -- Figma MCP CDN assets; switch to next/image after hosts are configured */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -44,7 +43,10 @@ export const ContactSection = () => {
       const contact = formContact.trim();
       const message = formMessage.trim();
 
-      if (!contact || !message) return;
+      if (!contact || !message) {
+        return;
+      }
+
       setContactSubmitPending(true);
 
       try {
@@ -105,7 +107,7 @@ export const ContactSection = () => {
       <div className="relative mt-16 sm:mt-20 lg:mt-24">
         <div
           aria-hidden
-          className="pointer-events-none absolute -top-8 left-1 z-10 h-[52px] w-[52px] -translate-y-12 rotate-[30deg] sm:-top-12 sm:left-0 sm:h-[72px] sm:w-[72px] sm:-translate-y-[80px] lg:-top-14 lg:h-[84px] lg:w-[84px]"
+          className="pointer-events-none absolute -top-8 left-1 z-10 h-[52px] w-[52px] -translate-y-12 rotate-30 sm:-top-12 sm:left-0 sm:h-[72px] sm:w-[72px] sm:-translate-y-[80px] lg:-top-14 lg:h-[84px] lg:w-[84px]"
         >
           {contactHeaderInView ? (
             <div className="h-full w-full max-lg:origin-top-left max-lg:translate-x-[20px] max-lg:translate-y-[30px] max-lg:scale-[0.8]">
@@ -128,6 +130,7 @@ export const ContactSection = () => {
                   className="block shrink-0 transition-opacity hover:opacity-80"
                   href={`mailto:${t("homeContactEmailValue")}`}
                 >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img alt="" className="h-[25px] w-[25px]" height={25} src="/gmail.svg" width={25} />
                 </a>
                 <span>

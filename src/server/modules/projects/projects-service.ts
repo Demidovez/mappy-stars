@@ -106,7 +106,10 @@ async function loadProject(where: SQL): Promise<null | ProjectWithElements> {
 }
 
 async function insertElements(projectId: string, elements: NormalizedElement[]): Promise<void> {
-  if (elements.length === 0) return;
+  if (elements.length === 0) {
+    return;
+  }
+
   await db.insert(projectElements).values(
     elements.map((e) => ({
       id: e.id,

@@ -1,105 +1,23 @@
 "use client";
 
-import {
-  createContext,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import {
   ApiRequestError,
-  type ApiUser,
-  type AuthResponse,
   getJwtExpirySeconds,
   getProfile,
   login as loginRequest,
   logout as logoutRequest,
   redeemPromoCode as redeemPromoCodeRequest,
-  refreshSession,
   refreshSessionSingleFlight,
-  refreshSessionWithLegacyToken,
   registerAuthSessionBridge,
   register as registerRequest,
   unregisterAuthSessionBridge,
 } from "@/shared/api";
 
-interface AuthSession {
-  accessToken: string;
-  user: ApiUser;
-}
-
-interface AuthContextValue {
-  isAuthenticated: boolean;
-  isLoading: boolean;
-  session: AuthSession | null;
-  login: (payload: { email: string; password: string }) => Promise<void>;
-  logout: () => void;
-  redeemPromoCode: (code: string) => Promise<void>;
-  refreshProfile: () => Promise<void>;
-  register: (payload: { email: string; password: string; displayName?: string }) => Promise<void>;
-}
-
-const SESSION_KEY = "mappy-stars-session";
-const AuthContext = createContext<AuthContextValue | null>(null);
-
-function persistSession(session: AuthSession | null) {
-  if (typeof window === "undefined") return;
-
-  if (!session) {
-    window.localStorage.removeItem(SESSION_KEY);
-
-    return;
-  }
-
-  window.localStorage.setItem(
-    SESSION_KEY,
-    JSON.stringify({
-      accessToken: session.accessToken,
-      user: session.user,
-    }),
-  );
-}
-
-function toSession(response: AuthResponse): AuthSession {
-  return {
-    accessToken: response.accessToken,
-    user: response.user,
-  };
-}
-
-/** Parses a persisted session blob; returns null when the stored JSON is unusable. */
-function parseStoredSession(raw: string): null | { fallback: AuthSession; legacyRefresh: string | undefined } {
-  try {
-    const parsed = JSON.parse(raw) as AuthSession & { refreshToken?: string };
-    const rt = (parsed as { refreshToken?: string }).refreshToken;
-
-    return {
-      fallback: { accessToken: parsed.accessToken, user: parsed.user },
-      legacyRefresh: typeof rt === "string" && rt.trim() ? rt.trim() : undefined,
-    };
-  } catch {
-    return null;
-  }
-}
-
-/** Refreshes the session, falling back to a legacy refresh token on a 401. */
-async function refreshWithLegacyFallback(legacyRefresh: string | undefined): Promise<AuthResponse> {
-  try {
-    return await refreshSession();
-  } catch (e) {
-    if (legacyRefresh && e instanceof ApiRequestError && e.status === 401) {
-      return await refreshSessionWithLegacyToken(legacyRefresh);
-    }
-
-    throw e;
-  }
-}
+import { AuthContext } from "./auth-context";
+import { parseStoredSession, persistSession, refreshWithLegacyFallback, SESSION_KEY, toSession } from "./auth-session";
+import { type AuthContextValue, type AuthSession } from "./auth-types";
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -313,13 +231,3 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-
-  if (!context) {
-    throw new Error("useAuth must be used within AuthProvider");
-  }
-
-  return context;
-}

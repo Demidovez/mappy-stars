@@ -9,7 +9,9 @@ export function useRevealOnceOnIntersect<T extends Element>(
   useEffect(() => {
     const el = ref.current;
 
-    if (!el) return;
+    if (!el) {
+      return;
+    }
 
     const io = new IntersectionObserver((entries) => {
       for (const entry of entries) {

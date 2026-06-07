@@ -54,17 +54,30 @@ function rgb01ToHsl(r: number, g: number, b: number): [number, number, number] {
 
 /** Blue-violet through purple (excludes skin/orange and brand teal ~186°). */
 function isPurpleFamily(h: number, s: number, l: number): boolean {
-  if (s < 0.08) return false;
-  if (l < 0.02 || l > 0.99) return false;
+  if (s < 0.08) {
+    return false;
+  }
+
+  if (l < 0.02 || l > 0.99) {
+    return false;
+  }
 
   return h >= 200 && h <= 320;
 }
 
 /** Periwinkle / indigo where B dominates (teal #00373e ~186° stays out of this band). */
 function isBluePurpleByChannel(r: number, g: number, b: number): boolean {
-  if (b < 0.45) return false;
-  if (b < r + 0.1 || b < g + 0.06) return false;
-  if (r > 0.92 && g > 0.92 && b > 0.92) return false;
+  if (b < 0.45) {
+    return false;
+  }
+
+  if (b < r + 0.1 || b < g + 0.06) {
+    return false;
+  }
+
+  if (r > 0.92 && g > 0.92 && b > 0.92) {
+    return false;
+  }
 
   const [h, s] = rgb01ToHsl(r, g, b);
 
@@ -72,11 +85,15 @@ function isBluePurpleByChannel(r: number, g: number, b: number): boolean {
 }
 
 function isPurpleish(r: number, g: number, b: number, a: number): boolean {
-  if (a < 0.05) return false;
+  if (a < 0.05) {
+    return false;
+  }
 
   const [h, s, l] = rgb01ToHsl(r, g, b);
 
-  if (isPurpleFamily(h, s, l)) return true;
+  if (isPurpleFamily(h, s, l)) {
+    return true;
+  }
 
   return isBluePurpleByChannel(r, g, b);
 }
@@ -100,7 +117,9 @@ function remappedPurpleRgb(
 }
 
 function isStaticColor(c: Record<string, unknown>): c is { a: 0; k: [number, number, number, number] } {
-  if (c.a !== 0) return false;
+  if (c.a !== 0) {
+    return false;
+  }
 
   const { k } = c;
 
@@ -108,7 +127,9 @@ function isStaticColor(c: Record<string, unknown>): c is { a: 0; k: [number, num
 }
 
 function isStaticGradientStops(gk: Record<string, unknown>): gk is { a: 0; k: number[] } {
-  if (gk.a !== 0) return false;
+  if (gk.a !== 0) {
+    return false;
+  }
 
   const { k } = gk;
 
@@ -178,22 +199,30 @@ export function remapLottiePurplesToBrand(animationData: unknown, brandHex: stri
   const root = structuredClone(animationData) as Record<string, unknown>;
 
   const visit = (node: unknown): void => {
-    if (node === null || node === undefined) return;
+    if (node === null || node === undefined) {
+      return;
+    }
 
     if (Array.isArray(node)) {
-      for (const item of node) visit(item);
+      for (const item of node) {
+        visit(item);
+      }
 
       return;
     }
 
-    if (typeof node !== "object") return;
+    if (typeof node !== "object") {
+      return;
+    }
 
     const o = node as Record<string, unknown>;
 
     remapFillStrokeColor(o, brand);
     remapGradientFill(o, brand);
 
-    for (const v of Object.values(o)) visit(v);
+    for (const v of Object.values(o)) {
+      visit(v);
+    }
   };
 
   visit(root);
@@ -206,17 +235,23 @@ export function remapLottiePurplesToBrand(animationData: unknown, brandHex: stri
  * Walk the rendered Lottie container and recolor purple-ish fills / gradient stops.
  */
 export function recolorLottieSvgPurplesToBrand(root: HTMLElement | null, brandHex: string = DEFAULT_BRAND): void {
-  if (!root || typeof document === "undefined") return;
+  if (!root || typeof document === "undefined") {
+    return;
+  }
 
   const brand = hexToRgb01(brandHex);
 
   const patchRgbAttr = (raw: null | string): null | string => {
-    if (!raw) return null;
+    if (!raw) {
+      return null;
+    }
 
     const trimmed = raw.trim();
     const m = trimmed.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*[\d.]+)?\s*\)$/i);
 
-    if (!m) return null;
+    if (!m) {
+      return null;
+    }
 
     let r = Number(m[1]);
     let g = Number(m[2]);
@@ -228,7 +263,9 @@ export function recolorLottieSvgPurplesToBrand(root: HTMLElement | null, brandHe
       b /= 255;
     }
 
-    if (!isPurpleish(r, g, b, 1)) return null;
+    if (!isPurpleish(r, g, b, 1)) {
+      return null;
+    }
 
     const [nr, ng, nb] = remappedPurpleRgb(r, g, b, 1, brand);
 
@@ -238,17 +275,23 @@ export function recolorLottieSvgPurplesToBrand(root: HTMLElement | null, brandHe
   root.querySelectorAll<HTMLElement>("[fill]").forEach((el) => {
     const f = el.getAttribute("fill");
 
-    if (!f || f.startsWith("url(")) return;
+    if (!f || f.startsWith("url(")) {
+      return;
+    }
 
     const next = patchRgbAttr(f);
 
-    if (next) el.setAttribute("fill", next);
+    if (next) {
+      el.setAttribute("fill", next);
+    }
   });
 
   root.querySelectorAll("stop").forEach((el) => {
     const c = el.getAttribute("stop-color");
     const next = patchRgbAttr(c);
 
-    if (next) el.setAttribute("stop-color", next);
+    if (next) {
+      el.setAttribute("stop-color", next);
+    }
   });
 }

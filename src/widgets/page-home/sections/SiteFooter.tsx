@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element -- Figma MCP CDN assets; switch to next/image after hosts are configured */
 import Link from "next/link";
 import { useRef, useState } from "react";
 
@@ -80,6 +79,7 @@ export const SiteFooter = ({ createPending, onCreateProject }: SiteFooterProps) 
           {footerDecorVisible ? (
             <div className="hero-constellation-float-y h-full w-full">
               <div className="hero-constellation-pop-plain h-full w-full">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img alt="" className="h-full w-full object-contain" src="/constellation-7.svg" />
               </div>
             </div>

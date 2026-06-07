@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element -- Figma MCP CDN assets; switch to next/image after hosts are configured */
 import { useEffect } from "react";
 
 import { lockDocumentScroll } from "../lock-document-scroll";
@@ -11,10 +10,14 @@ type ResourceExampleLightboxProps = {
 
 export const ResourceExampleLightbox = ({ src, onClose, closeLabel }: ResourceExampleLightboxProps) => {
   useEffect(() => {
-    if (!src) return;
+    if (!src) {
+      return;
+    }
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        onClose();
+      }
     };
 
     document.addEventListener("keydown", onKey);
@@ -27,7 +30,9 @@ export const ResourceExampleLightbox = ({ src, onClose, closeLabel }: ResourceEx
     };
   }, [src, onClose]);
 
-  if (!src) return null;
+  if (!src) {
+    return null;
+  }
 
   return (
     <div aria-modal="true" className="fixed inset-0 z-100" role="dialog">
@@ -38,6 +43,7 @@ export const ResourceExampleLightbox = ({ src, onClose, closeLabel }: ResourceEx
         type="button"
       />
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4 pt-16 sm:p-6 sm:pt-20">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           alt=""
           className="resource-lightbox-image-in pointer-events-auto max-h-[min(92vh,calc(100vw-2rem))] max-w-full object-contain shadow-2xl"

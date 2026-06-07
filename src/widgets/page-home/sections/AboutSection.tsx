@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element -- Figma MCP CDN assets; switch to next/image after hosts are configured */
 import { useRef, useState } from "react";
 
 import { useLocale } from "@/shared/lib/i18n";
@@ -32,6 +31,7 @@ export const AboutSection = ({ createPending, onCreateProject }: AboutSectionPro
           <div
             className={`flex h-full items-end justify-center ${aboutDecorVisible ? "hero-poster-pop" : "hero-poster-pop-pending"}`}
           >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               alt=""
               className="max-h-full w-auto max-w-none object-contain object-bottom"

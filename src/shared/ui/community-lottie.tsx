@@ -31,7 +31,9 @@ export const CommunityLottie = ({ className }: CommunityLottieProps) => {
   useEffect(() => {
     const el = wrapRef.current;
 
-    if (!el) return;
+    if (!el) {
+      return;
+    }
 
     const io = new IntersectionObserver(
       (entries) => {
@@ -57,15 +59,21 @@ export const CommunityLottie = ({ className }: CommunityLottieProps) => {
 
     void fetch("/community-people.json")
       .then(async (res) => {
-        if (!res.ok) throw new Error("Failed to load animation");
+        if (!res.ok) {
+          throw new Error("Failed to load animation");
+        }
 
         return res.json() as Promise<unknown>;
       })
       .then((data) => {
-        if (!cancelled) setAnimationData(remapLottiePurplesToBrand(data));
+        if (!cancelled) {
+          setAnimationData(remapLottiePurplesToBrand(data));
+        }
       })
       .catch(() => {
-        if (!cancelled) setAnimationData(null);
+        if (!cancelled) {
+          setAnimationData(null);
+        }
       });
 
     return () => {
@@ -74,7 +82,9 @@ export const CommunityLottie = ({ className }: CommunityLottieProps) => {
   }, []);
 
   useEffect(() => {
-    if (!animationData) return;
+    if (!animationData) {
+      return;
+    }
 
     let id2: number | undefined;
 
@@ -82,7 +92,9 @@ export const CommunityLottie = ({ className }: CommunityLottieProps) => {
       id2 = window.requestAnimationFrame(() => {
         const api = lottieRef.current;
 
-        if (!api) return;
+        if (!api) {
+          return;
+        }
 
         if (reduceMotion) {
           api.goToAndStop(0, true);
@@ -102,12 +114,17 @@ export const CommunityLottie = ({ className }: CommunityLottieProps) => {
 
     return () => {
       window.cancelAnimationFrame(id1);
-      if (id2 !== undefined) window.cancelAnimationFrame(id2);
+
+      if (id2 !== undefined) {
+        window.cancelAnimationFrame(id2);
+      }
     };
   }, [animationData, reduceMotion, inView]);
 
   useEffect(() => {
-    if (!animationData) return;
+    if (!animationData) {
+      return;
+    }
 
     const id = window.requestAnimationFrame(() => {
       recolorLottieSvgPurplesToBrand(lottieRef.current?.animationContainerRef.current ?? null);

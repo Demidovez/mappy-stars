@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element -- Figma MCP CDN assets; switch to next/image after hosts are configured */
 import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
 
@@ -67,6 +66,7 @@ export const FaqSection = () => {
             <div
               className={`flex min-h-0 flex-1 flex-col items-center justify-end ${faqExplosionDecorVisible ? "hero-poster-pop" : "hero-poster-pop-pending"}`}
             >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 alt=""
                 className="h-auto max-h-full w-full max-w-[380px] object-contain object-bottom"

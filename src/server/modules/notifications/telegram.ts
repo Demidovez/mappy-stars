@@ -12,7 +12,9 @@ export function getTelegramConfig(): null | TelegramConfig {
   const token = getEnv("TELEGRAM_BOT_TOKEN");
   const chatId = getEnv("TELEGRAM_CONTACT_CHAT_ID");
 
-  if (!token || !chatId) return null;
+  if (!token || !chatId) {
+    return null;
+  }
 
   return { token, chatId };
 }

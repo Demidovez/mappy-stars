@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element -- Figma MCP CDN assets; switch to next/image after hosts are configured */
 import { useRef, useState } from "react";
 
 import { useLocale } from "@/shared/lib/i18n";
@@ -80,6 +79,7 @@ export const HeroSection = ({ createPending, onCreateProject }: HeroSectionProps
           </div>
         </div>
         <div className="flex justify-center lg:justify-end">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             alt={t("homeHeroPosterAlt")}
             className={`block h-auto w-full max-w-[280px] object-contain sm:max-w-[320px] lg:max-w-[min(420px,100%)] ${heroDecorVisible ? "hero-poster-pop" : "hero-poster-pop-pending"}`}

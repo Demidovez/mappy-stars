@@ -328,6 +328,11 @@ export default defineConfig(
   {
     files: ["**/*.{ts,tsx}"],
     rules: {
+      // Require curly braces for all control statements, even single-line ones
+      // (e.g. `if (!el) return;` must be `if (!el) { return; }`). Declared here,
+      // after eslintConfigPrettier, which would otherwise turn this rule off.
+      curly: ["error", "all"],
+
       "padding-line-between-statements": [
         "error",
         { blankLine: "always", prev: "*", next: "return" },

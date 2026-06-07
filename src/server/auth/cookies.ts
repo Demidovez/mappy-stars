@@ -21,7 +21,9 @@ function resolveSecure(sameSite: SameSite): boolean {
 function resolveSameSite(): SameSite {
   const raw = (process.env.REFRESH_COOKIE_SAME_SITE ?? "lax").toLowerCase();
 
-  if (raw === "strict" || raw === "none") return raw;
+  if (raw === "strict" || raw === "none") {
+    return raw;
+  }
 
   return "lax";
 }
@@ -56,14 +58,18 @@ export function readRefreshTokenFromRequest(req: Request, bodyToken?: string): s
   for (const part of header.split(";")) {
     const idx = part.indexOf("=");
 
-    if (idx === -1) continue;
+    if (idx === -1) {
+      continue;
+    }
 
     const key = part.slice(0, idx).trim();
 
     if (key === name) {
       const value = decodeURIComponent(part.slice(idx + 1).trim());
 
-      if (value) return value;
+      if (value) {
+        return value;
+      }
     }
   }
 

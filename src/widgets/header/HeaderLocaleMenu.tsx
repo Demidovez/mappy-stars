@@ -25,14 +25,20 @@ export const HeaderLocaleMenu = ({ variant = "default", listPlacement = "down" }
   const close = useCallback(() => setOpen(false), []);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
 
     const onPointerDown = (e: MouseEvent | PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) close();
+      if (!rootRef.current?.contains(e.target as Node)) {
+        close();
+      }
     };
 
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
+      if (e.key === "Escape") {
+        close();
+      }
     };
 
     document.addEventListener("mousedown", onPointerDown);

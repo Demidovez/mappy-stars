@@ -63,7 +63,7 @@ export const ResourcesSection = ({ createPending, onCreateProject, onOpenExample
             <p>{t("homeSvcCoachingP1")}</p>
             <p>{t("homeSvcCoachingP2")}</p>
           </div>
-          <PrimaryButton className="mt-2 w-fit !text-[17px]" disabled={createPending} onClick={onCreateProject}>
+          <PrimaryButton className="mt-2 w-fit text-[17px]!" disabled={createPending} onClick={onCreateProject}>
             {t("homeAboutCta")}
           </PrimaryButton>
         </div>
@@ -144,7 +144,7 @@ export const ResourcesSection = ({ createPending, onCreateProject, onOpenExample
         </div>
         <div className="-mb-[35px] flex justify-center pt-4">
           <button
-            className="inline-flex h-[54px] min-w-[180px] cursor-pointer items-center justify-center rounded-[100px] bg-white px-10 text-[20px] font-semibold tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:bg-[#00373e]/[0.06]"
+            className="inline-flex h-[54px] min-w-[180px] cursor-pointer items-center justify-center rounded-[100px] bg-white px-10 text-[20px] font-semibold tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:bg-[#00373e]/6"
             onClick={handleNoOp}
             type="button"
           >

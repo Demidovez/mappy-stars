@@ -6,7 +6,9 @@
 export function getEnv(name: string): string | undefined {
   const value = process.env[name];
 
-  if (value === undefined) return undefined;
+  if (value === undefined) {
+    return undefined;
+  }
 
   return value;
 }
@@ -24,7 +26,9 @@ export function requireEnv(name: string): string {
 export function getEnvNumber(name: string, fallback: number): number {
   const raw = process.env[name];
 
-  if (raw === undefined || raw === "") return fallback;
+  if (raw === undefined || raw === "") {
+    return fallback;
+  }
 
   const parsed = Number(raw);
 

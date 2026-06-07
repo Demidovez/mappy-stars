@@ -45,7 +45,9 @@ function resolveCelestial(exported: any): any {
 }
 
 function assignExportedKey(win: any, key: string, exported: any): void {
-  if (key === "__esModule") return;
+  if (key === "__esModule") {
+    return;
+  }
 
   if (key === "Celestial") {
     Object.assign(win.Celestial, resolveCelestial(exported));
@@ -165,11 +167,15 @@ export async function generateStarMap(options: RenderOptions): Promise<string> {
     const fileName = name.endsWith(".js") ? name : name + ".js";
     const cleanName = fileName.replace("./", "").replace(".js", "");
 
-    if (modules[cleanName]) return modules[cleanName];
+    if (modules[cleanName]) {
+      return modules[cleanName];
+    }
 
     const filePath = path.join(ASSETS, "engine", fileName);
 
-    if (!fs.existsSync(filePath)) return {};
+    if (!fs.existsSync(filePath)) {
+      return {};
+    }
 
     let content = fs.readFileSync(filePath, "utf8");
 
@@ -206,11 +212,15 @@ export async function generateStarMap(options: RenderOptions): Promise<string> {
   };
 
   (window as any).require = (p: string) => {
-    if (p.includes("d3")) return (window as any).d3;
+    if (p.includes("d3")) {
+      return (window as any).d3;
+    }
 
     const modName = p.replace(/^\.\//, "").replace(/\.js$/i, "").split("/").pop()!;
 
-    if (modules[modName]) return modules[modName];
+    if (modules[modName]) {
+      return modules[modName];
+    }
 
     return loadModule(modName);
   };
@@ -370,7 +380,9 @@ export async function generateStarMap(options: RenderOptions): Promise<string> {
 
       cfg.constellations.names = options.showConstellationNames;
 
-      if (typeof Celestial.date === "function") Celestial.date(date);
+      if (typeof Celestial.date === "function") {
+        Celestial.date(date);
+      }
 
       setTimeout(() => {
         Celestial.exportSVG((svgString: string) => {
@@ -381,12 +393,16 @@ export async function generateStarMap(options: RenderOptions): Promise<string> {
             resolve(out);
           };
 
-          if (svgString && svgString.length > 500) finish(svgString);
-          else {
+          if (svgString && svgString.length > 500) {
+            finish(svgString);
+          } else {
             setTimeout(() => {
               Celestial.exportSVG((svgRetry: string) => {
-                if (svgRetry && svgRetry.length > 500) finish(svgRetry);
-                else reject(new Error("SVG export failed or returned empty map"));
+                if (svgRetry && svgRetry.length > 500) {
+                  finish(svgRetry);
+                } else {
+                  reject(new Error("SVG export failed or returned empty map"));
+                }
               });
             }, 2000);
           }

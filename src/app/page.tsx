@@ -108,11 +108,16 @@ export default function HomePage() {
   const handleTariffWaitlistSubmit = useCallback(
     async (e: React.FormEvent<HTMLFormElement>) => {
       e.preventDefault();
-      if (!tariffWaitlistPlan) return;
+
+      if (!tariffWaitlistPlan) {
+        return;
+      }
 
       const contact = waitlistContact.trim();
 
-      if (!contact) return;
+      if (!contact) {
+        return;
+      }
 
       const planLabel =
         tariffWaitlistPlan === "day_pass"

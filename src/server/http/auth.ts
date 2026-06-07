@@ -22,7 +22,9 @@ export async function getAuthUser(req: Request): Promise<AuthenticatedUser> {
   try {
     const claims = await verifyAccessToken(token);
 
-    if (!claims.sub) throw new Error("missing sub");
+    if (!claims.sub) {
+      throw new Error("missing sub");
+    }
 
     return { userId: claims.sub, email: claims.email };
   } catch {

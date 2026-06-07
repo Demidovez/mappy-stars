@@ -29,7 +29,9 @@ export const TestimonialsSection = () => {
   const recomputeReasonsRowMinHeight = useCallback(() => {
     const root = reasonsMeasureRowsRef.current;
 
-    if (!root) return;
+    if (!root) {
+      return;
+    }
 
     const rows = root.querySelectorAll<HTMLElement>("[data-home-reasons-measure-row]");
 
@@ -51,7 +53,9 @@ export const TestimonialsSection = () => {
   useEffect(() => {
     const el = reasonsCardsRef.current;
 
-    if (!el) return;
+    if (!el) {
+      return;
+    }
 
     const ro = new ResizeObserver(() => {
       recomputeReasonsRowMinHeight();

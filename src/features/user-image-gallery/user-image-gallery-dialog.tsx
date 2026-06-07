@@ -1,36 +1,18 @@
 "use client";
 
-import { ImageIcon, Loader2Icon, MoreVertical, UploadIcon } from "lucide-react";
-import Image from "next/image";
+import { Loader2Icon, UploadIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/entities/user";
 import { deleteUserImage, fetchUserImageBlob, listUserImages, renameUserImage, uploadUserImage } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
-import { cn } from "@/shared/lib/utils";
-import {
-  Button,
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuTrigger,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  Input,
-  Label,
-  ScrollArea,
-} from "@/shared/ui";
+import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, ScrollArea } from "@/shared/ui";
+
+import { GalleryDeleteDialog } from "./GalleryDeleteDialog";
+import { GalleryImageCard } from "./GalleryImageCard";
+import { GalleryRenameDialog } from "./GalleryRenameDialog";
+import { revokePreviewMap, USER_IMAGE_MAX_BYTES } from "./image-helpers";
 
 import type { UserImageSummary } from "@/shared/api/types";
 
@@ -39,174 +21,6 @@ type UserImageGalleryDialogProps = {
   onOpenChange: (open: boolean) => void;
   /** When set, a left-click on an image picks it and closes the dialog (e.g. editor layer). */
   onSelectImage?: (imageId: string) => void;
-};
-
-const MIME_TO_EXT: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/gif": "gif",
-};
-
-/** Kept in sync with backend `USER_IMAGE_MAX_BYTES` in `user-images.constants.ts`. */
-const USER_IMAGE_MAX_BYTES = 50 * 1024 * 1024;
-
-function fileExtensionLabel(mimeType: string) {
-  const ext = MIME_TO_EXT[mimeType] ?? mimeType.split("/").pop();
-
-  return ext ? `.${ext}` : "";
-}
-
-function revokePreviewMap(map: Record<string, string>) {
-  for (const url of Object.values(map)) {
-    URL.revokeObjectURL(url);
-  }
-}
-
-type GalleryImageCardProps = {
-  deleteLabel: string;
-  img: UserImageSummary;
-  menuAriaLabel: string;
-  onSelectImage: ((imageId: string) => void) | undefined;
-  previewSrc: string | undefined;
-  renameLabel: string;
-  onDelete: (img: UserImageSummary) => void;
-  onOpenChange: (open: boolean) => void;
-  onRename: (img: UserImageSummary) => void;
-};
-
-const GalleryImageCard = ({
-  img,
-  previewSrc,
-  onSelectImage,
-  onOpenChange,
-  onRename,
-  onDelete,
-  menuAriaLabel,
-  renameLabel,
-  deleteLabel,
-}: GalleryImageCardProps) => {
-  const extLabel = fileExtensionLabel(img.mimeType);
-
-  const handleClick = useCallback(() => {
-    if (onSelectImage) {
-      onSelectImage(img.id);
-      onOpenChange(false);
-    }
-  }, [img.id, onSelectImage, onOpenChange]);
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-
-        if (onSelectImage) {
-          onSelectImage(img.id);
-          onOpenChange(false);
-        }
-      }
-    },
-    [img.id, onSelectImage, onOpenChange],
-  );
-
-  const handleMenuButtonClick = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
-  }, []);
-
-  const handleMenuButtonPointerDown = useCallback((e: React.PointerEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
-  }, []);
-
-  const handleRenameSelect = useCallback(() => {
-    onRename(img);
-  }, [img, onRename]);
-
-  const handleDeleteSelect = useCallback(() => {
-    onDelete(img);
-  }, [img, onDelete]);
-
-  return (
-    <ContextMenu>
-      <ContextMenuTrigger asChild>
-        {/* role/tabIndex and the click+key handlers are all gated on the same
-            `onSelectImage`, so the element is always a proper button when
-            interactive — the rule just can't correlate the two conditionals. */}
-        {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
-        <div
-          aria-label={onSelectImage ? `${img.displayName}${extLabel}` : undefined}
-          className={cn(
-            "group flex w-full flex-col gap-1.5 rounded-lg text-left outline-none",
-            onSelectImage && "cursor-pointer select-none",
-            onSelectImage && "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          )}
-          onClick={onSelectImage ? handleClick : undefined}
-          onKeyDown={onSelectImage ? handleKeyDown : undefined}
-          role={onSelectImage ? "button" : undefined}
-          tabIndex={onSelectImage ? 0 : undefined}
-        >
-          <div
-            className={cn(
-              "relative aspect-square w-full min-h-0 shrink-0 overflow-hidden rounded-lg border border-border bg-muted/40",
-              onSelectImage && "group-hover:border-primary/60",
-            )}
-          >
-            {previewSrc ? (
-              <Image
-                alt=""
-                className="object-cover"
-                draggable={false}
-                fill
-                sizes="(max-width: 640px) 22vw, 180px"
-                src={previewSrc}
-                unoptimized
-              />
-            ) : (
-              <div className="flex size-full items-center justify-center">
-                <ImageIcon aria-hidden className="size-10 text-muted-foreground/50" />
-              </div>
-            )}
-          </div>
-          <div className="flex min-w-0 items-center gap-0.5">
-            <span
-              aria-hidden={onSelectImage ? true : undefined}
-              className="min-w-0 flex-1 truncate text-left text-xs font-medium text-foreground"
-              title={`${img.displayName}${extLabel}`}
-            >
-              {img.displayName}
-              {extLabel}
-            </span>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  aria-label={menuAriaLabel}
-                  className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                  onClick={handleMenuButtonClick}
-                  onPointerDown={handleMenuButtonPointerDown}
-                  type="button"
-                >
-                  <MoreVertical aria-hidden className="size-3.5" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-32">
-                <DropdownMenuItem onSelect={handleRenameSelect}>{renameLabel}</DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={handleDeleteSelect} variant="destructive">
-                  {deleteLabel}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
-      </ContextMenuTrigger>
-      <ContextMenuContent>
-        <ContextMenuItem onSelect={handleRenameSelect}>{renameLabel}</ContextMenuItem>
-        <ContextMenuSeparator />
-        <ContextMenuItem onSelect={handleDeleteSelect} variant="destructive">
-          {deleteLabel}
-        </ContextMenuItem>
-      </ContextMenuContent>
-    </ContextMenu>
-  );
 };
 
 export const UserImageGalleryDialog = ({ open, onOpenChange, onSelectImage }: UserImageGalleryDialogProps) => {
@@ -427,16 +241,6 @@ export const UserImageGalleryDialog = ({ open, onOpenChange, onSelectImage }: Us
     setRenameValue(e.target.value);
   }, []);
 
-  const handleRenameInputKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        void submitRename();
-      }
-    },
-    [submitRename],
-  );
-
   const handleRenameCancelClick = useCallback(() => {
     setRenameTarget(null);
   }, []);
@@ -528,50 +332,23 @@ export const UserImageGalleryDialog = ({ open, onOpenChange, onSelectImage }: Us
         </DialogContent>
       </Dialog>
 
-      <Dialog onOpenChange={handleRenameDialogOpenChange} open={Boolean(renameTarget)}>
-        <DialogContent className="sm:max-w-md" showCloseButton>
-          <DialogHeader>
-            <DialogTitle>{t("imageGalleryRenameTitle")}</DialogTitle>
-          </DialogHeader>
-          <div className="grid gap-2 py-2">
-            <Label htmlFor="gallery-rename-input">{t("imageGalleryRenameLabel")}</Label>
-            <Input
-              id="gallery-rename-input"
-              maxLength={255}
-              onChange={handleRenameInputChange}
-              onKeyDown={handleRenameInputKeyDown}
-              value={renameValue}
-            />
-          </div>
-          <DialogFooter>
-            <Button onClick={handleRenameCancelClick} type="button" variant="outline">
-              {t("imageGalleryCancel")}
-            </Button>
-            <Button disabled={renameSaving} onClick={handleRenameSaveClick} type="button">
-              {renameSaving ? <Loader2Icon aria-hidden className="size-4 animate-spin" /> : null}
-              {t("imageGalleryRenameSave")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <GalleryRenameDialog
+        onCancel={handleRenameCancelClick}
+        onOpenChange={handleRenameDialogOpenChange}
+        onSave={handleRenameSaveClick}
+        onValueChange={handleRenameInputChange}
+        open={Boolean(renameTarget)}
+        saving={renameSaving}
+        value={renameValue}
+      />
 
-      <Dialog onOpenChange={handleDeleteDialogOpenChange} open={Boolean(deleteTarget)}>
-        <DialogContent className="sm:max-w-md" showCloseButton>
-          <DialogHeader>
-            <DialogTitle>{t("imageGalleryDeleteConfirmTitle")}</DialogTitle>
-            <DialogDescription>{t("imageGalleryDeleteConfirmDescription")}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button onClick={handleDeleteCancelClick} type="button" variant="outline">
-              {t("imageGalleryCancel")}
-            </Button>
-            <Button disabled={deleteLoading} onClick={handleDeleteConfirmClick} type="button" variant="destructive">
-              {deleteLoading ? <Loader2Icon aria-hidden className="size-4 animate-spin" /> : null}
-              {t("imageGalleryDeleteConfirm")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <GalleryDeleteDialog
+        loading={deleteLoading}
+        onCancel={handleDeleteCancelClick}
+        onConfirm={handleDeleteConfirmClick}
+        onOpenChange={handleDeleteDialogOpenChange}
+        open={Boolean(deleteTarget)}
+      />
     </>
   );
 };

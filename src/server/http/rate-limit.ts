@@ -15,7 +15,9 @@ const store = new Map<string, Window>();
 export function clientIp(req: Request): string {
   const fwd = req.headers.get("x-forwarded-for");
 
-  if (fwd) return fwd.split(",")[0]?.trim() ?? "unknown";
+  if (fwd) {
+    return fwd.split(",")[0]?.trim() ?? "unknown";
+  }
 
   return req.headers.get("x-real-ip") ?? req.headers.get("cf-connecting-ip") ?? "unknown";
 }

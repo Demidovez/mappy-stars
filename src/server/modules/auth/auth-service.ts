@@ -106,7 +106,10 @@ export async function refresh(refreshToken: string) {
 
     return await buildAuthResponse(user);
   } catch (e) {
-    if (e instanceof UnauthorizedError) throw e;
+    if (e instanceof UnauthorizedError) {
+      throw e;
+    }
+
     throw new UnauthorizedError("Invalid refresh token");
   }
 }
