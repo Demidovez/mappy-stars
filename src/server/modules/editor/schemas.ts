@@ -11,7 +11,7 @@ export const hexColor = z.string().regex(/^#?([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6
 export const optionalBgImageId = z
   .union([z.null(), z.string()])
   .optional()
-  .refine((v) => v == null || v.trim() === "" || UUID_RE.test(v), {
+  .refine((v) => v === null || v === undefined || v.trim() === "" || UUID_RE.test(v), {
     message: "posterBackgroundUserImageId must be a UUID",
   });
 

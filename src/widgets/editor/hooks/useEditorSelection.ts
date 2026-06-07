@@ -23,7 +23,7 @@ export function useEditorSelection({ stateRef, dispatchWithHistory }: EditorSele
     (elementIds: string[], revealLayerId: null | string) => {
       dispatchWithHistory({ type: "setSelection", elementIds });
 
-      if (revealLayerId != null) {
+      if (revealLayerId !== null) {
         revealLayerListSeqRef.current += 1;
         setRevealLayerListRequest({
           elementId: revealLayerId,

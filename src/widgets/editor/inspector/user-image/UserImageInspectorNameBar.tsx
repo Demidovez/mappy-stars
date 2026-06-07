@@ -113,7 +113,7 @@ export const UserImageInspectorNameBar = ({
   }, [canFetch, fallbackBase, trimmedId]);
 
   const fullLabel = fileLabel ?? userImageFileNameWithExt(undefined, undefined, fallbackBase);
-  const displayLabel = loading || fileLabel == null ? null : middleEllipsisFileName(fullLabel, charBudget);
+  const displayLabel = loading || fileLabel === null ? null : middleEllipsisFileName(fullLabel, charBudget);
 
   return (
     <div className="flex min-h-9 min-w-0 flex-1 items-center gap-1" ref={rowRef}>

@@ -150,7 +150,7 @@ export const StarMapFieldsMulti = ({ elements, onConfigChange }: StarMapFieldsMu
       <Field label={t("dateField")}>
         <ShadcnInput
           onChange={handleDateChange}
-          placeholder={dateU == null ? t("inspectorMixedValues") : undefined}
+          placeholder={dateU === null ? t("inspectorMixedValues") : undefined}
           type="date"
           value={dateU ?? ""}
         />
@@ -159,7 +159,7 @@ export const StarMapFieldsMulti = ({ elements, onConfigChange }: StarMapFieldsMu
       <Field label={t("timeField")}>
         <ShadcnInput
           onChange={handleTimeChange}
-          placeholder={timeU == null ? t("inspectorMixedValues") : undefined}
+          placeholder={timeU === null ? t("inspectorMixedValues") : undefined}
           step="1"
           type="time"
           value={timeU ?? ""}
@@ -170,7 +170,7 @@ export const StarMapFieldsMulti = ({ elements, onConfigChange }: StarMapFieldsMu
         <Field label={t("latField")}>
           <ShadcnInput
             onChange={handleLatChange}
-            placeholder={latU == null ? t("inspectorMixedValues") : undefined}
+            placeholder={latU === null ? t("inspectorMixedValues") : undefined}
             step="0.0001"
             type="number"
             value={latU ?? ""}
@@ -179,7 +179,7 @@ export const StarMapFieldsMulti = ({ elements, onConfigChange }: StarMapFieldsMu
         <Field label={t("lonField")}>
           <ShadcnInput
             onChange={handleLonChange}
-            placeholder={lonU == null ? t("inspectorMixedValues") : undefined}
+            placeholder={lonU === null ? t("inspectorMixedValues") : undefined}
             step="0.0001"
             type="number"
             value={lonU ?? ""}
@@ -202,7 +202,7 @@ export const StarMapFieldsMulti = ({ elements, onConfigChange }: StarMapFieldsMu
         <Field label={t("timezoneField")}>
           <ShadcnInput
             onChange={handleTimezoneChange}
-            placeholder={tzU == null ? t("inspectorMixedValues") : undefined}
+            placeholder={tzU === null ? t("inspectorMixedValues") : undefined}
             type="number"
             value={tzU ?? ""}
           />

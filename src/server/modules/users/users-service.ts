@@ -21,7 +21,7 @@ export async function createUser(input: CreateUserInput): Promise<UserRow> {
     })
     .returning();
 
-  if (row == null) {
+  if (row === undefined) {
     throw new Error("Failed to create user");
   }
 

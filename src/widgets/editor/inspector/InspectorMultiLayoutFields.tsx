@@ -44,7 +44,7 @@ export const InspectorMultiLayoutFields = ({
   const uniformNumber = (read: (e: EditorElement) => number) => {
     const first = elements[0];
 
-    if (first == null) {
+    if (first === undefined) {
       return null;
     }
 
@@ -76,7 +76,7 @@ export const InspectorMultiLayoutFields = ({
 
   const handlePositionXKeyDown = useCallback(
     (event: KeyboardEvent<HTMLInputElement>) => {
-      if (centerXU == null) {
+      if (centerXU === null) {
         return;
       }
 
@@ -107,7 +107,7 @@ export const InspectorMultiLayoutFields = ({
 
   const handlePositionYKeyDown = useCallback(
     (event: KeyboardEvent<HTMLInputElement>) => {
-      if (centerYU == null) {
+      if (centerYU === null) {
         return;
       }
 
@@ -147,7 +147,7 @@ export const InspectorMultiLayoutFields = ({
 
   const handleWidthKeyDown = useCallback(
     (event: KeyboardEvent<HTMLInputElement>) => {
-      if (wU == null) {
+      if (wU === null) {
         return;
       }
 
@@ -189,7 +189,7 @@ export const InspectorMultiLayoutFields = ({
 
   const handleHeightKeyDown = useCallback(
     (event: KeyboardEvent<HTMLInputElement>) => {
-      if (allSelectedAreCircleStarMaps || hU == null) {
+      if (allSelectedAreCircleStarMaps || hU === null) {
         return;
       }
 
@@ -222,7 +222,7 @@ export const InspectorMultiLayoutFields = ({
         <Field label={t("positionX")}>
           <CmBackedPosterPxInput
             centerOffsetSnapMaxAbsPx={1}
-            mixedPlaceholder={centerXU == null ? t("inspectorMixedValues") : undefined}
+            mixedPlaceholder={centerXU === null ? t("inspectorMixedValues") : undefined}
             onKeyDown={handlePositionXKeyDown}
             onPxChange={handlePositionXChange}
             px={centerXU}
@@ -231,7 +231,7 @@ export const InspectorMultiLayoutFields = ({
         <Field label={t("positionY")}>
           <CmBackedPosterPxInput
             centerOffsetSnapMaxAbsPx={1}
-            mixedPlaceholder={centerYU == null ? t("inspectorMixedValues") : undefined}
+            mixedPlaceholder={centerYU === null ? t("inspectorMixedValues") : undefined}
             onKeyDown={handlePositionYKeyDown}
             onPxChange={handlePositionYChange}
             px={centerYU}
@@ -244,7 +244,7 @@ export const InspectorMultiLayoutFields = ({
       <div className="grid grid-cols-2 gap-4 px-4">
         <Field label={t("width")}>
           <CmBackedPosterPxInput
-            mixedPlaceholder={wU == null ? t("inspectorMixedValues") : undefined}
+            mixedPlaceholder={wU === null ? t("inspectorMixedValues") : undefined}
             onKeyDown={handleWidthKeyDown}
             onPxChange={handleWidthChange}
             px={wU}
@@ -254,7 +254,7 @@ export const InspectorMultiLayoutFields = ({
           <CmBackedPosterPxInput
             aria-disabled={allSelectedAreCircleStarMaps}
             disabled={allSelectedAreCircleStarMaps}
-            mixedPlaceholder={hU == null ? t("inspectorMixedValues") : undefined}
+            mixedPlaceholder={hU === null ? t("inspectorMixedValues") : undefined}
             onKeyDown={handleHeightKeyDown}
             onPxChange={handleHeightChange}
             px={hU}
@@ -268,7 +268,7 @@ export const InspectorMultiLayoutFields = ({
         <Field label={t("rotation")}>
           <ShadcnInput
             onChange={handleRotationChange}
-            placeholder={rU == null ? t("inspectorMixedValues") : undefined}
+            placeholder={rU === null ? t("inspectorMixedValues") : undefined}
             type="number"
             value={rU ?? ""}
           />

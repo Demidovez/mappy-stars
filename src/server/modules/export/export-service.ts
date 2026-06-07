@@ -594,7 +594,7 @@ export async function createJob(userId: string, projectId: string, format: Expor
     .values({ userId, projectId: project.id, format, status: "processing" })
     .returning();
 
-  if (job == null) {
+  if (job === undefined) {
     throw new AppError(500, "Failed to create export job", "Internal Server Error");
   }
 
@@ -614,7 +614,7 @@ export async function createJob(userId: string, projectId: string, format: Expor
       .where(eq(exportJobs.id, job.id))
       .returning();
 
-    if (savedJob == null) {
+    if (savedJob === undefined) {
       throw new AppError(500, "Failed to update export job", "Internal Server Error");
     }
 

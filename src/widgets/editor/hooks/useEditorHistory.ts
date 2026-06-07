@@ -118,7 +118,7 @@ export function useEditorHistory({ stateRef, dispatchRaw }: EditorHistoryParams)
 
     const prev = pastRef.current.pop();
 
-    if (prev == null) {
+    if (prev === undefined) {
       return;
     }
 
@@ -143,7 +143,7 @@ export function useEditorHistory({ stateRef, dispatchRaw }: EditorHistoryParams)
 
     const next = futureRef.current.pop();
 
-    if (next == null) {
+    if (next === undefined) {
       return;
     }
 

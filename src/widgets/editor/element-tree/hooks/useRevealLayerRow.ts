@@ -32,7 +32,7 @@ export function useRevealLayerRow({
   }, []);
 
   useEffect(() => {
-    if (revealLayerListRequest == null || !hasLayers) {
+    if (revealLayerListRequest === null || !hasLayers) {
       return;
     }
 
@@ -41,10 +41,10 @@ export function useRevealLayerRow({
 
   useEffect(() => {
     if (
-      revealLayerListRequest == null ||
+      revealLayerListRequest === null ||
       !hasLayers ||
       panelTab !== "layers" ||
-      onRevealLayerListRequestHandled == null
+      onRevealLayerListRequestHandled === undefined
     ) {
       return;
     }

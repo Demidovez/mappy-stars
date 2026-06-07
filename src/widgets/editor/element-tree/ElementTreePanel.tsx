@@ -129,7 +129,7 @@ export const ElementTreePanel = ({
       )}
     >
       <ElementTreeHeader
-        canDuplicateProject={onDuplicateProject != null}
+        canDuplicateProject={onDuplicateProject !== undefined}
         deleteProjectSaving={projectMeta.deleteProjectSaving}
         descriptionText={descriptionText}
         duplicateProjectPending={projectMeta.duplicateProjectPending}

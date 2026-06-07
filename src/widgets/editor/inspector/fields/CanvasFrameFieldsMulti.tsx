@@ -42,7 +42,7 @@ export const CanvasFrameFieldsMulti = ({ elements, onConfigChange }: CanvasFrame
 
   const handleStrokeWidthKeyDown = useCallback(
     (event: KeyboardEvent<HTMLInputElement>) => {
-      if (strokeU == null) {
+      if (strokeU === null) {
         return;
       }
 
@@ -59,7 +59,7 @@ export const CanvasFrameFieldsMulti = ({ elements, onConfigChange }: CanvasFrame
 
   const handleInsetKeyDown = useCallback(
     (event: KeyboardEvent<HTMLInputElement>) => {
-      if (insetU == null) {
+      if (insetU === null) {
         return;
       }
 
@@ -79,7 +79,7 @@ export const CanvasFrameFieldsMulti = ({ elements, onConfigChange }: CanvasFrame
 
   const handleBorderRadiusKeyDown = useCallback(
     (event: KeyboardEvent<HTMLInputElement>) => {
-      if (radiusU == null) {
+      if (radiusU === null) {
         return;
       }
 
@@ -106,7 +106,7 @@ export const CanvasFrameFieldsMulti = ({ elements, onConfigChange }: CanvasFrame
 
       <Field label={t("frameStrokeWidth")}>
         <CmBackedPosterPxInput
-          mixedPlaceholder={strokeU == null ? t("inspectorMixedValues") : undefined}
+          mixedPlaceholder={strokeU === null ? t("inspectorMixedValues") : undefined}
           onKeyDown={handleStrokeWidthKeyDown}
           onPxChange={handleStrokeWidthPxChange}
           px={strokeU}
@@ -115,7 +115,7 @@ export const CanvasFrameFieldsMulti = ({ elements, onConfigChange }: CanvasFrame
 
       <Field label={t("frameInset")}>
         <CmBackedPosterPxInput
-          mixedPlaceholder={insetU == null ? t("inspectorMixedValues") : undefined}
+          mixedPlaceholder={insetU === null ? t("inspectorMixedValues") : undefined}
           onKeyDown={handleInsetKeyDown}
           onPxChange={handleInsetPxChange}
           px={insetU}
@@ -124,7 +124,7 @@ export const CanvasFrameFieldsMulti = ({ elements, onConfigChange }: CanvasFrame
 
       <Field label={t("frameCornerRadius")}>
         <CmBackedPosterPxInput
-          mixedPlaceholder={radiusU == null ? t("inspectorMixedValues") : undefined}
+          mixedPlaceholder={radiusU === null ? t("inspectorMixedValues") : undefined}
           onKeyDown={handleBorderRadiusKeyDown}
           onPxChange={handleBorderRadiusPxChange}
           px={radiusU}

@@ -61,7 +61,7 @@ export const CoordinatesFieldsMulti = ({ elements, onConfigChange }: Coordinates
 
   const handleFontSizeKeyDown = useCallback(
     (event: KeyboardEvent<HTMLInputElement>) => {
-      if (sizeU == null) {
+      if (sizeU === null) {
         return;
       }
 
@@ -81,7 +81,7 @@ export const CoordinatesFieldsMulti = ({ elements, onConfigChange }: Coordinates
       <Field label={t("latField")}>
         <ShadcnInput
           onChange={handleLatChange}
-          placeholder={latU == null ? t("inspectorMixedValues") : undefined}
+          placeholder={latU === null ? t("inspectorMixedValues") : undefined}
           step="any"
           type="number"
           value={latU ?? ""}
@@ -91,7 +91,7 @@ export const CoordinatesFieldsMulti = ({ elements, onConfigChange }: Coordinates
       <Field label={t("lonField")}>
         <ShadcnInput
           onChange={handleLonChange}
-          placeholder={lonU == null ? t("inspectorMixedValues") : undefined}
+          placeholder={lonU === null ? t("inspectorMixedValues") : undefined}
           step="any"
           type="number"
           value={lonU ?? ""}
@@ -109,14 +109,14 @@ export const CoordinatesFieldsMulti = ({ elements, onConfigChange }: Coordinates
       <Field label={t("fontFamily")}>
         <ShadcnInput
           onChange={handleFontFamilyChange}
-          placeholder={fontU == null ? t("inspectorMixedValues") : undefined}
+          placeholder={fontU === null ? t("inspectorMixedValues") : undefined}
           value={fontU ?? ""}
         />
       </Field>
 
       <Field label={t("fontSize")}>
         <CmBackedPosterPxInput
-          mixedPlaceholder={sizeU == null ? t("inspectorMixedValues") : undefined}
+          mixedPlaceholder={sizeU === null ? t("inspectorMixedValues") : undefined}
           onKeyDown={handleFontSizeKeyDown}
           onPxChange={handleFontSizePxChange}
           px={sizeU}

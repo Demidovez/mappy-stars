@@ -83,7 +83,7 @@ export const InspectorMultiSelectionBlock = ({
   onConfigChange,
 }: InspectorMultiSelectionBlockProps) => {
   const firstElement = elements[0];
-  const sameType = firstElement != null && elements.every((e) => e.type === firstElement.type);
+  const sameType = firstElement !== undefined && elements.every((e) => e.type === firstElement.type);
   const layerType = firstElement?.type;
 
   const handleClearSelection = useCallback(() => {

@@ -66,9 +66,9 @@ export function useLayerDragAndDrop({
       }
 
       const activeId = String(event.active.id);
-      const overId = event.over?.id != null ? String(event.over.id) : null;
+      const overId = event.over?.id !== undefined ? String(event.over.id) : null;
 
-      if (overId == null || activeId === overId) {
+      if (overId === null || activeId === overId) {
         onLayerOrderPreviewChange(null);
 
         return;
@@ -123,7 +123,7 @@ export function useLayerDragAndDrop({
   }, [onLayerOrderDragChange, onLayerOrderDragActiveIdChange, onLayerOrderPreviewChange]);
 
   useEffect(() => {
-    if (activeDragId == null) {
+    if (activeDragId === null) {
       return;
     }
 
@@ -137,7 +137,7 @@ export function useLayerDragAndDrop({
   }, [activeDragId]);
 
   const activeDragElement = useMemo(
-    () => (activeDragId == null ? null : (elements.find((e) => e.id === activeDragId) ?? null)),
+    () => (activeDragId === null ? null : (elements.find((e) => e.id === activeDragId) ?? null)),
     [activeDragId, elements],
   );
 

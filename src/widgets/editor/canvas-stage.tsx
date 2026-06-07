@@ -131,7 +131,7 @@ function layerOuterFramePlacementStyle(
   committedVisibleStackIndexById: Map<string, number>,
 ): CSSProperties {
   const isActiveDragTarget =
-    layerOrderDragPreview && layerOrderDragActiveId != null && element.id === layerOrderDragActiveId;
+    layerOrderDragPreview && layerOrderDragActiveId !== null && element.id === layerOrderDragActiveId;
 
   const depthIndex = isActiveDragTarget ? stackIndex : (committedVisibleStackIndexById.get(element.id) ?? 0);
   const zLiftPx = depthIndex * LAYER_ORDER_DRAG_Z_STEP_POSTER * zoom;
@@ -1130,7 +1130,7 @@ export const CanvasStage = ({
 
       const snap = viewBeforeLayerOrderDragRef.current;
 
-      if (snap != null) {
+      if (snap !== null) {
         viewBeforeLayerOrderDragRef.current = null;
         viewRef.current = {
           zoom: snap.zoom,
@@ -1240,10 +1240,10 @@ export const CanvasStage = ({
   }, [zoomSliderOpen]);
 
   const sortedElements = useMemo(() => {
-    const showHiddenWhileLayerReorder = layerOrderDragPreview && layerOrderDragActiveId != null;
+    const showHiddenWhileLayerReorder = layerOrderDragPreview && layerOrderDragActiveId !== null;
 
     const source =
-      layerOrderPreviewElements != null
+      layerOrderPreviewElements !== null
         ? [...layerOrderPreviewElements]
         : [...project.elements].sort((left, right) => left.layerOrder - right.layerOrder);
 
@@ -1600,13 +1600,13 @@ export const CanvasStage = ({
 
   const endStarMapResize = useCallback(
     (scheduleAutosave: boolean) => {
-      const had = starMapResizeRef.current != null;
+      const had = starMapResizeRef.current !== null;
 
       starMapResizeRef.current = null;
 
       const capturePid = elementDragPointerIdRef.current;
 
-      if (capturePid != null && viewportRef.current) {
+      if (capturePid !== null && viewportRef.current) {
         suppressViewportLostCaptureRef.current = true;
 
         try {
@@ -1739,7 +1739,7 @@ export const CanvasStage = ({
             y: start.y + dy,
           };
         })
-        .filter((m): m is { elementId: string; x: number; y: number } => m != null);
+        .filter((m): m is { elementId: string; x: number; y: number } => m !== null);
 
       if (moves.length > 0) {
         onMoveElements(moves);
@@ -1752,7 +1752,7 @@ export const CanvasStage = ({
     (scheduleAutosave = true) => {
       const capturePid = elementDragPointerIdRef.current;
 
-      if (capturePid != null && viewportRef.current) {
+      if (capturePid !== null && viewportRef.current) {
         suppressViewportLostCaptureRef.current = true;
 
         try {
@@ -1766,7 +1766,7 @@ export const CanvasStage = ({
 
       elementDragPointerIdRef.current = null;
 
-      const hadDrag = dragStateRef.current != null;
+      const hadDrag = dragStateRef.current !== null;
 
       dragStateRef.current = null;
 
@@ -1783,7 +1783,7 @@ export const CanvasStage = ({
 
   const finishMarqueeOnPointerUp = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>): boolean => {
-      if (dragStateRef.current != null && elementDragPointerIdRef.current === event.pointerId) {
+      if (dragStateRef.current !== null && elementDragPointerIdRef.current === event.pointerId) {
         return false;
       }
 
@@ -1828,7 +1828,7 @@ export const CanvasStage = ({
         return;
       }
 
-      if (dragStateRef.current != null && elementDragPointerIdRef.current === event.pointerId) {
+      if (dragStateRef.current !== null && elementDragPointerIdRef.current === event.pointerId) {
         handlePointerMove(event);
 
         return;
@@ -1870,7 +1870,7 @@ export const CanvasStage = ({
         return;
       }
 
-      if (dragStateRef.current != null && elementDragPointerIdRef.current === event.pointerId) {
+      if (dragStateRef.current !== null && elementDragPointerIdRef.current === event.pointerId) {
         // Grey padding around the poster is part of the editor; same autosave as releasing on the poster.
         endElementDrag(true);
 
@@ -1898,7 +1898,7 @@ export const CanvasStage = ({
         return;
       }
 
-      if (elementDragPointerIdRef.current === event.pointerId && dragStateRef.current != null) {
+      if (elementDragPointerIdRef.current === event.pointerId && dragStateRef.current !== null) {
         endElementDrag(false);
 
         return;
@@ -1925,7 +1925,7 @@ export const CanvasStage = ({
         return;
       }
 
-      if (dragStateRef.current != null && elementDragPointerIdRef.current === event.pointerId) {
+      if (dragStateRef.current !== null && elementDragPointerIdRef.current === event.pointerId) {
         endElementDrag(false);
 
         return;
@@ -1998,7 +1998,7 @@ export const CanvasStage = ({
         return;
       }
 
-      if (dragStateRef.current != null && elementDragPointerIdRef.current === event.pointerId) {
+      if (dragStateRef.current !== null && elementDragPointerIdRef.current === event.pointerId) {
         endElementDrag(true);
 
         return;
@@ -2021,7 +2021,7 @@ export const CanvasStage = ({
         return;
       }
 
-      if (dragStateRef.current != null && elementDragPointerIdRef.current === event.pointerId) {
+      if (dragStateRef.current !== null && elementDragPointerIdRef.current === event.pointerId) {
         endElementDrag(false);
 
         return;
@@ -2046,7 +2046,7 @@ export const CanvasStage = ({
         return;
       }
 
-      if (elementDragPointerIdRef.current != null && elementDragPointerIdRef.current === event.pointerId) {
+      if (elementDragPointerIdRef.current !== null && elementDragPointerIdRef.current === event.pointerId) {
         return;
       }
 
@@ -2460,8 +2460,8 @@ export const CanvasStage = ({
         "relative h-full min-h-0 min-w-0 touch-none overflow-hidden bg-[#ebebeb] select-none dark:bg-[#232323]",
         spaceHeld && viewportPanPointerId === null && "cursor-grab",
         viewportPanPointerId !== null && "cursor-grabbing",
-        marqueeBox != null && "cursor-crosshair",
-        dragState != null && "cursor-grabbing",
+        marqueeBox !== null && "cursor-crosshair",
+        dragState !== null && "cursor-grabbing",
       )}
       onLostPointerCapture={handleViewportLostPointerCapture}
       onPointerCancel={handleViewportPointerCancel}
@@ -2480,7 +2480,7 @@ export const CanvasStage = ({
           className={cn(
             "pointer-events-auto relative shrink-0 overflow-visible outline-none focus-visible:ring-2 focus-visible:ring-ring",
             layerOrderDragPreview && "transform-3d",
-            dragState != null && "cursor-grabbing",
+            dragState !== null && "cursor-grabbing",
           )}
           onClick={handleStageClick}
           onKeyDown={handleStageKeyDown}
@@ -2637,7 +2637,7 @@ const CanvasElementLayer = ({
     layerOrderDragPreview && layerOrderDragActiveId === element.id && element.visible === false;
 
   const isNonInteractive = element.type === CANVAS_FRAME || isLayerOrderHiddenGhost;
-  const elementCursorClass = layerElementCursorClass(dragState != null, element, spaceHeld);
+  const elementCursorClass = layerElementCursorClass(dragState !== null, element, spaceHeld);
 
   const handlePointerDown = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -3171,7 +3171,7 @@ const StarMapPreview = ({
           borderWidth: layoutZoom,
           borderStyle: "solid",
           borderColor: "rgba(255, 255, 255, 0.1)",
-          ...(isCircle && circleBoxPct != null ? circleBoxPct : { inset: 0 }),
+          ...(isCircle && circleBoxPct !== null ? circleBoxPct : { inset: 0 }),
           ...mapPosterMaskStyle,
         }}
       >
@@ -3198,7 +3198,7 @@ const StarMapPreview = ({
           preserveAspectRatio="xMidYMid meet"
           style={{
             overflow: "visible",
-            ...(isCircle && circleBoxPct != null ? circleBoxPct : { inset: 0, width: "100%", height: "100%" }),
+            ...(isCircle && circleBoxPct !== null ? circleBoxPct : { inset: 0, width: "100%", height: "100%" }),
           }}
           viewBox={ringViewBox}
         >

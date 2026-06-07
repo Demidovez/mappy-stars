@@ -195,7 +195,7 @@ const PrimaryButton = ({
       <a
         className={classNameMerged}
         href={href}
-        {...(ariaLabel != null ? { "aria-label": ariaLabel } : {})}
+        {...(ariaLabel !== undefined ? { "aria-label": ariaLabel } : {})}
         {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       >
         <span className="inline-flex items-center justify-center gap-2 -translate-y-px">{children}</span>
@@ -209,7 +209,7 @@ const PrimaryButton = ({
       disabled={disabled}
       onClick={onClick}
       type={type}
-      {...(ariaLabel != null ? { "aria-label": ariaLabel } : {})}
+      {...(ariaLabel !== undefined ? { "aria-label": ariaLabel } : {})}
     >
       <span className="inline-flex items-center justify-center gap-2 -translate-y-px">{children}</span>
     </button>

@@ -114,7 +114,7 @@ export async function createFromUpload(userId: string, file: UploadFile): Promis
     })
     .returning();
 
-  if (row == null) {
+  if (row === undefined) {
     throw new Error("Failed to create image record");
   }
 
@@ -142,7 +142,7 @@ export async function updateDisplayName(userId: string, imageId: string, display
     .where(eq(userImages.id, imageId))
     .returning();
 
-  if (updated == null) {
+  if (updated === undefined) {
     throw new Error("Failed to update image record");
   }
 

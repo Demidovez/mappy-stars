@@ -55,7 +55,7 @@ export const DateFieldsMulti = ({ elements, onConfigChange }: DateFieldsMultiPro
 
   const handleFontSizeKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLInputElement>) => {
-      if (sizeU == null) {
+      if (sizeU === null) {
         return;
       }
 
@@ -78,7 +78,7 @@ export const DateFieldsMulti = ({ elements, onConfigChange }: DateFieldsMultiPro
       <Field label={t("dateField")}>
         <ShadcnInput
           onChange={handleDateChange}
-          placeholder={dateU == null ? t("inspectorMixedValues") : undefined}
+          placeholder={dateU === null ? t("inspectorMixedValues") : undefined}
           type="date"
           value={dateU ?? ""}
         />
@@ -108,14 +108,14 @@ export const DateFieldsMulti = ({ elements, onConfigChange }: DateFieldsMultiPro
       <Field label={t("fontFamily")}>
         <ShadcnInput
           onChange={handleFontFamilyChange}
-          placeholder={fontU == null ? t("inspectorMixedValues") : undefined}
+          placeholder={fontU === null ? t("inspectorMixedValues") : undefined}
           value={fontU ?? ""}
         />
       </Field>
 
       <Field label={t("fontSize")}>
         <CmBackedPosterPxInput
-          mixedPlaceholder={sizeU == null ? t("inspectorMixedValues") : undefined}
+          mixedPlaceholder={sizeU === null ? t("inspectorMixedValues") : undefined}
           onKeyDown={handleFontSizeKeyDown}
           onPxChange={handleFontSizePxChange}
           px={sizeU}
@@ -126,7 +126,7 @@ export const DateFieldsMulti = ({ elements, onConfigChange }: DateFieldsMultiPro
       <Field label={t("fontWeight")}>
         <ShadcnInput
           onChange={handleFontWeightChange}
-          placeholder={weightU == null ? t("inspectorMixedValues") : undefined}
+          placeholder={weightU === null ? t("inspectorMixedValues") : undefined}
           type="number"
           value={weightU ?? ""}
         />

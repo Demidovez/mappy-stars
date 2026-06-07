@@ -44,7 +44,7 @@ export const ImageFieldsMulti = ({ elements, user, onConfigChange }: ImageFields
   const imageIdU = pickUniform(elements, (e) => e.config.userImageId);
   const fitU = pickUniform(elements, (e) => e.config.objectFit);
   const positionU = pickUniform(elements, (e) => e.config.objectPosition);
-  const allHaveImage = imageIdU != null && imageIdU.trim() !== "";
+  const allHaveImage = imageIdU !== null && imageIdU.trim() !== "";
   const hasImage = elements.some((e) => Boolean(e.config.userImageId.trim()));
 
   const handleOpenGallery = useCallback(() => {
@@ -126,7 +126,7 @@ export const ImageFieldsMulti = ({ elements, user, onConfigChange }: ImageFields
         <Label className="text-xs text-muted-foreground">{t("inspectorImageObjectFitLabel")}</Label>
         <Select disabled={!hasImage} onValueChange={handleObjectFitChange} value={fitU ?? "cover"}>
           <SelectTrigger className="w-full">
-            <SelectValue placeholder={fitU == null ? t("inspectorMixedValues") : undefined} />
+            <SelectValue placeholder={fitU === null ? t("inspectorMixedValues") : undefined} />
           </SelectTrigger>
           <SelectContent align="start" avoidCollisions={false} position="popper" side="bottom" sideOffset={4}>
             {POSTER_BACKGROUND_OBJECT_FITS.map((f) => (
@@ -143,7 +143,7 @@ export const ImageFieldsMulti = ({ elements, user, onConfigChange }: ImageFields
           <Label className="text-xs text-muted-foreground">{t("posterBackgroundPositionLabel")}</Label>
           <Select disabled={!hasImage} onValueChange={handleObjectPositionChange} value={positionU ?? "center"}>
             <SelectTrigger className="w-full">
-              <SelectValue placeholder={positionU == null ? t("inspectorMixedValues") : undefined} />
+              <SelectValue placeholder={positionU === null ? t("inspectorMixedValues") : undefined} />
             </SelectTrigger>
             <SelectContent align="start" avoidCollisions={false} position="popper" side="bottom" sideOffset={4}>
               {POSTER_BACKGROUND_OBJECT_POSITIONS.map((p) => (

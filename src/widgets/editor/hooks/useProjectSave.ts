@@ -39,7 +39,7 @@ export function useProjectSave({ stateRef, sessionRef, dispatchRaw, save, t, set
   const dismissSaveErrorToast = useCallback(() => {
     const id = saveErrorToastIdRef.current;
 
-    if (id != null) {
+    if (id !== null) {
       toast.dismiss(id);
       saveErrorToastIdRef.current = null;
     }

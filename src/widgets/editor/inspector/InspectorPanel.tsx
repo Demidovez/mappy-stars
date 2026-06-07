@@ -88,11 +88,11 @@ export const InspectorPanel = ({
   const colorPickerSessionContextValue = useMemo((): InspectorColorPickerSession => {
     const next: InspectorColorPickerSession = {};
 
-    if (onColorPickerOpen != null) {
+    if (onColorPickerOpen !== undefined) {
       next.onPickerOpen = onColorPickerOpen;
     }
 
-    if (onColorPickerDismiss != null) {
+    if (onColorPickerDismiss !== undefined) {
       next.onPickerDismiss = onColorPickerDismiss;
     }
 
@@ -166,7 +166,7 @@ export const InspectorPanel = ({
                 project={project}
                 user={user}
               />
-            ) : multiCount === 1 && primaryElement != null ? (
+            ) : multiCount === 1 && primaryElement !== null ? (
               <InspectorSingleSelectionBlock
                 mapRingFrameEditor={mapRingFrameEditor}
                 onClearSelection={onClearSelection}

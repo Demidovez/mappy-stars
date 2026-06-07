@@ -62,7 +62,7 @@ export function coerceDividerElement(element: DividerElement): DividerElement {
   const height =
     element.height >= 2
       ? element.height
-      : thickness != null
+      : thickness !== undefined
         ? Math.max(1, Math.round(thickness))
         : Math.max(1, element.height);
 

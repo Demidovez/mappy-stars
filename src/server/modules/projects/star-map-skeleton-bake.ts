@@ -84,7 +84,7 @@ function bakeLabels(doc: XmldomDocument, layers: Record<string, MapLayerStyle>):
   for (let i = 0; i < roots.length; i++) {
     const g = roots[i];
 
-    if (g == null) {
+    if (g === undefined) {
       continue;
     }
 

@@ -62,7 +62,7 @@ const ProjectEditorLoaded = ({ projectId, guestAccessToken }: ProjectEditorLoade
       setError(null);
 
       try {
-        const data = await fetchProjectEditorState(session != null, projectId, guestAccessToken);
+        const data = await fetchProjectEditorState(session !== null, projectId, guestAccessToken);
 
         if (!cancelled) {
           setProject(data);

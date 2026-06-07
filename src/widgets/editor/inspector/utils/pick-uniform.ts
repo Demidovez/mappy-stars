@@ -5,7 +5,7 @@
 export function pickUniform<E, V>(elements: readonly E[], read: (element: E) => V): null | V {
   const first = elements[0];
 
-  if (first == null) {
+  if (first === null || first === undefined) {
     return null;
   }
 

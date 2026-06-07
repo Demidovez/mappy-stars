@@ -182,7 +182,7 @@ export async function createForUser(userId: string, dto: CreateProjectInput) {
     })
     .returning({ id: projects.id });
 
-  if (created == null) {
+  if (created === undefined) {
     throw new Error("Failed to create project");
   }
 
@@ -212,7 +212,7 @@ export async function createGuestProject(dto: CreateProjectInput) {
     })
     .returning({ id: projects.id });
 
-  if (created == null) {
+  if (created === undefined) {
     throw new Error("Failed to create project");
   }
 

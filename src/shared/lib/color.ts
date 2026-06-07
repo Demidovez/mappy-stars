@@ -27,7 +27,7 @@ export function parseHexColor(input: string): null | {
 
     const h = match[1];
 
-    if (h == null) {
+    if (h === undefined) {
       return null;
     }
 

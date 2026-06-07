@@ -53,7 +53,7 @@ export const TextFieldsMulti = ({ elements, onConfigChange }: TextFieldsMultiPro
 
   const handleFontSizeKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLInputElement>) => {
-      if (sizeU == null) {
+      if (sizeU === null) {
         return;
       }
 
@@ -73,7 +73,7 @@ export const TextFieldsMulti = ({ elements, onConfigChange }: TextFieldsMultiPro
       <Field label={t("textField")}>
         <Textarea
           onChange={handleTextChange}
-          placeholder={textU == null ? t("inspectorMixedValues") : undefined}
+          placeholder={textU === null ? t("inspectorMixedValues") : undefined}
           rows={4}
           value={textU ?? ""}
         />
@@ -90,14 +90,14 @@ export const TextFieldsMulti = ({ elements, onConfigChange }: TextFieldsMultiPro
       <Field label={t("fontFamily")}>
         <ShadcnInput
           onChange={handleFontFamilyChange}
-          placeholder={fontU == null ? t("inspectorMixedValues") : undefined}
+          placeholder={fontU === null ? t("inspectorMixedValues") : undefined}
           value={fontU ?? ""}
         />
       </Field>
 
       <Field label={t("fontSize")}>
         <CmBackedPosterPxInput
-          mixedPlaceholder={sizeU == null ? t("inspectorMixedValues") : undefined}
+          mixedPlaceholder={sizeU === null ? t("inspectorMixedValues") : undefined}
           onKeyDown={handleFontSizeKeyDown}
           onPxChange={handleFontSizePxChange}
           px={sizeU}

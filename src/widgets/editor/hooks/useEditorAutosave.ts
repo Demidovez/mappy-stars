@@ -30,12 +30,12 @@ export function useEditorAutosave({ state, stateRef, flushSaveHolderRef }: Edito
   const autosavePersistDelayMs = useMemo(() => getEditorAutosavePersistDelayMs(), []);
 
   const clearAutosaveTimers = useCallback(() => {
-    if (autosaveQuietTimerRef.current != null) {
+    if (autosaveQuietTimerRef.current !== null) {
       window.clearTimeout(autosaveQuietTimerRef.current);
       autosaveQuietTimerRef.current = null;
     }
 
-    if (autosavePersistTimerRef.current != null) {
+    if (autosavePersistTimerRef.current !== null) {
       window.clearTimeout(autosavePersistTimerRef.current);
       autosavePersistTimerRef.current = null;
     }

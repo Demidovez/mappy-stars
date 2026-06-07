@@ -219,7 +219,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       ]);
 
       const newId = nextElements.at(-1)?.id;
-      const selectedElementIds = newId != null ? [newId] : state.selectedElementIds;
+      const selectedElementIds = newId !== undefined ? [newId] : state.selectedElementIds;
 
       return {
         ...state,
@@ -241,7 +241,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
 
       const source = state.project.elements[index];
 
-      if (source == null) {
+      if (source === undefined) {
         return state;
       }
 
@@ -424,7 +424,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       const elements = [...state.project.elements];
       const [moved] = elements.splice(activeIndex, 1);
 
-      if (moved == null) {
+      if (moved === undefined) {
         return state;
       }
 
@@ -497,7 +497,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
 export function getSelectedElement(state: EditorState): EditorElement | null {
   const firstId = state.selectedElementIds[0];
 
-  if (firstId == null) {
+  if (firstId === undefined) {
     return null;
   }
 
@@ -507,5 +507,5 @@ export function getSelectedElement(state: EditorState): EditorElement | null {
 export function getSelectedElements(state: EditorState): EditorElement[] {
   const byId = new Map(state.project.elements.map((e) => [e.id, e] as const));
 
-  return state.selectedElementIds.map((id) => byId.get(id)).filter((e): e is EditorElement => e != null);
+  return state.selectedElementIds.map((id) => byId.get(id)).filter((e): e is EditorElement => e !== undefined);
 }

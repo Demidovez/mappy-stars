@@ -50,15 +50,15 @@ export const CmBackedPosterPxInput = ({
 
   let committedCm: null | number = null;
 
-  if (px != null) {
-    if (centerOffsetSnapMaxAbsPx != null && Math.abs(px) <= centerOffsetSnapMaxAbsPx) {
+  if (px !== null) {
+    if (centerOffsetSnapMaxAbsPx !== undefined && Math.abs(px) <= centerOffsetSnapMaxAbsPx) {
       committedCm = 0;
     } else {
       committedCm = cmInputNumberFromPx(px);
     }
   }
 
-  const committed = committedCm == null ? "" : String(committedCm);
+  const committed = committedCm === null ? "" : String(committedCm);
   const value = draft ?? committed;
 
   const handleFocus = useCallback(
@@ -85,7 +85,7 @@ export const CmBackedPosterPxInput = ({
 
       const cm = parseCmNumberInput(raw);
 
-      if (cm == null) {
+      if (cm === null) {
         return;
       }
 
@@ -112,7 +112,7 @@ export const CmBackedPosterPxInput = ({
       onChange={handleChange}
       onFocus={handleFocus}
       onKeyDown={handleKeyDown}
-      placeholder={px == null ? mixedPlaceholder : undefined}
+      placeholder={px === null ? mixedPlaceholder : undefined}
       step={step}
       type="number"
       value={value}

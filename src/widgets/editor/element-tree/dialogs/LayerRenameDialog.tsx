@@ -62,7 +62,7 @@ export const LayerRenameDialog = ({ layerRename, setLayerRename, onRenameLayer, 
   }, [layerRename, onRenameLayer, setLayerRename]);
 
   return (
-    <Dialog onOpenChange={handleOpenChange} open={layerRename != null}>
+    <Dialog onOpenChange={handleOpenChange} open={layerRename !== null}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("renameLayerTitle")}</DialogTitle>
