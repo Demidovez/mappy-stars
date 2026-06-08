@@ -1,165 +1,35 @@
 import { randomBytes } from "node:crypto";
 
-import { and, desc, eq, isNull, type SQL } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 
 import { hashGuestToken, verifyGuestToken } from "@/server/auth/guest-token";
 import { getEnv } from "@/server/config/env";
 import { db } from "@/server/db";
-import { type ProjectElementRow, projectElements, type ProjectRow, projects } from "@/server/db/schema";
+import { projectElements, projects } from "@/server/db/schema";
 import { ForbiddenError, NotFoundError, ServiceUnavailableError } from "@/server/http/errors";
-import { ProjectElementType } from "@/server/modules/common/enums";
 import {
   createStarterElements,
   normalizeCanvasSettings,
-  type NormalizedCanvasSettings,
   normalizeElements,
-  normalizeStarMapElementConfig,
 } from "@/server/modules/editor/editor-service";
-import { renderStarMapSkeleton } from "@/server/star-map";
 
-import { buildStarMapServicePayload } from "./star-map-service-payload";
-import { bakeStarMapSkeleton } from "./star-map-skeleton-bake";
+import { assertGuestProject, getOwnedProject } from "./project-access";
+import { insertElements, loadProject } from "./project-repository";
+import { canvasColumns, toEditorState, toProjectSummary } from "./project-serializers";
 
 import type { CreateProjectInput, UpdateProjectInput } from "./schemas";
+import type { ProjectWithElements } from "./types";
 import type { UpdateEditorStateInput } from "@/server/modules/editor/schemas";
-import type { NormalizedElement } from "@/server/modules/editor/types";
+
+export { getOwnedProject } from "./project-access";
+export { getStarMapSkeletonSvgWithOverrides, getStarMapSvg, getStarMapSvgWithOverrides } from "./star-map-service";
 
 const GUEST_PROJECT_TOKEN_TTL_DAYS = 30;
-
-type ProjectWithElements = ProjectRow & { elements: ProjectElementRow[] };
 
 function isForceSaveFailure(): boolean {
   const v = getEnv("FORCE_EDITOR_SAVE_FAILURE");
 
   return v === "true" || v === "1";
-}
-
-function sortElements<T extends { layerOrder: number }>(elements: T[]): T[] {
-  return [...elements].sort((a, b) => a.layerOrder - b.layerOrder);
-}
-
-function canvasColumns(canvas: NormalizedCanvasSettings) {
-  return {
-    posterWidth: canvas.posterWidth,
-    posterHeight: canvas.posterHeight,
-    backgroundColor: canvas.backgroundColor,
-    posterBackgroundUserImageId: canvas.posterBackgroundUserImageId,
-    posterBackgroundObjectFit: canvas.posterBackgroundObjectFit,
-    posterBackgroundObjectPosition: canvas.posterBackgroundObjectPosition,
-    posterBackgroundImageVisible: canvas.posterBackgroundImageVisible,
-  };
-}
-
-function toProjectSummary(project: ProjectWithElements) {
-  return {
-    id: project.id,
-    name: project.name,
-    description: project.description,
-    posterWidth: project.posterWidth,
-    posterHeight: project.posterHeight,
-    backgroundColor: project.backgroundColor,
-    elementCount: project.elements.length,
-    createdAt: project.createdAt,
-    updatedAt: project.updatedAt,
-  };
-}
-
-function toEditorState(project: ProjectWithElements) {
-  return {
-    id: project.id,
-    name: project.name,
-    description: project.description,
-    posterWidth: project.posterWidth,
-    posterHeight: project.posterHeight,
-    backgroundColor: project.backgroundColor,
-    posterBackgroundUserImageId: project.posterBackgroundUserImageId,
-    posterBackgroundObjectFit: project.posterBackgroundObjectFit,
-    posterBackgroundObjectPosition: project.posterBackgroundObjectPosition,
-    posterBackgroundImageVisible: project.posterBackgroundImageVisible !== false,
-    elements: sortElements(project.elements).map((element) => ({
-      id: element.id,
-      type: element.type,
-      name: element.name,
-      layerOrder: element.layerOrder,
-      x: element.x,
-      y: element.y,
-      width: element.width,
-      height: element.height,
-      rotation: element.rotation,
-      locked: element.locked,
-      visible: element.visible !== false,
-      projectId: project.id,
-      config: element.config,
-    })),
-    createdAt: project.createdAt,
-    updatedAt: project.updatedAt,
-  };
-}
-
-async function loadProject(where: SQL): Promise<null | ProjectWithElements> {
-  const row = await db.query.projects.findFirst({
-    where,
-    with: { elements: true },
-  });
-
-  return (row as ProjectWithElements | undefined) ?? null;
-}
-
-async function insertElements(projectId: string, elements: NormalizedElement[]): Promise<void> {
-  if (elements.length === 0) {
-    return;
-  }
-
-  await db.insert(projectElements).values(
-    elements.map((e) => ({
-      id: e.id,
-      projectId,
-      type: e.type,
-      name: e.name,
-      layerOrder: e.layerOrder,
-      x: e.x,
-      y: e.y,
-      width: e.width,
-      height: e.height,
-      rotation: e.rotation,
-      locked: e.locked,
-      visible: e.visible,
-      config: e.config,
-    })),
-  );
-}
-
-export async function getOwnedProject(projectId: string, userId: string): Promise<ProjectWithElements> {
-  const project = await loadProject(and(eq(projects.id, projectId), eq(projects.ownerId, userId))!);
-
-  if (!project) {
-    throw new NotFoundError("Project not found");
-  }
-
-  project.elements = sortElements(project.elements);
-
-  return project;
-}
-
-async function assertGuestProject(projectId: string, guestToken: string): Promise<ProjectWithElements> {
-  const project = await loadProject(and(eq(projects.id, projectId), isNull(projects.ownerId))!);
-
-  if (!project) {
-    throw new NotFoundError("Project not found");
-  }
-
-  if (
-    !project.guestTokenExpiresAt ||
-    project.guestTokenExpiresAt < new Date() ||
-    !project.guestTokenHash ||
-    !verifyGuestToken(guestToken, project.guestTokenHash)
-  ) {
-    throw new ForbiddenError("Invalid or expired guest session");
-  }
-
-  project.elements = sortElements(project.elements);
-
-  return project;
 }
 
 export async function listForUser(userId: string) {
@@ -381,70 +251,4 @@ export async function updateEditorState(projectId: string, userId: string, dto: 
 export async function removeProject(projectId: string, userId: string): Promise<void> {
   await getOwnedProject(projectId, userId);
   await db.delete(projects).where(eq(projects.id, projectId));
-}
-
-async function findStarMapElement(projectId: string): Promise<null | ProjectElementRow> {
-  const row = await db.query.projectElements.findFirst({
-    where: and(eq(projectElements.projectId, projectId), eq(projectElements.type, ProjectElementType.StarMap)),
-  });
-
-  return row ?? null;
-}
-
-async function getStarMapSkeletonRaw(
-  element: null | ProjectElementRow,
-  overrides: Record<string, unknown> | undefined,
-): Promise<string> {
-  const base = element ? element.config : {};
-  const merged: Record<string, unknown> = overrides ? { ...base, ...overrides } : { ...base };
-  const payload = buildStarMapServicePayload(merged, element);
-
-  return renderStarMapSkeleton(payload);
-}
-
-async function renderStarMapSvgFor(
-  element: null | ProjectElementRow,
-  overrides: Record<string, unknown> | undefined,
-): Promise<string> {
-  const base = element ? element.config : {};
-  const merged: Record<string, unknown> = overrides ? { ...base, ...overrides } : { ...base };
-  const svgRaw = await getStarMapSkeletonRaw(element, overrides);
-  const normalized = normalizeStarMapElementConfig(merged);
-
-  return bakeStarMapSkeleton(svgRaw, normalized);
-}
-
-export async function getStarMapSvg(projectId: string): Promise<string> {
-  const element = await findStarMapElement(projectId);
-
-  return renderStarMapSvgFor(element, undefined);
-}
-
-export async function getStarMapSvgWithOverrides(
-  projectId: string,
-  userId: string,
-  overrides: Record<string, unknown>,
-): Promise<string> {
-  if (userId) {
-    await getOwnedProject(projectId, userId);
-  }
-
-  const element = await findStarMapElement(projectId);
-
-  return renderStarMapSvgFor(element, overrides);
-}
-
-/** Raw skeleton without server bake (client applies theme for faster preview). */
-export async function getStarMapSkeletonSvgWithOverrides(
-  projectId: string,
-  userId: string,
-  overrides: Record<string, unknown>,
-): Promise<string> {
-  if (userId) {
-    await getOwnedProject(projectId, userId);
-  }
-
-  const element = await findStarMapElement(projectId);
-
-  return getStarMapSkeletonRaw(element, overrides);
 }

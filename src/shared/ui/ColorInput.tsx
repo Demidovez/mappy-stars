@@ -1,21 +1,18 @@
 "use client";
 
-import { Pipette } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Color, ColorPicker } from "react-beautiful-color";
+import { Color } from "react-beautiful-color";
 import { createPortal } from "react-dom";
 
+import { useColorPickerPopover } from "../hooks/useColorPickerPopover";
 import { formatHexColor, parseHexColor } from "../lib/color";
 import { useLocale } from "../lib/i18n";
 import { cn } from "../lib/utils";
+import { FALLBACK, rgbToHexDigits } from "../utils/color-input-utils";
 
+import { ColorPickerPopover } from "./ColorPickerPopover";
 import { Input } from "./shadcn/input";
 import { Slider } from "./shadcn/slider";
-
-const FALLBACK = { r: 0, g: 0, b: 0, a: 1 };
-const POPOVER_WIDTH_PX = 288;
-const POPOVER_GAP_PX = 8;
-const VIEWPORT_MARGIN_PX = 8;
 
 export interface ColorInputProps {
   value: string;
@@ -40,20 +37,14 @@ export const ColorInput = ({
   hideOpacity = false,
 }: ColorInputProps) => {
   const { t } = useLocale();
-  const anchorRowRef = useRef<HTMLDivElement>(null);
-  const popoverRef = useRef<HTMLDivElement>(null);
   const pickerAlphaRef = useRef(1);
   const onChangeRef = useRef(onChange);
-  const onPickerOpenRef = useRef(onPickerOpen);
-  const onPickerDismissRef = useRef(onPickerDismiss);
   const parsed = useMemo(() => parseHexColor(value) ?? FALLBACK, [value]);
-  const [pickerOpen, setPickerOpen] = useState(false);
 
-  const [popoverRect, setPopoverRect] = useState<null | {
-    left: number;
-    top: number;
-    width: number;
-  }>(null);
+  const { anchorRowRef, dismiss, open, pickerOpen, popoverRect, popoverRef } = useColorPickerPopover({
+    onPickerOpen,
+    onPickerDismiss,
+  });
 
   const [pickerColor, setPickerColor] = useState(
     () =>
@@ -75,14 +66,6 @@ export const ColorInput = ({
   }, [onChange]);
 
   useLayoutEffect(() => {
-    onPickerOpenRef.current = onPickerOpen;
-  }, [onPickerOpen]);
-
-  useLayoutEffect(() => {
-    onPickerDismissRef.current = onPickerDismiss;
-  }, [onPickerDismiss]);
-
-  useLayoutEffect(() => {
     pickerAlphaRef.current = hideOpacity ? 1 : parsed.a;
   }, [hideOpacity, parsed.a]);
 
@@ -97,85 +80,6 @@ export const ColorInput = ({
 
     onChangeRef.current(formatHexColor(parsed.r, parsed.g, parsed.b, 1));
   }, [hideOpacity, parsed.a, parsed.r, parsed.g, parsed.b]);
-
-  const dismissPicker = useCallback(() => {
-    onPickerDismissRef.current?.();
-    setPickerOpen(false);
-  }, []);
-
-  const layoutPopover = useCallback(() => {
-    const row = anchorRowRef.current;
-
-    if (!row) {
-      return;
-    }
-
-    const r = row.getBoundingClientRect();
-    const width = Math.min(POPOVER_WIDTH_PX, window.innerWidth - VIEWPORT_MARGIN_PX * 2);
-    const left = Math.min(Math.max(VIEWPORT_MARGIN_PX, r.left), window.innerWidth - width - VIEWPORT_MARGIN_PX);
-
-    setPopoverRect({
-      top: r.bottom + POPOVER_GAP_PX,
-      left,
-      width,
-    });
-  }, []);
-
-  useLayoutEffect(() => {
-    if (pickerOpen) {
-      layoutPopover();
-    }
-  }, [pickerOpen, layoutPopover]);
-
-  useEffect(() => {
-    if (!pickerOpen) {
-      return;
-    }
-
-    const onResize = () => {
-      layoutPopover();
-    };
-
-    window.addEventListener("resize", onResize);
-
-    return () => {
-      window.removeEventListener("resize", onResize);
-    };
-  }, [pickerOpen, layoutPopover]);
-
-  useEffect(() => {
-    if (!pickerOpen) {
-      return;
-    }
-
-    const onMouseDown = (event: MouseEvent) => {
-      const node = event.target as Node;
-
-      if (popoverRef.current?.contains(node)) {
-        return;
-      }
-
-      if (anchorRowRef.current?.contains(node)) {
-        return;
-      }
-
-      dismissPicker();
-    };
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        dismissPicker();
-      }
-    };
-
-    document.addEventListener("mousedown", onMouseDown);
-    document.addEventListener("keydown", onKeyDown, true);
-
-    return () => {
-      document.removeEventListener("mousedown", onMouseDown);
-      document.removeEventListener("keydown", onKeyDown, true);
-    };
-  }, [pickerOpen, dismissPicker]);
 
   const commitHex = useCallback(
     (digits: string) => {
@@ -242,24 +146,22 @@ export const ColorInput = ({
       return;
     }
 
-    onPickerOpenRef.current?.();
     setPickerColor(
       new Color({
         type: "hex",
         value: `#${rgbToHexDigits(parsed.r, parsed.g, parsed.b)}`,
       }),
     );
-    layoutPopover();
-    setPickerOpen(true);
-  }, [disabled, parsed.r, parsed.g, parsed.b, layoutPopover]);
+    open();
+  }, [disabled, parsed.r, parsed.g, parsed.b, open]);
 
   const handleSwatchClick = useCallback(() => {
     if (pickerOpen) {
-      dismissPicker();
+      dismiss();
     } else {
       openPicker();
     }
-  }, [pickerOpen, dismissPicker, openPicker]);
+  }, [pickerOpen, dismiss, openPicker]);
 
   const handleHexFocus = useCallback(() => {
     setHexFocus(true);
@@ -297,41 +199,12 @@ export const ColorInput = ({
 
   const pickerPanel =
     pickerOpen && popoverRect ? (
-      <div
-        aria-label={t("colorSwatchOpenPicker")}
-        className={cn("touch-none bg-transparent")}
-        ref={popoverRef}
-        role="dialog"
-        style={{
-          position: "fixed",
-          top: popoverRect.top,
-          left: popoverRect.left,
-          width: popoverRect.width,
-          zIndex: 200,
-        }}
-      >
-        <ColorPicker
-          className={cn(
-            "relative flex h-auto min-h-0 w-full cursor-default flex-col gap-3 rounded-md border border-border bg-popover shadow-none select-none",
-          )}
-          color={pickerColor}
-          onChange={handlePickerColorChange}
-        >
-          <ColorPicker.Saturation className="h-36 w-full rounded-md" />
-          <div className="flex items-center gap-2 px-2 pb-2">
-            <ColorPicker.EyeDropper
-              className={cn(
-                "shrink-0 rounded-md border border-input bg-transparent shadow-xs",
-                "text-foreground hover:bg-muted/60",
-              )}
-              title={t("colorSwatchOpenPicker")}
-            >
-              <Pipette aria-hidden className="size-4" />
-            </ColorPicker.EyeDropper>
-            <ColorPicker.Hue className="h-3 min-w-0 flex-1 rounded-full" />
-          </div>
-        </ColorPicker>
-      </div>
+      <ColorPickerPopover
+        color={pickerColor}
+        onChange={handlePickerColorChange}
+        popoverRect={popoverRect}
+        popoverRef={popoverRef}
+      />
     ) : null;
 
   return (
@@ -406,7 +279,3 @@ export const ColorInput = ({
     </div>
   );
 };
-
-function rgbToHexDigits(r: number, g: number, b: number): string {
-  return [r, g, b].map((channel) => channel.toString(16).padStart(2, "0").toUpperCase()).join("");
-}

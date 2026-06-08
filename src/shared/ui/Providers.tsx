@@ -4,7 +4,7 @@ import { LocaleProvider } from "../lib/i18n";
 
 import { Toaster } from "./shadcn/sonner";
 import { TooltipProvider } from "./shadcn/tooltip";
-import { ThemeProvider } from "./theme-provider";
+import { ThemeProvider } from "./ThemeProvider";
 
 import type { Locale } from "../lib/i18n/dictionaries";
 import type { ReactNode } from "react";

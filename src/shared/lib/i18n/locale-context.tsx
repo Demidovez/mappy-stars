@@ -5,36 +5,9 @@ import { type ReactNode, useEffect, useLayoutEffect, useMemo, useState } from "r
 import { dictionaries, type Locale } from "./dictionaries";
 import { LocaleContext, type LocaleContextValue } from "./locale-context-value";
 import { LOCALE_PREFERENCE_KEY, parseLocalePreferenceValue, writeLocalePreferenceCookie } from "./locale-preference";
-import { privacyLegal } from "./privacy-legal";
-import { termsLegal } from "./terms-legal";
-import { wellnessLanding } from "./wellness-landing";
 
 function translateKey(locale: Locale, key: string): string {
-  const fromDictionary = dictionaries[locale][key];
-
-  if (fromDictionary !== undefined) {
-    return fromDictionary;
-  }
-
-  const fromWellness = wellnessLanding[locale][key];
-
-  if (fromWellness !== undefined) {
-    return fromWellness;
-  }
-
-  const fromTerms = termsLegal[locale][key];
-
-  if (fromTerms !== undefined) {
-    return fromTerms;
-  }
-
-  const fromPrivacy = privacyLegal[locale][key];
-
-  if (fromPrivacy !== undefined) {
-    return fromPrivacy;
-  }
-
-  return key;
+  return dictionaries[locale][key] ?? key;
 }
 
 type LocaleProviderProps = {

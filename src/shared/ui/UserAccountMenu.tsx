@@ -16,7 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "./shadcn/dropdown-menu";
 import { Label } from "./shadcn/label";
-import { ThemeToggle } from "./theme-toggle";
+import { ThemeToggle } from "./ThemeToggle";
 
 import type { ApiUser } from "../api/types";
 

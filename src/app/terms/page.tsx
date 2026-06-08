@@ -3,8 +3,7 @@
 import { Golos_Text } from "next/font/google";
 import Link from "next/link";
 
-import { useLocale } from "@/shared/lib/i18n";
-import { TERMS_SECTION_KEYS } from "@/shared/lib/i18n/terms-legal";
+import { TERMS_SECTION_KEYS, useLocale } from "@/shared/lib/i18n";
 import { HeaderLocaleMenu } from "@/widgets/header/HeaderLocaleMenu";
 
 const golosText = Golos_Text({

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 
 import { useLocale } from "@/shared/lib/i18n";
-import { CommunityLottie } from "@/shared/ui/community-lottie";
+import { CommunityLottie } from "@/shared/ui/CommunityLottie";
 
 import { SCROLL_REVEAL_OBSERVER_INIT } from "../constants";
 import { HeroHandUnderline } from "../ui/HeroHandUnderline";
