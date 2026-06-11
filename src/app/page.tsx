@@ -6,7 +6,7 @@ import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/entities/user";
-import { ApiRequestError, createGuestProject, createProject, submitContactMessage } from "@/shared/api";
+import { ApiRequestError, createGuestProject, createProject, purchaseCheckout } from "@/shared/api";
 import { writeGuestProjectToken } from "@/shared/lib/guest-project-token";
 import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
@@ -23,7 +23,6 @@ import { SiteFooter } from "@/widgets/page-home/sections/SiteFooter";
 import { SiteHeader } from "@/widgets/page-home/sections/SiteHeader";
 import { TestimonialsSection } from "@/widgets/page-home/sections/TestimonialsSection";
 import { ResourceExampleLightbox } from "@/widgets/page-home/ui/ResourceExampleLightbox";
-import { TariffWaitlistModal } from "@/widgets/page-home/ui/TariffWaitlistModal";
 
 const golosText = Golos_Text({
   subsets: ["latin", "cyrillic"],
@@ -31,15 +30,12 @@ const golosText = Golos_Text({
 });
 
 export default function HomePage() {
-  const { locale, t } = useLocale();
+  const { t } = useLocale();
   const router = useRouter();
-  const { session } = useAuth();
+  const { session, refreshProfile } = useAuth();
   const [isHeroCreatePending, setIsHeroCreatePending] = useState(false);
   const [resourceLightboxSrc, setResourceLightboxSrc] = useState<null | string>(null);
-  const [tariffWaitlistPlan, setTariffWaitlistPlan] = useState<"day_pass" | "plus" | null>(null);
-  const [waitlistContact, setWaitlistContact] = useState("");
-  const [waitlistNote, setWaitlistNote] = useState("");
-  const [waitlistSubmitPending, setWaitlistSubmitPending] = useState(false);
+  const [plusPending, setPlusPending] = useState(false);
 
   const closeResourceLightbox = useCallback(() => {
     setResourceLightboxSrc(null);
@@ -91,72 +87,41 @@ export default function HomePage() {
     void handleHeroCreateProject();
   }, [handleHeroCreateProject]);
 
-  const dismissTariffWaitlist = useCallback(() => {
-    setTariffWaitlistPlan(null);
-    setWaitlistContact("");
-    setWaitlistNote("");
-  }, []);
+  const handleChoosePlus = useCallback(async () => {
+    // Purchasing needs an account; the fake checkout grants the credits for free.
+    if (!session) {
+      router.push(`/auth?redirect=${encodeURIComponent("/#services")}`);
 
-  const handleSetTariffWaitlistDayPass = useCallback(() => {
-    setTariffWaitlistPlan("day_pass");
-  }, []);
+      return;
+    }
 
-  const handleSetTariffWaitlistPlus = useCallback(() => {
-    setTariffWaitlistPlan("plus");
-  }, []);
+    setPlusPending(true);
 
-  const handleTariffWaitlistSubmit = useCallback(
-    async (e: React.FormEvent<HTMLFormElement>) => {
-      e.preventDefault();
+    try {
+      const result = await purchaseCheckout({ kind: "plus_plan" });
 
-      if (!tariffWaitlistPlan) {
+      if (result.status === "redirect") {
+        if (result.redirectUrl) {
+          window.location.href = result.redirectUrl;
+        }
+
         return;
       }
 
-      const contact = waitlistContact.trim();
+      toast.success(t("buyCreditsThanksTitle"), { description: t("buyCreditsThanksDescription") });
+      await refreshProfile();
+    } catch (err) {
+      const description = err instanceof ApiRequestError ? err.message : err instanceof Error ? err.message : undefined;
 
-      if (!contact) {
-        return;
-      }
+      toast.error(t("buyCreditsError"), { description });
+    } finally {
+      setPlusPending(false);
+    }
+  }, [refreshProfile, router, session, t]);
 
-      const planLabel =
-        tariffWaitlistPlan === "day_pass"
-          ? t("homeSvcGroupsTitle")
-          : `${t("homeSvcProgramsPlus")} (${t("homeSvcProgramsBadge")})`;
-
-      const lines = [
-        t("homeTariffWaitlistMessageSubject"),
-        `${t("homeTariffWaitlistMessagePlanKey")}: ${planLabel}`,
-        `${t("homeTariffWaitlistMessageLocaleKey")}: ${locale}`,
-      ];
-
-      const note = waitlistNote.trim();
-
-      if (note) {
-        lines.push("", `${t("homeTariffWaitlistMessageNoteKey")}:`, note);
-      }
-
-      const message = lines.join("\n");
-
-      setWaitlistSubmitPending(true);
-
-      try {
-        await submitContactMessage({ contact, message, locale });
-        toast.success(t("homeContactSubmitSuccess"));
-        setTariffWaitlistPlan(null);
-        setWaitlistContact("");
-        setWaitlistNote("");
-      } catch (err) {
-        const description =
-          err instanceof ApiRequestError ? err.message : err instanceof Error ? err.message : undefined;
-
-        toast.error(t("homeContactSubmitError"), { description });
-      } finally {
-        setWaitlistSubmitPending(false);
-      }
-    },
-    [locale, t, tariffWaitlistPlan, waitlistContact, waitlistNote],
-  );
+  const handleChoosePlusClick = useCallback(() => {
+    void handleChoosePlus();
+  }, [handleChoosePlus]);
 
   return (
     <div
@@ -176,7 +141,12 @@ export default function HomePage() {
           onOpenExample={openResourceLightbox}
         />
         <CommunitySection />
-        <ServicesSection onChooseDayPass={handleSetTariffWaitlistDayPass} onChoosePlus={handleSetTariffWaitlistPlus} />
+        <ServicesSection
+          freePending={isHeroCreatePending}
+          onChooseFree={handleHeroCreateProjectClick}
+          onChoosePlus={handleChoosePlusClick}
+          plusPending={plusPending}
+        />
         <FaqSection />
         <ContactSection />
         <SiteFooter createPending={isHeroCreatePending} onCreateProject={handleHeroCreateProjectClick} />
@@ -186,17 +156,6 @@ export default function HomePage() {
         </p>
       </main>
 
-      <TariffWaitlistModal
-        closeLabel={t("homeAriaCloseLightbox")}
-        onDismiss={dismissTariffWaitlist}
-        onSubmit={handleTariffWaitlistSubmit}
-        plan={tariffWaitlistPlan}
-        setWaitlistContact={setWaitlistContact}
-        setWaitlistNote={setWaitlistNote}
-        submitPending={waitlistSubmitPending}
-        waitlistContact={waitlistContact}
-        waitlistNote={waitlistNote}
-      />
       <ResourceExampleLightbox
         closeLabel={t("homeAriaCloseLightbox")}
         onClose={closeResourceLightbox}

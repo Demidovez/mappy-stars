@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 
 import { db } from "@/server/db";
-import { type UserRow, users } from "@/server/db/schema";
+import { creditTransactions, type UserRow, users } from "@/server/db/schema";
+import { FREE_SIGNUP_CREDITS } from "@/server/modules/billing/credits-config";
 
 import type { SubscriptionTier } from "@/server/modules/common/enums";
 
@@ -12,20 +13,30 @@ interface CreateUserInput {
 }
 
 export async function createUser(input: CreateUserInput): Promise<UserRow> {
-  const [row] = await db
-    .insert(users)
-    .values({
-      email: input.email.toLowerCase(),
-      passwordHash: input.passwordHash,
-      displayName: input.displayName ?? null,
-    })
-    .returning();
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(users)
+      .values({
+        email: input.email.toLowerCase(),
+        passwordHash: input.passwordHash,
+        displayName: input.displayName ?? null,
+        credits: FREE_SIGNUP_CREDITS,
+      })
+      .returning();
 
-  if (row === undefined) {
-    throw new Error("Failed to create user");
-  }
+    if (row === undefined) {
+      throw new Error("Failed to create user");
+    }
 
-  return row;
+    await tx.insert(creditTransactions).values({
+      userId: row.id,
+      amount: FREE_SIGNUP_CREDITS,
+      reason: "signup_grant",
+      balanceAfter: FREE_SIGNUP_CREDITS,
+    });
+
+    return row;
+  });
 }
 
 export async function findByEmail(email: string): Promise<null | UserRow> {

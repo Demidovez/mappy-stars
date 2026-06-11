@@ -2,8 +2,9 @@ import { and, count, eq, gt } from "drizzle-orm";
 
 import { db } from "@/server/db";
 import { type ExportJobRow, exportJobs } from "@/server/db/schema";
-import { AppError, BadRequestError, ForbiddenError, NotFoundError } from "@/server/http/errors";
-import { SubscriptionTier } from "@/server/modules/common/enums";
+import { AppError, BadRequestError, NotFoundError } from "@/server/http/errors";
+import { EXPORT_CREDIT_COST } from "@/server/modules/billing/credits-config";
+import * as creditsService from "@/server/modules/credits/credits-service";
 import { sendExportReadyEmail } from "@/server/modules/notifications/notifications-service";
 import * as projectsService from "@/server/modules/projects/projects-service";
 import * as usersService from "@/server/modules/users/users-service";
@@ -58,10 +59,6 @@ export async function createJob(userId: string, projectId: string, format: Expor
     throw new NotFoundError("User not found");
   }
 
-  if (user.subscriptionTier !== SubscriptionTier.Pro) {
-    throw new ForbiddenError("Export is available only for Pro users");
-  }
-
   await assertExportRateLimit(userId);
 
   const project = await projectsService.getOwnedProject(projectId, userId);
@@ -74,6 +71,13 @@ export async function createJob(userId: string, projectId: string, format: Expor
   if (job === undefined) {
     throw new AppError(500, "Failed to create export job", "Internal Server Error");
   }
+
+  // Reserve credits up front (atomic, guards against double-spend). Refunded below
+  // if artifact generation fails, so a failed export never costs the user.
+  await creditsService.debitCredits(userId, EXPORT_CREDIT_COST, "export_debit", {
+    jobId: job.id,
+    format,
+  });
 
   try {
     const artifact = await generateArtifact(project, format);
@@ -105,6 +109,13 @@ export async function createJob(userId: string, projectId: string, format: Expor
       .update(exportJobs)
       .set({ status: "failed", errorMessage, updatedAt: new Date() })
       .where(eq(exportJobs.id, job.id));
+
+    // Generation failed — return the reserved credits to the user.
+    await creditsService.grantCredits(userId, EXPORT_CREDIT_COST, "export_refund", {
+      jobId: job.id,
+      format,
+    });
+
     throw new AppError(500, errorMessage, "Internal Server Error");
   }
 }

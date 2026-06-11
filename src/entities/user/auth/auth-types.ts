@@ -11,7 +11,6 @@ export interface AuthContextValue {
   session: AuthSession | null;
   login: (payload: { email: string; password: string }) => Promise<void>;
   logout: () => void;
-  redeemPromoCode: (code: string) => Promise<void>;
   refreshProfile: () => Promise<void>;
   register: (payload: { email: string; password: string; displayName?: string }) => Promise<void>;
 }

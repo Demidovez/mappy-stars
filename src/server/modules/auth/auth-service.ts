@@ -20,6 +20,7 @@ export function serializeUser(user: UserRow) {
     email: user.email,
     displayName: user.displayName,
     subscriptionTier: user.subscriptionTier,
+    credits: user.credits,
     promoCodeActivatedAt: user.promoCodeActivatedAt,
     createdAt: user.createdAt,
   };

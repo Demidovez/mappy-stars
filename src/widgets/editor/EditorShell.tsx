@@ -1,5 +1,5 @@
 import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import {
   createInitialEditorState,
@@ -25,6 +25,7 @@ import { useProjectActions } from "./hooks/useProjectActions";
 import { useProjectSave } from "./hooks/useProjectSave";
 import { useStarMapRasterRefresh } from "./hooks/useStarMapRasterRefresh";
 import { InspectorPanel } from "./inspector";
+import { BuyCreditsModal } from "./ui/BuyCreditsModal";
 
 interface EditorShellProps {
   initialProject: EditorProject;
@@ -34,7 +35,7 @@ interface EditorShellProps {
 
 export const EditorShell = ({ initialProject, guestToken = null }: EditorShellProps) => {
   const router = useRouter();
-  const { session } = useAuth();
+  const { session, refreshProfile } = useAuth();
   const sessionRef = useRef(session);
 
   useLayoutEffect(() => {
@@ -43,7 +44,21 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
 
   const { t, locale } = useLocale();
   const { save, isSaving } = useSaveProject(guestToken);
-  const { exportPoster, isExporting } = useExportPoster();
+  // Refresh the profile after a successful export so the credit balance updates.
+  const { exportPoster, isExporting } = useExportPoster(() => void refreshProfile());
+  const [buyCreditsOpen, setBuyCreditsOpen] = useState(false);
+  const [buyCreditsInsufficient, setBuyCreditsInsufficient] = useState(false);
+
+  const openBuyCredits = useCallback(() => {
+    setBuyCreditsInsufficient(false);
+    setBuyCreditsOpen(true);
+  }, []);
+
+  const openBuyCreditsInsufficient = useCallback(() => {
+    setBuyCreditsInsufficient(true);
+    setBuyCreditsOpen(true);
+  }, []);
+
   const [state, dispatchRaw] = useReducer(editorReducer, createInitialEditorState(initialProject));
   const stateRef = useRef(state);
 
@@ -95,6 +110,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     locale,
     router,
     exportPoster,
+    onInsufficientCredits: openBuyCreditsInsufficient,
     setError,
     setFeedback,
     t,
@@ -190,6 +206,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
             isExporting={isExporting}
             key={state.project.id}
             mapRingFrameEditor={mapRingFrameEditor}
+            onBuyCredits={openBuyCredits}
             onClearSelection={selection.handleClearSelection}
             onColorPickerDismiss={autosave.handleInspectorColorPickerDismiss}
             onColorPickerOpen={autosave.handleInspectorColorPickerOpen}
@@ -211,6 +228,8 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
           />
         </div>
       </div>
+
+      <BuyCreditsModal insufficient={buyCreditsInsufficient} onOpenChange={setBuyCreditsOpen} open={buyCreditsOpen} />
     </div>
   );
 };

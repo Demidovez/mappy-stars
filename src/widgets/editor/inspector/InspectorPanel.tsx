@@ -1,4 +1,4 @@
-import { ChevronDownIcon, DownloadIcon, Loader2Icon } from "lucide-react";
+import { ChevronDownIcon, DownloadIcon, Loader2Icon, SparklesIcon } from "lucide-react";
 import { useCallback, useMemo } from "react";
 
 import { type EditorElement, type EditorProject } from "@/entities/project";
@@ -12,6 +12,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   ScrollArea,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from "@/shared/ui";
 
 import { InspectorCanvasSection } from "./InspectorCanvasSection";
@@ -31,6 +34,7 @@ interface InspectorPanelProps {
   saveFooterPending: boolean;
   selectedElements: EditorElement[];
   user: ApiUser | null;
+  onBuyCredits: () => void;
   onClearSelection: () => void;
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
   onDuplicateLayer: (elementId: string) => void;
@@ -68,6 +72,7 @@ export const InspectorPanel = ({
   saveFooterPending,
   onExportPng,
   onExportPdf,
+  onBuyCredits,
   isExporting,
   onProjectFieldChange,
   onColorPickerOpen,
@@ -117,7 +122,29 @@ export const InspectorPanel = ({
           "flex h-full min-h-0 flex-col border-l border-border transition-colors bg-card text-card-foreground",
         )}
       >
-        <div className="flex w-full min-w-0 shrink-0 items-center justify-end gap-2 border-b border-border px-4 py-2.5">
+        <div className="flex w-full min-w-0 shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+          {user ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  aria-label={t("creditsBalanceAria")}
+                  className="min-w-0 shrink gap-1 px-2 tabular-nums"
+                  onClick={onBuyCredits}
+                  size="sm"
+                  type="button"
+                  variant="ghost"
+                >
+                  <SparklesIcon aria-hidden className="size-4 shrink-0 text-primary" />
+                  <span className="truncate">
+                    {user.credits.toLocaleString()} {t("credits")}
+                  </span>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{t("creditsTooltipLine1")}</TooltipContent>
+            </Tooltip>
+          ) : (
+            <span />
+          )}
           <div className="min-w-0 shrink-0">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

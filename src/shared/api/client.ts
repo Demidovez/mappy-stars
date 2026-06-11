@@ -330,24 +330,32 @@ export async function saveEditorState(project: EditorProject, guestToken?: null 
   });
 }
 
-export async function redeemPromoCode(code: string) {
-  return authorizedJsonRequest<{
-    activatedAt: string;
-    currentTier: string;
-    promoCode: string;
-    success: boolean;
-  }>("/billing/promo-codes/redeem", {
-    method: "POST",
-    body: JSON.stringify({ code }),
-  });
+export interface CreditsPricing {
+  exportCost: number;
+  plusCredits: number;
+  plusPriceUsd: number;
+  topupCredits: number;
+  topupUnitPriceUsd: number;
 }
 
 export async function getBillingState() {
   return authorizedJsonRequest<{
     availableTiers: string[];
+    credits: number;
     currentTier: string;
-    promoCodeActivatedAt: null | string;
+    pricing: CreditsPricing;
   }>("/billing/me", { method: "GET" });
+}
+
+export type CheckoutResponse =
+  | { credits: number; currentTier: string; status: "completed" }
+  | { status: "redirect"; redirectUrl?: string };
+
+export async function purchaseCheckout(payload: { kind: "credits_topup" | "plus_plan"; quantity?: number }) {
+  return authorizedJsonRequest<CheckoutResponse>("/billing/checkout", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }
 
 export async function createExportJob(projectId: string, format: "pdf" | "png") {

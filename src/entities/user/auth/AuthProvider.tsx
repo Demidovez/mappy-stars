@@ -8,7 +8,6 @@ import {
   getProfile,
   login as loginRequest,
   logout as logoutRequest,
-  redeemPromoCode as redeemPromoCodeRequest,
   refreshSessionSingleFlight,
   registerAuthSessionBridge,
   register as registerRequest,
@@ -174,32 +173,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     void runLogout();
   }, [updateSession]);
 
-  const redeemPromoCode = useCallback(
-    async (code: string) => {
-      if (!sessionRef.current) {
-        throw new Error("You need to sign in first");
-      }
-
-      await redeemPromoCodeRequest(code);
-
-      const user = await getProfile();
-      const base = sessionRef.current;
-
-      // The session ref can be cleared (e.g. logout) during the awaits above;
-      // TS keeps the earlier non-null narrowing, so re-check is necessary.
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-      if (!base) {
-        throw new Error("You need to sign in first");
-      }
-
-      updateSession({
-        ...base,
-        user,
-      });
-    },
-    [updateSession],
-  );
-
   const refreshProfile = useCallback(async () => {
     const base = sessionRef.current;
 
@@ -223,10 +196,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       login,
       register,
       logout,
-      redeemPromoCode,
       refreshProfile,
     }),
-    [session, isLoading, login, register, logout, redeemPromoCode, refreshProfile],
+    [session, isLoading, login, register, logout, refreshProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

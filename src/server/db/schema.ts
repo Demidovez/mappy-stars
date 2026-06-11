@@ -45,6 +45,7 @@ export const users = pgTable("users", {
   passwordHash: varchar("password_hash").notNull(),
   displayName: varchar("display_name"),
   subscriptionTier: usersSubscriptionTierEnum("subscription_tier").notNull().default("FREE"),
+  credits: integer("credits").notNull().default(0),
   promoCodeActivatedAt: timestamp("promo_code_activated_at", {
     withTimezone: true,
   }),
@@ -154,6 +155,38 @@ export const subscriptions = pgTable("subscriptions", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// Append-only ledger of every credit grant/debit; balanceAfter snapshots the
+// resulting user balance for audit. Source of truth for balance stays users.credits.
+export const creditTransactions = pgTable("credit_transactions", {
+  id: uuidPk(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  // Signed: positive = grant, negative = debit.
+  amount: integer("amount").notNull(),
+  reason: varchar("reason").notNull(),
+  balanceAfter: integer("balance_after").notNull(),
+  metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// One row per purchase (including current mock/free purchases) — positions us for
+// a real Merchant-of-Record provider later without reshaping the data model.
+export const payments = pgTable("payments", {
+  id: uuidPk(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  // "plus_plan" | "credits_topup"
+  kind: varchar("kind").notNull(),
+  quantity: integer("quantity").notNull().default(1),
+  amountUsdCents: integer("amount_usd_cents").notNull(),
+  creditsGranted: integer("credits_granted").notNull(),
+  provider: varchar("provider").notNull().default("mock"),
+  status: varchar("status").notNull().default("completed"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 // Relations — let the projects service load elements eagerly (replaces TypeORM eager).
 export const projectsRelations = relations(projects, ({ many, one }) => ({
   elements: many(projectElements),
@@ -174,3 +207,5 @@ export type ProjectElementRow = typeof projectElements.$inferSelect;
 export type UserImageRow = typeof userImages.$inferSelect;
 export type ExportJobRow = typeof exportJobs.$inferSelect;
 export type SubscriptionRow = typeof subscriptions.$inferSelect;
+export type CreditTransactionRow = typeof creditTransactions.$inferSelect;
+export type PaymentRow = typeof payments.$inferSelect;

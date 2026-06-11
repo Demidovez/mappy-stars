@@ -56,6 +56,11 @@ export class ConflictError extends AppError {
     super(409, message, "Conflict");
   }
 }
+export class InsufficientCreditsError extends AppError {
+  constructor(message: string | string[] = "Not enough credits") {
+    super(402, message, "Payment Required");
+  }
+}
 export class TooManyRequestsError extends AppError {
   constructor(message: string | string[] = "ThrottlerException: Too Many Requests") {
     super(429, message, "Too Many Requests");

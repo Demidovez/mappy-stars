@@ -205,6 +205,7 @@ export interface ExportJob {
 
 export interface ApiUser {
   createdAt: string;
+  credits: number;
   displayName: null | string;
   email: string;
   id: string;

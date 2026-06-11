@@ -1,7 +1,7 @@
 import { type RefObject, useCallback } from "react";
 
 import { type EditorState } from "@/entities/project";
-import { duplicateEditorProject } from "@/shared/api";
+import { ApiRequestError, duplicateEditorProject } from "@/shared/api";
 
 import { type FlushSaveFn } from "./useProjectSave";
 
@@ -14,6 +14,7 @@ type ProjectActionsParams = {
   session: unknown;
   stateRef: RefObject<EditorState>;
   exportPoster: (projectId: string, format: "pdf" | "png") => Promise<void>;
+  onInsufficientCredits: () => void;
   setError: (value: null | string) => void;
   setFeedback: (value: null | string) => void;
   t: (key: string) => string;
@@ -30,6 +31,7 @@ export function useProjectActions({
   locale,
   router,
   exportPoster,
+  onInsufficientCredits,
   setError,
   setFeedback,
   t,
@@ -82,6 +84,13 @@ export function useProjectActions({
 
         await exportPoster(activeProject.id, format);
       } catch (exportError) {
+        // 402 = not enough credits; prompt to buy instead of showing a raw error.
+        if (exportError instanceof ApiRequestError && exportError.status === 402) {
+          onInsufficientCredits();
+
+          return;
+        }
+
         const msg = exportError instanceof Error ? exportError.message : "Export failed";
 
         if (!stateRef.current.isDirty) {
@@ -89,7 +98,7 @@ export function useProjectActions({
         }
       }
     },
-    [stateRef, flushSaveHolderRef, exportPoster, router, session, setError, setFeedback],
+    [stateRef, flushSaveHolderRef, exportPoster, router, session, onInsufficientCredits, setError, setFeedback],
   );
 
   const handleExportPng = useCallback(() => {
