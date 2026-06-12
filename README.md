@@ -2,7 +2,7 @@
 
 **Mappy Stars** is a web application for creating personalized star‑map posters. The user picks a date, time, and location (for example, a birthday, a wedding, or another meaningful moment), and the app renders the night sky exactly as it looked at that moment over that point on Earth. The map can then be styled into a poster with text, coordinates, frames, and custom images, and exported to **PNG** or **PDF** for printing.
 
-This is one of the "machines" (standalone projects) inside the [hundred-machines](../../README.md) repository and is included as a git submodule.
+This is one of the "projects" (standalone projects) inside the [shoomit](../../README.md) repository and is included as a git submodule.
 
 > 📚 Detailed technical documentation lives in the [`docs/`](docs/) folder — one file per key aspect of the service (auth, data model, the star-map renderer, export, and more).
 
@@ -30,17 +30,17 @@ This is one of the "machines" (standalone projects) inside the [hundred-machines
 
 ## Tech stack
 
-| Layer | Technologies |
-| --- | --- |
-| Framework | Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript |
-| UI | Tailwind CSS 4, shadcn/ui on top of Radix UI, `lucide-react`, `sonner`, `lottie-react` |
-| State / DnD | `@dnd-kit/*` |
-| Backend | Next.js API Routes (monolith), Drizzle ORM, PostgreSQL (`postgres.js`) |
-| Auth | JWT (`jose`), `bcryptjs`, refresh tokens stored in the DB |
-| Validation | `zod` |
+| Layer         | Technologies                                                                                    |
+| ------------- | ----------------------------------------------------------------------------------------------- |
+| Framework     | Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript                           |
+| UI            | Tailwind CSS 4, shadcn/ui on top of Radix UI, `lucide-react`, `sonner`, `lottie-react`          |
+| State / DnD   | `@dnd-kit/*`                                                                                    |
+| Backend       | Next.js API Routes (monolith), Drizzle ORM, PostgreSQL (`postgres.js`)                          |
+| Auth          | JWT (`jose`), `bcryptjs`, refresh tokens stored in the DB                                       |
+| Validation    | `zod`                                                                                           |
 | Map rendering | Vendored d3‑celestial engine (`star-map-assets`), `jsdom` + `canvas`, "skeleton" SVG generation |
-| Export | `@resvg/resvg-js` (PNG), `pdf-lib` (PDF) |
-| Code quality | ESLint (+ feature‑sliced plugin), Prettier, `tsc --noEmit` |
+| Export        | `@resvg/resvg-js` (PNG), `pdf-lib` (PDF)                                                        |
+| Code quality  | ESLint (+ feature‑sliced plugin), Prettier, `tsc --noEmit`                                      |
 
 ---
 
@@ -69,6 +69,7 @@ Core tables: `users`, `refresh_tokens`, `projects`, `project_elements`, `user_im
 ### Star‑map engine
 
 The `star-map-assets/` directory contains the vendored engine and data:
+
 - `data/` — astronomical catalogs (stars, constellations, borders, the Milky Way, DSOs, planets, object names, time zones);
 - `engine/`, `lib/` — ported d3‑celestial and d3 code.
 
@@ -80,16 +81,16 @@ Rendering runs **in‑process** in Node.js: the engine executes inside a `jsdom`
 
 The full list is in [`.env.example`](.env.example). Key ones:
 
-| Variable | Purpose |
-| --- | --- |
-| `DATABASE_URL` | PostgreSQL connection string |
-| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | secrets for signing JWTs |
-| `NEXT_PUBLIC_API_URL` | client‑side API base (empty = relative `/api`) |
-| `NEXT_PUBLIC_EDITOR_AUTOSAVE_DEBOUNCE_SECONDS` | editor autosave debounce |
-| `USER_UPLOADS_DIR` | directory for user‑uploaded images |
-| `EXPORT_MAX_WIDTH`, `EXPORT_MAX_HEIGHT` | export size limits (px) |
-| `REFRESH_COOKIE_*` | httpOnly refresh cookie settings |
-| `STAR_MAP_ASSETS_DIR` | override for the map engine assets path |
+| Variable                                       | Purpose                                        |
+| ---------------------------------------------- | ---------------------------------------------- |
+| `DATABASE_URL`                                 | PostgreSQL connection string                   |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`      | secrets for signing JWTs                       |
+| `NEXT_PUBLIC_API_URL`                          | client‑side API base (empty = relative `/api`) |
+| `NEXT_PUBLIC_EDITOR_AUTOSAVE_DEBOUNCE_SECONDS` | editor autosave debounce                       |
+| `USER_UPLOADS_DIR`                             | directory for user‑uploaded images             |
+| `EXPORT_MAX_WIDTH`, `EXPORT_MAX_HEIGHT`        | export size limits (px)                        |
+| `REFRESH_COOKIE_*`                             | httpOnly refresh cookie settings               |
+| `STAR_MAP_ASSETS_DIR`                          | override for the map engine assets path        |
 
 ---
 
