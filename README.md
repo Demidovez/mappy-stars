@@ -19,7 +19,7 @@ This is one of the "projects" (standalone projects) inside the [shoomit](../../R
 - **Guest projects** — you can start building a poster without registering and then "claim" the project into your account after signing in.
 - **User image gallery** — upload your own images (stored in a private Appwrite Storage bucket).
 - **Export** of the finished poster to PNG (via `@resvg/resvg-js`) and PDF (via `pdf-lib`) as background tasks (export jobs) with subsequent download of the result.
-- **Authentication** via Appwrite Account; app profile, credits, projects, and billing data live in an environment-specific TablesDB database.
+- **Authentication** via server-side Appwrite Account; the browser uses `/api/auth/*` only.
 - **Billing and subscriptions**: `FREE` / `PLUS` / `PRO` tiers, plus redeemable promo codes.
 - **Localization** of the UI: English and Russian (`en` / `ru`).
 - **Light and dark themes** (`next-themes`).
@@ -56,7 +56,7 @@ The code follows **Feature‑Sliced Design** principles (the `src/` directory):
 - `src/server` — the monolith's server logic:
   - `server/modules/*` — business services (auth, projects, editor, export, billing, promocodes, user-images, contact, notifications, users, map-theme) with `zod` schemas;
   - `server/db` — row types, table ids, and Appwrite repositories;
-  - `server/appwrite` — server and browser Appwrite clients, env config;
+  - `server/appwrite` — server Appwrite clients and env config;
   - `server/http` — shared route helpers (auth, errors, rate-limit, validation, uuid);
   - `server/star-map` — star‑map rendering (layer contract, full→skeleton, render);
   - `server/auth`, `server/config`, `server/common`.
@@ -84,8 +84,8 @@ The full list is in [`.env.example`](.env.example). Key ones:
 
 | Variable                                       | Purpose                                                    |
 | ---------------------------------------------- | ---------------------------------------------------------- |
-| `NEXT_PUBLIC_APPWRITE_ENDPOINT`                | Appwrite API URL                                           |
-| `NEXT_PUBLIC_APPWRITE_PROJECT_ID`              | Appwrite project id                                        |
+| `APPWRITE_ENDPOINT`                            | Appwrite API URL (server-only)                             |
+| `APPWRITE_PROJECT_ID`                          | Appwrite project id (server-only)                          |
 | `APPWRITE_API_KEY`                             | server-only API key                                        |
 | `APPWRITE_DATABASE_ID`                         | TablesDB database (`mappy_stars_dev` / `mappy_stars_prod`) |
 | `APPWRITE_STORAGE_BUCKET`                      | private user image bucket                                  |
@@ -122,7 +122,7 @@ npm run appwrite:bootstrap  # idempotent TablesDB setup
 The project is packaged as a **single‑container monolith** connected to shared self-hosted Appwrite ([`docker-compose.yml`](docker-compose.yml)):
 
 ```bash
-NEXT_PUBLIC_APPWRITE_ENDPOINT=... NEXT_PUBLIC_APPWRITE_PROJECT_ID=mappy-stars APPWRITE_API_KEY=... APPWRITE_DATABASE_ID=mappy_stars_prod APPWRITE_STORAGE_BUCKET=mappy-stars-prod-user-images docker compose up --build
+APPWRITE_ENDPOINT=... APPWRITE_PROJECT_ID=mappy-stars APPWRITE_API_KEY=... APPWRITE_DATABASE_ID=mappy_stars_prod APPWRITE_STORAGE_BUCKET=mappy-stars-prod-user-images docker compose up --build
 ```
 
 The app comes up on port `3000`; database rows live in Appwrite TablesDB and uploaded images live in Appwrite Storage.
