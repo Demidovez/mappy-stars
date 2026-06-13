@@ -9,7 +9,7 @@ export const POST = withErrorHandling(() => {
   return Promise.resolve(
     NextResponse.json(
       {
-        message: "Session refresh is handled by Supabase Auth",
+        message: "Session refresh is handled by Appwrite Account",
       },
       { status: 410 },
     ),

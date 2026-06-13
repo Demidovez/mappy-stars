@@ -1,4 +1,4 @@
-import { getSupabaseAuthClient } from "@/server/supabase/client";
+import { getServerAccountWithJwt } from "@/server/appwrite/client";
 
 import { UnauthorizedError } from "./errors";
 
@@ -9,8 +9,7 @@ export interface AuthenticatedUser {
 }
 
 /**
- * Parses the Supabase access token from Authorization and verifies it against
- * Supabase Auth. The returned user id is auth.users.id.
+ * Parses the Appwrite JWT from Authorization and verifies it via Account API.
  */
 export async function getAuthUser(req: Request): Promise<AuthenticatedUser> {
   const header = req.headers.get("authorization") ?? "";
@@ -20,18 +19,19 @@ export async function getAuthUser(req: Request): Promise<AuthenticatedUser> {
     throw new UnauthorizedError();
   }
 
-  const { data, error } = await getSupabaseAuthClient().auth.getUser(token);
-  const authUser = data.user;
+  try {
+    const authUser = await getServerAccountWithJwt(token).get();
 
-  if (error || !authUser?.email) {
+    if (!authUser.email) {
+      throw new UnauthorizedError();
+    }
+
+    return {
+      userId: authUser.$id,
+      email: authUser.email,
+      displayName: authUser.name || undefined,
+    };
+  } catch {
     throw new UnauthorizedError();
   }
-
-  const displayName = authUser.user_metadata.display_name;
-
-  return {
-    userId: authUser.id,
-    email: authUser.email,
-    displayName: typeof displayName === "string" ? displayName : undefined,
-  };
 }

@@ -46,7 +46,7 @@ DB-counted, not in-memory).
 
 ## Env config (`config/env.ts`)
 
-- `requireEnv(name)` — throws if missing/empty (used for `DATABASE_URL` and Supabase server settings).
+- `requireEnv(name)` — throws if missing/empty (used for Appwrite server settings).
 - `getEnv(name)` / `getEnvNumber(name, fallback)` / `getEnvBool(name)` — soft accessors.
 
 ## The API client (`shared/api`)

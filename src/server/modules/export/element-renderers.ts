@@ -19,7 +19,7 @@ import {
 } from "./svg-helpers";
 
 import type { ProjectWithElements } from "./types";
-import type { ProjectElementRow } from "@/server/db/schema";
+import type { ProjectElementRow } from "@/server/db/types";
 
 function renderImagePlaceholder(element: ProjectElementRow): string {
   return `

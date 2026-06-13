@@ -1,18 +1,18 @@
-import { type SQL } from "drizzle-orm";
-
-import { db } from "@/server/db";
-import { projectElements } from "@/server/db/schema";
+import * as projectsRepo from "@/server/db/repositories/projects";
 
 import type { ProjectWithElements } from "./types";
 import type { NormalizedElement } from "@/server/modules/editor/types";
 
-export async function loadProject(where: SQL): Promise<null | ProjectWithElements> {
-  const row = await db.query.projects.findFirst({
-    where,
-    with: { elements: true },
-  });
+export async function loadProjectById(projectId: string): Promise<null | ProjectWithElements> {
+  return projectsRepo.findById(projectId);
+}
 
-  return (row as ProjectWithElements | undefined) ?? null;
+export async function loadOwnedProject(projectId: string, userId: string): Promise<null | ProjectWithElements> {
+  return projectsRepo.findByIdAndOwner(projectId, userId);
+}
+
+export async function loadGuestProject(projectId: string): Promise<null | ProjectWithElements> {
+  return projectsRepo.findGuestProject(projectId);
 }
 
 export async function insertElements(projectId: string, elements: NormalizedElement[]): Promise<void> {
@@ -20,21 +20,22 @@ export async function insertElements(projectId: string, elements: NormalizedElem
     return;
   }
 
-  await db.insert(projectElements).values(
-    elements.map((e) => ({
-      id: e.id,
+  await projectsRepo.replaceElements(
+    projectId,
+    elements.map((element) => ({
+      id: element.id,
       projectId,
-      type: e.type,
-      name: e.name,
-      layerOrder: e.layerOrder,
-      x: e.x,
-      y: e.y,
-      width: e.width,
-      height: e.height,
-      rotation: e.rotation,
-      locked: e.locked,
-      visible: e.visible,
-      config: e.config,
+      type: element.type,
+      name: element.name,
+      layerOrder: element.layerOrder,
+      x: element.x,
+      y: element.y,
+      width: element.width,
+      height: element.height,
+      rotation: element.rotation,
+      locked: element.locked,
+      visible: element.visible,
+      config: element.config,
     })),
   );
 }

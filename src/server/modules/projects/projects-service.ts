@@ -1,11 +1,8 @@
 import { randomBytes } from "node:crypto";
 
-import { and, desc, eq, isNull } from "drizzle-orm";
-
 import { hashGuestToken, verifyGuestToken } from "@/server/auth/guest-token";
 import { getEnv } from "@/server/config/env";
-import { db } from "@/server/db";
-import { projectElements, projects } from "@/server/db/schema";
+import * as projectsRepo from "@/server/db/repositories/projects";
 import { ForbiddenError, NotFoundError, ServiceUnavailableError } from "@/server/http/errors";
 import {
   createStarterElements,
@@ -14,7 +11,7 @@ import {
 } from "@/server/modules/editor/editor-service";
 
 import { assertGuestProject, getOwnedProject } from "./project-access";
-import { insertElements, loadProject } from "./project-repository";
+import { insertElements } from "./project-repository";
 import { canvasColumns, toEditorState, toProjectSummary } from "./project-serializers";
 
 import type { CreateProjectInput, UpdateProjectInput } from "./schemas";
@@ -33,11 +30,7 @@ function isForceSaveFailure(): boolean {
 }
 
 export async function listForUser(userId: string) {
-  const rows = (await db.query.projects.findMany({
-    where: eq(projects.ownerId, userId),
-    orderBy: desc(projects.updatedAt),
-    with: { elements: true },
-  })) as ProjectWithElements[];
+  const rows = await projectsRepo.listByOwner(userId);
 
   return rows.map((project) => toProjectSummary(project));
 }
@@ -45,19 +38,14 @@ export async function listForUser(userId: string) {
 export async function createForUser(userId: string, dto: CreateProjectInput) {
   const canvas = normalizeCanvasSettings({});
 
-  const [created] = await db
-    .insert(projects)
-    .values({
-      ownerId: userId,
-      name: dto.name?.trim() || "Untitled poster",
-      description: dto.description?.trim() || null,
-      ...canvasColumns(canvas),
-    })
-    .returning({ id: projects.id });
-
-  if (created === undefined) {
-    throw new Error("Failed to create project");
-  }
+  const created = await projectsRepo.insert({
+    ownerId: userId,
+    name: dto.name?.trim() || "Untitled poster",
+    description: dto.description?.trim() || null,
+    ...canvasColumns(canvas),
+    guestTokenHash: null,
+    guestTokenExpiresAt: null,
+  });
 
   await insertElements(created.id, createStarterElements(canvas));
 
@@ -73,25 +61,18 @@ export async function createGuestProject(dto: CreateProjectInput) {
 
   const canvas = normalizeCanvasSettings({});
 
-  const [created] = await db
-    .insert(projects)
-    .values({
-      ownerId: null,
-      guestTokenHash: tokenHash,
-      guestTokenExpiresAt: expiresAt,
-      name: dto.name?.trim() || "Untitled poster",
-      description: dto.description?.trim() || null,
-      ...canvasColumns(canvas),
-    })
-    .returning({ id: projects.id });
-
-  if (created === undefined) {
-    throw new Error("Failed to create project");
-  }
+  const created = await projectsRepo.insert({
+    ownerId: null,
+    guestTokenHash: tokenHash,
+    guestTokenExpiresAt: expiresAt,
+    name: dto.name?.trim() || "Untitled poster",
+    description: dto.description?.trim() || null,
+    ...canvasColumns(canvas),
+  });
 
   await insertElements(created.id, createStarterElements(canvas));
 
-  const loaded = await loadProject(eq(projects.id, created.id));
+  const loaded = await projectsRepo.findById(created.id);
 
   return { ...toEditorState(loaded!), guestToken: plainToken };
 }
@@ -113,7 +94,7 @@ export async function updateGuestEditorState(projectId: string, guestToken: stri
 }
 
 export async function claimGuestProject(projectId: string, guestToken: string, userId: string) {
-  const project = await loadProject(and(eq(projects.id, projectId), isNull(projects.ownerId))!);
+  const project = await projectsRepo.findGuestProject(projectId);
 
   if (!project) {
     throw new NotFoundError("Project not found");
@@ -128,15 +109,11 @@ export async function claimGuestProject(projectId: string, guestToken: string, u
     throw new ForbiddenError("Invalid or expired guest session");
   }
 
-  await db
-    .update(projects)
-    .set({
-      ownerId: userId,
-      guestTokenHash: null,
-      guestTokenExpiresAt: null,
-      updatedAt: new Date(),
-    })
-    .where(eq(projects.id, projectId));
+  await projectsRepo.update(projectId, {
+    ownerId: userId,
+    guestTokenHash: null,
+    guestTokenExpiresAt: null,
+  });
 
   return toEditorState(await getOwnedProject(projectId, userId));
 }
@@ -158,47 +135,36 @@ async function updateEditorStateOnEntity(project: ProjectWithElements, dto: Upda
   const name = dto.name?.trim() || project.name;
   const description = dto.description !== undefined ? dto.description.trim() || null : project.description;
 
-  await db.transaction(async (tx) => {
-    await tx
-      .update(projects)
-      .set({
-        name,
-        description,
-        ...canvasColumns(canvas),
-        updatedAt: new Date(),
-      })
-      .where(eq(projects.id, project.id));
-
-    if (dto.elements) {
-      const nextElements = normalizeElements(dto.elements, canvas);
-
-      // Replace the element set: orphan-delete + upsert is equivalent to
-      // wiping and re-inserting the normalized set (ids are preserved).
-      await tx.delete(projectElements).where(eq(projectElements.projectId, project.id));
-
-      if (nextElements.length > 0) {
-        await tx.insert(projectElements).values(
-          nextElements.map((e) => ({
-            id: e.id,
-            projectId: project.id,
-            type: e.type,
-            name: e.name,
-            layerOrder: e.layerOrder,
-            x: e.x,
-            y: e.y,
-            width: e.width,
-            height: e.height,
-            rotation: e.rotation,
-            locked: e.locked,
-            visible: e.visible,
-            config: e.config,
-          })),
-        );
-      }
-    }
+  await projectsRepo.update(project.id, {
+    name,
+    description,
+    ...canvasColumns(canvas),
   });
 
-  const reloaded = await loadProject(eq(projects.id, project.id));
+  if (dto.elements) {
+    const nextElements = normalizeElements(dto.elements, canvas);
+
+    await projectsRepo.replaceElements(
+      project.id,
+      nextElements.map((element) => ({
+        id: element.id,
+        projectId: project.id,
+        type: element.type,
+        name: element.name,
+        layerOrder: element.layerOrder,
+        x: element.x,
+        y: element.y,
+        width: element.width,
+        height: element.height,
+        rotation: element.rotation,
+        locked: element.locked,
+        visible: element.visible,
+        config: element.config,
+      })),
+    );
+  }
+
+  const reloaded = await projectsRepo.findById(project.id);
 
   return toEditorState(reloaded!);
 }
@@ -230,10 +196,11 @@ export async function updateProjectMetadata(projectId: string, userId: string, d
   const name = dto.name?.trim() || project.name;
   const description = dto.description !== undefined ? dto.description.trim() || null : project.description;
 
-  await db
-    .update(projects)
-    .set({ name, description, ...canvasColumns(canvas), updatedAt: new Date() })
-    .where(eq(projects.id, projectId));
+  await projectsRepo.update(projectId, {
+    name,
+    description,
+    ...canvasColumns(canvas),
+  });
 
   return toProjectSummary(await getOwnedProject(projectId, userId));
 }
@@ -250,5 +217,5 @@ export async function updateEditorState(projectId: string, userId: string, dto: 
 
 export async function removeProject(projectId: string, userId: string): Promise<void> {
   await getOwnedProject(projectId, userId);
-  await db.delete(projects).where(eq(projects.id, projectId));
+  await projectsRepo.remove(projectId);
 }

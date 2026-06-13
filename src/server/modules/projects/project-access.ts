@@ -1,16 +1,13 @@
-import { and, eq, isNull } from "drizzle-orm";
-
 import { verifyGuestToken } from "@/server/auth/guest-token";
-import { projects } from "@/server/db/schema";
 import { ForbiddenError, NotFoundError } from "@/server/http/errors";
 
-import { loadProject } from "./project-repository";
+import { loadGuestProject, loadOwnedProject } from "./project-repository";
 import { sortElements } from "./project-serializers";
 
 import type { ProjectWithElements } from "./types";
 
 export async function getOwnedProject(projectId: string, userId: string): Promise<ProjectWithElements> {
-  const project = await loadProject(and(eq(projects.id, projectId), eq(projects.ownerId, userId))!);
+  const project = await loadOwnedProject(projectId, userId);
 
   if (!project) {
     throw new NotFoundError("Project not found");
@@ -22,7 +19,7 @@ export async function getOwnedProject(projectId: string, userId: string): Promis
 }
 
 export async function assertGuestProject(projectId: string, guestToken: string): Promise<ProjectWithElements> {
-  const project = await loadProject(and(eq(projects.id, projectId), isNull(projects.ownerId))!);
+  const project = await loadGuestProject(projectId);
 
   if (!project) {
     throw new NotFoundError("Project not found");

@@ -1,5 +1,4 @@
-import { db } from "@/server/db";
-import { payments, subscriptions } from "@/server/db/schema";
+import * as billingRepo from "@/server/db/repositories/billing";
 import { BadRequestError } from "@/server/http/errors";
 import { SubscriptionTier } from "@/server/modules/common/enums";
 import * as creditsService from "@/server/modules/credits/credits-service";
@@ -35,25 +34,20 @@ interface FulfillResult {
   newBalance: number;
 }
 
-/**
- * Grants the entitlement for a paid purchase: Plus sets the tier and adds its
- * credit allotment; a top-up adds credits per unit. Always records a `payments`
- * row. Shared by the immediate (mock) path and, in future, the MoR webhook.
- */
 async function fulfillPurchase(userId: string, kind: CheckoutKind, quantity: number): Promise<FulfillResult> {
   if (kind === "plus_plan") {
     await usersService.updateSubscriptionTier(userId, SubscriptionTier.Plus);
 
     const newBalance = await creditsService.grantCredits(userId, PLUS_PLAN_CREDITS, "plus_purchase");
 
-    await db.insert(subscriptions).values({
+    await billingRepo.insertSubscription({
       userId,
       tier: SubscriptionTier.Plus,
       source: "purchase",
       status: "active",
     });
 
-    await db.insert(payments).values({
+    await billingRepo.insertPayment({
       userId,
       kind,
       quantity: 1,
@@ -67,7 +61,7 @@ async function fulfillPurchase(userId: string, kind: CheckoutKind, quantity: num
   const creditsGranted = quantity * TOPUP_CREDITS_PER_UNIT;
   const newBalance = await creditsService.grantCredits(userId, creditsGranted, "topup_purchase", { quantity });
 
-  await db.insert(payments).values({
+  await billingRepo.insertPayment({
     userId,
     kind,
     quantity,

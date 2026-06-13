@@ -14,13 +14,12 @@ export default defineConfig(
   {
     ignores: [
       "eslint.config.js",
-      "drizzle.config.ts",
       "next.config.ts",
       "postcss.config.js",
       "next-env.d.ts",
       ".next/**",
       "star-map-assets/**",
-      "drizzle/**",
+      "scripts/**",
     ],
   },
   ...nextCoreWebVitals,
@@ -82,18 +81,9 @@ export default defineConfig(
           ],
         },
       ],
-      "perfectionist/sort-named-imports": [
-        "error",
-        { type: "natural", order: "asc", ignoreCase: true },
-      ],
-      "perfectionist/sort-jsx-props": [
-        "error",
-        { type: "natural", order: "asc", ignoreCase: true },
-      ],
-      "perfectionist/sort-union-types": [
-        "error",
-        { type: "natural", order: "asc" },
-      ],
+      "perfectionist/sort-named-imports": ["error", { type: "natural", order: "asc", ignoreCase: true }],
+      "perfectionist/sort-jsx-props": ["error", { type: "natural", order: "asc", ignoreCase: true }],
+      "perfectionist/sort-union-types": ["error", { type: "natural", order: "asc" }],
 
       "sonarjs/expression-complexity": ["error", { max: 3 }],
       "sonarjs/cognitive-complexity": ["warn", 15],
@@ -134,16 +124,7 @@ export default defineConfig(
       "import/order": [
         "error",
         {
-          groups: [
-            "builtin",
-            "external",
-            "internal",
-            "parent",
-            "sibling",
-            "index",
-            "object",
-            "type",
-          ],
+          groups: ["builtin", "external", "internal", "parent", "sibling", "index", "object", "type"],
           "newlines-between": "always",
           alphabetize: { order: "asc", caseInsensitive: true },
         },
@@ -174,30 +155,18 @@ export default defineConfig(
       "@typescript-eslint/no-floating-promises": "error",
       // Async handlers on JSX attributes (onClick/onSubmit) are fine in React;
       // keep the other misuse checks (promises in conditionals, spreads, etc.).
-      "@typescript-eslint/no-misused-promises": [
-        "error",
-        { checksVoidReturn: { attributes: false } },
-      ],
+      "@typescript-eslint/no-misused-promises": ["error", { checksVoidReturn: { attributes: false } }],
       "@typescript-eslint/await-thenable": "error",
       "@typescript-eslint/require-await": "error",
       "@typescript-eslint/no-unnecessary-condition": "warn",
       "@typescript-eslint/no-unnecessary-type-assertion": "error",
-      "@typescript-eslint/no-confusing-void-expression": [
-        "error",
-        { ignoreArrowShorthand: true },
-      ],
-      "@typescript-eslint/restrict-template-expressions": [
-        "error",
-        { allowNumber: true, allowBoolean: true },
-      ],
+      "@typescript-eslint/no-confusing-void-expression": ["error", { ignoreArrowShorthand: true }],
+      "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true, allowBoolean: true }],
       "@typescript-eslint/switch-exhaustiveness-check": "error",
       // `||` / `!x` defaulting on strings & numbers (blank-after-trim, 0) is an
       // intentional idiom here; enforce `??` for nullable objects/booleans where
       // `||` would be a genuine footgun.
-      "@typescript-eslint/prefer-nullish-coalescing": [
-        "error",
-        { ignorePrimitives: { string: true, number: true } },
-      ],
+      "@typescript-eslint/prefer-nullish-coalescing": ["error", { ignorePrimitives: { string: true, number: true } }],
       "@typescript-eslint/prefer-optional-chain": "error",
       "@typescript-eslint/no-unsafe-assignment": "error",
       "@typescript-eslint/no-unsafe-call": "error",
@@ -252,10 +221,7 @@ export default defineConfig(
       "react/jsx-fragments": ["error", "syntax"],
       "react/jsx-pascal-case": "error",
       "react/no-array-index-key": "warn",
-      "react/jsx-curly-brace-presence": [
-        "error",
-        { props: "never", children: "never" },
-      ],
+      "react/jsx-curly-brace-presence": ["error", { props: "never", children: "never" }],
       "react/function-component-definition": [
         "error",
         {

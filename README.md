@@ -17,9 +17,9 @@ This is one of the "projects" (standalone projects) inside the [shoomit](../../R
 - **Drag & drop** reordering of layers and elements (`@dnd-kit`).
 - **Autosave** of editor changes with a configurable debounce.
 - **Guest projects** — you can start building a poster without registering and then "claim" the project into your account after signing in.
-- **User image gallery** — upload your own images (stored in a private Supabase Storage bucket).
+- **User image gallery** — upload your own images (stored in a private Appwrite Storage bucket).
 - **Export** of the finished poster to PNG (via `@resvg/resvg-js`) and PDF (via `pdf-lib`) as background tasks (export jobs) with subsequent download of the result.
-- **Authentication** via Supabase Auth; app profile, credits, projects, and billing data live in a project schema.
+- **Authentication** via Appwrite Account; app profile, credits, projects, and billing data live in an environment-specific TablesDB database.
 - **Billing and subscriptions**: `FREE` / `PLUS` / `PRO` tiers, plus redeemable promo codes.
 - **Localization** of the UI: English and Russian (`en` / `ru`).
 - **Light and dark themes** (`next-themes`).
@@ -35,8 +35,8 @@ This is one of the "projects" (standalone projects) inside the [shoomit](../../R
 | Framework     | Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript                           |
 | UI            | Tailwind CSS 4, shadcn/ui on top of Radix UI, `lucide-react`, `sonner`, `lottie-react`          |
 | State / DnD   | `@dnd-kit/*`                                                                                    |
-| Backend       | Next.js API Routes (monolith), Drizzle ORM, Supabase Postgres (`postgres.js`)                   |
-| Auth / files  | Supabase Auth, private Supabase Storage buckets                                                 |
+| Backend       | Next.js API Routes (monolith), Appwrite TablesDB (`node-appwrite`)                              |
+| Auth / files  | Appwrite Account, private Appwrite Storage buckets                                              |
 | Validation    | `zod`                                                                                           |
 | Map rendering | Vendored d3‑celestial engine (`star-map-assets`), `jsdom` + `canvas`, "skeleton" SVG generation |
 | Export        | `@resvg/resvg-js` (PNG), `pdf-lib` (PDF)                                                        |
@@ -55,16 +55,17 @@ The code follows **Feature‑Sliced Design** principles (the `src/` directory):
 - `src/shared` — reusable UI (shadcn), the client API, utilities, i18n.
 - `src/server` — the monolith's server logic:
   - `server/modules/*` — business services (auth, projects, editor, export, billing, promocodes, user-images, contact, notifications, users, map-theme) with `zod` schemas;
-  - `server/db` — Drizzle (a lazy Postgres connection pool) and `schema.ts`;
+  - `server/db` — row types, table ids, and Appwrite repositories;
+  - `server/appwrite` — server and browser Appwrite clients, env config;
   - `server/http` — shared route helpers (auth, errors, rate-limit, validation, uuid);
   - `server/star-map` — star‑map rendering (layer contract, full→skeleton, render);
   - `server/auth`, `server/config`, `server/common`.
 
-### Data model (PostgreSQL / Drizzle)
+### Data model (Appwrite TablesDB)
 
-Core tables: `users`, `projects`, `project_elements`, `user_images`, `export_jobs`, `subscriptions`, `credit_transactions`, `payments`. Enums: project element types (`project_elements_type_enum`) and subscription tiers.
+Core tables: `users`, `projects`, `project_elements`, `user_images`, `export_jobs`, `subscriptions`, `credit_transactions`, `payments`. Enums: project element types and subscription tiers.
 
-> Mappy Stars uses a shared self-hosted Supabase instance with isolated application schemas per environment: `mappy_stars_dev` for local development and `mappy_stars_prod` for production. `auth.users` is shared by the Supabase instance; app profiles are environment-specific.
+> Mappy Stars uses a shared self-hosted Appwrite instance with isolated databases per environment: `mappy_stars_dev` for local development and `mappy_stars_prod` for production. Appwrite Account users are shared; app profiles are environment-specific.
 
 ### Star‑map engine
 
@@ -81,18 +82,17 @@ Rendering runs **in‑process** in Node.js: the engine executes inside a `jsdom`
 
 The full list is in [`.env.example`](.env.example). Key ones:
 
-| Variable                                       | Purpose                                             |
-| ---------------------------------------------- | --------------------------------------------------- |
-| `DATABASE_URL`                                 | PostgreSQL connection string                        |
-| `DB_SCHEMA`                                    | app schema (`mappy_stars_dev` / `mappy_stars_prod`) |
-| `NEXT_PUBLIC_SUPABASE_URL`                     | Supabase API URL                                    |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`         | browser-safe Supabase key                           |
-| `SUPABASE_SERVICE_ROLE_KEY`                    | server-only key for Storage/API operations          |
-| `SUPABASE_STORAGE_BUCKET`                      | private user image bucket                           |
-| `NEXT_PUBLIC_API_URL`                          | client‑side API base (empty = relative `/api`)      |
-| `NEXT_PUBLIC_EDITOR_AUTOSAVE_DEBOUNCE_SECONDS` | editor autosave debounce                            |
-| `EXPORT_MAX_WIDTH`, `EXPORT_MAX_HEIGHT`        | export size limits (px)                             |
-| `STAR_MAP_ASSETS_DIR`                          | override for the map engine assets path             |
+| Variable                                       | Purpose                                                    |
+| ---------------------------------------------- | ---------------------------------------------------------- |
+| `NEXT_PUBLIC_APPWRITE_ENDPOINT`                | Appwrite API URL                                           |
+| `NEXT_PUBLIC_APPWRITE_PROJECT_ID`              | Appwrite project id                                        |
+| `APPWRITE_API_KEY`                             | server-only API key                                        |
+| `APPWRITE_DATABASE_ID`                         | TablesDB database (`mappy_stars_dev` / `mappy_stars_prod`) |
+| `APPWRITE_STORAGE_BUCKET`                      | private user image bucket                                  |
+| `NEXT_PUBLIC_API_URL`                          | client‑side API base (empty = relative `/api`)             |
+| `NEXT_PUBLIC_EDITOR_AUTOSAVE_DEBOUNCE_SECONDS` | editor autosave debounce                                   |
+| `EXPORT_MAX_WIDTH`, `EXPORT_MAX_HEIGHT`        | export size limits (px)                                    |
+| `STAR_MAP_ASSETS_DIR`                          | override for the map engine assets path                    |
 
 ---
 
@@ -102,8 +102,8 @@ The full list is in [`.env.example`](.env.example). Key ones:
 
 ```bash
 npm install
-cp .env.example .env        # fill in Supabase DATABASE_URL, keys, DB_SCHEMA, bucket
-npx drizzle-kit migrate     # creates mappy_stars_dev/prod schemas and Storage buckets
+cp .env.example .env        # fill in Appwrite endpoint, project id, API key, database, bucket
+npm run appwrite:bootstrap  # creates tables in mappy_stars_dev and mappy_stars_prod
 npm run start:dev           # dev server at http://localhost:4000
 ```
 
@@ -114,17 +114,18 @@ npm run build      # next build
 npm run start      # production server
 npm run lint       # eslint --max-warnings 0
 npm run typecheck  # tsc --noEmit
+npm run appwrite:bootstrap  # idempotent TablesDB setup
 ```
 
 ### Docker
 
-The project is packaged as a **single‑container monolith** connected to shared self-hosted Supabase ([`docker-compose.yml`](docker-compose.yml)):
+The project is packaged as a **single‑container monolith** connected to shared self-hosted Appwrite ([`docker-compose.yml`](docker-compose.yml)):
 
 ```bash
-DATABASE_URL=... DB_SCHEMA=mappy_stars_prod NEXT_PUBLIC_SUPABASE_URL=... NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=... SUPABASE_SERVICE_ROLE_KEY=... docker compose up --build
+NEXT_PUBLIC_APPWRITE_ENDPOINT=... NEXT_PUBLIC_APPWRITE_PROJECT_ID=mappy-stars APPWRITE_API_KEY=... APPWRITE_DATABASE_ID=mappy_stars_prod APPWRITE_STORAGE_BUCKET=mappy-stars-prod-user-images docker compose up --build
 ```
 
-The app comes up on port `3000`; database rows live in Supabase Postgres and uploaded images live in Supabase Storage.
+The app comes up on port `3000`; database rows live in Appwrite TablesDB and uploaded images live in Appwrite Storage.
 
 ---
 

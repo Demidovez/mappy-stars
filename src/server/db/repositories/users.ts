@@ -1,0 +1,135 @@
+import { Query } from "node-appwrite";
+
+import { getServerTablesDb } from "@/server/appwrite/client";
+import { getAppwriteDatabaseId } from "@/server/appwrite/config";
+import { type AppwriteRow, mapRow, rowParsers, toRowData } from "@/server/db/rows";
+import { TableId } from "@/server/db/tables";
+
+import type { UserRow } from "@/server/db/types";
+import type { SubscriptionTier } from "@/server/modules/common/enums";
+
+function parseUser(row: AppwriteRow): UserRow {
+  const base = mapRow<UserRow>(row);
+
+  return {
+    ...base,
+    displayName: (row.displayName as null | string | undefined) ?? null,
+    subscriptionTier: base.subscriptionTier,
+    credits: Number(row.credits ?? 0),
+    promoCodeActivatedAt: rowParsers.parseNullableDate(row.promoCodeActivatedAt),
+    createdAt: rowParsers.parseDate(row.$createdAt),
+    updatedAt: rowParsers.parseDate(row.$updatedAt),
+  };
+}
+
+function databaseId(): string {
+  return getAppwriteDatabaseId();
+}
+
+export async function findById(id: string): Promise<null | UserRow> {
+  try {
+    const row = await getServerTablesDb().getRow({
+      databaseId: databaseId(),
+      tableId: TableId.users,
+      rowId: id,
+    });
+
+    return parseUser(row);
+  } catch {
+    return null;
+  }
+}
+
+export async function findByEmail(email: string): Promise<null | UserRow> {
+  const result = await getServerTablesDb().listRows({
+    databaseId: databaseId(),
+    tableId: TableId.users,
+    queries: [Query.equal("email", email.toLowerCase()), Query.limit(1)],
+  });
+
+  const row = result.rows[0];
+
+  return row ? parseUser(row) : null;
+}
+
+export async function insert(input: {
+  email: string;
+  id: string;
+  credits?: number;
+  displayName?: null | string;
+  subscriptionTier?: SubscriptionTier;
+}): Promise<UserRow> {
+  const now = new Date().toISOString();
+
+  const row = await getServerTablesDb().createRow({
+    databaseId: databaseId(),
+    tableId: TableId.users,
+    rowId: input.id,
+    data: toRowData({
+      email: input.email.toLowerCase(),
+      displayName: input.displayName ?? null,
+      subscriptionTier: input.subscriptionTier ?? "FREE",
+      credits: input.credits ?? 0,
+      promoCodeActivatedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    }),
+  });
+
+  return parseUser(row);
+}
+
+export async function update(
+  id: string,
+  patch: Partial<Pick<UserRow, "credits" | "displayName" | "promoCodeActivatedAt" | "subscriptionTier">>,
+): Promise<UserRow> {
+  const row = await getServerTablesDb().updateRow({
+    databaseId: databaseId(),
+    tableId: TableId.users,
+    rowId: id,
+    data: toRowData({
+      ...patch,
+      updatedAt: new Date(),
+    }),
+  });
+
+  return parseUser(row);
+}
+
+export async function incrementCredits(id: string, amount: number): Promise<number> {
+  const row = await getServerTablesDb().incrementRowColumn({
+    databaseId: databaseId(),
+    tableId: TableId.users,
+    rowId: id,
+    column: "credits",
+    value: amount,
+  });
+
+  return Number(row.credits ?? 0);
+}
+
+export async function decrementCreditsIfEnough(id: string, amount: number): Promise<null | number> {
+  const current = await findById(id);
+
+  if (!current || current.credits < amount) {
+    return null;
+  }
+
+  const row = await getServerTablesDb().decrementRowColumn({
+    databaseId: databaseId(),
+    tableId: TableId.users,
+    rowId: id,
+    column: "credits",
+    value: amount,
+  });
+
+  const credits = Number(row.credits ?? 0);
+
+  if (credits < 0) {
+    await incrementCredits(id, amount);
+
+    return null;
+  }
+
+  return credits;
+}

@@ -1,0 +1,97 @@
+import { ID } from "node-appwrite";
+
+import { getServerTablesDb } from "@/server/appwrite/client";
+import { getAppwriteDatabaseId } from "@/server/appwrite/config";
+import { type AppwriteRow, mapRow, rowParsers, toRowData } from "@/server/db/rows";
+import { TableId } from "@/server/db/tables";
+
+import type { PaymentRow, SubscriptionRow } from "@/server/db/types";
+import type { SubscriptionTier } from "@/server/modules/common/enums";
+
+function databaseId(): string {
+  return getAppwriteDatabaseId();
+}
+
+function parseSubscription(row: AppwriteRow): SubscriptionRow {
+  const base = mapRow<SubscriptionRow>(row);
+
+  return {
+    ...base,
+    userId: String(row.userId ?? ""),
+    tier: base.tier,
+    status: String(row.status ?? "active"),
+    source: String(row.source ?? "promo_code"),
+    promoCode: (row.promoCode as null | string | undefined) ?? null,
+    startedAt: rowParsers.parseDate(row.startedAt ?? row.$createdAt),
+    endedAt: rowParsers.parseNullableDate(row.endedAt),
+    createdAt: rowParsers.parseDate(row.$createdAt),
+  };
+}
+
+function parsePayment(row: AppwriteRow): PaymentRow {
+  const base = mapRow<PaymentRow>(row);
+
+  return {
+    ...base,
+    userId: String(row.userId ?? ""),
+    kind: String(row.kind ?? ""),
+    quantity: Number(row.quantity ?? 1),
+    amountUsdCents: Number(row.amountUsdCents ?? 0),
+    creditsGranted: Number(row.creditsGranted ?? 0),
+    provider: String(row.provider ?? "mock"),
+    status: String(row.status ?? "completed"),
+    createdAt: rowParsers.parseDate(row.$createdAt),
+  };
+}
+
+export async function insertSubscription(input: {
+  tier: SubscriptionTier;
+  userId: string;
+  promoCode?: null | string;
+  source?: string;
+  status?: string;
+}): Promise<SubscriptionRow> {
+  const now = new Date();
+
+  const row = await getServerTablesDb().createRow({
+    databaseId: databaseId(),
+    tableId: TableId.subscriptions,
+    rowId: ID.unique(),
+    data: toRowData({
+      userId: input.userId,
+      tier: input.tier,
+      status: input.status ?? "active",
+      source: input.source ?? "promo_code",
+      promoCode: input.promoCode ?? null,
+      startedAt: now,
+      endedAt: null,
+      createdAt: now,
+    }),
+  });
+
+  return parseSubscription(row);
+}
+
+export async function insertPayment(input: {
+  amountUsdCents: number;
+  creditsGranted: number;
+  kind: string;
+  quantity: number;
+  userId: string;
+  provider?: string;
+  status?: string;
+}): Promise<PaymentRow> {
+  const row = await getServerTablesDb().createRow({
+    databaseId: databaseId(),
+    tableId: TableId.payments,
+    rowId: ID.unique(),
+    data: toRowData({
+      ...input,
+      provider: input.provider ?? "mock",
+      status: input.status ?? "completed",
+      createdAt: new Date(),
+    }),
+  });
+
+  return parsePayment(row);
+}

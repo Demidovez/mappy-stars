@@ -1,7 +1,5 @@
-import { and, count, eq, gt } from "drizzle-orm";
-
-import { db } from "@/server/db";
-import { type ExportJobRow, exportJobs } from "@/server/db/schema";
+import * as exportJobsRepo from "@/server/db/repositories/export-jobs";
+import { type ExportJobRow } from "@/server/db/types";
 import { AppError, BadRequestError, NotFoundError } from "@/server/http/errors";
 import { EXPORT_CREDIT_COST } from "@/server/modules/billing/credits-config";
 import * as creditsService from "@/server/modules/credits/credits-service";
@@ -29,21 +27,16 @@ function toJobResponse(job: ExportJobRow) {
 
 async function assertExportRateLimit(userId: string): Promise<void> {
   const limitWindowMs = 10 * 60 * 1000;
+  const since = new Date(Date.now() - limitWindowMs);
+  const count = await exportJobsRepo.countRecentForUser(userId, since);
 
-  const [row] = await db
-    .select({ c: count() })
-    .from(exportJobs)
-    .where(and(eq(exportJobs.userId, userId), gt(exportJobs.createdAt, new Date(Date.now() - limitWindowMs))));
-
-  if ((row?.c ?? 0) >= 5) {
+  if (count >= 5) {
     throw new AppError(429, "Too many export requests, please try later", "Too Many Requests");
   }
 }
 
 async function getOwnedJob(jobId: string, userId: string): Promise<ExportJobRow> {
-  const job = await db.query.exportJobs.findFirst({
-    where: and(eq(exportJobs.id, jobId), eq(exportJobs.userId, userId)),
-  });
+  const job = await exportJobsRepo.findByIdForUser(jobId, userId);
 
   if (!job) {
     throw new NotFoundError("Export job not found");
@@ -62,18 +55,8 @@ export async function createJob(userId: string, projectId: string, format: Expor
   await assertExportRateLimit(userId);
 
   const project = await projectsService.getOwnedProject(projectId, userId);
+  const job = await exportJobsRepo.insert({ userId, projectId: project.id, format, status: "processing" });
 
-  const [job] = await db
-    .insert(exportJobs)
-    .values({ userId, projectId: project.id, format, status: "processing" })
-    .returning();
-
-  if (job === undefined) {
-    throw new AppError(500, "Failed to create export job", "Internal Server Error");
-  }
-
-  // Reserve credits up front (atomic, guards against double-spend). Refunded below
-  // if artifact generation fails, so a failed export never costs the user.
   await creditsService.debitCredits(userId, EXPORT_CREDIT_COST, "export_debit", {
     jobId: job.id,
     format,
@@ -82,22 +65,13 @@ export async function createJob(userId: string, projectId: string, format: Expor
   try {
     const artifact = await generateArtifact(project, format);
 
-    const [savedJob] = await db
-      .update(exportJobs)
-      .set({
-        status: "completed",
-        fileName: artifact.fileName,
-        mimeType: artifact.mimeType,
-        payloadBase64: artifact.payloadBase64,
-        errorMessage: null,
-        updatedAt: new Date(),
-      })
-      .where(eq(exportJobs.id, job.id))
-      .returning();
-
-    if (savedJob === undefined) {
-      throw new AppError(500, "Failed to update export job", "Internal Server Error");
-    }
+    const savedJob = await exportJobsRepo.update(job.id, {
+      status: "completed",
+      fileName: artifact.fileName,
+      mimeType: artifact.mimeType,
+      payloadBase64: artifact.payloadBase64,
+      errorMessage: null,
+    });
 
     await sendExportReadyEmail(user.email, artifact.fileName);
 
@@ -105,12 +79,11 @@ export async function createJob(userId: string, projectId: string, format: Expor
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : "Export failed";
 
-    await db
-      .update(exportJobs)
-      .set({ status: "failed", errorMessage, updatedAt: new Date() })
-      .where(eq(exportJobs.id, job.id));
+    await exportJobsRepo.update(job.id, {
+      status: "failed",
+      errorMessage,
+    });
 
-    // Generation failed — return the reserved credits to the user.
     await creditsService.grantCredits(userId, EXPORT_CREDIT_COST, "export_refund", {
       jobId: job.id,
       format,

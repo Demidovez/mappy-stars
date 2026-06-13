@@ -1,4 +1,4 @@
-import type { ProjectElementRow } from "@/server/db/schema";
+import type { ProjectElementRow } from "@/server/db/types";
 
 export function escapeText(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

@@ -1,8 +1,10 @@
-import { type UserRow } from "@/server/db/schema";
+import { ID, Query } from "node-appwrite";
+
+import { createEphemeralAccount, getServerUsers } from "@/server/appwrite/client";
+import { type UserRow } from "@/server/db/types";
 import { ConflictError, UnauthorizedError } from "@/server/http/errors";
 import { sendWelcomeEmail } from "@/server/modules/notifications/notifications-service";
 import * as usersService from "@/server/modules/users/users-service";
-import { getSupabaseAuthClient } from "@/server/supabase/client";
 
 import type { LoginInput, RegisterInput } from "./schemas";
 
@@ -18,6 +20,32 @@ export function serializeUser(user: UserRow) {
   };
 }
 
+async function resolveAuthUserId(email: string): Promise<string> {
+  const list = await getServerUsers().list({
+    queries: [Query.equal("email", email)],
+    total: false,
+  });
+
+  const authUser = list.users[0];
+
+  if (!authUser) {
+    throw new UnauthorizedError("Invalid email or password");
+  }
+
+  return authUser.$id;
+}
+
+async function createAccessTokenForCredentials(email: string, password: string, userId?: string): Promise<string> {
+  const account = createEphemeralAccount();
+
+  await account.createEmailPasswordSession({ email, password });
+
+  const resolvedUserId = userId ?? (await resolveAuthUserId(email));
+  const jwt = await getServerUsers().createJWT(resolvedUserId);
+
+  return jwt.jwt;
+}
+
 export async function register(dto: RegisterInput) {
   const existing = await usersService.findByEmail(dto.email);
 
@@ -25,54 +53,51 @@ export async function register(dto: RegisterInput) {
     throw new ConflictError("User with this email already exists");
   }
 
-  const { data, error } = await getSupabaseAuthClient().auth.signUp({
-    email: dto.email,
-    password: dto.password,
-    options: {
-      data: {
-        display_name: dto.displayName ?? null,
-      },
-    },
-  });
+  const userId = ID.unique();
 
-  if (error) {
-    throw new UnauthorizedError(error.message);
-  }
+  try {
+    await getServerUsers().create({
+      userId,
+      email: dto.email,
+      password: dto.password,
+      name: dto.displayName ?? undefined,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Registration failed";
 
-  if (!data.user || !data.session) {
-    throw new UnauthorizedError("Email confirmation is required before sign in");
+    throw new UnauthorizedError(message);
   }
 
   const user = await usersService.ensureUser({
-    id: data.user.id,
-    email: data.user.email ?? dto.email,
+    id: userId,
+    email: dto.email,
     displayName: dto.displayName,
   });
 
   await sendWelcomeEmail(user.email, user.displayName);
 
-  return { accessToken: data.session.access_token, user: serializeUser(user) };
+  const accessToken = await createAccessTokenForCredentials(dto.email, dto.password, userId);
+
+  return { accessToken, user: serializeUser(user) };
 }
 
 export async function login(dto: LoginInput) {
-  const { data, error } = await getSupabaseAuthClient().auth.signInWithPassword({
-    email: dto.email,
-    password: dto.password,
-  });
+  let accessToken: string;
 
-  if (error) {
+  try {
+    accessToken = await createAccessTokenForCredentials(dto.email, dto.password);
+  } catch {
     throw new UnauthorizedError("Invalid email or password");
   }
 
-  const displayName = data.user.user_metadata.display_name;
+  const authUserId = await resolveAuthUserId(dto.email);
 
   const user = await usersService.ensureUser({
-    id: data.user.id,
-    email: data.user.email ?? dto.email,
-    displayName: typeof displayName === "string" ? displayName : undefined,
+    id: authUserId,
+    email: dto.email,
   });
 
-  return { accessToken: data.session.access_token, user: serializeUser(user) };
+  return { accessToken, user: serializeUser(user) };
 }
 
 export async function getProfile(input: { email: string; userId: string; displayName?: string }) {

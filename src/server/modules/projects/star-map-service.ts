@@ -1,7 +1,5 @@
-import { and, eq } from "drizzle-orm";
-
-import { db } from "@/server/db";
-import { type ProjectElementRow, projectElements } from "@/server/db/schema";
+import * as projectsRepo from "@/server/db/repositories/projects";
+import { type ProjectElementRow } from "@/server/db/types";
 import { ProjectElementType } from "@/server/modules/common/enums";
 import { normalizeStarMapElementConfig } from "@/server/modules/editor/editor-service";
 import { renderStarMapSkeleton } from "@/server/star-map";
@@ -11,11 +9,13 @@ import { buildStarMapServicePayload } from "./star-map-service-payload";
 import { bakeStarMapSkeleton } from "./star-map-skeleton-bake";
 
 async function findStarMapElement(projectId: string): Promise<null | ProjectElementRow> {
-  const row = await db.query.projectElements.findFirst({
-    where: and(eq(projectElements.projectId, projectId), eq(projectElements.type, ProjectElementType.StarMap)),
-  });
+  const project = await projectsRepo.findById(projectId);
 
-  return row ?? null;
+  if (!project) {
+    return null;
+  }
+
+  return project.elements.find((element) => element.type === ProjectElementType.StarMap) ?? null;
 }
 
 async function getStarMapSkeletonRaw(

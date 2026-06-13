@@ -1,8 +1,8 @@
 # User image gallery
 
 Each user has a personal image library used both as poster-background images and as `image`
-elements. Files are stored in a private **Supabase Storage** bucket; metadata lives in the
-`${DB_SCHEMA}.user_images` table.
+elements. Files are stored in a private **Appwrite Storage** bucket; metadata lives in the
+`user_images` table inside the selected Appwrite database.
 
 Key files:
 
@@ -12,14 +12,14 @@ Key files:
 
 ## Storage
 
-- Bucket: `SUPABASE_STORAGE_BUCKET`.
+- Bucket: `APPWRITE_STORAGE_BUCKET`.
   - local development: `mappy-stars-dev-user-images`
   - production: `mappy-stars-prod-user-images`
 - Layout: `{userId}/{randomUUID()}.{ext}`.
-- The DB stores `display_name` (sanitized original name), `storage_file_name`, `mime_type`,
-  `size_bytes`. `width_px`/`height_px` exist but are not currently populated.
-- Storage buckets are private. API routes validate ownership in Postgres and use the
-  server-only Supabase service role key for upload/download/delete operations.
+- The DB stores `displayName` (sanitized original name), `storageFileId`, `mimeType`,
+  `sizeBytes`. `widthPx`/`heightPx` exist but are not currently populated.
+- Buckets are private. API routes validate ownership in TablesDB and use the server-only
+  `APPWRITE_API_KEY` for upload/download/delete operations.
 
 ## Constraints
 
@@ -36,7 +36,7 @@ Key files:
 | `POST /api/user-images`          | `createFromUpload`      | Multipart `file`. Validates MIME/size, uploads to Storage, inserts the row. **Rate limit: 30 / 60s.**    |
 | `GET /api/user-images`           | `listForUser`           | Serialized metadata, newest first (no file bytes).                                                       |
 | `PATCH /api/user-images/[id]`    | `updateDisplayName`     | Body `{ displayName }` (1–255). Ownership-checked.                                                       |
-| `DELETE /api/user-images/[id]`   | `remove`                | Deletes the row, then removes the Storage object (storage delete errors are logged).                     |
+| `DELETE /api/user-images/[id]`   | `remove`                | Deletes the row, then removes the Storage file (storage delete errors are logged).                       |
 | `GET /api/user-images/[id]/file` | `getFileStreamForOwner` | Streams the file with `Content-Type: <mime>`, `Content-Disposition: inline`. `404` if not owned/missing. |
 
 Serialized image shape: `{ id, displayName, mimeType, sizeBytes, widthPx, heightPx,
