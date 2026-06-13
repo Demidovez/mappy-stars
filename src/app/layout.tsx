@@ -2,6 +2,7 @@ import { Inter } from "next/font/google";
 import { cookies } from "next/headers";
 
 import { AuthProvider } from "@/entities/user";
+import { GoogleAnalytics } from "@/shared/lib/GoogleAnalytics";
 import { LOCALE_PREFERENCE_KEY, parseLocalePreferenceValue } from "@/shared/lib/i18n/locale-preference";
 import { buildRootMetadata, resolveRequestLocale } from "@/shared/lib/site-metadata";
 import { cn } from "@/shared/lib/utils";
@@ -39,6 +40,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             {children}
           </Providers>
         </AuthProvider>
+        <GoogleAnalytics />
       </body>
     </html>
   );

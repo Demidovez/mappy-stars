@@ -1,39 +1,20 @@
-import { en } from "@/shared/lib/i18n/dictionaries/en";
-import { ru } from "@/shared/lib/i18n/dictionaries/ru";
+import { dictionaries, type Locale, type TranslationKey } from "@/shared/lib/i18n/dictionaries";
+import { metadataKeywords as enMetadataKeywords } from "@/shared/lib/i18n/dictionaries/en/seo";
+import { metadataKeywords as ruMetadataKeywords } from "@/shared/lib/i18n/dictionaries/ru/seo";
 
-import type { Locale } from "@/shared/lib/i18n/dictionaries";
 import type { Metadata } from "next";
 
 export const SITE_NAME = "Mappy Stars";
 export const DEFAULT_SITE_URL = "https://mappy-stars.shoomit.com";
 
-const KEYWORDS_EN = [
-  "star map",
-  "star map poster",
-  "personalized poster",
-  "night sky",
-  "constellation map",
-  "custom poster",
-  "print poster",
-  "birthday gift",
-  "wedding gift",
-  "Mappy Stars",
-] as const;
+function dictionaryText(locale: Locale, key: TranslationKey): string {
+  const text = dictionaries[locale][key];
 
-const KEYWORDS_RU = [
-  "карта звёзд",
-  "звёздная карта",
-  "постер",
-  "персональный постер",
-  "ночное небо",
-  "созвездия",
-  "печать постера",
-  "подарок",
-  "Mappy Stars",
-] as const;
+  if (text === undefined) {
+    return key;
+  }
 
-function getDictionary(locale: Locale) {
-  return locale === "ru" ? ru : en;
+  return text;
 }
 
 export function getSiteUrl(): string {
@@ -45,6 +26,9 @@ export function getSiteUrl(): string {
 
   return DEFAULT_SITE_URL;
 }
+
+// Google Analytics 4 measurement ID (gtag.js). Leave unset to disable tracking.
+export const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 
 function absoluteUrl(path: string): string {
   return new URL(path, `${getSiteUrl()}/`).toString();
@@ -61,7 +45,7 @@ type BuildSocialMetadataInput = {
 export function buildSocialMetadata(input: BuildSocialMetadataInput): Metadata {
   const canonicalPath = input.path ?? "/";
   const canonicalUrl = absoluteUrl(canonicalPath);
-  const keywords = input.locale === "ru" ? KEYWORDS_RU : KEYWORDS_EN;
+  const keywords: readonly string[] = input.locale === "ru" ? ruMetadataKeywords : enMetadataKeywords;
 
   return {
     title: input.title,
@@ -124,14 +108,13 @@ export function buildSocialMetadata(input: BuildSocialMetadataInput): Metadata {
 }
 
 export function buildRootMetadata(locale: Locale): Metadata {
-  const dictionary = getDictionary(locale);
-  const title = dictionary.homePageTitle;
+  const title = dictionaryText(locale, "homePageTitle");
 
   return {
     ...buildSocialMetadata({
       locale,
       title,
-      description: dictionary.homeHeroSubtitle,
+      description: dictionaryText(locale, "homeHeroSubtitle"),
       path: "/",
     }),
     title: {
@@ -142,23 +125,19 @@ export function buildRootMetadata(locale: Locale): Metadata {
 }
 
 export function buildPrivacyMetadata(locale: Locale): Metadata {
-  const dictionary = getDictionary(locale);
-
   return buildSocialMetadata({
     locale,
-    title: dictionary.privacyPageTitle,
-    description: dictionary.privacyS1Body.slice(0, 160),
+    title: dictionaryText(locale, "privacyPageTitle"),
+    description: dictionaryText(locale, "privacyS1Body").slice(0, 160),
     path: "/privacy",
   });
 }
 
 export function buildTermsMetadata(locale: Locale): Metadata {
-  const dictionary = getDictionary(locale);
-
   return buildSocialMetadata({
     locale,
-    title: dictionary.termsPageTitle,
-    description: dictionary.termsS1Body.slice(0, 160),
+    title: dictionaryText(locale, "termsPageTitle"),
+    description: dictionaryText(locale, "termsS1Body").slice(0, 160),
     path: "/terms",
   });
 }

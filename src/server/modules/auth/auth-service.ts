@@ -96,7 +96,7 @@ async function establishSessionForCredentials(
 
 async function tryExtendAppwriteSession(
   sessionSecret: string,
-): Promise<{ expiresAt: string; secret: string } | undefined> {
+): Promise<undefined | { expiresAt: string; secret: string }> {
   try {
     const session = await getServerAccountWithSession(sessionSecret).updateSession({
       sessionId: "current",
@@ -125,7 +125,7 @@ async function resolveAuthUser(input: {
   }
 
   let authUserFromSession: AuthenticatedUser | null = null;
-  let session: { expiresAt: string; secret: string } | undefined;
+  let session: undefined | { expiresAt: string; secret: string };
 
   if (input.sessionSecret) {
     try {
