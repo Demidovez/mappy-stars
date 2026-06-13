@@ -3,8 +3,8 @@ import { NextResponse } from "next/server";
 import {
   getAppwriteSessionSecretFromRequest,
   getAuthTokenFromRequest,
-  setAuthCookie,
   setAppwriteSessionCookie,
+  setAuthCookie,
 } from "@/server/http/auth-cookie";
 import { UnauthorizedError, withErrorHandling } from "@/server/http/errors";
 import { refreshSession } from "@/server/modules/auth/auth-service";
@@ -21,6 +21,7 @@ export const POST = withErrorHandling(async (req: Request) => {
   }
 
   const pack = await refreshSession({ accessToken, sessionSecret });
+
   const response = NextResponse.json({
     accessToken: pack.accessToken,
     user: pack.user,

@@ -15,11 +15,16 @@ RUN npm ci
 
 FROM node:20-bookworm-slim AS builder
 WORKDIR /app
+
+# NEXT_PUBLIC_* vars are baked in at build time — declare ARGs so Dokploy build args reach `next build`.
+ARG NEXT_PUBLIC_API_URL=
+ARG NEXT_PUBLIC_GA_MEASUREMENT_ID
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_GA_MEASUREMENT_ID=$NEXT_PUBLIC_GA_MEASUREMENT_ID
+ENV NEXT_TELEMETRY_DISABLED=1
+
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-ENV NEXT_TELEMETRY_DISABLED=1
-# Same-origin API: client uses relative /api (see getApiBaseUrl).
-ENV NEXT_PUBLIC_API_URL=""
 RUN npm run build
 
 FROM node:20-bookworm-slim AS runner

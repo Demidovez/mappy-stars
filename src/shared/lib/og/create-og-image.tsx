@@ -1,7 +1,8 @@
-import { cookies } from "next/headers";
-import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+
+import { cookies } from "next/headers";
+import { ImageResponse } from "next/og";
 
 import { en } from "@/shared/lib/i18n/dictionaries/en";
 import { ru } from "@/shared/lib/i18n/dictionaries/ru";
@@ -62,7 +63,6 @@ async function loadFonts() {
 
 export async function createOgImageResponse(content: OgImageContent) {
   const [fonts, posterData] = await Promise.all([loadFonts(), readFile(join(process.cwd(), POSTER_IMAGE_PATH))]);
-
   const posterSrc = `data:image/png;base64,${posterData.toString("base64")}`;
 
   return new ImageResponse(
@@ -154,6 +154,7 @@ export async function createOgImageResponse(content: OgImageContent) {
             width: 298,
           }}
         >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             alt={content.alt}
             height={420}
