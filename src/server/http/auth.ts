@@ -1,15 +1,16 @@
-import { verifyAccessToken } from "@/server/auth/tokens";
+import { getSupabaseAuthClient } from "@/server/supabase/client";
 
 import { UnauthorizedError } from "./errors";
 
 export interface AuthenticatedUser {
   email: string;
   userId: string;
+  displayName?: string;
 }
 
 /**
- * Replaces JwtAuthGuard + @CurrentUser. Parses the Bearer token, verifies it
- * against JWT_ACCESS_SECRET, and returns the user or throws 401.
+ * Parses the Supabase access token from Authorization and verifies it against
+ * Supabase Auth. The returned user id is auth.users.id.
  */
 export async function getAuthUser(req: Request): Promise<AuthenticatedUser> {
   const header = req.headers.get("authorization") ?? "";
@@ -19,15 +20,18 @@ export async function getAuthUser(req: Request): Promise<AuthenticatedUser> {
     throw new UnauthorizedError();
   }
 
-  try {
-    const claims = await verifyAccessToken(token);
+  const { data, error } = await getSupabaseAuthClient().auth.getUser(token);
+  const authUser = data.user;
 
-    if (!claims.sub) {
-      throw new Error("missing sub");
-    }
-
-    return { userId: claims.sub, email: claims.email };
-  } catch {
+  if (error || !authUser?.email) {
     throw new UnauthorizedError();
   }
+
+  const displayName = authUser.user_metadata.display_name;
+
+  return {
+    userId: authUser.id,
+    email: authUser.email,
+    displayName: typeof displayName === "string" ? displayName : undefined,
+  };
 }

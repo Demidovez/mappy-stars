@@ -1,7 +1,4 @@
-import { getApiBaseUrl } from "./api-base-url";
-import { ApiRequestError, toErrorMessage } from "./http-error";
-
-import type { ApiUser, AuthResponse } from "./types";
+import type { ApiUser } from "./types";
 
 export type AuthBridgeSession = {
   accessToken: string;
@@ -12,6 +9,7 @@ type AuthBridgeHandlers = {
   applySession: (session: AuthBridgeSession) => void;
   clearSession: () => void;
   getSession: () => AuthBridgeSession | null;
+  refreshSession: () => Promise<AuthBridgeSession>;
 };
 
 let handlers: AuthBridgeHandlers | null = null;
@@ -34,58 +32,6 @@ function getHandlers(): AuthBridgeHandlers {
   return handlers;
 }
 
-async function parseJsonOrThrow(response: Response): Promise<unknown> {
-  const contentType = response.headers.get("content-type") ?? "";
-
-  if (contentType.includes("application/json") && response.status !== 204) {
-    return response.json();
-  }
-
-  return null;
-}
-
-/**
- * POST /auth/refresh using HttpOnly cookie (credentials). No refresh token in JSON.
- */
-export async function postRefreshViaCookie(): Promise<AuthResponse> {
-  const response = await fetch(`${getApiBaseUrl()}/auth/refresh`, {
-    method: "POST",
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({}),
-    cache: "no-store",
-  });
-
-  const body = await parseJsonOrThrow(response);
-
-  if (!response.ok) {
-    throw new ApiRequestError(toErrorMessage(body, response.statusText || "Request failed"), response.status, body);
-  }
-
-  return body as AuthResponse;
-}
-
-/**
- * One-time migration: older clients stored refreshToken in localStorage.
- */
-export async function postRefreshWithLegacyBody(refreshToken: string): Promise<AuthResponse> {
-  const response = await fetch(`${getApiBaseUrl()}/auth/refresh`, {
-    method: "POST",
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ refreshToken }),
-    cache: "no-store",
-  });
-
-  const body = await parseJsonOrThrow(response);
-
-  if (!response.ok) {
-    throw new ApiRequestError(toErrorMessage(body, response.statusText || "Request failed"), response.status, body);
-  }
-
-  return body as AuthResponse;
-}
-
 export async function refreshSessionSingleFlight(): Promise<AuthBridgeSession> {
   if (refreshInFlight) {
     return refreshInFlight;
@@ -93,29 +39,17 @@ export async function refreshSessionSingleFlight(): Promise<AuthBridgeSession> {
 
   const runRefresh = async (): Promise<AuthBridgeSession> => {
     const h = getHandlers();
-    const current = h.getSession();
-
-    if (!current) {
-      throw new Error("Not authenticated");
-    }
 
     try {
-      const auth = await postRefreshViaCookie();
-
-      const next: AuthBridgeSession = {
-        accessToken: auth.accessToken,
-        user: auth.user,
-      };
+      const next = await h.refreshSession();
 
       h.applySession(next);
 
       return next;
-    } catch (e) {
-      if (e instanceof ApiRequestError && e.status === 401) {
-        h.clearSession();
-      }
+    } catch (error) {
+      h.clearSession();
 
-      throw e;
+      throw error;
     }
   };
 
@@ -139,9 +73,7 @@ export async function authorizedFetch(input: string, init: RequestInit = {}): Pr
 
   let session = h.getSession();
 
-  if (!session) {
-    throw new Error("Not authenticated");
-  }
+  session ??= await refreshSessionSingleFlight();
 
   let response = await fetch(input, mergeAuth(session.accessToken));
 

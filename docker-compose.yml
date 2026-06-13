@@ -1,46 +1,18 @@
-# Single-container monolith + Postgres.
-#
-# Migrating an existing install: point DATABASE_URL at your existing Postgres
-# (which already has the TypeORM-created tables + data) and you can drop the
-# `db` service below. The schema is hand-mapped 1:1, so no data migration is
-# needed. For a brand-new database, create the schema with Drizzle first
-# (`npx drizzle-kit generate && npx drizzle-kit migrate`).
+# Single-container monolith connected to shared self-hosted Supabase.
+# The database schemas and Storage buckets are created by Drizzle SQL migrations.
 
 services:
-  db:
-    image: postgres:16
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-mappy}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mappy}
-      POSTGRES_DB: ${POSTGRES_DB:-mappy_stars}
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mappy} -d ${POSTGRES_DB:-mappy_stars}"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
   app:
     build: .
-    depends_on:
-      db:
-        condition: service_healthy
     environment:
-      DATABASE_URL: ${DATABASE_URL:-postgres://mappy:mappy@db:5432/mappy_stars}
-      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET}
-      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set JWT_REFRESH_SECRET}
-      REFRESH_COOKIE_SAME_SITE: ${REFRESH_COOKIE_SAME_SITE:-lax}
-      REFRESH_COOKIE_SECURE: ${REFRESH_COOKIE_SECURE:-true}
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
+      DB_SCHEMA: ${DB_SCHEMA:-mappy_stars_prod}
+      NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:?set NEXT_PUBLIC_SUPABASE_URL}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:?set NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:?set SUPABASE_SERVICE_ROLE_KEY}
+      SUPABASE_STORAGE_BUCKET: ${SUPABASE_STORAGE_BUCKET:-mappy-stars-prod-user-images}
       EXPORT_MAX_WIDTH: ${EXPORT_MAX_WIDTH:-100000}
       EXPORT_MAX_HEIGHT: ${EXPORT_MAX_HEIGHT:-100000}
-      USER_UPLOADS_DIR: /data/user-uploads
       NODE_ENV: production
-    volumes:
-      - uploads:/data/user-uploads
     ports:
       - "3000:3000"
-
-volumes:
-  pgdata:
-  uploads:

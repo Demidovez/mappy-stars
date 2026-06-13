@@ -17,9 +17,9 @@ This is one of the "projects" (standalone projects) inside the [shoomit](../../R
 - **Drag & drop** reordering of layers and elements (`@dnd-kit`).
 - **Autosave** of editor changes with a configurable debounce.
 - **Guest projects** — you can start building a poster without registering and then "claim" the project into your account after signing in.
-- **User image gallery** — upload your own images (stored in a per‑user subdirectory).
+- **User image gallery** — upload your own images (stored in a private Supabase Storage bucket).
 - **Export** of the finished poster to PNG (via `@resvg/resvg-js`) and PDF (via `pdf-lib`) as background tasks (export jobs) with subsequent download of the result.
-- **Authentication** via JWT: a short‑lived access token + an httpOnly refresh cookie; passwords are hashed with `bcrypt`.
+- **Authentication** via Supabase Auth; app profile, credits, projects, and billing data live in a project schema.
 - **Billing and subscriptions**: `FREE` / `PLUS` / `PRO` tiers, plus redeemable promo codes.
 - **Localization** of the UI: English and Russian (`en` / `ru`).
 - **Light and dark themes** (`next-themes`).
@@ -35,8 +35,8 @@ This is one of the "projects" (standalone projects) inside the [shoomit](../../R
 | Framework     | Next.js 16 (App Router, `output: "standalone"`), React 19, TypeScript                           |
 | UI            | Tailwind CSS 4, shadcn/ui on top of Radix UI, `lucide-react`, `sonner`, `lottie-react`          |
 | State / DnD   | `@dnd-kit/*`                                                                                    |
-| Backend       | Next.js API Routes (monolith), Drizzle ORM, PostgreSQL (`postgres.js`)                          |
-| Auth          | JWT (`jose`), `bcryptjs`, refresh tokens stored in the DB                                       |
+| Backend       | Next.js API Routes (monolith), Drizzle ORM, Supabase Postgres (`postgres.js`)                   |
+| Auth / files  | Supabase Auth, private Supabase Storage buckets                                                 |
 | Validation    | `zod`                                                                                           |
 | Map rendering | Vendored d3‑celestial engine (`star-map-assets`), `jsdom` + `canvas`, "skeleton" SVG generation |
 | Export        | `@resvg/resvg-js` (PNG), `pdf-lib` (PDF)                                                        |
@@ -62,9 +62,9 @@ The code follows **Feature‑Sliced Design** principles (the `src/` directory):
 
 ### Data model (PostgreSQL / Drizzle)
 
-Core tables: `users`, `refresh_tokens`, `projects`, `project_elements`, `user_images`, `export_jobs`, `subscriptions`. Enums: project element types (`project_elements_type_enum`) and subscription tiers.
+Core tables: `users`, `projects`, `project_elements`, `user_images`, `export_jobs`, `subscriptions`, `credit_transactions`, `payments`. Enums: project element types (`project_elements_type_enum`) and subscription tiers.
 
-> The schema is mapped 1:1 to the old structure (historically created by TypeORM), so when migrating an existing database there is no need to migrate the data — just point `DATABASE_URL` at the existing Postgres. For a brand‑new database, the schema is created via Drizzle.
+> Mappy Stars uses a shared self-hosted Supabase instance with isolated application schemas per environment: `mappy_stars_dev` for local development and `mappy_stars_prod` for production. `auth.users` is shared by the Supabase instance; app profiles are environment-specific.
 
 ### Star‑map engine
 
@@ -81,16 +81,18 @@ Rendering runs **in‑process** in Node.js: the engine executes inside a `jsdom`
 
 The full list is in [`.env.example`](.env.example). Key ones:
 
-| Variable                                       | Purpose                                        |
-| ---------------------------------------------- | ---------------------------------------------- |
-| `DATABASE_URL`                                 | PostgreSQL connection string                   |
-| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`      | secrets for signing JWTs                       |
-| `NEXT_PUBLIC_API_URL`                          | client‑side API base (empty = relative `/api`) |
-| `NEXT_PUBLIC_EDITOR_AUTOSAVE_DEBOUNCE_SECONDS` | editor autosave debounce                       |
-| `USER_UPLOADS_DIR`                             | directory for user‑uploaded images             |
-| `EXPORT_MAX_WIDTH`, `EXPORT_MAX_HEIGHT`        | export size limits (px)                        |
-| `REFRESH_COOKIE_*`                             | httpOnly refresh cookie settings               |
-| `STAR_MAP_ASSETS_DIR`                          | override for the map engine assets path        |
+| Variable                                       | Purpose                                             |
+| ---------------------------------------------- | --------------------------------------------------- |
+| `DATABASE_URL`                                 | PostgreSQL connection string                        |
+| `DB_SCHEMA`                                    | app schema (`mappy_stars_dev` / `mappy_stars_prod`) |
+| `NEXT_PUBLIC_SUPABASE_URL`                     | Supabase API URL                                    |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`         | browser-safe Supabase key                           |
+| `SUPABASE_SERVICE_ROLE_KEY`                    | server-only key for Storage/API operations          |
+| `SUPABASE_STORAGE_BUCKET`                      | private user image bucket                           |
+| `NEXT_PUBLIC_API_URL`                          | client‑side API base (empty = relative `/api`)      |
+| `NEXT_PUBLIC_EDITOR_AUTOSAVE_DEBOUNCE_SECONDS` | editor autosave debounce                            |
+| `EXPORT_MAX_WIDTH`, `EXPORT_MAX_HEIGHT`        | export size limits (px)                             |
+| `STAR_MAP_ASSETS_DIR`                          | override for the map engine assets path             |
 
 ---
 
@@ -100,9 +102,8 @@ The full list is in [`.env.example`](.env.example). Key ones:
 
 ```bash
 npm install
-cp .env.example .env        # fill in DATABASE_URL and the JWT secrets
-npx drizzle-kit generate    # for a new database
-npx drizzle-kit migrate
+cp .env.example .env        # fill in Supabase DATABASE_URL, keys, DB_SCHEMA, bucket
+npx drizzle-kit migrate     # creates mappy_stars_dev/prod schemas and Storage buckets
 npm run start:dev           # dev server at http://localhost:4000
 ```
 
@@ -117,13 +118,13 @@ npm run typecheck  # tsc --noEmit
 
 ### Docker
 
-The project is packaged as a **single‑container monolith + Postgres** ([`docker-compose.yml`](docker-compose.yml)):
+The project is packaged as a **single‑container monolith** connected to shared self-hosted Supabase ([`docker-compose.yml`](docker-compose.yml)):
 
 ```bash
-JWT_ACCESS_SECRET=... JWT_REFRESH_SECRET=... docker compose up --build
+DATABASE_URL=... DB_SCHEMA=mappy_stars_prod NEXT_PUBLIC_SUPABASE_URL=... NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=... SUPABASE_SERVICE_ROLE_KEY=... docker compose up --build
 ```
 
-The app comes up on port `3000`; Postgres data and uploaded images are persisted in Docker volumes (`pgdata`, `uploads`).
+The app comes up on port `3000`; database rows live in Supabase Postgres and uploaded images live in Supabase Storage.
 
 ---
 

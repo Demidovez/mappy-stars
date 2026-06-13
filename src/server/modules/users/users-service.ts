@@ -8,35 +8,77 @@ import type { SubscriptionTier } from "@/server/modules/common/enums";
 
 interface CreateUserInput {
   email: string;
-  passwordHash: string;
+  id: string;
   displayName?: string;
 }
 
-export async function createUser(input: CreateUserInput): Promise<UserRow> {
-  return db.transaction(async (tx) => {
-    const [row] = await tx
-      .insert(users)
-      .values({
-        email: input.email.toLowerCase(),
-        passwordHash: input.passwordHash,
-        displayName: input.displayName ?? null,
-        credits: FREE_SIGNUP_CREDITS,
-      })
-      .returning();
+class UserInsertConflictError extends Error {
+  constructor() {
+    super("User insert conflict");
+    this.name = "UserInsertConflictError";
+  }
+}
 
-    if (row === undefined) {
-      throw new Error("Failed to create user");
+function isUniqueViolation(error: unknown): boolean {
+  const cause = error instanceof Error && "cause" in error ? error.cause : error;
+
+  return (
+    typeof cause === "object" && cause !== null && "code" in cause && (cause as { code?: string }).code === "23505"
+  );
+}
+
+async function findExistingUser(input: CreateUserInput): Promise<null | UserRow> {
+  return (await findById(input.id)) ?? (await findByEmail(input.email));
+}
+
+export async function createUser(input: CreateUserInput): Promise<UserRow> {
+  try {
+    return await db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(users)
+        .values({
+          id: input.id,
+          email: input.email.toLowerCase(),
+          displayName: input.displayName ?? null,
+          credits: FREE_SIGNUP_CREDITS,
+        })
+        .onConflictDoNothing({ target: users.id })
+        .returning();
+
+      if (!row) {
+        throw new UserInsertConflictError();
+      }
+
+      await tx.insert(creditTransactions).values({
+        userId: row.id,
+        amount: FREE_SIGNUP_CREDITS,
+        reason: "signup_grant",
+        balanceAfter: FREE_SIGNUP_CREDITS,
+      });
+
+      return row;
+    });
+  } catch (error) {
+    if (error instanceof UserInsertConflictError || isUniqueViolation(error)) {
+      const existing = await findExistingUser(input);
+
+      if (existing) {
+        return existing;
+      }
     }
 
-    await tx.insert(creditTransactions).values({
-      userId: row.id,
-      amount: FREE_SIGNUP_CREDITS,
-      reason: "signup_grant",
-      balanceAfter: FREE_SIGNUP_CREDITS,
-    });
+    throw error;
+  }
+}
 
-    return row;
-  });
+export async function ensureUser(input: CreateUserInput): Promise<UserRow> {
+  const existing = await findExistingUser(input);
+
+  if (existing) {
+    return existing;
+  }
+
+  return createUser(input);
 }
 
 export async function findByEmail(email: string): Promise<null | UserRow> {

@@ -2,20 +2,12 @@
 
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import {
-  ApiRequestError,
-  getJwtExpirySeconds,
-  getProfile,
-  login as loginRequest,
-  logout as logoutRequest,
-  refreshSessionSingleFlight,
-  registerAuthSessionBridge,
-  register as registerRequest,
-  unregisterAuthSessionBridge,
-} from "@/shared/api";
+import { logout as logoutRequest, registerAuthSessionBridge, unregisterAuthSessionBridge } from "@/shared/api";
+import { getApiBaseUrl } from "@/shared/api/api-base-url";
+import { type ApiUser } from "@/shared/api/types";
+import { getSupabaseBrowserClient } from "@/shared/supabase/client";
 
 import { AuthContext } from "./auth-context";
-import { parseStoredSession, persistSession, refreshWithLegacyFallback, SESSION_KEY, toSession } from "./auth-session";
 import { type AuthContextValue, type AuthSession } from "./auth-types";
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
@@ -27,7 +19,42 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const updateSession = useCallback((nextSession: AuthSession | null) => {
     setSession(nextSession);
-    persistSession(nextSession);
+  }, []);
+
+  const profileLoadByTokenRef = useRef(new Map<string, Promise<AuthSession>>());
+
+  const loadProfileSession = useCallback(async (accessToken: string): Promise<AuthSession> => {
+    const inflight = profileLoadByTokenRef.current.get(accessToken);
+
+    if (inflight) {
+      return inflight;
+    }
+
+    const promise = (async () => {
+      const response = await fetch(`${getApiBaseUrl()}/auth/me`, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+        cache: "no-store",
+      });
+
+      if (!response.ok) {
+        throw new Error(response.statusText || "Failed to load profile");
+      }
+
+      const user = (await response.json()) as ApiUser;
+
+      return { accessToken, user };
+    })();
+
+    profileLoadByTokenRef.current.set(accessToken, promise);
+
+    try {
+      return await promise;
+    } finally {
+      profileLoadByTokenRef.current.delete(accessToken);
+    }
   }, []);
 
   useLayoutEffect(() => {
@@ -40,128 +67,105 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         });
       },
       clearSession: () => updateSession(null),
+      refreshSession: async () => {
+        const supabase = getSupabaseBrowserClient();
+        const { data, error } = await supabase.auth.refreshSession();
+
+        if (error || !data.session) {
+          throw error ?? new Error("Not authenticated");
+        }
+
+        return loadProfileSession(data.session.access_token);
+      },
     });
 
     return () => unregisterAuthSessionBridge();
-  }, [updateSession]);
+  }, [loadProfileSession, updateSession]);
 
   useEffect(() => {
     const bootstrap = async () => {
-      const raw = window.localStorage.getItem(SESSION_KEY);
+      try {
+        const supabase = getSupabaseBrowserClient();
+        const { data, error } = await supabase.auth.getSession();
 
-      let fallback: AuthSession | null = null;
-      let legacyRefresh: string | undefined;
-
-      if (raw) {
-        const parsed = parseStoredSession(raw);
-
-        if (!parsed) {
-          persistSession(null);
-          setIsLoading(false);
+        if (error || !data.session) {
+          setSession(null);
 
           return;
         }
 
-        fallback = parsed.fallback;
-        legacyRefresh = parsed.legacyRefresh;
-      }
-
-      try {
-        const refreshed = await refreshWithLegacyFallback(legacyRefresh);
-        const nextSession = toSession(refreshed);
-
-        setSession(nextSession);
-        persistSession(nextSession);
-      } catch (e) {
-        if (e instanceof ApiRequestError && e.status === 401) {
-          persistSession(null);
-          setSession(null);
-        } else if (fallback) {
-          setSession(fallback);
-        }
+        setSession(await loadProfileSession(data.session.access_token));
+      } catch {
+        setSession(null);
       } finally {
         setIsLoading(false);
       }
     };
 
     void bootstrap();
-  }, []);
+  }, [loadProfileSession]);
 
   useEffect(() => {
-    if (!session?.accessToken) {
-      return;
-    }
+    const supabase = getSupabaseBrowserClient();
 
-    const exp = getJwtExpirySeconds(session.accessToken);
+    const { data } = supabase.auth.onAuthStateChange((_event, nextSupabaseSession) => {
+      if (!nextSupabaseSession) {
+        updateSession(null);
 
-    if (!exp) {
-      return;
-    }
-
-    const msUntilRefresh = exp * 1000 - Date.now() - 120_000;
-
-    if (msUntilRefresh <= 0) {
-      void refreshSessionSingleFlight().catch(() => {});
-
-      return;
-    }
-
-    const id = window.setTimeout(() => {
-      void refreshSessionSingleFlight().catch(() => {});
-    }, msUntilRefresh);
-
-    return () => window.clearTimeout(id);
-  }, [session?.accessToken]);
-
-  useEffect(() => {
-    const onVisibility = () => {
-      if (document.visibilityState !== "visible") {
         return;
       }
 
-      const current = sessionRef.current;
+      void loadProfileSession(nextSupabaseSession.access_token)
+        .then(updateSession)
+        .catch(() => updateSession(null));
+    });
 
-      if (!current?.accessToken) {
-        return;
-      }
-
-      const exp = getJwtExpirySeconds(current.accessToken);
-
-      if (!exp) {
-        return;
-      }
-
-      if (exp * 1000 < Date.now() + 60_000) {
-        void refreshSessionSingleFlight().catch(() => {});
-      }
-    };
-
-    document.addEventListener("visibilitychange", onVisibility);
-
-    return () => document.removeEventListener("visibilitychange", onVisibility);
-  }, []);
+    return () => data.subscription.unsubscribe();
+  }, [loadProfileSession, updateSession]);
 
   const login = useCallback(
     async (payload: { email: string; password: string }) => {
-      const response = await loginRequest(payload);
+      const supabase = getSupabaseBrowserClient();
+      const { data, error } = await supabase.auth.signInWithPassword(payload);
 
-      updateSession(toSession(response));
+      if (error) {
+        throw error;
+      }
+
+      updateSession(await loadProfileSession(data.session.access_token));
     },
-    [updateSession],
+    [loadProfileSession, updateSession],
   );
 
   const register = useCallback(
     async (payload: { email: string; password: string; displayName?: string }) => {
-      const response = await registerRequest(payload);
+      const supabase = getSupabaseBrowserClient();
 
-      updateSession(toSession(response));
+      const { data, error } = await supabase.auth.signUp({
+        email: payload.email,
+        password: payload.password,
+        options: {
+          data: {
+            display_name: payload.displayName ?? null,
+          },
+        },
+      });
+
+      if (error || !data.session) {
+        throw error ?? new Error("Email confirmation is required before sign in");
+      }
+
+      updateSession(await loadProfileSession(data.session.access_token));
     },
-    [updateSession],
+    [loadProfileSession, updateSession],
   );
 
   const logout = useCallback(() => {
     const runLogout = async () => {
+      const supabase = getSupabaseBrowserClient();
+
       try {
+        await supabase.auth.signOut();
         await logoutRequest();
       } catch {
         /* ignore network errors; always clear local session */
@@ -180,13 +184,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
 
-    const user = await getProfile();
+    const next = await loadProfileSession(base.accessToken);
 
-    updateSession({
-      ...base,
-      user,
-    });
-  }, [updateSession]);
+    updateSession(next);
+  }, [loadProfileSession, updateSession]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

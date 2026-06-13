@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 
-import { setRefreshTokenCookie } from "@/server/auth/cookies";
 import { withErrorHandling } from "@/server/http/errors";
 import { parseJson } from "@/server/http/validate";
 import { login } from "@/server/modules/auth/auth-service";
@@ -13,12 +12,8 @@ export const POST = withErrorHandling(async (req: Request) => {
   const dto = await parseJson(req, loginSchema);
   const pack = await login(dto);
 
-  const res = NextResponse.json({
+  return NextResponse.json({
     accessToken: pack.accessToken,
     user: pack.user,
   });
-
-  setRefreshTokenCookie(res, pack.refreshToken);
-
-  return res;
 });

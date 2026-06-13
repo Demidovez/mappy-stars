@@ -4,23 +4,23 @@ import {
   doublePrecision,
   integer,
   jsonb,
-  pgEnum,
-  pgTable,
+  pgSchema,
   text,
   timestamp,
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
 
-/**
- * Schema hand-authored to map EXACTLY onto the tables TypeORM created with
- * `synchronize: true`. Verified against the live DB (column names, types,
- * literal defaults, and the three distinct enum types). Do NOT run
- * `drizzle-kit push/generate` against the production DB — it would risk data.
- */
+const appSchemaName = process.env.DB_SCHEMA?.trim() || "mappy_stars_dev";
 
-// Three distinct enum types exist in the DB (TypeORM created one per column).
-export const projectElementsTypeEnum = pgEnum("project_elements_type_enum", [
+export const appSchema = pgSchema(appSchemaName);
+export const authSchema = pgSchema("auth");
+
+export const authUsers = authSchema.table("users", {
+  id: uuid("id").primaryKey(),
+});
+
+export const projectElementsTypeEnum = appSchema.enum("project_elements_type_enum", [
   "star-map",
   "date",
   "divider",
@@ -30,19 +30,20 @@ export const projectElementsTypeEnum = pgEnum("project_elements_type_enum", [
   "image",
 ]);
 
-export const subscriptionsTierEnum = pgEnum("subscriptions_tier_enum", ["FREE", "PLUS", "PRO"]);
+export const subscriptionsTierEnum = appSchema.enum("subscriptions_tier_enum", ["FREE", "PLUS", "PRO"]);
 
-export const usersSubscriptionTierEnum = pgEnum("users_subscription_tier_enum", ["FREE", "PLUS", "PRO"]);
+export const usersSubscriptionTierEnum = appSchema.enum("users_subscription_tier_enum", ["FREE", "PLUS", "PRO"]);
 
 const uuidPk = () =>
   uuid("id")
     .primaryKey()
-    .default(sql`uuid_generate_v4()`);
+    .default(sql`gen_random_uuid()`);
 
-export const users = pgTable("users", {
-  id: uuidPk(),
+export const users = appSchema.table("users", {
+  id: uuid("id")
+    .primaryKey()
+    .references(() => authUsers.id, { onDelete: "cascade" }),
   email: varchar("email").notNull().unique(),
-  passwordHash: varchar("password_hash").notNull(),
   displayName: varchar("display_name"),
   subscriptionTier: usersSubscriptionTierEnum("subscription_tier").notNull().default("FREE"),
   credits: integer("credits").notNull().default(0),
@@ -53,14 +54,7 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const refreshTokens = pgTable("refresh_tokens", {
-  // No default in DB — the application supplies the JTI.
-  id: uuid("id").primaryKey(),
-  userId: uuid("user_id").notNull(),
-  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-});
-
-export const projects = pgTable("projects", {
+export const projects = appSchema.table("projects", {
   id: uuidPk(),
   name: varchar("name").notNull(),
   description: text("description"),
@@ -90,7 +84,7 @@ export const projects = pgTable("projects", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const projectElements = pgTable("project_elements", {
+export const projectElements = appSchema.table("project_elements", {
   id: uuidPk(),
   projectId: uuid("project_id")
     .notNull()
@@ -108,7 +102,7 @@ export const projectElements = pgTable("project_elements", {
   config: jsonb("config").$type<Record<string, unknown>>().notNull().default({}),
 });
 
-export const userImages = pgTable("user_images", {
+export const userImages = appSchema.table("user_images", {
   id: uuidPk(),
   userId: uuid("user_id")
     .notNull()
@@ -123,7 +117,7 @@ export const userImages = pgTable("user_images", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const exportJobs = pgTable("export_jobs", {
+export const exportJobs = appSchema.table("export_jobs", {
   id: uuidPk(),
   projectId: uuid("project_id")
     .notNull()
@@ -141,7 +135,7 @@ export const exportJobs = pgTable("export_jobs", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const subscriptions = pgTable("subscriptions", {
+export const subscriptions = appSchema.table("subscriptions", {
   id: uuidPk(),
   userId: uuid("user_id")
     .notNull()
@@ -157,7 +151,7 @@ export const subscriptions = pgTable("subscriptions", {
 
 // Append-only ledger of every credit grant/debit; balanceAfter snapshots the
 // resulting user balance for audit. Source of truth for balance stays users.credits.
-export const creditTransactions = pgTable("credit_transactions", {
+export const creditTransactions = appSchema.table("credit_transactions", {
   id: uuidPk(),
   userId: uuid("user_id")
     .notNull()
@@ -172,7 +166,7 @@ export const creditTransactions = pgTable("credit_transactions", {
 
 // One row per purchase (including current mock/free purchases) — positions us for
 // a real Merchant-of-Record provider later without reshaping the data model.
-export const payments = pgTable("payments", {
+export const payments = appSchema.table("payments", {
   id: uuidPk(),
   userId: uuid("user_id")
     .notNull()
@@ -187,7 +181,7 @@ export const payments = pgTable("payments", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-// Relations — let the projects service load elements eagerly (replaces TypeORM eager).
+// Relations let the projects service load elements eagerly.
 export const projectsRelations = relations(projects, ({ many, one }) => ({
   elements: many(projectElements),
   owner: one(users, { fields: [projects.ownerId], references: [users.id] }),
@@ -201,7 +195,6 @@ export const projectElementsRelations = relations(projectElements, ({ one }) => 
 }));
 
 export type UserRow = typeof users.$inferSelect;
-export type RefreshTokenRow = typeof refreshTokens.$inferSelect;
 export type ProjectRow = typeof projects.$inferSelect;
 export type ProjectElementRow = typeof projectElements.$inferSelect;
 export type UserImageRow = typeof userImages.$inferSelect;

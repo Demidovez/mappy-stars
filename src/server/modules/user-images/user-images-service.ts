@@ -1,17 +1,16 @@
 import { randomUUID } from "node:crypto";
-import { createReadStream, promises as fs } from "node:fs";
 import * as path from "node:path";
+import { Readable } from "node:stream";
 
 import { and, desc, eq } from "drizzle-orm";
 
-import { getEnv } from "@/server/config/env";
+import { requireEnv } from "@/server/config/env";
 import { db } from "@/server/db";
 import { type UserImageRow, userImages } from "@/server/db/schema";
 import { BadRequestError, NotFoundError } from "@/server/http/errors";
+import { getSupabaseAdminClient } from "@/server/supabase/client";
 
 import { extensionForMime, USER_IMAGE_ALLOWED_MIME_TYPES, USER_IMAGE_MAX_BYTES } from "./user-images.constants";
-
-import type { Readable } from "node:stream";
 
 /** Minimal shape of a multipart upload (replaces Express.Multer.File). */
 export interface UploadFile {
@@ -43,23 +42,12 @@ function sanitizeDisplayName(originalName: string): string {
   return cleaned.length > 0 ? cleaned : "Image";
 }
 
-function getUploadsRoot(): string {
-  const raw = getEnv("USER_UPLOADS_DIR")?.trim();
-  const root = raw && raw.length > 0 ? raw : path.join(process.cwd(), "data", "user-uploads");
-
-  return path.resolve(root);
+function getStorageBucket(): string {
+  return requireEnv("SUPABASE_STORAGE_BUCKET");
 }
 
-function userDir(userId: string): string {
-  return path.join(getUploadsRoot(), userId);
-}
-
-function filePath(userId: string, storageFileName: string): string {
-  return path.join(userDir(userId), storageFileName);
-}
-
-async function ensureUserDir(userId: string): Promise<void> {
-  await fs.mkdir(userDir(userId), { recursive: true });
+function storageObjectPath(userId: string, ext: string): string {
+  return `${userId}/${randomUUID()}.${ext}`;
 }
 
 export async function listForUser(userId: string): Promise<UserImageRow[]> {
@@ -86,19 +74,23 @@ export async function createFromUpload(userId: string, file: UploadFile): Promis
     throw new BadRequestError(`Image must be at most ${USER_IMAGE_MAX_BYTES / (1024 * 1024)} MB`);
   }
 
-  const storageFileName = `${randomUUID()}.${ext}`;
+  const storageFileName = storageObjectPath(userId, ext);
   const displayName = sanitizeDisplayName(file.originalname);
+  const uploadBody = file.buffer.length > 0 ? file.buffer : null;
 
-  await ensureUserDir(userId);
-
-  const absolutePath = filePath(userId, storageFileName);
-
-  if (file.buffer.length > 0) {
-    await fs.writeFile(absolutePath, file.buffer);
-  } else if (file.path) {
-    await fs.copyFile(file.path, absolutePath);
-  } else {
+  if (!uploadBody) {
     throw new BadRequestError("Empty upload");
+  }
+
+  const storage = getSupabaseAdminClient().storage.from(getStorageBucket());
+
+  const upload = await storage.upload(storageFileName, uploadBody, {
+    contentType: mime,
+    upsert: false,
+  });
+
+  if (upload.error) {
+    throw new Error(`Failed to upload image: ${upload.error.message}`);
   }
 
   const [row] = await db
@@ -115,6 +107,8 @@ export async function createFromUpload(userId: string, file: UploadFile): Promis
     .returning();
 
   if (row === undefined) {
+    await storage.remove([storageFileName]);
+
     throw new Error("Failed to create image record");
   }
 
@@ -158,18 +152,12 @@ export async function remove(userId: string, imageId: string): Promise<void> {
     throw new NotFoundError("Image not found");
   }
 
-  const absolutePath = filePath(userId, row.storageFileName);
-
   await db.delete(userImages).where(eq(userImages.id, imageId));
 
-  try {
-    await fs.unlink(absolutePath);
-  } catch (err: unknown) {
-    const code = err && typeof err === "object" && "code" in err ? (err as { code: string }).code : "";
+  const { error } = await getSupabaseAdminClient().storage.from(getStorageBucket()).remove([row.storageFileName]);
 
-    if (code !== "ENOENT") {
-      console.warn(`[user-images] Failed to delete file ${absolutePath}: ${String(err)}`);
-    }
+  if (error) {
+    console.warn(`[user-images] Failed to delete storage object ${row.storageFileName}: ${error.message}`);
   }
 }
 
@@ -185,15 +173,13 @@ export async function getFileStreamForOwner(
     throw new NotFoundError("Image not found");
   }
 
-  const absolutePath = filePath(userId, row.storageFileName);
+  const { data, error } = await getSupabaseAdminClient().storage.from(getStorageBucket()).download(row.storageFileName);
 
-  try {
-    await fs.access(absolutePath);
-  } catch {
+  if (error) {
     throw new NotFoundError("Image file missing");
   }
 
-  const stream = createReadStream(absolutePath);
+  const stream = Readable.from(data.stream() as AsyncIterable<Uint8Array>);
 
   return { stream, mimeType: row.mimeType, sizeBytes: row.sizeBytes };
 }
@@ -218,23 +204,17 @@ export async function readFileBufferForOwner(
     return null;
   }
 
-  const absolutePath = filePath(userId, row.storageFileName);
+  const { data, error } = await getSupabaseAdminClient().storage.from(getStorageBucket()).download(row.storageFileName);
 
-  try {
-    const buffer = await fs.readFile(absolutePath);
-
-    return { buffer, mimeType: row.mimeType };
-  } catch (err: unknown) {
-    const code = err && typeof err === "object" && "code" in err ? (err as { code: string }).code : "";
-
-    if (code === "ENOENT") {
-      console.warn(`[user-images] file missing for export: ${absolutePath}`);
-    } else {
-      console.warn(`[user-images] failed to read for export: ${String(err)}`);
-    }
+  if (error) {
+    console.warn(`[user-images] storage object missing for export: ${row.storageFileName}`);
 
     return null;
   }
+
+  const buffer = Buffer.from(await data.arrayBuffer());
+
+  return { buffer, mimeType: row.mimeType };
 }
 
 export function serializeUserImage(row: UserImageRow) {

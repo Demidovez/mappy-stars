@@ -5,6 +5,7 @@ wrapper. The server helpers deliberately reproduce the old NestJS behavior (erro
 validation pipe, throttler) so the migration to Next.js routes was 1:1.
 
 Key files:
+
 - Server: `src/server/http/{errors,validate,rate-limit,uuid,auth}.ts`, `src/server/config/env.ts`
 - Client: `src/shared/api/{client,utils,types,auth-bridge}.ts`
 
@@ -45,13 +46,14 @@ DB-counted, not in-memory).
 
 ## Env config (`config/env.ts`)
 
-- `requireEnv(name)` — throws if missing/empty (used for `DATABASE_URL`, `JWT_REFRESH_SECRET`).
+- `requireEnv(name)` — throws if missing/empty (used for `DATABASE_URL` and Supabase server settings).
 - `getEnv(name)` / `getEnvNumber(name, fallback)` / `getEnvBool(name)` — soft accessors.
 
 ## The API client (`shared/api`)
 
 Base URL from `NEXT_PUBLIC_API_URL` (empty → same-origin `/api`). Three request flavors, all
 `credentials: "include"`:
+
 - `publicJsonRequest` — no auth (login, register, health, contact, guest project create).
 - `guestJsonRequest` — adds `X-Guest-Token`.
 - `authorizedJsonRequest` — goes through `authorizedFetch` (Bearer token + single-flight 401

@@ -1,5 +1,5 @@
 import { getApiBaseUrl } from "./api-base-url";
-import { authorizedFetch, postRefreshViaCookie, postRefreshWithLegacyBody } from "./auth-bridge";
+import { authorizedFetch } from "./auth-bridge";
 import { ApiRequestError, toErrorMessage } from "./http-error";
 import {
   type ApiUser,
@@ -124,16 +124,6 @@ export async function login(payload: { email: string; password: string }) {
     method: "POST",
     body: JSON.stringify(payload),
   });
-}
-
-/** Public refresh via HttpOnly cookie. Used on bootstrap and inside the auth bridge. */
-export async function refreshSession() {
-  return postRefreshViaCookie();
-}
-
-/** Migrate sessions that still have a refresh JWT in localStorage. */
-export async function refreshSessionWithLegacyToken(refreshToken: string) {
-  return postRefreshWithLegacyBody(refreshToken);
 }
 
 export async function logout() {
