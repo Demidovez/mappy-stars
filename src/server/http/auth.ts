@@ -1,5 +1,6 @@
 import { getServerAccountWithJwt } from "@/server/appwrite/client";
 
+import { getAuthTokenFromRequest } from "./auth-cookie";
 import { UnauthorizedError } from "./errors";
 
 export interface AuthenticatedUser {
@@ -12,13 +13,16 @@ export interface AuthenticatedUser {
  * Parses the Appwrite JWT from Authorization and verifies it via Account API.
  */
 export async function getAuthUser(req: Request): Promise<AuthenticatedUser> {
-  const header = req.headers.get("authorization") ?? "";
-  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : null;
+  const token = getAuthTokenFromRequest(req);
 
   if (!token) {
     throw new UnauthorizedError();
   }
 
+  return verifyAuthToken(token);
+}
+
+export async function verifyAuthToken(token: string): Promise<AuthenticatedUser> {
   try {
     const authUser = await getServerAccountWithJwt(token).get();
 

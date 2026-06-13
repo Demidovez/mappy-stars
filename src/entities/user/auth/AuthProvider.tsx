@@ -5,13 +5,11 @@ import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import {
   login as loginRequest,
   logout as logoutRequest,
+  refreshAuth,
   registerAuthSessionBridge,
   register as registerRequest,
   unregisterAuthSessionBridge,
 } from "@/shared/api";
-import { getApiBaseUrl } from "@/shared/api/api-base-url";
-import { type ApiUser } from "@/shared/api/types";
-import { getAppwriteAccount } from "@/shared/appwrite/client";
 
 import { AuthContext } from "./auth-context";
 import { type AuthContextValue, type AuthSession } from "./auth-types";
@@ -27,49 +25,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setSession(nextSession);
   }, []);
 
-  const profileLoadByTokenRef = useRef(new Map<string, Promise<AuthSession>>());
-
-  const loadProfileSession = useCallback(async (accessToken: string): Promise<AuthSession> => {
-    const inflight = profileLoadByTokenRef.current.get(accessToken);
-
-    if (inflight) {
-      return inflight;
-    }
-
-    async function fetchProfileFromToken(token: string): Promise<AuthSession> {
-      const response = await fetch(`${getApiBaseUrl()}/auth/me`, {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        cache: "no-store",
-      });
-
-      if (!response.ok) {
-        throw new Error(response.statusText || "Failed to load profile");
-      }
-
-      const user = (await response.json()) as ApiUser;
-
-      return { accessToken: token, user };
-    }
-
-    const promise = fetchProfileFromToken(accessToken);
-
-    profileLoadByTokenRef.current.set(accessToken, promise);
-
-    try {
-      return await promise;
-    } finally {
-      profileLoadByTokenRef.current.delete(accessToken);
-    }
-  }, []);
-
-  const createAccessToken = useCallback(async (): Promise<string> => {
-    const account = getAppwriteAccount();
-    const jwt = await account.createJWT();
-
-    return jwt.jwt;
+  const toSession = useCallback((pack: { accessToken: string; user: AuthSession["user"] }): AuthSession => {
+    return { accessToken: pack.accessToken, user: pack.user };
   }, []);
 
   type AuthReady = {
@@ -103,34 +60,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useLayoutEffect(() => {
     registerAuthSessionBridge({
       getSession: () => sessionRef.current,
-      applySession: (s) => {
-        updateSession({
-          accessToken: s.accessToken,
-          user: s.user,
-        });
+      applySession: (nextSession) => {
+        updateSession(nextSession);
       },
       clearSession: () => updateSession(null),
-      refreshSession: async () => {
-        const accessToken = await createAccessToken();
-
-        return loadProfileSession(accessToken);
-      },
+      refreshSession: async () => toSession(await refreshAuth()),
       whenReady: () => getAuthReady().promise,
     });
 
     return () => unregisterAuthSessionBridge();
-  }, [createAccessToken, getAuthReady, loadProfileSession, updateSession]);
+  }, [getAuthReady, toSession, updateSession]);
 
   useEffect(() => {
     const bootstrap = async () => {
       try {
-        const account = getAppwriteAccount();
-
-        await account.get();
-
-        const accessToken = await createAccessToken();
-
-        setSession(await loadProfileSession(accessToken));
+        setSession(toSession(await refreshAuth()));
       } catch {
         setSession(null);
       } finally {
@@ -140,41 +84,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
 
     void bootstrap();
-  }, [createAccessToken, getAuthReady, loadProfileSession]);
+  }, [getAuthReady, toSession]);
 
   const login = useCallback(
     async (payload: { email: string; password: string }) => {
-      const account = getAppwriteAccount();
-      const pack = await loginRequest(payload);
-
-      await account.createEmailPasswordSession(payload);
-
-      updateSession({ accessToken: pack.accessToken, user: pack.user });
+      updateSession(toSession(await loginRequest(payload)));
     },
-    [updateSession],
+    [toSession, updateSession],
   );
 
   const register = useCallback(
     async (payload: { email: string; password: string; displayName?: string }) => {
-      const account = getAppwriteAccount();
-      const pack = await registerRequest(payload);
-
-      await account.createEmailPasswordSession({
-        email: payload.email,
-        password: payload.password,
-      });
-
-      updateSession({ accessToken: pack.accessToken, user: pack.user });
+      updateSession(toSession(await registerRequest(payload)));
     },
-    [updateSession],
+    [toSession, updateSession],
   );
 
   const logout = useCallback(() => {
     const runLogout = async () => {
-      const account = getAppwriteAccount();
-
       try {
-        await account.deleteSession({ sessionId: "current" });
         await logoutRequest();
       } catch {
         /* ignore network errors; always clear local session */
@@ -193,11 +121,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
 
-    const accessToken = await createAccessToken();
-    const next = await loadProfileSession(accessToken);
-
-    updateSession(next);
-  }, [createAccessToken, loadProfileSession, updateSession]);
+    updateSession(toSession(await refreshAuth()));
+  }, [toSession, updateSession]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

@@ -12,8 +12,8 @@ Key files: `.env.example`, `next.config.ts`, `Dockerfile`, `docker-compose.yml`,
 
 | Variable                                       | Purpose                                                                   |
 | ---------------------------------------------- | ------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_APPWRITE_ENDPOINT`                | Appwrite API URL (e.g. `https://appwrite.shoomit.com/v1`)                 |
-| `NEXT_PUBLIC_APPWRITE_PROJECT_ID`              | Appwrite project id (`mappy-stars`)                                       |
+| `APPWRITE_ENDPOINT`                            | Appwrite API URL (e.g. `https://appwrite.shoomit.com/v1`)                 |
+| `APPWRITE_PROJECT_ID`                          | Appwrite project id (`mappy-stars`)                                       |
 | `APPWRITE_API_KEY`                             | server-only key (`databases.*`, `users.*`, `files.*`)                     |
 | `APPWRITE_DATABASE_ID`                         | TablesDB database (`mappy_stars_dev` locally, `mappy_stars_prod` in prod) |
 | `APPWRITE_STORAGE_BUCKET`                      | private user image bucket                                                 |

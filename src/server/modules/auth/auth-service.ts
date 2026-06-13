@@ -2,6 +2,7 @@ import { ID, Query } from "node-appwrite";
 
 import { createEphemeralAccount, getServerUsers } from "@/server/appwrite/client";
 import { type UserRow } from "@/server/db/types";
+import { verifyAuthToken } from "@/server/http/auth";
 import { BadRequestError, ConflictError, UnauthorizedError } from "@/server/http/errors";
 import { sendWelcomeEmail } from "@/server/modules/notifications/notifications-service";
 import { normalizeEmail } from "@/server/modules/users/normalize-email";
@@ -127,4 +128,14 @@ export async function getProfile(input: { email: string; userId: string; display
   });
 
   return serializeUser(user);
+}
+
+export async function refreshSession(token: string) {
+  const authUser = await verifyAuthToken(token);
+  const jwt = await getServerUsers().createJWT(authUser.userId);
+
+  return {
+    accessToken: jwt.jwt,
+    user: await getProfile(authUser),
+  };
 }

@@ -133,6 +133,13 @@ export async function logout() {
   });
 }
 
+export async function refreshAuth() {
+  return publicJsonRequest<AuthResponse>("/auth/refresh", {
+    method: "POST",
+    body: JSON.stringify({}),
+  });
+}
+
 export async function getProfile() {
   return authorizedJsonRequest<ApiUser>("/auth/me", { method: "GET" });
 }

@@ -20,7 +20,7 @@ Run once per environment (or in CI) to create tables and columns idempotently:
 npm run appwrite:bootstrap
 ```
 
-Requires `NEXT_PUBLIC_APPWRITE_ENDPOINT`, `NEXT_PUBLIC_APPWRITE_PROJECT_ID`, and
+Requires `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID`, and
 `APPWRITE_API_KEY` with `databases.*`, `users.*`, and `files.*` scopes.
 
 ## Access layer
