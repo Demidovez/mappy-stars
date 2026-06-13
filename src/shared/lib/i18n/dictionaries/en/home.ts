@@ -2,6 +2,7 @@ export const home = {
   homeNavAbout: "About",
   homeNavServices: "Plans",
   homeNavExamples: "Examples",
+  homePageTitle: "Mappy Stars - Your date. Your stars. Your story",
   homeHeroTitle: "Your date\nYour stars\nYour story",
   homeHeroTitleLead: "Your date\nYour stars\nYour ",
   homeHeroTitleEmphasis: "story",

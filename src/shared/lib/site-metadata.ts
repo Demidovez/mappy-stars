@@ -7,10 +7,6 @@ import type { Metadata } from "next";
 export const SITE_NAME = "Mappy Stars";
 export const DEFAULT_SITE_URL = "https://mappy-stars.shoomit.com";
 
-export const OG_IMAGE_PATH = "/examples/example-1.png";
-export const OG_IMAGE_WIDTH = 817;
-export const OG_IMAGE_HEIGHT = 1155;
-
 const KEYWORDS_EN = [
   "star map",
   "star map poster",
@@ -50,17 +46,12 @@ export function getSiteUrl(): string {
   return DEFAULT_SITE_URL;
 }
 
-function heroTitle(locale: Locale): string {
-  return getDictionary(locale).homeHeroTitle.replace(/\n/g, " ");
-}
-
 function absoluteUrl(path: string): string {
   return new URL(path, `${getSiteUrl()}/`).toString();
 }
 
 type BuildSocialMetadataInput = {
   description: string;
-  imageAlt: string;
   locale: Locale;
   title: string;
   noIndex?: boolean;
@@ -70,7 +61,6 @@ type BuildSocialMetadataInput = {
 export function buildSocialMetadata(input: BuildSocialMetadataInput): Metadata {
   const canonicalPath = input.path ?? "/";
   const canonicalUrl = absoluteUrl(canonicalPath);
-  const imageUrl = absoluteUrl(OG_IMAGE_PATH);
   const keywords = input.locale === "ru" ? KEYWORDS_RU : KEYWORDS_EN;
 
   return {
@@ -116,27 +106,11 @@ export function buildSocialMetadata(input: BuildSocialMetadataInput): Metadata {
       url: canonicalUrl,
       locale: input.locale === "ru" ? "ru_RU" : "en_US",
       alternateLocale: input.locale === "ru" ? ["en_US"] : ["ru_RU"],
-      images: [
-        {
-          url: imageUrl,
-          secureUrl: imageUrl,
-          width: OG_IMAGE_WIDTH,
-          height: OG_IMAGE_HEIGHT,
-          alt: input.imageAlt,
-          type: "image/png",
-        },
-      ],
     },
     twitter: {
       card: "summary_large_image",
       title: input.title,
       description: input.description,
-      images: {
-        url: imageUrl,
-        alt: input.imageAlt,
-        width: OG_IMAGE_WIDTH,
-        height: OG_IMAGE_HEIGHT,
-      },
     },
     appleWebApp: {
       capable: true,
@@ -151,14 +125,13 @@ export function buildSocialMetadata(input: BuildSocialMetadataInput): Metadata {
 
 export function buildRootMetadata(locale: Locale): Metadata {
   const dictionary = getDictionary(locale);
-  const title = heroTitle(locale);
+  const title = dictionary.homePageTitle;
 
   return {
     ...buildSocialMetadata({
       locale,
       title,
       description: dictionary.homeHeroSubtitle,
-      imageAlt: dictionary.homeHeroPosterAlt,
       path: "/",
     }),
     title: {
@@ -175,7 +148,6 @@ export function buildPrivacyMetadata(locale: Locale): Metadata {
     locale,
     title: dictionary.privacyPageTitle,
     description: dictionary.privacyS1Body.slice(0, 160),
-    imageAlt: dictionary.homeHeroPosterAlt,
     path: "/privacy",
   });
 }
@@ -187,7 +159,6 @@ export function buildTermsMetadata(locale: Locale): Metadata {
     locale,
     title: dictionary.termsPageTitle,
     description: dictionary.termsS1Body.slice(0, 160),
-    imageAlt: dictionary.homeHeroPosterAlt,
     path: "/terms",
   });
 }
@@ -197,7 +168,6 @@ export function buildNoIndexMetadata(locale: Locale, title: string, description:
     locale,
     title,
     description,
-    imageAlt: getDictionary(locale).homeHeroPosterAlt,
     noIndex: true,
     path,
   });
