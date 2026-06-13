@@ -2,7 +2,13 @@
 
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { logout as logoutRequest, registerAuthSessionBridge, unregisterAuthSessionBridge } from "@/shared/api";
+import {
+  login as loginRequest,
+  logout as logoutRequest,
+  registerAuthSessionBridge,
+  register as registerRequest,
+  unregisterAuthSessionBridge,
+} from "@/shared/api";
 import { getApiBaseUrl } from "@/shared/api/api-base-url";
 import { type ApiUser } from "@/shared/api/types";
 import { getAppwriteAccount } from "@/shared/appwrite/client";
@@ -66,6 +72,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return jwt.jwt;
   }, []);
 
+  const authReadyRef = useRef<{
+    promise: Promise<void>;
+    resolve: () => void;
+  } | null>(null);
+
+  if (!authReadyRef.current) {
+    let resolveReady!: () => void;
+
+    authReadyRef.current = {
+      promise: new Promise<void>((resolve) => {
+        resolveReady = resolve;
+      }),
+      resolve: () => resolveReady(),
+    };
+  }
+
   useLayoutEffect(() => {
     registerAuthSessionBridge({
       getSession: () => sessionRef.current,
@@ -81,6 +103,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
         return loadProfileSession(accessToken);
       },
+      whenReady: () => authReadyRef.current!.promise,
     });
 
     return () => unregisterAuthSessionBridge();
@@ -100,6 +123,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setSession(null);
       } finally {
         setIsLoading(false);
+        authReadyRef.current?.resolve();
       }
     };
 
@@ -109,37 +133,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const login = useCallback(
     async (payload: { email: string; password: string }) => {
       const account = getAppwriteAccount();
+      const pack = await loginRequest(payload);
 
       await account.createEmailPasswordSession(payload);
 
-      const accessToken = await createAccessToken();
-
-      updateSession(await loadProfileSession(accessToken));
+      updateSession({ accessToken: pack.accessToken, user: pack.user });
     },
-    [createAccessToken, loadProfileSession, updateSession],
+    [updateSession],
   );
 
   const register = useCallback(
     async (payload: { email: string; password: string; displayName?: string }) => {
       const account = getAppwriteAccount();
-
-      await account.create({
-        userId: crypto.randomUUID(),
-        email: payload.email,
-        password: payload.password,
-        name: payload.displayName,
-      });
+      const pack = await registerRequest(payload);
 
       await account.createEmailPasswordSession({
         email: payload.email,
         password: payload.password,
       });
 
-      const accessToken = await createAccessToken();
-
-      updateSession(await loadProfileSession(accessToken));
+      updateSession({ accessToken: pack.accessToken, user: pack.user });
     },
-    [createAccessToken, loadProfileSession, updateSession],
+    [updateSession],
   );
 
   const logout = useCallback(() => {

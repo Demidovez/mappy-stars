@@ -9,7 +9,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { Client, TablesDB } from "node-appwrite";
+import { Client, Storage, TablesDB } from "node-appwrite";
 
 const DATABASE_IDS = ["mappy_stars_dev", "mappy_stars_prod"];
 
@@ -60,6 +60,12 @@ if (!endpoint || !projectId || !apiKey) {
 
 const client = new Client().setEndpoint(endpoint).setProject(projectId).setKey(apiKey);
 const tablesDb = new TablesDB(client);
+const storage = new Storage(client);
+
+const STORAGE_BUCKETS = [
+  { bucketId: "mappy-stars-dev-user-images", name: "Mappy Stars Dev User Images" },
+  { bucketId: "mappy-stars-prod-user-images", name: "Mappy Stars Prod User Images" },
+];
 
 const tablePermissions = [];
 
@@ -213,6 +219,7 @@ async function bootstrapExportJobs(databaseId) {
   await ensureVarchar(databaseId, tableId, "fileName", 255, false);
   await ensureVarchar(databaseId, tableId, "mimeType", 127, false);
   await ensureLongtext(databaseId, tableId, "payloadBase64", false);
+  await ensureVarchar(databaseId, tableId, "storageFileId", 64, false);
   await ensureText(databaseId, tableId, "errorMessage", false);
   await ensureDatetime(databaseId, tableId, "createdAt", true);
   await ensureDatetime(databaseId, tableId, "updatedAt", true);
@@ -258,6 +265,25 @@ async function bootstrapPayments(databaseId) {
   await ensureDatetime(databaseId, tableId, "createdAt", true);
 }
 
+async function ensureStorageBucket(bucketId, name) {
+  await ignoreConflict(async () => {
+    await storage.createBucket({
+      bucketId,
+      name,
+      permissions: [],
+      fileSecurity: true,
+      enabled: true,
+    });
+    console.log(`[bootstrap] created storage bucket ${bucketId}`);
+  });
+}
+
+async function bootstrapStorage() {
+  for (const bucket of STORAGE_BUCKETS) {
+    await ensureStorageBucket(bucket.bucketId, bucket.name);
+  }
+}
+
 async function bootstrapDatabase(databaseId) {
   const label = databaseId === "mappy_stars_dev" ? "Mappy Stars Dev" : "Mappy Stars Prod";
 
@@ -276,5 +302,7 @@ async function bootstrapDatabase(databaseId) {
 for (const databaseId of DATABASE_IDS) {
   await bootstrapDatabase(databaseId);
 }
+
+await bootstrapStorage();
 
 console.log("[bootstrap] all databases ready");

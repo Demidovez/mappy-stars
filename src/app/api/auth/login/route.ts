@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { withErrorHandling } from "@/server/http/errors";
+import { rateLimit } from "@/server/http/rate-limit";
 import { parseJson } from "@/server/http/validate";
 import { login } from "@/server/modules/auth/auth-service";
 import { loginSchema } from "@/server/modules/auth/schemas";
@@ -9,6 +10,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export const POST = withErrorHandling(async (req: Request) => {
+  rateLimit(req, { bucket: "auth-login", limit: 10, windowMs: 60_000 });
+
   const dto = await parseJson(req, loginSchema);
   const pack = await login(dto);
 

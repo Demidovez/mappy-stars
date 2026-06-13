@@ -2,7 +2,10 @@ import { z } from "zod";
 
 export const registerSchema = z
   .object({
-    email: z.string().email(),
+    email: z
+      .string()
+      .email()
+      .transform((value) => value.trim().toLowerCase()),
     password: z.string().min(8),
     displayName: z.string().optional(),
   })
@@ -10,7 +13,10 @@ export const registerSchema = z
 
 export const loginSchema = z
   .object({
-    email: z.string().email(),
+    email: z
+      .string()
+      .email()
+      .transform((value) => value.trim().toLowerCase()),
     password: z.string().min(8),
   })
   .strict();

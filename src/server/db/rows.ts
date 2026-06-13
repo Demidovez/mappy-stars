@@ -43,7 +43,16 @@ function parseJsonObject(value: unknown): Record<string, unknown> {
 }
 
 export function mapRow<T extends { id: string }>(row: AppwriteRow): T {
-  const { $id, $createdAt, $updatedAt, ...rest } = row;
+  const {
+    $id,
+    $createdAt,
+    $updatedAt,
+    $databaseId: _databaseId,
+    $tableId: _tableId,
+    $permissions: _permissions,
+    $sequence: _sequence,
+    ...rest
+  } = row;
 
   return {
     id: $id,
@@ -66,7 +75,7 @@ export function toRowData(data: Record<string, unknown>): Record<string, unknown
       continue;
     }
 
-    if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+    if (value !== null && typeof value === "object") {
       output[key] = JSON.stringify(value);
       continue;
     }

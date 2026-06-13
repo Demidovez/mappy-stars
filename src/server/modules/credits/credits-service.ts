@@ -1,10 +1,16 @@
 import * as creditTransactionsRepo from "@/server/db/repositories/credit-transactions";
 import * as usersRepo from "@/server/db/repositories/users";
-import { InsufficientCreditsError, NotFoundError } from "@/server/http/errors";
+import { BadRequestError, InsufficientCreditsError, NotFoundError } from "@/server/http/errors";
 
 export type CreditReason = "export_debit" | "export_refund" | "plus_purchase" | "signup_grant" | "topup_purchase";
 
 type Metadata = Record<string, unknown>;
+
+function assertPositiveAmount(amount: number): void {
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new BadRequestError("Credit amount must be positive");
+  }
+}
 
 export async function grantCredits(
   userId: string,
@@ -12,6 +18,8 @@ export async function grantCredits(
   reason: CreditReason,
   metadata: Metadata = {},
 ): Promise<number> {
+  assertPositiveAmount(amount);
+
   const balanceAfter = await usersRepo.incrementCredits(userId, amount);
   const user = await usersRepo.findById(userId);
 
@@ -36,6 +44,8 @@ export async function debitCredits(
   reason: CreditReason,
   metadata: Metadata = {},
 ): Promise<number> {
+  assertPositiveAmount(amount);
+
   const balanceAfter = await usersRepo.decrementCreditsIfEnough(userId, amount);
 
   if (balanceAfter === null) {

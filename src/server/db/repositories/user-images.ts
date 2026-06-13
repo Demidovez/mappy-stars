@@ -2,6 +2,7 @@ import { ID, Query } from "node-appwrite";
 
 import { getServerTablesDb } from "@/server/appwrite/client";
 import { getAppwriteDatabaseId } from "@/server/appwrite/config";
+import { listAllRows } from "@/server/db/pagination";
 import { type AppwriteRow, mapRow, rowParsers, toRowData } from "@/server/db/rows";
 import { TableId } from "@/server/db/tables";
 
@@ -29,13 +30,13 @@ function parseUserImage(row: AppwriteRow): UserImageRow {
 }
 
 export async function listForUser(userId: string): Promise<UserImageRow[]> {
-  const result = await getServerTablesDb().listRows({
+  const rows = await listAllRows({
     databaseId: databaseId(),
     tableId: TableId.userImages,
     queries: [Query.equal("userId", userId), Query.orderDesc("$createdAt")],
   });
 
-  return result.rows.map(parseUserImage);
+  return rows.map(parseUserImage);
 }
 
 export async function findByIdForUser(userId: string, imageId: string): Promise<null | UserImageRow> {

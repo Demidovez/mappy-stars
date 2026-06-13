@@ -10,6 +10,7 @@ type AuthBridgeHandlers = {
   clearSession: () => void;
   getSession: () => AuthBridgeSession | null;
   refreshSession: () => Promise<AuthBridgeSession>;
+  whenReady: () => Promise<void>;
 };
 
 let handlers: AuthBridgeHandlers | null = null;
@@ -71,21 +72,41 @@ export async function authorizedFetch(input: string, init: RequestInit = {}): Pr
     return { ...init, headers, credentials: "include" };
   };
 
+  await h.whenReady();
+
   let session = h.getSession();
 
-  session ??= await refreshSessionSingleFlight();
+  if (!session) {
+    try {
+      session = await refreshSessionSingleFlight();
+    } catch {
+      throw new Error("Not authenticated");
+    }
+  }
 
   let response = await fetch(input, mergeAuth(session.accessToken));
 
   if (response.status === 401) {
-    await refreshSessionSingleFlight();
+    try {
+      await refreshSessionSingleFlight();
+    } catch {
+      h.clearSession();
+      throw new Error("Not authenticated");
+    }
+
     session = h.getSession();
 
     if (!session) {
+      h.clearSession();
       throw new Error("Not authenticated");
     }
 
     response = await fetch(input, mergeAuth(session.accessToken));
+
+    if (response.status === 401) {
+      h.clearSession();
+      throw new Error("Not authenticated");
+    }
   }
 
   return response;

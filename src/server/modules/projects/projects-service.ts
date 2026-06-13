@@ -3,7 +3,8 @@ import { randomBytes } from "node:crypto";
 import { hashGuestToken, verifyGuestToken } from "@/server/auth/guest-token";
 import { getEnv } from "@/server/config/env";
 import * as projectsRepo from "@/server/db/repositories/projects";
-import { ForbiddenError, NotFoundError, ServiceUnavailableError } from "@/server/http/errors";
+import * as userImagesRepo from "@/server/db/repositories/user-images";
+import { BadRequestError, ForbiddenError, NotFoundError, ServiceUnavailableError } from "@/server/http/errors";
 import {
   createStarterElements,
   normalizeCanvasSettings,
@@ -27,6 +28,22 @@ function isForceSaveFailure(): boolean {
   const v = getEnv("FORCE_EDITOR_SAVE_FAILURE");
 
   return v === "true" || v === "1";
+}
+
+async function assertOwnedUserImage(userId: null | string, imageId: null | string): Promise<void> {
+  if (!imageId) {
+    return;
+  }
+
+  if (!userId) {
+    throw new BadRequestError("Invalid poster background image");
+  }
+
+  const image = await userImagesRepo.findByIdForUser(userId, imageId);
+
+  if (!image) {
+    throw new BadRequestError("Invalid poster background image");
+  }
 }
 
 export async function listForUser(userId: string) {
@@ -119,6 +136,13 @@ export async function claimGuestProject(projectId: string, guestToken: string, u
 }
 
 async function updateEditorStateOnEntity(project: ProjectWithElements, dto: UpdateEditorStateInput) {
+  const nextBackgroundImageId =
+    dto.posterBackgroundUserImageId !== undefined
+      ? dto.posterBackgroundUserImageId
+      : project.posterBackgroundUserImageId;
+
+  await assertOwnedUserImage(project.ownerId, nextBackgroundImageId);
+
   const canvas = normalizeCanvasSettings({
     posterWidth: dto.posterWidth ?? project.posterWidth,
     posterHeight: dto.posterHeight ?? project.posterHeight,
@@ -179,6 +203,13 @@ export async function getEditorState(projectId: string, userId: string) {
 
 export async function updateProjectMetadata(projectId: string, userId: string, dto: UpdateProjectInput) {
   const project = await getOwnedProject(projectId, userId);
+
+  const nextBackgroundImageId =
+    dto.posterBackgroundUserImageId !== undefined
+      ? dto.posterBackgroundUserImageId
+      : project.posterBackgroundUserImageId;
+
+  await assertOwnedUserImage(userId, nextBackgroundImageId);
 
   const canvas = normalizeCanvasSettings({
     posterWidth: dto.posterWidth ?? project.posterWidth,

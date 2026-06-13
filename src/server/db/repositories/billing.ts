@@ -1,4 +1,4 @@
-import { ID } from "node-appwrite";
+import { ID, Query } from "node-appwrite";
 
 import { getServerTablesDb } from "@/server/appwrite/client";
 import { getAppwriteDatabaseId } from "@/server/appwrite/config";
@@ -42,6 +42,42 @@ function parsePayment(row: AppwriteRow): PaymentRow {
     status: String(row.status ?? "completed"),
     createdAt: rowParsers.parseDate(row.$createdAt),
   };
+}
+
+export async function findActiveSubscription(userId: string): Promise<null | SubscriptionRow> {
+  const result = await getServerTablesDb().listRows({
+    databaseId: databaseId(),
+    tableId: TableId.subscriptions,
+    queries: [Query.equal("userId", userId), Query.equal("status", "active"), Query.limit(1)],
+  });
+
+  const row = result.rows[0];
+
+  return row ? parseSubscription(row) : null;
+}
+
+export async function endActiveSubscriptions(userId: string): Promise<void> {
+  const result = await getServerTablesDb().listRows({
+    databaseId: databaseId(),
+    tableId: TableId.subscriptions,
+    queries: [Query.equal("userId", userId), Query.equal("status", "active"), Query.limit(100)],
+  });
+
+  const endedAt = new Date();
+
+  await Promise.all(
+    result.rows.map((row) =>
+      getServerTablesDb().updateRow({
+        databaseId: databaseId(),
+        tableId: TableId.subscriptions,
+        rowId: row.$id,
+        data: toRowData({
+          status: "ended",
+          endedAt,
+        }),
+      }),
+    ),
+  );
 }
 
 export async function insertSubscription(input: {

@@ -68,6 +68,7 @@ export interface ExportJobRow {
   payloadBase64: null | string;
   projectId: string;
   status: string;
+  storageFileId: null | string;
   updatedAt: Date;
   userId: string;
 }

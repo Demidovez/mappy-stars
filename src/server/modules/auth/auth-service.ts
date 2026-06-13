@@ -2,8 +2,9 @@ import { ID, Query } from "node-appwrite";
 
 import { createEphemeralAccount, getServerUsers } from "@/server/appwrite/client";
 import { type UserRow } from "@/server/db/types";
-import { ConflictError, UnauthorizedError } from "@/server/http/errors";
+import { BadRequestError, ConflictError, UnauthorizedError } from "@/server/http/errors";
 import { sendWelcomeEmail } from "@/server/modules/notifications/notifications-service";
+import { normalizeEmail } from "@/server/modules/users/normalize-email";
 import * as usersService from "@/server/modules/users/users-service";
 
 import type { LoginInput, RegisterInput } from "./schemas";
@@ -21,8 +22,10 @@ export function serializeUser(user: UserRow) {
 }
 
 async function resolveAuthUserId(email: string): Promise<string> {
+  const normalizedEmail = normalizeEmail(email);
+
   const list = await getServerUsers().list({
-    queries: [Query.equal("email", email)],
+    queries: [Query.equal("email", normalizedEmail)],
     total: false,
   });
 
@@ -35,19 +38,30 @@ async function resolveAuthUserId(email: string): Promise<string> {
   return authUser.$id;
 }
 
-async function createAccessTokenForCredentials(email: string, password: string, userId?: string): Promise<string> {
+async function createAccessTokenForCredentials(
+  email: string,
+  password: string,
+  userId?: string,
+): Promise<{ accessToken: string; userId: string }> {
+  const normalizedEmail = normalizeEmail(email);
   const account = createEphemeralAccount();
 
-  await account.createEmailPasswordSession({ email, password });
+  const session = await account.createEmailPasswordSession({
+    email: normalizedEmail,
+    password,
+  });
 
-  const resolvedUserId = userId ?? (await resolveAuthUserId(email));
+  const resolvedUserId = userId ?? (await resolveAuthUserId(normalizedEmail));
   const jwt = await getServerUsers().createJWT(resolvedUserId);
 
-  return jwt.jwt;
+  await account.deleteSession({ sessionId: session.$id }).catch(() => undefined);
+
+  return { accessToken: jwt.jwt, userId: resolvedUserId };
 }
 
 export async function register(dto: RegisterInput) {
-  const existing = await usersService.findByEmail(dto.email);
+  const email = normalizeEmail(dto.email);
+  const existing = await usersService.findByEmail(email);
 
   if (existing) {
     throw new ConflictError("User with this email already exists");
@@ -58,52 +72,57 @@ export async function register(dto: RegisterInput) {
   try {
     await getServerUsers().create({
       userId,
-      email: dto.email,
+      email,
       password: dto.password,
       name: dto.displayName ?? undefined,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Registration failed";
 
-    throw new UnauthorizedError(message);
+    if (message.toLowerCase().includes("already exists")) {
+      throw new ConflictError("User with this email already exists");
+    }
+
+    throw new BadRequestError(message);
   }
 
   const user = await usersService.ensureUser({
     id: userId,
-    email: dto.email,
+    email,
     displayName: dto.displayName,
   });
 
   await sendWelcomeEmail(user.email, user.displayName);
 
-  const accessToken = await createAccessTokenForCredentials(dto.email, dto.password, userId);
+  const { accessToken } = await createAccessTokenForCredentials(email, dto.password, userId);
 
   return { accessToken, user: serializeUser(user) };
 }
 
 export async function login(dto: LoginInput) {
-  let accessToken: string;
+  const email = normalizeEmail(dto.email);
+
+  let authResult: { accessToken: string; userId: string };
 
   try {
-    accessToken = await createAccessTokenForCredentials(dto.email, dto.password);
+    authResult = await createAccessTokenForCredentials(email, dto.password);
   } catch {
     throw new UnauthorizedError("Invalid email or password");
   }
 
-  const authUserId = await resolveAuthUserId(dto.email);
-
   const user = await usersService.ensureUser({
-    id: authUserId,
-    email: dto.email,
+    id: authResult.userId,
+    email,
+    displayName: undefined,
   });
 
-  return { accessToken, user: serializeUser(user) };
+  return { accessToken: authResult.accessToken, user: serializeUser(user) };
 }
 
 export async function getProfile(input: { email: string; userId: string; displayName?: string }) {
   const user = await usersService.ensureUser({
     id: input.userId,
-    email: input.email,
+    email: normalizeEmail(input.email),
     displayName: input.displayName,
   });
 

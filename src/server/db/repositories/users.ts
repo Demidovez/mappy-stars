@@ -109,27 +109,29 @@ export async function incrementCredits(id: string, amount: number): Promise<numb
 }
 
 export async function decrementCreditsIfEnough(id: string, amount: number): Promise<null | number> {
-  const current = await findById(id);
-
-  if (!current || current.credits < amount) {
+  if (!Number.isFinite(amount) || amount <= 0) {
     return null;
   }
 
-  const row = await getServerTablesDb().decrementRowColumn({
-    databaseId: databaseId(),
-    tableId: TableId.users,
-    rowId: id,
-    column: "credits",
-    value: amount,
-  });
+  try {
+    const row = await getServerTablesDb().decrementRowColumn({
+      databaseId: databaseId(),
+      tableId: TableId.users,
+      rowId: id,
+      column: "credits",
+      value: amount,
+    });
 
-  const credits = Number(row.credits ?? 0);
+    const credits = Number(row.credits ?? 0);
 
-  if (credits < 0) {
-    await incrementCredits(id, amount);
+    if (credits < 0) {
+      await incrementCredits(id, amount);
 
+      return null;
+    }
+
+    return credits;
+  } catch {
     return null;
   }
-
-  return credits;
 }

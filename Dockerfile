@@ -34,7 +34,6 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV HOSTNAME=0.0.0.0
 ENV PORT=3000
-ENV USER_UPLOADS_DIR=/data/user-uploads
 
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
@@ -47,7 +46,6 @@ COPY --from=builder /app/star-map-assets ./star-map-assets
 COPY --from=builder /app/node_modules/canvas ./node_modules/canvas
 COPY --from=builder /app/node_modules/@resvg ./node_modules/@resvg
 
-RUN mkdir -p /data/user-uploads && chown -R node:node /data
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]

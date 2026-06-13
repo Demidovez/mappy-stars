@@ -7,11 +7,17 @@ import { InputFile } from "node-appwrite/file";
 
 import { getServerStorage } from "@/server/appwrite/client";
 import { getAppwriteStorageBucket } from "@/server/appwrite/config";
+import * as projectsRepo from "@/server/db/repositories/projects";
 import * as userImagesRepo from "@/server/db/repositories/user-images";
 import { type UserImageRow } from "@/server/db/types";
 import { BadRequestError, NotFoundError } from "@/server/http/errors";
 
-import { extensionForMime, USER_IMAGE_ALLOWED_MIME_TYPES, USER_IMAGE_MAX_BYTES } from "./user-images.constants";
+import {
+  extensionForMime,
+  matchesDeclaredMime,
+  USER_IMAGE_ALLOWED_MIME_TYPES,
+  USER_IMAGE_MAX_BYTES,
+} from "./user-images.constants";
 
 /** Minimal shape of a multipart upload (replaces Express.Multer.File). */
 export interface UploadFile {
@@ -68,13 +74,17 @@ export async function createFromUpload(userId: string, file: UploadFile): Promis
     throw new BadRequestError(`Image must be at most ${USER_IMAGE_MAX_BYTES / (1024 * 1024)} MB`);
   }
 
-  const displayName = sanitizeDisplayName(file.originalname);
   const uploadBody = file.buffer.length > 0 ? file.buffer : null;
 
   if (!uploadBody) {
     throw new BadRequestError("Empty upload");
   }
 
+  if (!matchesDeclaredMime(uploadBody, mime)) {
+    throw new BadRequestError("Unsupported image type");
+  }
+
+  const displayName = sanitizeDisplayName(file.originalname);
   const storageFileId = ID.unique();
   const fileName = `${userId}/${randomUUID()}.${ext}`;
 
@@ -133,6 +143,7 @@ export async function remove(userId: string, imageId: string): Promise<void> {
   }
 
   await userImagesRepo.remove(imageId);
+  await projectsRepo.clearPosterBackgroundImageReferences(imageId);
 
   await getServerStorage()
     .deleteFile({ bucketId: getStorageBucket(), fileId: row.storageFileId })

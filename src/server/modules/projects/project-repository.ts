@@ -20,7 +20,7 @@ export async function insertElements(projectId: string, elements: NormalizedElem
     return;
   }
 
-  await projectsRepo.replaceElements(
+  await projectsRepo.insertElements(
     projectId,
     elements.map((element) => ({
       id: element.id,

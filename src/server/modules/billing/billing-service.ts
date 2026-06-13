@@ -36,7 +36,18 @@ interface FulfillResult {
 
 async function fulfillPurchase(userId: string, kind: CheckoutKind, quantity: number): Promise<FulfillResult> {
   if (kind === "plus_plan") {
+    const user = await usersService.findById(userId);
+
+    if (!user) {
+      throw new BadRequestError("User not found");
+    }
+
+    if (user.subscriptionTier === SubscriptionTier.Plus) {
+      throw new BadRequestError("PLUS plan is already active");
+    }
+
     await usersService.updateSubscriptionTier(userId, SubscriptionTier.Plus);
+    await billingRepo.endActiveSubscriptions(userId);
 
     const newBalance = await creditsService.grantCredits(userId, PLUS_PLAN_CREDITS, "plus_purchase");
 

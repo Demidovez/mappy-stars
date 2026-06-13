@@ -17,3 +17,29 @@ export function extensionForMime(mime: string): null | string {
       return null;
   }
 }
+
+type MagicByte = null | number;
+
+const MAGIC_BYTES: Record<string, MagicByte[][]> = {
+  "image/jpeg": [[0xff, 0xd8, 0xff]],
+  "image/png": [[0x89, 0x50, 0x4e, 0x47]],
+  "image/gif": [
+    [0x47, 0x49, 0x46, 0x38, 0x37, 0x61],
+    [0x47, 0x49, 0x46, 0x38, 0x39, 0x61],
+  ],
+  // RIFF....WEBP — bytes 4-7 are the little-endian chunk size and vary per file.
+  "image/webp": [[0x52, 0x49, 0x46, 0x46, null, null, null, null, 0x57, 0x45, 0x42, 0x50]],
+};
+
+export function matchesDeclaredMime(buffer: Buffer, mime: string): boolean {
+  const signatures = MAGIC_BYTES[mime];
+
+  if (!signatures) {
+    return false;
+  }
+
+  return signatures.some(
+    (signature) =>
+      buffer.length >= signature.length && signature.every((byte, index) => byte === null || buffer[index] === byte),
+  );
+}

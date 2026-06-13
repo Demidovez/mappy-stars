@@ -2,6 +2,7 @@ import { ID, Query } from "node-appwrite";
 
 import { getServerTablesDb } from "@/server/appwrite/client";
 import { getAppwriteDatabaseId } from "@/server/appwrite/config";
+import { listAllRows } from "@/server/db/pagination";
 import { type AppwriteRow, mapRow, rowParsers, toRowData } from "@/server/db/rows";
 import { TableId } from "@/server/db/tables";
 
@@ -47,12 +48,22 @@ export async function insert(input: {
   return parseCreditTransaction(row);
 }
 
-export async function listForUser(userId: string): Promise<CreditTransactionRow[]> {
+export async function hasTransaction(userId: string, reason: string): Promise<boolean> {
   const result = await getServerTablesDb().listRows({
+    databaseId: databaseId(),
+    tableId: TableId.creditTransactions,
+    queries: [Query.equal("userId", userId), Query.equal("reason", reason), Query.limit(1)],
+  });
+
+  return result.rows.length > 0;
+}
+
+export async function listForUser(userId: string): Promise<CreditTransactionRow[]> {
+  const rows = await listAllRows({
     databaseId: databaseId(),
     tableId: TableId.creditTransactions,
     queries: [Query.equal("userId", userId), Query.orderDesc("$createdAt")],
   });
 
-  return result.rows.map(parseCreditTransaction);
+  return rows.map(parseCreditTransaction);
 }

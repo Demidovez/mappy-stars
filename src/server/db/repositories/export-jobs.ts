@@ -1,7 +1,8 @@
 import { ID, Query } from "node-appwrite";
 
-import { getServerTablesDb } from "@/server/appwrite/client";
-import { getAppwriteDatabaseId } from "@/server/appwrite/config";
+import { getServerStorage, getServerTablesDb } from "@/server/appwrite/client";
+import { getAppwriteDatabaseId, getAppwriteStorageBucket } from "@/server/appwrite/config";
+import { listAllRows } from "@/server/db/pagination";
 import { type AppwriteRow, mapRow, rowParsers, toRowData } from "@/server/db/rows";
 import { TableId } from "@/server/db/tables";
 
@@ -23,6 +24,7 @@ function parseExportJob(row: AppwriteRow): ExportJobRow {
     fileName: (row.fileName as null | string | undefined) ?? null,
     mimeType: (row.mimeType as null | string | undefined) ?? null,
     payloadBase64: (row.payloadBase64 as null | string | undefined) ?? null,
+    storageFileId: (row.storageFileId as null | string | undefined) ?? null,
     errorMessage: (row.errorMessage as null | string | undefined) ?? null,
     createdAt: rowParsers.parseDate(row.$createdAt),
     updatedAt: rowParsers.parseDate(row.$updatedAt),
@@ -30,13 +32,13 @@ function parseExportJob(row: AppwriteRow): ExportJobRow {
 }
 
 export async function countRecentForUser(userId: string, since: Date): Promise<number> {
-  const result = await getServerTablesDb().listRows({
+  const rows = await listAllRows({
     databaseId: databaseId(),
     tableId: TableId.exportJobs,
-    queries: [Query.equal("userId", userId), Query.greaterThan("$createdAt", since.toISOString()), Query.limit(100)],
+    queries: [Query.equal("userId", userId), Query.greaterThan("$createdAt", since.toISOString())],
   });
 
-  return result.total;
+  return rows.filter((row) => row.status !== "failed").length;
 }
 
 export async function findByIdForUser(jobId: string, userId: string): Promise<ExportJobRow | null> {
@@ -73,6 +75,7 @@ export async function insert(input: {
       fileName: null,
       mimeType: null,
       payloadBase64: null,
+      storageFileId: null,
       errorMessage: null,
       createdAt: now,
       updatedAt: now,
@@ -84,7 +87,9 @@ export async function insert(input: {
 
 export async function update(
   jobId: string,
-  patch: Partial<Pick<ExportJobRow, "errorMessage" | "fileName" | "mimeType" | "payloadBase64" | "status">>,
+  patch: Partial<
+    Pick<ExportJobRow, "errorMessage" | "fileName" | "mimeType" | "payloadBase64" | "status" | "storageFileId">
+  >,
 ): Promise<ExportJobRow> {
   const row = await getServerTablesDb().updateRow({
     databaseId: databaseId(),
@@ -97,4 +102,10 @@ export async function update(
   });
 
   return parseExportJob(row);
+}
+
+export async function deleteStorageFile(storageFileId: string): Promise<void> {
+  await getServerStorage()
+    .deleteFile({ bucketId: getAppwriteStorageBucket(), fileId: storageFileId })
+    .catch(() => undefined);
 }

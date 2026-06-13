@@ -8,6 +8,7 @@ import * as projectsService from "@/server/modules/projects/projects-service";
 import * as usersService from "@/server/modules/users/users-service";
 
 import { generateArtifact } from "./artifact-generator";
+import { downloadExportArtifact, uploadExportArtifact } from "./export-storage";
 
 import type { ExportFormat } from "./schemas";
 
@@ -55,21 +56,41 @@ export async function createJob(userId: string, projectId: string, format: Expor
   await assertExportRateLimit(userId);
 
   const project = await projectsService.getOwnedProject(projectId, userId);
+
   const job = await exportJobsRepo.insert({ userId, projectId: project.id, format, status: "processing" });
 
-  await creditsService.debitCredits(userId, EXPORT_CREDIT_COST, "export_debit", {
-    jobId: job.id,
-    format,
-  });
+  try {
+    await creditsService.debitCredits(userId, EXPORT_CREDIT_COST, "export_debit", {
+      projectId: project.id,
+      format,
+      jobId: job.id,
+    });
+  } catch (error) {
+    await exportJobsRepo.update(job.id, {
+      status: "failed",
+      errorMessage: error instanceof Error ? error.message : "Credit debit failed",
+    });
+
+    throw error;
+  }
 
   try {
     const artifact = await generateArtifact(project, format);
+
+    const storageFileId = await uploadExportArtifact({
+      userId,
+      jobId: job.id,
+      buffer: Buffer.from(artifact.payloadBase64, "base64"),
+      fileName: artifact.fileName,
+      mimeType: artifact.mimeType,
+    });
 
     const savedJob = await exportJobsRepo.update(job.id, {
       status: "completed",
       fileName: artifact.fileName,
       mimeType: artifact.mimeType,
-      payloadBase64: artifact.payloadBase64,
+      storageFileId,
+      payloadBase64: null,
       errorMessage: null,
     });
 
@@ -100,7 +121,19 @@ export async function getJob(jobId: string, userId: string) {
 export async function downloadJob(jobId: string, userId: string) {
   const job = await getOwnedJob(jobId, userId);
 
-  if (!job.payloadBase64 || !job.mimeType || !job.fileName) {
+  if (!job.mimeType || !job.fileName) {
+    throw new BadRequestError("Export file is not ready");
+  }
+
+  if (job.storageFileId) {
+    return {
+      buffer: await downloadExportArtifact(job.storageFileId),
+      mimeType: job.mimeType,
+      fileName: job.fileName,
+    };
+  }
+
+  if (!job.payloadBase64) {
     throw new BadRequestError("Export file is not ready");
   }
 
