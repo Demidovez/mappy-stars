@@ -2,7 +2,12 @@ import { useRef, useState } from "react";
 
 import { useLocale } from "@/shared/lib/i18n";
 
-import { HERO_CONSTELLATION_1_MASK, HERO_CONSTELLATION_2_MASK, SCROLL_REVEAL_OBSERVER_INIT_EARLY } from "../constants";
+import {
+  HERO_CONSTELLATION_1_MASK,
+  HERO_CONSTELLATION_2_MASK,
+  RESOURCE_EXAMPLE_IMAGES,
+  SCROLL_REVEAL_OBSERVER_INIT_EARLY,
+} from "../constants";
 import { HeroHandUnderline } from "../ui/HeroHandUnderline";
 import { PrimaryButton } from "../ui/PrimaryButton";
 import { RevealSwap } from "../ui/RevealSwap";
@@ -84,8 +89,8 @@ export const HeroSection = ({ createPending, onCreateProject }: HeroSectionProps
             alt={t("homeHeroPosterAlt")}
             className={`block h-auto w-full max-w-[280px] object-contain sm:max-w-[320px] lg:max-w-[min(420px,100%)] ${heroDecorVisible ? "hero-poster-pop" : "hero-poster-pop-pending"}`}
             decoding="async"
-            height={630}
-            src="/poster.png"
+            height={594}
+            src={RESOURCE_EXAMPLE_IMAGES[0]}
             width={420}
           />
         </div>
