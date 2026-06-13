@@ -48,10 +48,14 @@ export function getServerAccountWithJwt(jwt: string): Account {
   return new Account(client);
 }
 
-export function getPublicAccount(): Account {
-  return new Account(getPublicAppwriteClient());
+export function getServerAccountWithSession(sessionSecret: string): Account {
+  const client = createClient();
+
+  client.setSession(sessionSecret);
+
+  return new Account(client);
 }
 
-export function createEphemeralAccount(): Account {
-  return new Account(createClient());
+export function getPublicAccount(): Account {
+  return new Account(getPublicAppwriteClient());
 }
