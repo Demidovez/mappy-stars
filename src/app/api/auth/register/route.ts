@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { setAuthCookie } from "@/server/http/auth-cookie";
+import { setAuthCookies } from "@/server/http/auth-cookie";
 import { withErrorHandling } from "@/server/http/errors";
 import { rateLimit } from "@/server/http/rate-limit";
 import { parseJson } from "@/server/http/validate";
@@ -16,11 +16,15 @@ export const POST = withErrorHandling(async (req: Request) => {
   const dto = await parseJson(req, registerSchema);
   const pack = await register(dto);
 
-  return setAuthCookie(
+  return setAuthCookies(
     NextResponse.json({
       accessToken: pack.accessToken,
       user: pack.user,
     }),
-    pack.accessToken,
+    {
+      accessToken: pack.accessToken,
+      sessionSecret: pack.sessionSecret,
+      sessionExpiresAt: pack.sessionExpiresAt,
+    },
   );
 });

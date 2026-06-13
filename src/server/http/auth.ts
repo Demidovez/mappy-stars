@@ -1,4 +1,4 @@
-import { getServerAccountWithJwt } from "@/server/appwrite/client";
+import { getServerAccountWithJwt, getServerAccountWithSession } from "@/server/appwrite/client";
 
 import { getAuthTokenFromRequest } from "./auth-cookie";
 import { UnauthorizedError } from "./errors";
@@ -22,19 +22,29 @@ export async function getAuthUser(req: Request): Promise<AuthenticatedUser> {
   return verifyAuthToken(token);
 }
 
+function toAuthenticatedUser(authUser: { $id: string; email?: string; name?: string }): AuthenticatedUser {
+  if (!authUser.email) {
+    throw new UnauthorizedError();
+  }
+
+  return {
+    userId: authUser.$id,
+    email: authUser.email,
+    displayName: authUser.name || undefined,
+  };
+}
+
 export async function verifyAuthToken(token: string): Promise<AuthenticatedUser> {
   try {
-    const authUser = await getServerAccountWithJwt(token).get();
+    return toAuthenticatedUser(await getServerAccountWithJwt(token).get());
+  } catch {
+    throw new UnauthorizedError();
+  }
+}
 
-    if (!authUser.email) {
-      throw new UnauthorizedError();
-    }
-
-    return {
-      userId: authUser.$id,
-      email: authUser.email,
-      displayName: authUser.name || undefined,
-    };
+export async function verifyAuthSession(sessionSecret: string): Promise<AuthenticatedUser> {
+  try {
+    return toAuthenticatedUser(await getServerAccountWithSession(sessionSecret).get());
   } catch {
     throw new UnauthorizedError();
   }

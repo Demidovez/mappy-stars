@@ -1,14 +1,24 @@
 import { ID, Query } from "node-appwrite";
 
-import { createEphemeralAccount, getServerUsers } from "@/server/appwrite/client";
+import { getPublicAccount, getServerAccountWithSession, getServerUsers } from "@/server/appwrite/client";
 import { type UserRow } from "@/server/db/types";
-import { verifyAuthToken } from "@/server/http/auth";
+import { type AuthenticatedUser, verifyAuthSession, verifyAuthToken } from "@/server/http/auth";
+import { AUTH_SESSION_MIN_AGE_SECONDS } from "@/server/http/auth-cookie";
 import { BadRequestError, ConflictError, UnauthorizedError } from "@/server/http/errors";
 import { sendWelcomeEmail } from "@/server/modules/notifications/notifications-service";
 import { normalizeEmail } from "@/server/modules/users/normalize-email";
 import * as usersService from "@/server/modules/users/users-service";
 
 import type { LoginInput, RegisterInput } from "./schemas";
+
+const ACCESS_TOKEN_DURATION_SECONDS = 3600;
+
+export interface AuthSessionPack {
+  accessToken: string;
+  sessionExpiresAt: string;
+  sessionSecret: string;
+  userId: string;
+}
 
 export function serializeUser(user: UserRow) {
   return {
@@ -39,25 +49,104 @@ async function resolveAuthUserId(email: string): Promise<string> {
   return authUser.$id;
 }
 
-async function createAccessTokenForCredentials(
+function assertSessionDuration(sessionExpiresAt: string): void {
+  const secondsUntilExpire = Math.floor((Date.parse(sessionExpiresAt) - Date.now()) / 1000);
+
+  if (secondsUntilExpire < AUTH_SESSION_MIN_AGE_SECONDS) {
+    throw new BadRequestError(
+      `Appwrite session length is shorter than ${AUTH_SESSION_MIN_AGE_SECONDS} seconds. Increase Session Length in Appwrite Auth settings.`,
+    );
+  }
+}
+
+async function mintAccessToken(userId: string, sessionId: string): Promise<string> {
+  const jwt = await getServerUsers().createJWT({
+    userId,
+    sessionId,
+    duration: ACCESS_TOKEN_DURATION_SECONDS,
+  });
+
+  return jwt.jwt;
+}
+
+async function establishSessionForCredentials(
   email: string,
   password: string,
   userId?: string,
-): Promise<{ accessToken: string; userId: string }> {
+): Promise<AuthSessionPack> {
   const normalizedEmail = normalizeEmail(email);
-  const account = createEphemeralAccount();
+  const account = getPublicAccount();
 
   const session = await account.createEmailPasswordSession({
     email: normalizedEmail,
     password,
   });
 
+  assertSessionDuration(session.expire);
+
   const resolvedUserId = userId ?? (await resolveAuthUserId(normalizedEmail));
-  const jwt = await getServerUsers().createJWT(resolvedUserId);
 
-  await account.deleteSession({ sessionId: session.$id }).catch(() => undefined);
+  return {
+    accessToken: await mintAccessToken(resolvedUserId, session.$id),
+    sessionSecret: session.secret,
+    sessionExpiresAt: session.expire,
+    userId: resolvedUserId,
+  };
+}
 
-  return { accessToken: jwt.jwt, userId: resolvedUserId };
+async function tryExtendAppwriteSession(
+  sessionSecret: string,
+): Promise<{ expiresAt: string; secret: string } | undefined> {
+  try {
+    const session = await getServerAccountWithSession(sessionSecret).updateSession({
+      sessionId: "current",
+    });
+
+    assertSessionDuration(session.expire);
+
+    return { expiresAt: session.expire, secret: session.secret };
+  } catch {
+    return undefined;
+  }
+}
+
+async function resolveAuthUser(input: {
+  accessToken?: null | string;
+  sessionSecret?: null | string;
+}): Promise<{ authUser: AuthenticatedUser; session?: { expiresAt: string; secret: string } }> {
+  let authUserFromToken: AuthenticatedUser | null = null;
+
+  if (input.accessToken) {
+    try {
+      authUserFromToken = await verifyAuthToken(input.accessToken);
+    } catch {
+      /* fall back to the long-lived Appwrite session cookie */
+    }
+  }
+
+  let authUserFromSession: AuthenticatedUser | null = null;
+  let session: { expiresAt: string; secret: string } | undefined;
+
+  if (input.sessionSecret) {
+    try {
+      authUserFromSession = await verifyAuthSession(input.sessionSecret);
+      session = await tryExtendAppwriteSession(input.sessionSecret);
+    } catch {
+      /* keep JWT auth when the Appwrite session cookie is stale */
+    }
+  }
+
+  if (authUserFromToken && authUserFromSession && authUserFromToken.userId !== authUserFromSession.userId) {
+    throw new UnauthorizedError();
+  }
+
+  const authUser = authUserFromToken ?? authUserFromSession;
+
+  if (!authUser) {
+    throw new UnauthorizedError();
+  }
+
+  return { authUser, session };
 }
 
 export async function register(dto: RegisterInput) {
@@ -95,29 +184,33 @@ export async function register(dto: RegisterInput) {
 
   await sendWelcomeEmail(user.email, user.displayName);
 
-  const { accessToken } = await createAccessTokenForCredentials(email, dto.password, userId);
+  const sessionPack = await establishSessionForCredentials(email, dto.password, userId);
 
-  return { accessToken, user: serializeUser(user) };
+  return { ...sessionPack, user: serializeUser(user) };
 }
 
 export async function login(dto: LoginInput) {
   const email = normalizeEmail(dto.email);
 
-  let authResult: { accessToken: string; userId: string };
+  let sessionPack: AuthSessionPack;
 
   try {
-    authResult = await createAccessTokenForCredentials(email, dto.password);
-  } catch {
+    sessionPack = await establishSessionForCredentials(email, dto.password);
+  } catch (error) {
+    if (error instanceof BadRequestError) {
+      throw error;
+    }
+
     throw new UnauthorizedError("Invalid email or password");
   }
 
   const user = await usersService.ensureUser({
-    id: authResult.userId,
+    id: sessionPack.userId,
     email,
     displayName: undefined,
   });
 
-  return { accessToken: authResult.accessToken, user: serializeUser(user) };
+  return { ...sessionPack, user: serializeUser(user) };
 }
 
 export async function getProfile(input: { email: string; userId: string; displayName?: string }) {
@@ -130,12 +223,24 @@ export async function getProfile(input: { email: string; userId: string; display
   return serializeUser(user);
 }
 
-export async function refreshSession(token: string) {
-  const authUser = await verifyAuthToken(token);
-  const jwt = await getServerUsers().createJWT(authUser.userId);
+export async function refreshSession(input: { accessToken?: null | string; sessionSecret?: null | string }) {
+  const resolved = await resolveAuthUser(input);
+  const accessToken = await mintAccessToken(resolved.authUser.userId, "recent");
 
   return {
-    accessToken: jwt.jwt,
-    user: await getProfile(authUser),
+    accessToken,
+    sessionExpiresAt: resolved.session?.expiresAt,
+    sessionSecret: resolved.session?.secret,
+    user: await getProfile(resolved.authUser),
   };
+}
+
+export async function logout(sessionSecret: null | string): Promise<void> {
+  if (!sessionSecret) {
+    return;
+  }
+
+  const account = getServerAccountWithSession(sessionSecret);
+
+  await account.deleteSession({ sessionId: "current" }).catch(() => undefined);
 }
