@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 
 import { AuthProvider } from "@/entities/user";
 import { LOCALE_PREFERENCE_KEY, parseLocalePreferenceValue } from "@/shared/lib/i18n/locale-preference";
+import { buildRootMetadata, resolveRequestLocale } from "@/shared/lib/site-metadata";
 import { cn } from "@/shared/lib/utils";
 import { Providers } from "@/shared/ui";
 
@@ -17,13 +18,12 @@ const inter = Inter({
   variable: "--font-sans",
 });
 
-export const metadata: Metadata = {
-  title: "Mappy Stars",
-  description: "Service for creating star map posters",
-  icons: {
-    icon: "/favicon.ico",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const cookieStore = await cookies();
+  const locale = resolveRequestLocale(cookieStore.get(LOCALE_PREFERENCE_KEY)?.value, parseLocalePreferenceValue);
+
+  return buildRootMetadata(locale);
+}
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const cookieStore = await cookies();
