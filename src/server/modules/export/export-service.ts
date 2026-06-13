@@ -56,7 +56,6 @@ export async function createJob(userId: string, projectId: string, format: Expor
   await assertExportRateLimit(userId);
 
   const project = await projectsService.getOwnedProject(projectId, userId);
-
   const job = await exportJobsRepo.insert({ userId, projectId: project.id, format, status: "processing" });
 
   try {

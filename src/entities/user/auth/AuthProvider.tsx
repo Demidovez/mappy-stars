@@ -72,21 +72,33 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return jwt.jwt;
   }, []);
 
-  const authReadyRef = useRef<{
+  type AuthReady = {
     promise: Promise<void>;
     resolve: () => void;
-  } | null>(null);
+  };
 
-  if (!authReadyRef.current) {
+  const authReadyRef = useRef<AuthReady | null>(null);
+
+  const getAuthReady = useCallback((): AuthReady => {
+    if (authReadyRef.current) {
+      return authReadyRef.current;
+    }
+
     let resolveReady!: () => void;
 
-    authReadyRef.current = {
+    const ready: AuthReady = {
       promise: new Promise<void>((resolve) => {
         resolveReady = resolve;
       }),
       resolve: () => resolveReady(),
     };
-  }
+
+    authReadyRef.current = ready;
+
+    return ready;
+  }, []);
+
+  getAuthReady();
 
   useLayoutEffect(() => {
     registerAuthSessionBridge({
@@ -103,11 +115,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
         return loadProfileSession(accessToken);
       },
-      whenReady: () => authReadyRef.current!.promise,
+      whenReady: () => getAuthReady().promise,
     });
 
     return () => unregisterAuthSessionBridge();
-  }, [createAccessToken, loadProfileSession, updateSession]);
+  }, [createAccessToken, getAuthReady, loadProfileSession, updateSession]);
 
   useEffect(() => {
     const bootstrap = async () => {
@@ -123,12 +135,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setSession(null);
       } finally {
         setIsLoading(false);
-        authReadyRef.current?.resolve();
+        getAuthReady().resolve();
       }
     };
 
     void bootstrap();
-  }, [createAccessToken, loadProfileSession]);
+  }, [createAccessToken, getAuthReady, loadProfileSession]);
 
   const login = useCallback(
     async (payload: { email: string; password: string }) => {
