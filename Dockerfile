@@ -18,7 +18,11 @@ WORKDIR /app
 
 # NEXT_PUBLIC_* vars are baked in at build time — declare ARGs so Dokploy build args reach `next build`.
 ARG NEXT_PUBLIC_API_URL=
+ARG NEXT_PUBLIC_UMAMI_HOST=https://analytics.shoomit.com
+ARG NEXT_PUBLIC_UMAMI_WEBSITE_ID=
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_UMAMI_HOST=$NEXT_PUBLIC_UMAMI_HOST
+ENV NEXT_PUBLIC_UMAMI_WEBSITE_ID=$NEXT_PUBLIC_UMAMI_WEBSITE_ID
 ENV NEXT_TELEMETRY_DISABLED=1
 
 COPY --from=deps /app/node_modules ./node_modules
