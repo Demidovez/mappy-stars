@@ -20,6 +20,7 @@ export * from "./shadcn/tabs";
 export * from "./shadcn/textarea";
 export * from "./shadcn/tooltip";
 export * from "./Providers";
+export * from "./UmamiAnalytics";
 export * from "./ThemeProvider";
 export * from "./ThemeToggle";
 export * from "./LocaleSwitcher";
