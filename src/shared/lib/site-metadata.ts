@@ -74,7 +74,6 @@ export function buildSocialMetadata(input: BuildSocialMetadataInput): Metadata {
             "max-video-preview": -1,
           },
         },
-    themeColor: "#00373e",
     icons: {
       icon: [
         { url: "/favicon.ico", sizes: "48x48" },
