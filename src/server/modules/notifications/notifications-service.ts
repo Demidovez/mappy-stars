@@ -1,5 +1,6 @@
 import { getEnv } from "@/server/config/env";
 import { ServiceUnavailableError } from "@/server/http/errors";
+import { reportDeliveryFailure } from "@/shared/lib/sentry-report";
 
 import { escapeHtml, getTelegramConfig, sendTelegramMessage } from "./telegram";
 
@@ -53,6 +54,7 @@ export async function sendContactForm(payload: {
     // Surface the failure so the sender can retry instead of silently losing
     // the message; keep the Telegram details server-side only.
     console.error("[notifications] contact form Telegram delivery failed:", err);
+    reportDeliveryFailure({ channel: "telegram", kind: "network" });
     throw new ServiceUnavailableError("Could not deliver your message right now. Please try again later.");
   }
 }

@@ -3,6 +3,7 @@ import { toast } from "sonner";
 
 import { type EditorAction, type EditorProject, type EditorState } from "@/entities/project";
 import { refreshProjectStarMapImage } from "@/shared/api";
+import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 
 type SaveFn = (project: EditorProject) => Promise<EditorProject>;
 
@@ -82,6 +83,8 @@ export function useProjectSave({ stateRef, sessionRef, dispatchRaw, save, t, set
 
       return saved;
     } catch (saveError) {
+      reportUnexpectedError(saveError, { feature: "editor", surface: "client", action: "save" });
+
       const message = saveError instanceof Error ? saveError.message : "Save failed";
 
       dismissSaveErrorToast();

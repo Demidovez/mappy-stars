@@ -3,6 +3,7 @@ import { toast } from "sonner";
 
 import { ApiRequestError, submitContactMessage } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
+import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
 import {
@@ -59,6 +60,7 @@ export const ContactSection = () => {
         setFormMessage("");
       } catch (err) {
         trackUmamiEvent("contact_failed");
+        reportUnexpectedError(err, { feature: "contact", surface: "client" });
 
         const description =
           err instanceof ApiRequestError ? err.message : err instanceof Error ? err.message : undefined;
