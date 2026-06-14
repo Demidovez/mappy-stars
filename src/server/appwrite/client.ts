@@ -40,6 +40,10 @@ export function getServerUsers(): Users {
   return new Users(getServerAppwriteClient());
 }
 
+export function getServerAccount(): Account {
+  return new Account(getServerAppwriteClient());
+}
+
 export function getServerAccountWithJwt(jwt: string): Account {
   const client = createClient();
 

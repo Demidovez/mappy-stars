@@ -1,6 +1,6 @@
 import { ID, Query } from "node-appwrite";
 
-import { getPublicAccount, getServerAccountWithSession, getServerUsers } from "@/server/appwrite/client";
+import { getServerAccount, getServerAccountWithSession, getServerUsers } from "@/server/appwrite/client";
 import { type UserRow } from "@/server/db/types";
 import { type AuthenticatedUser, verifyAuthSession, verifyAuthToken } from "@/server/http/auth";
 import { AUTH_SESSION_MIN_AGE_SECONDS } from "@/server/http/auth-cookie";
@@ -75,7 +75,7 @@ async function establishSessionForCredentials(
   userId?: string,
 ): Promise<AuthSessionPack> {
   const normalizedEmail = normalizeEmail(email);
-  const account = getPublicAccount();
+  const account = getServerAccount();
 
   const session = await account.createEmailPasswordSession({
     email: normalizedEmail,
