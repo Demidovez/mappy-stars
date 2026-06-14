@@ -27,9 +27,6 @@ export function getSiteUrl(): string {
   return DEFAULT_SITE_URL;
 }
 
-// Google Analytics 4 measurement ID (gtag.js). Leave unset to disable tracking.
-export const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
-
 function absoluteUrl(path: string): string {
   return new URL(path, `${getSiteUrl()}/`).toString();
 }
