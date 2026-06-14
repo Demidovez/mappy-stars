@@ -1,15 +1,9 @@
 "use client";
 
-import { Golos_Text } from "next/font/google";
 import Link from "next/link";
 
 import { PRIVACY_SECTION_KEYS, useLocale } from "@/shared/lib/i18n";
 import { HeaderLocaleMenu } from "@/widgets/header/HeaderLocaleMenu";
-
-const golosText = Golos_Text({
-  subsets: ["latin", "cyrillic"],
-  weight: ["400", "500", "600", "700"],
-});
 
 const CREAM = "#f7f6f4";
 
@@ -17,10 +11,7 @@ export default function PrivacyPage() {
   const { t } = useLocale();
 
   return (
-    <div
-      className={`${golosText.className} min-h-screen text-[#00373e] antialiased`}
-      style={{ backgroundColor: CREAM }}
-    >
+    <div className="min-h-screen text-[#00373e] antialiased" style={{ backgroundColor: CREAM }}>
       <header className="mx-auto flex max-w-[720px] items-center justify-between gap-4 px-4 py-6 sm:px-6">
         <Link
           className="cursor-pointer border-b-2 border-transparent pb-0.5 text-[18px] font-normal tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:border-[#00373e] focus-visible:outline-none focus-visible:border-[#00373e]"

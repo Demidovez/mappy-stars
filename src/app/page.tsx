@@ -1,6 +1,5 @@
 "use client";
 
-import { Golos_Text } from "next/font/google";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
@@ -25,11 +24,6 @@ import { SiteFooter } from "@/widgets/page-home/sections/SiteFooter";
 import { SiteHeader } from "@/widgets/page-home/sections/SiteHeader";
 import { TestimonialsSection } from "@/widgets/page-home/sections/TestimonialsSection";
 import { ResourceExampleLightbox } from "@/widgets/page-home/ui/ResourceExampleLightbox";
-
-const golosText = Golos_Text({
-  subsets: ["latin", "cyrillic"],
-  weight: ["400", "500", "600", "700"],
-});
 
 export default function HomePage() {
   const { t } = useLocale();
@@ -158,10 +152,7 @@ export default function HomePage() {
   const onCreateFromFooter = useCallback(() => handleCreateProjectClick("footer"), [handleCreateProjectClick]);
 
   return (
-    <div
-      className={`${golosText.className} min-h-screen overflow-x-clip text-[#00373e] antialiased`}
-      style={{ backgroundColor: CREAM }}
-    >
+    <div className="min-h-screen overflow-x-clip text-[#00373e] antialiased" style={{ backgroundColor: CREAM }}>
       <SiteHeader />
 
       <main className="mx-auto max-w-[1240px] space-y-20 px-4 pb-[max(30px,env(safe-area-inset-bottom))] pt-4 sm:px-6 lg:space-y-28 lg:px-8">

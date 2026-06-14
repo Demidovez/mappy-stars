@@ -10,7 +10,7 @@ import { Input } from "@/shared/ui";
 
 import { isSafeInternalRedirect, validateAuthInput } from "./auth-validation";
 import { AuthBrandHeader } from "./AuthBrandHeader";
-import { CREAM, golosText, inputLandingClass, primarySubmitClass } from "./constants";
+import { CREAM, inputLandingClass, primarySubmitClass } from "./constants";
 
 export const AuthPageContent = () => {
   const router = useRouter();
@@ -110,10 +110,7 @@ export const AuthPageContent = () => {
   }, []);
 
   return (
-    <div
-      className={`${golosText.className} min-h-screen overflow-x-clip text-[#00373e] antialiased`}
-      style={{ backgroundColor: CREAM }}
-    >
+    <div className="min-h-screen overflow-x-clip text-[#00373e] antialiased" style={{ backgroundColor: CREAM }}>
       <AuthBrandHeader />
 
       <main className="mx-auto max-w-[1240px] px-4 pb-[max(3rem,env(safe-area-inset-bottom))] pt-[30px] sm:px-6 lg:px-8">
