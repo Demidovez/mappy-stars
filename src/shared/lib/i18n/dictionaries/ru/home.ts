@@ -18,6 +18,8 @@ export const home = {
   homeAboutBodyEmphasis: "И готово!",
   homeAboutBodyAfter: " Останется только распечатать и повесить на стену!",
   homeAboutCta: "Попробовать",
+  homeAboutIllustrationAlt:
+    "Иллюстрация: улыбающийся человек у звёздной карты вспоминает счастливый момент с близким человеком",
   homeServicesEyebrow: "Тарифы",
   homeServicesTitle: "Выберите подходящий тариф",
   homeServicesIntro:

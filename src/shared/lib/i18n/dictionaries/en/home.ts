@@ -18,6 +18,8 @@ export const home = {
   homeAboutBodyEmphasis: "you’re done!",
   homeAboutBodyAfter: " All that’s left is to print it and hang it on the wall.",
   homeAboutCta: "Try it",
+  homeAboutIllustrationAlt:
+    "Illustration of a smiling person under a star map, remembering a happy moment with a loved one",
   homeServicesEyebrow: "Plans",
   homeServicesTitle: "Pick the plan that fits you",
   homeServicesIntro:
