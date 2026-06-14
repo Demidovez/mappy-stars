@@ -1,35 +1,41 @@
 ---
-description: React component files must be named after the exported component (PascalCase)
-globs: src/**/*.tsx
+description: mappy-stars file naming — PascalCase components, camelCase hooks
+globs: src/**/*.{ts,tsx}
 alwaysApply: false
 ---
 
-# Component file naming
+# File naming (mappy-stars)
 
-In mappy-stars, a file that exports a React component must be named **exactly like that component** — PascalCase, one primary component per file.
+## React components (`*.tsx`)
 
-## Rules
+A file that exports a React component must be named **exactly like that component** — PascalCase.
 
 - `export const UserImageGalleryDialog` → `UserImageGalleryDialog.tsx`
-- Do **not** use kebab-case for component files (`user-image-gallery-dialog.tsx` is wrong)
-- Update barrel `index.ts` re-exports when renaming
-- Non-component modules keep their own conventions:
-  - hooks: `useSomething.ts` (camelCase)
-  - helpers/utils/types: `kebab-case.ts`
+- Do **not** use kebab-case for component files (`user-image-gallery-dialog.tsx` → rename)
+- Folder names stay kebab-case (`user-image-gallery/`)
+
+## Hooks (`use*.ts` / `use*.tsx`)
+
+Hook file name = exported hook name (camelCase, starting with `use`).
+
+- `export function useSaveProject` → `useSaveProject.ts`
+- `export function useExportPoster` → `useExportPoster.ts`
+- Do **not** use kebab-case for hook files (`use-save-project.ts` → rename to `useSaveProject.ts`)
+
+Update barrel `index.ts` re-exports when renaming.
+
+## Other modules
+
+- helpers, utils, types, schemas: `kebab-case.ts`
 
 ## Examples
 
 ```
-✅ UserImageGalleryDialog.tsx   → export const UserImageGalleryDialog
-✅ GalleryImageCard.tsx         → export const GalleryImageCard
-✅ useEditorCommands.ts         → export function useEditorCommands (hook, not a component)
+✅ UserImageGalleryDialog.tsx  → export const UserImageGalleryDialog
+✅ useSaveProject.ts           → export function useSaveProject
+✅ useEditorCommands.ts        → export function useEditorCommands
 
-❌ user-image-gallery-dialog.tsx → rename to UserImageGalleryDialog.tsx
-❌ gallery-dialog.tsx            → name must match the component identifier
+❌ user-image-gallery-dialog.tsx
+❌ use-save-project.ts         → useSaveProject.ts
+❌ use-export-poster.ts        → useExportPoster.ts
 ```
-
-## When adding or moving components
-
-1. Pick the component name first (PascalCase).
-2. Create the file with the same name: `ComponentName.tsx`.
-3. Place it in the feature/widget folder; folder names stay kebab-case (`user-image-gallery/`).

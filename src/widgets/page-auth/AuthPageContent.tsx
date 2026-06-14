@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { useAuth } from "@/entities/user";
 import { cn } from "@/shared/lib";
 import { useLocale } from "@/shared/lib/i18n";
+import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Input } from "@/shared/ui";
 
@@ -59,6 +60,7 @@ export const AuthPageContent = () => {
       router.push(nextPath);
     } catch (authError) {
       trackUmamiEvent(mode === "login" ? "auth_login_failed" : "auth_register_failed");
+      reportUnexpectedError(authError, { feature: "auth", surface: "client", mode });
       setError(authError instanceof Error ? authError.message : t("authFailed"));
     } finally {
       setIsLoading(false);

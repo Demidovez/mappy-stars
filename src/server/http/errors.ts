@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+import { reportUnexpectedError } from "@/shared/lib/sentry-report";
+
 /**
  * Mirrors NestJS HttpException bodies: `{ statusCode, message, error }` where
  * `message` is a string (or string[] for validation) and `error` is the HTTP
@@ -83,6 +85,7 @@ export function toErrorResponse(err: unknown): NextResponse {
   }
 
   console.error("[api] unhandled error:", err);
+  reportUnexpectedError(err, { feature: "api", surface: "server" });
 
   return NextResponse.json(
     {

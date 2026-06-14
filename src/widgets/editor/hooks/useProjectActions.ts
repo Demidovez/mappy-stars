@@ -2,6 +2,7 @@ import { type RefObject, useCallback } from "react";
 
 import { type EditorState } from "@/entities/project";
 import { ApiRequestError, duplicateEditorProject } from "@/shared/api";
+import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
 import { type FlushSaveFn } from "./useProjectSave";
@@ -58,6 +59,8 @@ export function useProjectActions({
       trackUmamiEvent("project_duplicate", { source: "editor" });
       router.push(`/projects/${duplicated.id}`);
     } catch (duplicateError) {
+      reportUnexpectedError(duplicateError, { feature: "editor", surface: "client", action: "duplicate" });
+
       const msg = duplicateError instanceof Error ? duplicateError.message : t("duplicateProjectFailed");
 
       setError(msg);

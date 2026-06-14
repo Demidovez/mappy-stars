@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/entities/user";
 import { type CreditsPricing, getBillingState, purchaseCheckout } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
+import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui";
 
@@ -74,8 +75,9 @@ export const BuyCreditsModal = ({ open, onOpenChange, insufficient = false }: Bu
         });
         await refreshProfile();
         onOpenChange(false);
-      } catch {
+      } catch (checkoutError) {
         trackUmamiEvent("checkout_failed", { kind });
+        reportUnexpectedError(checkoutError, { feature: "billing", surface: "client", kind });
         toast.error(t("buyCreditsError"));
       } finally {
         setPending(null);

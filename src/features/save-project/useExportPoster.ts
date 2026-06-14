@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { createExportJob, downloadExportJob } from "@/shared/api";
+import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
 /**
@@ -21,6 +22,7 @@ export function useExportPoster(onExported?: () => void) {
       onExported?.();
     } catch (error) {
       trackUmamiEvent("export_failed", { format });
+      reportUnexpectedError(error, { feature: "export", surface: "client", format });
       throw error;
     } finally {
       setIsExporting(false);
