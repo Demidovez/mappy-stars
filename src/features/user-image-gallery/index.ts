@@ -1,1 +1,1 @@
-export { UserImageGalleryDialog } from "./user-image-gallery-dialog";
+export { UserImageGalleryDialog } from "./UserImageGalleryDialog";

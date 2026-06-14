@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/entities/user";
 import { deleteUserImage, fetchUserImageBlob, listUserImages, renameUserImage, uploadUserImage } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, ScrollArea } from "@/shared/ui";
 
 import { GalleryDeleteDialog } from "./GalleryDeleteDialog";
@@ -159,6 +160,7 @@ export const UserImageGalleryDialog = ({ open, onOpenChange, onSelectImage }: Us
           await uploadUserImage(file);
         }
 
+        trackUmamiEvent("gallery_upload", { count: toUpload.length });
         await loadGallery();
       } catch {
         toast.error(t("imageGalleryUploadError"));
@@ -193,6 +195,7 @@ export const UserImageGalleryDialog = ({ open, onOpenChange, onSelectImage }: Us
 
     try {
       await renameUserImage(renameTarget.id, name);
+      trackUmamiEvent("gallery_image_rename");
       setRenameTarget(null);
       await loadGallery();
     } catch {
@@ -211,6 +214,7 @@ export const UserImageGalleryDialog = ({ open, onOpenChange, onSelectImage }: Us
 
     try {
       await deleteUserImage(deleteTarget.id);
+      trackUmamiEvent("gallery_image_delete");
       setDeleteTarget(null);
       await loadGallery();
     } catch {

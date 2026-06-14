@@ -2,6 +2,7 @@ import { useCallback } from "react";
 
 import { useLocale } from "@/shared/lib/i18n";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 import { CmBackedPosterPxInput, ColorInput } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
@@ -20,7 +21,10 @@ export const CanvasFrameFields = ({ element, onConfigChange }: CanvasFrameFields
   const colorPickerSessionProps = useInspectorColorPickerSession();
 
   const handleColorChange = useCallback(
-    (next: string) => onConfigChange(element.id, { color: next }),
+    (next: string) => {
+      trackUmamiEvent("canvas_frame_edit");
+      onConfigChange(element.id, { color: next });
+    },
     [onConfigChange, element.id],
   );
 

@@ -4,6 +4,7 @@ import { normalizeStarMapConfig } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
 import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
+import { trackUmamiEvent, trackUmamiEventOnce } from "@/shared/lib/umami";
 import { CmBackedPosterPxInput, ColorInput, Input as ShadcnInput } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
@@ -23,9 +24,30 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
   const colorPickerSessionProps = useInspectorColorPickerSession();
   const c = normalizeStarMapConfig(element.config);
 
+  const trackConfiguredMilestone = useCallback((config: ReturnType<typeof normalizeStarMapConfig>) => {
+    if (config.date && Number.isFinite(config.lat) && Number.isFinite(config.lon)) {
+      trackUmamiEventOnce("star_map_configured");
+    }
+  }, []);
+
+  const handleDateTimeBlur = useCallback(() => {
+    trackUmamiEvent("star_map_datetime_set");
+    trackConfiguredMilestone(normalizeStarMapConfig(element.config));
+  }, [element.config, trackConfiguredMilestone]);
+
+  const handleLocationBlur = useCallback(() => {
+    trackUmamiEvent("star_map_location_set");
+    trackConfiguredMilestone(normalizeStarMapConfig(element.config));
+  }, [element.config, trackConfiguredMilestone]);
+
   const handleDateChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => onConfigChange(element.id, { date: event.target.value }),
-    [onConfigChange, element.id],
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const date = event.target.value;
+
+      onConfigChange(element.id, { date });
+      trackConfiguredMilestone(normalizeStarMapConfig({ ...element.config, date }));
+    },
+    [onConfigChange, element.id, element.config, trackConfiguredMilestone],
   );
 
   const handleTimeChange = useCallback(
@@ -34,13 +56,23 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
   );
 
   const handleLatChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => onConfigChange(element.id, { lat: Number(event.target.value) }),
-    [onConfigChange, element.id],
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const lat = Number(event.target.value);
+
+      onConfigChange(element.id, { lat });
+      trackConfiguredMilestone(normalizeStarMapConfig({ ...element.config, lat }));
+    },
+    [onConfigChange, element.id, element.config, trackConfiguredMilestone],
   );
 
   const handleLonChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => onConfigChange(element.id, { lon: Number(event.target.value) }),
-    [onConfigChange, element.id],
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const lon = Number(event.target.value);
+
+      onConfigChange(element.id, { lon });
+      trackConfiguredMilestone(normalizeStarMapConfig({ ...element.config, lon }));
+    },
+    [onConfigChange, element.id, element.config, trackConfiguredMilestone],
   );
 
   const handleLangChange = useCallback(
@@ -57,15 +89,19 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
   );
 
   const handleShapeChange = useCallback(
-    (value: string) =>
+    (value: string) => {
+      trackUmamiEvent("star_map_shape_change", { shape: value });
       onConfigChange(element.id, {
         shape: value as StarMapConfig["shape"],
-      }),
+      });
+    },
     [onConfigChange, element.id],
   );
 
   const handleBackgroundColorChange = useCallback(
     (next: string) => {
+      trackUmamiEvent("star_map_color_change", { field: "backgroundColor" });
+
       const cfg = normalizeStarMapConfig(element.config);
 
       const merged = mergeStarMapThemeDefaults({
@@ -83,6 +119,8 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
 
   const handleStarColorChange = useCallback(
     (next: string) => {
+      trackUmamiEvent("star_map_color_change", { field: "starColor" });
+
       const cfg = normalizeStarMapConfig(element.config);
 
       const merged = mergeStarMapThemeDefaults({
@@ -100,6 +138,8 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
 
   const handleGridStrokeChange = useCallback(
     (next: string) => {
+      trackUmamiEvent("star_map_color_change", { field: "gridStroke" });
+
       const cfg = normalizeStarMapConfig(element.config);
 
       const merged = mergeStarMapThemeDefaults({
@@ -172,81 +212,135 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
   );
 
   const handleShowStarsChange = useCallback(
-    (next: boolean) => onConfigChange(element.id, { showStars: next }),
+    (next: boolean) => {
+      trackUmamiEvent("star_map_layer_toggle", { layer: "showStars", enabled: next });
+      onConfigChange(element.id, { showStars: next });
+    },
     [onConfigChange, element.id],
   );
 
   const handleShowStarNamesChange = useCallback(
-    (next: boolean) => onConfigChange(element.id, { showStarNames: next }),
+    (next: boolean) => {
+      trackUmamiEvent("star_map_layer_toggle", { layer: "showStarNames", enabled: next });
+      onConfigChange(element.id, { showStarNames: next });
+    },
     [onConfigChange, element.id],
   );
 
   const handleShowPlanetsChange = useCallback(
-    (next: boolean) => onConfigChange(element.id, { showPlanets: next }),
+    (next: boolean) => {
+      trackUmamiEvent("star_map_layer_toggle", { layer: "showPlanets", enabled: next });
+      onConfigChange(element.id, { showPlanets: next });
+    },
     [onConfigChange, element.id],
   );
 
   const handleShowPlanetNamesChange = useCallback(
-    (next: boolean) => onConfigChange(element.id, { showPlanetNames: next }),
+    (next: boolean) => {
+      trackUmamiEvent("star_map_layer_toggle", { layer: "showPlanetNames", enabled: next });
+      onConfigChange(element.id, { showPlanetNames: next });
+    },
     [onConfigChange, element.id],
   );
 
   const handleShowMilkyWayChange = useCallback(
-    (next: boolean) => onConfigChange(element.id, { showMilkyWay: next }),
+    (next: boolean) => {
+      trackUmamiEvent("star_map_layer_toggle", { layer: "showMilkyWay", enabled: next });
+      onConfigChange(element.id, { showMilkyWay: next });
+    },
     [onConfigChange, element.id],
   );
 
   const handleShowGridChange = useCallback(
-    (next: boolean) => onConfigChange(element.id, { showGrid: next }),
+    (next: boolean) => {
+      trackUmamiEvent("star_map_layer_toggle", { layer: "showGrid", enabled: next });
+      onConfigChange(element.id, { showGrid: next });
+    },
     [onConfigChange, element.id],
   );
 
   const handleShowConstellationLinesChange = useCallback(
-    (next: boolean) => onConfigChange(element.id, { showConstellationLines: next }),
+    (next: boolean) => {
+      trackUmamiEvent("star_map_layer_toggle", { layer: "showConstellationLines", enabled: next });
+      onConfigChange(element.id, { showConstellationLines: next });
+    },
     [onConfigChange, element.id],
   );
 
   const handleShowConstellationNamesChange = useCallback(
-    (next: boolean) => onConfigChange(element.id, { showConstellationNames: next }),
+    (next: boolean) => {
+      trackUmamiEvent("star_map_layer_toggle", { layer: "showConstellationNames", enabled: next });
+      onConfigChange(element.id, { showConstellationNames: next });
+    },
     [onConfigChange, element.id],
   );
 
   const handleShowConstellationBoundariesChange = useCallback(
-    (next: boolean) => onConfigChange(element.id, { showConstellationBoundaries: next }),
+    (next: boolean) => {
+      trackUmamiEvent("star_map_layer_toggle", { layer: "showConstellationBoundaries", enabled: next });
+      onConfigChange(element.id, { showConstellationBoundaries: next });
+    },
     [onConfigChange, element.id],
   );
 
   const handleShowDSOsChange = useCallback(
-    (next: boolean) => onConfigChange(element.id, { showDSOs: next }),
+    (next: boolean) => {
+      trackUmamiEvent("star_map_layer_toggle", { layer: "showDSOs", enabled: next });
+      onConfigChange(element.id, { showDSOs: next });
+    },
     [onConfigChange, element.id],
   );
 
   const handleShowDSONamesChange = useCallback(
-    (next: boolean) => onConfigChange(element.id, { showDSONames: next }),
+    (next: boolean) => {
+      trackUmamiEvent("star_map_layer_toggle", { layer: "showDSONames", enabled: next });
+      onConfigChange(element.id, { showDSONames: next });
+    },
     [onConfigChange, element.id],
   );
 
   const handleShowEquatorialLineChange = useCallback(
-    (next: boolean) => onConfigChange(element.id, { showEquatorialLine: next }),
+    (next: boolean) => {
+      trackUmamiEvent("star_map_layer_toggle", { layer: "showEquatorialLine", enabled: next });
+      onConfigChange(element.id, { showEquatorialLine: next });
+    },
     [onConfigChange, element.id],
   );
 
   return (
     <div className="flex flex-col gap-3">
       <Field label={t("dateField")}>
-        <ShadcnInput onChange={handleDateChange} type="date" value={c.date} />
+        <ShadcnInput onBlur={handleDateTimeBlur} onChange={handleDateChange} type="date" value={c.date} />
       </Field>
 
       <Field label={t("timeField")}>
-        <ShadcnInput onChange={handleTimeChange} step="1" type="time" value={c.time.slice(0, 8)} />
+        <ShadcnInput
+          onBlur={handleDateTimeBlur}
+          onChange={handleTimeChange}
+          step="1"
+          type="time"
+          value={c.time.slice(0, 8)}
+        />
       </Field>
 
       <div className="grid grid-cols-2 gap-2">
         <Field label={t("latField")}>
-          <ShadcnInput onChange={handleLatChange} step="0.0001" type="number" value={c.lat} />
+          <ShadcnInput
+            onBlur={handleLocationBlur}
+            onChange={handleLatChange}
+            step="0.0001"
+            type="number"
+            value={c.lat}
+          />
         </Field>
         <Field label={t("lonField")}>
-          <ShadcnInput onChange={handleLonChange} step="0.0001" type="number" value={c.lon} />
+          <ShadcnInput
+            onBlur={handleLocationBlur}
+            onChange={handleLonChange}
+            step="0.0001"
+            type="number"
+            value={c.lon}
+          />
         </Field>
       </div>
 

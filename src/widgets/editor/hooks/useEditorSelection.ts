@@ -1,6 +1,7 @@
 import { type RefObject, useCallback, useRef, useState } from "react";
 
 import { type EditorAction, type EditorState } from "@/entities/project";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 
 type EditorSelectionParams = {
   stateRef: RefObject<EditorState>;
@@ -21,7 +22,14 @@ export function useEditorSelection({ stateRef, dispatchWithHistory }: EditorSele
 
   const applySelection = useCallback(
     (elementIds: string[], revealLayerId: null | string) => {
+      const prev = stateRef.current.selectedElementIds;
+      const changed = elementIds.length !== prev.length || elementIds.some((id, index) => id !== prev[index]);
+
       dispatchWithHistory({ type: "setSelection", elementIds });
+
+      if (changed) {
+        trackUmamiEvent("canvas_select", { count: elementIds.length });
+      }
 
       if (revealLayerId !== null) {
         revealLayerListSeqRef.current += 1;
@@ -31,7 +39,7 @@ export function useEditorSelection({ stateRef, dispatchWithHistory }: EditorSele
         });
       }
     },
-    [dispatchWithHistory],
+    [dispatchWithHistory, stateRef],
   );
 
   const handleLayerSelect = useCallback(
@@ -59,6 +67,12 @@ export function useEditorSelection({ stateRef, dispatchWithHistory }: EditorSele
   const handleCanvasSelect = useCallback(
     (elementId: null | string, additive = false) => {
       if (elementId === null) {
+        const prev = stateRef.current.selectedElementIds;
+
+        if (prev.length > 0) {
+          trackUmamiEvent("canvas_select", { count: 0 });
+        }
+
         dispatchWithHistory({ type: "setSelection", elementIds: [] });
 
         return;

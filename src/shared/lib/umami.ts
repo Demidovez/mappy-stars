@@ -6,11 +6,13 @@ export type UmamiConfig = {
 declare global {
   interface Window {
     umami?: {
-      identify: (id: Record<string, string> | string) => void;
+      identify: (id: Record<string, string> | string, data?: Record<string, string>) => void;
       track: (event: string, data?: Record<string, unknown>) => void;
     };
   }
 }
+
+const UMAMI_ONCE_PREFIX = "umami-once:";
 
 export function getUmamiConfig(): null | UmamiConfig {
   const host = process.env.NEXT_PUBLIC_UMAMI_HOST?.trim().replace(/\/$/, "");
@@ -29,4 +31,24 @@ export function trackUmamiEvent(name: string, data?: Record<string, unknown>): v
   }
 
   window.umami?.track(name, data);
+}
+
+export function trackUmamiEventOnce(name: string, data?: Record<string, unknown>): void {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  const storageKey = `${UMAMI_ONCE_PREFIX}${name}:${JSON.stringify(data ?? {})}`;
+
+  try {
+    if (window.sessionStorage.getItem(storageKey)) {
+      return;
+    }
+
+    window.sessionStorage.setItem(storageKey, "1");
+  } catch {
+    // ignore quota / private mode
+  }
+
+  trackUmamiEvent(name, data);
 }

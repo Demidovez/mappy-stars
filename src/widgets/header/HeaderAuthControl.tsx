@@ -44,6 +44,7 @@ export const HeaderAuthControl = ({ variant = "default" }: HeaderAuthControlProp
       <Link
         aria-label={`${t("homeAriaAccount")}: ${label}`}
         className={variant === "icon" ? iconPlainClass : accountChipClass}
+        data-umami-event="account_click"
         href="/projects"
         title={label}
       >
@@ -54,7 +55,14 @@ export const HeaderAuthControl = ({ variant = "default" }: HeaderAuthControlProp
 
   if (variant === "icon") {
     return (
-      <Link aria-label={t("auth")} className={iconPlainClass} href="/auth" title={t("auth")}>
+      <Link
+        aria-label={t("auth")}
+        className={iconPlainClass}
+        data-umami-event="auth_cta_click"
+        data-umami-event-placement="header"
+        href="/auth"
+        title={t("auth")}
+      >
         <LogIn aria-hidden className="size-5 shrink-0" strokeWidth={1.75} />
       </Link>
     );
@@ -63,6 +71,8 @@ export const HeaderAuthControl = ({ variant = "default" }: HeaderAuthControlProp
   return (
     <Link
       className="inline-flex h-[48px] min-w-[120px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-white px-8 text-[18px] font-semibold tracking-[0.5px] text-[#00373e] shadow-sm transition-colors duration-200 ease-out hover:bg-[#f4f4f2]"
+      data-umami-event="auth_cta_click"
+      data-umami-event-placement="header"
       href="/auth"
     >
       {t("auth")}

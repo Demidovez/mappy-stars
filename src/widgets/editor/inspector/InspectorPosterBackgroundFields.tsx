@@ -1,7 +1,7 @@
 import { Eye, EyeOff } from "lucide-react";
 import { useCallback, useState } from "react";
 
-import { UserImageGalleryDialog } from "@/features/user-image-gallery/user-image-gallery-dialog";
+import { UserImageGalleryDialog } from "@/features/user-image-gallery";
 import { useLocale } from "@/shared/lib/i18n";
 import {
   POSTER_BACKGROUND_OBJECT_FITS,

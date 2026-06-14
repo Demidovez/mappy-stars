@@ -1,4 +1,7 @@
+import { useCallback } from "react";
+
 import { useLocale } from "@/shared/lib/i18n";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui";
 
 type ProjectDeleteDialogProps = {
@@ -12,6 +15,11 @@ type ProjectDeleteDialogProps = {
 export const ProjectDeleteDialog = ({ open, saving, onOpenChange, onCancel, onConfirm }: ProjectDeleteDialogProps) => {
   const { t } = useLocale();
 
+  const handleConfirm = useCallback(() => {
+    trackUmamiEvent("project_delete_confirm", { source: "list" });
+    onConfirm();
+  }, [onConfirm]);
+
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent showCloseButton={!saving}>
@@ -23,7 +31,7 @@ export const ProjectDeleteDialog = ({ open, saving, onOpenChange, onCancel, onCo
           <Button disabled={saving} onClick={onCancel} type="button" variant="outline">
             {t("cancel")}
           </Button>
-          <Button disabled={saving} onClick={onConfirm} type="button" variant="destructive">
+          <Button disabled={saving} onClick={handleConfirm} type="button" variant="destructive">
             {saving ? "…" : t("delete")}
           </Button>
         </DialogFooter>

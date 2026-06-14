@@ -2,6 +2,7 @@ import { useCallback } from "react";
 
 import { useLocale } from "@/shared/lib/i18n";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 import { CmBackedPosterPxInput, ColorInput, Input as ShadcnInput, Textarea } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
@@ -18,6 +19,10 @@ type TextFieldsProps = {
 export const TextFields = ({ element, onConfigChange }: TextFieldsProps) => {
   const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
+
+  const handleBlur = useCallback(() => {
+    trackUmamiEvent("text_layer_edit");
+  }, []);
 
   const handleTextChange = useCallback(
     (event: React.ChangeEvent<HTMLTextAreaElement>) => onConfigChange(element.id, { text: event.target.value }),
@@ -63,7 +68,7 @@ export const TextFields = ({ element, onConfigChange }: TextFieldsProps) => {
   return (
     <div className="flex flex-col gap-3">
       <Field label={t("textField")}>
-        <Textarea onChange={handleTextChange} rows={4} value={element.config.text} />
+        <Textarea onBlur={handleBlur} onChange={handleTextChange} rows={4} value={element.config.text} />
       </Field>
 
       <Field label={t("textColor")}>

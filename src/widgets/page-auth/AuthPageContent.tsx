@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { useAuth } from "@/entities/user";
 import { cn } from "@/shared/lib";
 import { useLocale } from "@/shared/lib/i18n";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Input } from "@/shared/ui";
 
 import { isSafeInternalRedirect, validateAuthInput } from "./auth-validation";
@@ -37,16 +38,19 @@ export const AuthPageContent = () => {
     }
 
     setIsLoading(true);
+    trackUmamiEvent(mode === "login" ? "auth_login_submit" : "auth_register_submit");
 
     try {
       if (mode === "login") {
         await login({ email: normalizedEmail, password });
+        trackUmamiEvent("auth_login_success");
       } else {
         await register({
           email: normalizedEmail,
           password,
           displayName: normalizedDisplayName || undefined,
         });
+        trackUmamiEvent("auth_register_success");
       }
 
       const rawRedirect = searchParams.get("redirect");
@@ -54,6 +58,7 @@ export const AuthPageContent = () => {
 
       router.push(nextPath);
     } catch (authError) {
+      trackUmamiEvent(mode === "login" ? "auth_login_failed" : "auth_register_failed");
       setError(authError instanceof Error ? authError.message : t("authFailed"));
     } finally {
       setIsLoading(false);
@@ -64,12 +69,14 @@ export const AuthPageContent = () => {
     setMode("login");
     setPasswordConfirm("");
     setError(null);
+    trackUmamiEvent("auth_tab_switch", { mode: "login" });
   }, []);
 
   const handleSelectRegister = useCallback(() => {
     setMode("register");
     setPasswordConfirm("");
     setError(null);
+    trackUmamiEvent("auth_tab_switch", { mode: "register" });
   }, []);
 
   const handleFormSubmit = useCallback(

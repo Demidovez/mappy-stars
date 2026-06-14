@@ -1,4 +1,7 @@
+import { useCallback } from "react";
+
 import { useLocale } from "@/shared/lib/i18n";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Label, Textarea } from "@/shared/ui";
 
 type ProjectDescriptionDialogProps = {
@@ -24,6 +27,11 @@ export const ProjectDescriptionDialog = ({
 }: ProjectDescriptionDialogProps) => {
   const { t } = useLocale();
 
+  const handleSave = useCallback(() => {
+    trackUmamiEvent("project_description_save", { source: "list" });
+    onSave();
+  }, [onSave]);
+
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent showCloseButton={!saving}>
@@ -46,7 +54,7 @@ export const ProjectDescriptionDialog = ({
           <Button disabled={saving} onClick={onCancel} type="button" variant="outline">
             {t("cancel")}
           </Button>
-          <Button disabled={saving} onClick={onSave} type="button">
+          <Button disabled={saving} onClick={handleSave} type="button">
             {saving ? "…" : t("save")}
           </Button>
         </DialogFooter>

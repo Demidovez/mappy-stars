@@ -5,6 +5,7 @@ import * as React from "react";
 
 import { useAuth } from "@/entities/user";
 import { useLocale } from "@/shared/lib/i18n";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/shadcn/button";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/ui/shadcn/dialog";
@@ -18,8 +19,16 @@ export const HomeMobileNav = () => {
   const { t } = useLocale();
   const { isLoading: authLoading } = useAuth();
   const [open, setOpen] = React.useState(false);
-  const close = React.useCallback(() => setOpen(false), []);
-  const openMenu = React.useCallback(() => setOpen(true), []);
+
+  const close = React.useCallback(() => {
+    trackUmamiEvent("mobile_nav_toggle", { action: "close" });
+    setOpen(false);
+  }, []);
+
+  const openMenu = React.useCallback(() => {
+    trackUmamiEvent("mobile_nav_toggle", { action: "open" });
+    setOpen(true);
+  }, []);
 
   return (
     <div className="lg:hidden">
@@ -48,19 +57,54 @@ export const HomeMobileNav = () => {
           <DialogTitle className="sr-only">{t("homeAriaMainNavTitle")}</DialogTitle>
           <div className="flex h-full max-h-dvh flex-col pt-[max(3.5rem,env(safe-area-inset-top))] pr-2 pb-[max(1rem,env(safe-area-inset-bottom))] pl-6">
             <nav className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-              <a className={MOBILE_NAV_LINK_CLASS} href="#about" onClick={close}>
+              <a
+                className={MOBILE_NAV_LINK_CLASS}
+                data-umami-event="nav_click"
+                data-umami-event-placement="mobile"
+                data-umami-event-target="about"
+                href="#about"
+                onClick={close}
+              >
                 {t("homeNavAbout")}
               </a>
-              <a className={MOBILE_NAV_LINK_CLASS} href="#services" onClick={close}>
+              <a
+                className={MOBILE_NAV_LINK_CLASS}
+                data-umami-event="nav_click"
+                data-umami-event-placement="mobile"
+                data-umami-event-target="services"
+                href="#services"
+                onClick={close}
+              >
                 {t("homeNavServices")}
               </a>
-              <a className={MOBILE_NAV_LINK_CLASS} href="#examples" onClick={close}>
+              <a
+                className={MOBILE_NAV_LINK_CLASS}
+                data-umami-event="nav_click"
+                data-umami-event-placement="mobile"
+                data-umami-event-target="examples"
+                href="#examples"
+                onClick={close}
+              >
                 {t("homeNavExamples")}
               </a>
-              <a className={MOBILE_NAV_LINK_CLASS} href="#faq" onClick={close}>
+              <a
+                className={MOBILE_NAV_LINK_CLASS}
+                data-umami-event="nav_click"
+                data-umami-event-placement="mobile"
+                data-umami-event-target="faq"
+                href="#faq"
+                onClick={close}
+              >
                 {t("homeFooterQuestions")}
               </a>
-              <a className={MOBILE_NAV_LINK_CLASS} href="#contact" onClick={close}>
+              <a
+                className={MOBILE_NAV_LINK_CLASS}
+                data-umami-event="nav_click"
+                data-umami-event-placement="mobile"
+                data-umami-event-target="contact"
+                href="#contact"
+                onClick={close}
+              >
                 {t("homeFooterContact")}
               </a>
             </nav>

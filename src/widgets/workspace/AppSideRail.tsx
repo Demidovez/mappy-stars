@@ -11,6 +11,7 @@ import { useAuth } from "@/entities/user";
 import { UserImageGalleryDialog } from "@/features/user-image-gallery";
 import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import {
   Button,
@@ -79,6 +80,7 @@ export const AppSideRail = () => {
   const [galleryOpen, setGalleryOpen] = useState(false);
 
   const handleOpenGallery = useCallback(() => {
+    trackUmamiEvent("gallery_open", { source: "side_rail" });
     setGalleryOpen(true);
   }, []);
 
@@ -99,7 +101,7 @@ export const AppSideRail = () => {
         <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
           <TooltipTrigger asChild>
             <Button asChild className={homeLogoButtonClass} size="icon" type="button" variant="ghost">
-              <Link aria-label={t("workspaceRailHomeAriaLabel")} href="/">
+              <Link aria-label={t("workspaceRailHomeAriaLabel")} data-umami-event="nav_home" href="/">
                 <Image
                   alt=""
                   aria-hidden
@@ -127,6 +129,7 @@ export const AppSideRail = () => {
               <Link
                 aria-current={projectsActive ? "page" : undefined}
                 aria-label={t("workspaceRailProjectsAriaLabel")}
+                data-umami-event="nav_projects"
                 href="/projects"
               >
                 <LayoutGrid aria-hidden className="size-4 shrink-0" />
@@ -149,6 +152,7 @@ export const AppSideRail = () => {
                 <Link
                   aria-current={editorActive ? "page" : undefined}
                   aria-label={t("workspaceRailEditorAriaLabel")}
+                  data-umami-event="nav_editor"
                   href={editorHref}
                 >
                   <PencilLine aria-hidden className="size-4 shrink-0" />
@@ -228,7 +232,12 @@ export const AppSideRail = () => {
                 type="button"
                 variant="secondary"
               >
-                <Link aria-label={t("auth")} href="/auth">
+                <Link
+                  aria-label={t("auth")}
+                  data-umami-event="auth_cta_click"
+                  data-umami-event-placement="workspace"
+                  href="/auth"
+                >
                   <LogIn aria-hidden className="size-4 shrink-0" />
                 </Link>
               </Button>

@@ -2,6 +2,7 @@ import { type RefObject, useCallback } from "react";
 
 import { type EditorState } from "@/entities/project";
 import { ApiRequestError, duplicateEditorProject } from "@/shared/api";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 
 import { type FlushSaveFn } from "./useProjectSave";
 
@@ -54,6 +55,7 @@ export function useProjectActions({
       const copyLabel = locale === "ru" ? `Копия: ${source.name}` : `Copy of ${source.name}`;
       const duplicated = await duplicateEditorProject(source, copyLabel);
 
+      trackUmamiEvent("project_duplicate", { source: "editor" });
       router.push(`/projects/${duplicated.id}`);
     } catch (duplicateError) {
       const msg = duplicateError instanceof Error ? duplicateError.message : t("duplicateProjectFailed");
@@ -66,8 +68,11 @@ export function useProjectActions({
     async (format: "pdf" | "png") => {
       setError(null);
       setFeedback(null);
+      trackUmamiEvent("export_start", { format });
 
       if (!session) {
+        trackUmamiEvent("export_auth_required", { format });
+
         const path = `/projects/${stateRef.current.project.id}`;
 
         router.push(`/auth?redirect=${encodeURIComponent(path)}`);
@@ -86,6 +91,7 @@ export function useProjectActions({
       } catch (exportError) {
         // 402 = not enough credits; prompt to buy instead of showing a raw error.
         if (exportError instanceof ApiRequestError && exportError.status === 402) {
+          trackUmamiEvent("export_insufficient_credits", { format });
           onInsufficientCredits();
 
           return;

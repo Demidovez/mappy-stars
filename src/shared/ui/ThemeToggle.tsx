@@ -4,6 +4,8 @@ import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useCallback, useSyncExternalStore } from "react";
 
+import { trackUmamiEvent } from "@/shared/lib/umami";
+
 import { Button } from "./shadcn/button";
 
 interface ThemeToggleProps {
@@ -33,7 +35,10 @@ export const ThemeToggle = ({
     if (onClick) {
       onClick();
     } else {
-      setTheme(isDark ? "light" : "dark");
+      const nextTheme = isDark ? "light" : "dark";
+
+      setTheme(nextTheme);
+      trackUmamiEvent("theme_change", { theme: nextTheme });
     }
   }, [onClick, setTheme, isDark]);
 

@@ -4,6 +4,7 @@ import { useCallback, useMemo } from "react";
 import { type EditorElement, type EditorProject } from "@/entities/project";
 import { type ApiUser } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import {
   Button,
@@ -107,6 +108,11 @@ export const InspectorPanel = ({
   const primaryElement = selectedElements[0] ?? null;
   const multiCount = selectedElements.length;
 
+  const handleBuyCreditsClick = useCallback(() => {
+    trackUmamiEvent("buy_credits_open", { reason: "balance_click" });
+    onBuyCredits();
+  }, [onBuyCredits]);
+
   const handleSelectExportPng = useCallback(() => {
     onExportPng();
   }, [onExportPng]);
@@ -129,7 +135,7 @@ export const InspectorPanel = ({
                 <Button
                   aria-label={t("creditsBalanceAria")}
                   className="min-w-0 shrink gap-1 px-2 tabular-nums"
-                  onClick={onBuyCredits}
+                  onClick={handleBuyCreditsClick}
                   size="sm"
                   type="button"
                   variant="ghost"

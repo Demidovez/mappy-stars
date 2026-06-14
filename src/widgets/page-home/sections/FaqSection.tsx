@@ -1,7 +1,8 @@
 import { Plus } from "lucide-react";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { useLocale } from "@/shared/lib/i18n";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 
 import { FAQ_CONSTELLATION_MASK, SCROLL_REVEAL_OBSERVER_INIT_LATE } from "../constants";
 import { HeroHandUnderline } from "../ui/HeroHandUnderline";
@@ -17,6 +18,41 @@ const FAQ_ITEMS = [
   ["homeFaqQ6", "homeFaqA6"],
   ["homeFaqQ7", "homeFaqA7"],
 ] as const;
+
+type FaqItemProps = {
+  readonly answerKey: (typeof FAQ_ITEMS)[number][1];
+  readonly questionKey: (typeof FAQ_ITEMS)[number][0];
+};
+
+const FaqItem = ({ questionKey, answerKey }: FaqItemProps) => {
+  const { t } = useLocale();
+
+  const handleToggle = useCallback(
+    (event: React.SyntheticEvent<HTMLDetailsElement>) => {
+      if (event.currentTarget.open) {
+        trackUmamiEvent("faq_expand", { question_key: questionKey });
+      }
+    },
+    [questionKey],
+  );
+
+  return (
+    <details
+      className="group rounded-[30px] bg-white px-6 py-5 [&_summary::-webkit-details-marker]:hidden"
+      onToggle={handleToggle}
+    >
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl text-lg font-medium tracking-[0.5px] text-[#00373e]">
+        <span>{t(questionKey)}</span>
+        <Plus
+          aria-hidden
+          className="h-[29px] w-[29px] shrink-0 text-[#00373e] transition-transform duration-200 ease-out group-open:rotate-45"
+          strokeWidth={1.75}
+        />
+      </summary>
+      <p className="mt-3 text-base leading-relaxed text-[#00373e]/80">{t(answerKey)}</p>
+    </details>
+  );
+};
 
 export const FaqSection = () => {
   const { t } = useLocale();
@@ -79,20 +115,7 @@ export const FaqSection = () => {
       </div>
       <div className="space-y-4 pt-0 lg:pt-[50px]">
         {FAQ_ITEMS.map(([questionKey, answerKey]) => (
-          <details
-            className="group rounded-[30px] bg-white px-6 py-5 [&_summary::-webkit-details-marker]:hidden"
-            key={questionKey}
-          >
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl text-lg font-medium tracking-[0.5px] text-[#00373e]">
-              <span>{t(questionKey)}</span>
-              <Plus
-                aria-hidden
-                className="h-[29px] w-[29px] shrink-0 text-[#00373e] transition-transform duration-200 ease-out group-open:rotate-45"
-                strokeWidth={1.75}
-              />
-            </summary>
-            <p className="mt-3 text-base leading-relaxed text-[#00373e]/80">{t(answerKey)}</p>
-          </details>
+          <FaqItem answerKey={answerKey} key={questionKey} questionKey={questionKey} />
         ))}
       </div>
     </section>

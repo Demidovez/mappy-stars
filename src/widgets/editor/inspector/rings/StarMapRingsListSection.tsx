@@ -6,6 +6,7 @@ import { useCallback } from "react";
 import { type StarMapElement, type StarMapRingFrame } from "@/entities/project";
 import { normalizeStarMapConfig } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui";
 
@@ -22,6 +23,7 @@ type RingRowProps = {
 
 const RingRow = ({ ring, onOpenRing }: RingRowProps) => {
   const handleClick = useCallback(() => {
+    trackUmamiEvent("star_map_ring_open");
     onOpenRing(ring.id);
   }, [onOpenRing, ring.id]);
 
@@ -51,6 +53,8 @@ export const StarMapRingsListSection = ({ element, onConfigChange, onOpenRing }:
   const c = normalizeStarMapConfig(element.config);
 
   const addRing = useCallback(() => {
+    trackUmamiEvent("star_map_ring_add");
+
     const id = crypto.randomUUID();
     const nextName = `${t("starMapRingDefaultName")} ${c.mapRingFrames.length + 1}`;
 

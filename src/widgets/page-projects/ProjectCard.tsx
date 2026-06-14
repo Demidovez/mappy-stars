@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback } from "react";
 
 import { type ProjectSummary } from "@/shared/api";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 import {
   Badge,
   Button,
@@ -68,6 +69,10 @@ export const ProjectCard = ({
     onDelete(project);
   }, [onDelete, project]);
 
+  const handleOpenEditor = useCallback(() => {
+    trackUmamiEvent("project_open", { project_id: project.id });
+  }, [project.id]);
+
   return (
     <Card className="transition-colors hover:border-primary/40 hover:shadow-md">
       <CardHeader className="space-y-4 pb-4">
@@ -75,6 +80,7 @@ export const ProjectCard = ({
           <Link
             className="min-w-0 flex-1 space-y-1 rounded-md outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
             href={`/projects/${project.id}`}
+            onClick={handleOpenEditor}
           >
             <CardTitle>{project.name}</CardTitle>
             {project.description ? (
@@ -121,7 +127,9 @@ export const ProjectCard = ({
             {project.elementCount} {layerCountUnit}
           </Badge>
           <Button asChild size="sm" variant="ghost">
-            <Link href={`/projects/${project.id}`}>{editorLabel}</Link>
+            <Link href={`/projects/${project.id}`} onClick={handleOpenEditor}>
+              {editorLabel}
+            </Link>
           </Button>
         </div>
       </CardHeader>
