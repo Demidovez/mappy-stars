@@ -74,10 +74,15 @@ export function buildSocialMetadata(input: BuildSocialMetadataInput): Metadata {
             "max-video-preview": -1,
           },
         },
+    themeColor: "#00373e",
     icons: {
-      icon: "/favicon.ico",
+      icon: [
+        { url: "/favicon.ico", sizes: "48x48" },
+        { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+        { url: "/favicon.svg", type: "image/svg+xml" },
+      ],
       shortcut: "/favicon.ico",
-      apple: "/favicon.ico",
+      apple: "/favicon-32x32.png",
     },
     openGraph: {
       type: "website",
@@ -111,7 +116,7 @@ export function buildRootMetadata(locale: Locale): Metadata {
     ...buildSocialMetadata({
       locale,
       title,
-      description: dictionaryText(locale, "homeHeroSubtitle"),
+      description: dictionaryText(locale, "homeMetaDescription"),
       path: "/",
     }),
     title: {
@@ -154,4 +159,20 @@ export function resolveRequestLocale(
   parseLocale: (value: string | undefined) => Locale | null,
 ): Locale {
   return parseLocale(cookieValue) ?? "en";
+}
+
+export function buildWebSiteJsonLdSchema(locale: Locale) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: SITE_NAME,
+    url: getSiteUrl(),
+    description: dictionaryText(locale, "homeMetaDescription"),
+    inLanguage: locale === "ru" ? "ru-RU" : "en-US",
+    publisher: {
+      "@type": "Organization",
+      name: SITE_NAME,
+      url: getSiteUrl(),
+    },
+  };
 }

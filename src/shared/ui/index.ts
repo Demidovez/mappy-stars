@@ -27,3 +27,4 @@ export * from "./LocaleSwitcher";
 export * from "./UserAccountMenu";
 export * from "./ColorInput";
 export * from "./CmBackedPosterPxInput";
+export * from "./JsonLd";

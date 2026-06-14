@@ -1,13 +1,11 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-
 import { cookies } from "next/headers";
 import { ImageResponse } from "next/og";
 
-import { en } from "@/shared/lib/i18n/dictionaries/en";
-import { ru } from "@/shared/lib/i18n/dictionaries/ru";
+import { dictionaries, type Locale, type TranslationKey } from "@/shared/lib/i18n/dictionaries";
 import { LOCALE_PREFERENCE_KEY, parseLocalePreferenceValue } from "@/shared/lib/i18n/locale-preference";
-import { resolveRequestLocale, SITE_NAME } from "@/shared/lib/site-metadata";
+import { CONSTELLATION_1_DATA_URI, CONSTELLATION_2_DATA_URI } from "@/shared/lib/og/constellation-data-uris";
+import { POSTER_DATA_URI } from "@/shared/lib/og/poster-data-uri";
+import { resolveRequestLocale } from "@/shared/lib/site-metadata";
 
 export const OG_IMAGE_SIZE = {
   width: 1200,
@@ -16,161 +14,294 @@ export const OG_IMAGE_SIZE = {
 
 export const OG_IMAGE_CONTENT_TYPE = "image/png";
 
-const INTER_FONT_REGULAR_URL =
-  "https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfMZg.ttf";
-
-const INTER_FONT_SEMIBOLD_URL =
-  "https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYMZg.ttf";
-
+const CREAM = "#f7f6f4";
 const HERO_BACKGROUND = "#f9e6d0";
 const BRAND_COLOR = "#00373e";
-const POSTER_IMAGE_PATH = "public/examples/example-1.png";
+const UNDERLINE_COLOR = "#e6c419";
 
 export type OgImageContent = {
   alt: string;
-  brandName: string;
-  headlineLines: string[];
+  cta: string;
   subtitle: string;
+  titleEmphasis: string;
+  titleLeadLines: string[];
+  titleLeadPrefix: string;
 };
+
+function dictionaryText(locale: Locale, key: TranslationKey): string {
+  const text = dictionaries[locale][key] ?? dictionaries.en[key];
+
+  if (text === undefined) {
+    return key;
+  }
+
+  return text;
+}
+
+export function buildOgImageContent(locale: Locale): OgImageContent {
+  const titleLeadParts = dictionaryText(locale, "homeHeroTitleLead")
+    .split("\n")
+    .map((line) => line.trimEnd());
+
+  return {
+    alt: dictionaryText(locale, "homeHeroPosterAlt"),
+    cta: dictionaryText(locale, "homeHeroCta"),
+    subtitle: dictionaryText(locale, "homeHeroSubtitle"),
+    titleLeadLines: titleLeadParts.slice(0, 2),
+    titleLeadPrefix: titleLeadParts[2] ?? "",
+    titleEmphasis: dictionaryText(locale, "homeHeroTitleEmphasis"),
+  };
+}
 
 export async function getOgImageContent(): Promise<OgImageContent> {
   const cookieStore = await cookies();
   const locale = resolveRequestLocale(cookieStore.get(LOCALE_PREFERENCE_KEY)?.value, parseLocalePreferenceValue);
-  const dictionary = locale === "ru" ? ru : en;
 
-  return {
-    alt: dictionary.homeHeroPosterAlt,
-    brandName: SITE_NAME,
-    headlineLines: dictionary.homeHeroTitle
-      .split("\n")
-      .map((line) => line.trim())
-      .filter(Boolean),
-    subtitle: dictionary.homeHeroSubtitle,
-  };
+  return buildOgImageContent(locale);
+}
+
+async function loadGolosFont(weight: 400 | 700): Promise<ArrayBuffer | null> {
+  try {
+    const css = await fetch(`https://fonts.googleapis.com/css2?family=Golos+Text:wght@${weight}`).then((response) =>
+      response.text(),
+    );
+
+    const url = /src: url\((.+?)\) format\('(?:opentype|truetype)'\)/.exec(css)?.[1];
+
+    if (!url) {
+      return null;
+    }
+
+    const fontResponse = await fetch(url);
+
+    return fontResponse.ok ? await fontResponse.arrayBuffer() : null;
+  } catch {
+    return null;
+  }
 }
 
 async function loadFonts() {
-  const [fontRegular, fontSemiBold] = await Promise.all([
-    fetch(INTER_FONT_REGULAR_URL).then((response) => response.arrayBuffer()),
-    fetch(INTER_FONT_SEMIBOLD_URL).then((response) => response.arrayBuffer()),
-  ]);
+  const [fontRegular, fontBold] = await Promise.all([loadGolosFont(400), loadGolosFont(700)]);
+  const fonts = [];
 
-  return [
-    { name: "Inter", data: fontRegular, weight: 400 as const, style: "normal" as const },
-    { name: "Inter", data: fontSemiBold, weight: 600 as const, style: "normal" as const },
-  ];
+  if (fontRegular) {
+    fonts.push({ name: "Golos Text", data: fontRegular, weight: 400 as const, style: "normal" as const });
+  }
+
+  if (fontBold) {
+    fonts.push({ name: "Golos Text", data: fontBold, weight: 700 as const, style: "normal" as const });
+  }
+
+  return fonts;
 }
 
+const HandUnderline = () => {
+  return (
+    <svg fill="none" height="18" viewBox="-10 -6 180 36" width="140">
+      <path
+        d="M5 16c18-9 36 9 58 2s42-10 62 5 28-7 35-10"
+        opacity={0.92}
+        stroke={UNDERLINE_COLOR}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={5}
+      />
+    </svg>
+  );
+};
+
 export async function createOgImageResponse(content: OgImageContent) {
-  const [fonts, posterData] = await Promise.all([loadFonts(), readFile(join(process.cwd(), POSTER_IMAGE_PATH))]);
-  const posterSrc = `data:image/png;base64,${posterData.toString("base64")}`;
+  const fonts = await loadFonts();
+  const posterSrc = POSTER_DATA_URI;
 
   return new ImageResponse(
     <div
       style={{
-        alignItems: "stretch",
-        background: HERO_BACKGROUND,
+        background: CREAM,
         display: "flex",
-        fontFamily: "Inter",
+        fontFamily: "Golos Text",
         height: "100%",
+        padding: "20px 24px",
         width: "100%",
       }}
     >
       <div
         style={{
+          background: HERO_BACKGROUND,
+          borderRadius: 48,
           display: "flex",
           flex: 1,
-          flexDirection: "column",
-          justifyContent: "center",
-          padding: "56px 48px 56px 64px",
+          overflow: "hidden",
+          position: "relative",
         }}
       >
-        <div
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          alt=""
+          height={72}
+          src={CONSTELLATION_2_DATA_URI}
           style={{
-            color: BRAND_COLOR,
-            display: "flex",
-            fontSize: 44,
-            fontWeight: 600,
-            letterSpacing: "-0.02em",
-            lineHeight: 1.1,
-            marginBottom: 28,
+            height: 72,
+            left: 36,
+            position: "absolute",
+            top: 28,
+            width: 72,
           }}
-        >
-          {content.brandName}
-        </div>
+          width={72}
+        />
 
         <div
           style={{
             display: "flex",
-            flexDirection: "column",
-            marginBottom: 8,
+            flex: 1,
+            padding: "48px 40px 48px 56px",
           }}
         >
-          {content.headlineLines.map((line) => (
+          <div
+            style={{
+              display: "flex",
+              flex: 1,
+              flexDirection: "column",
+              justifyContent: "center",
+              paddingRight: 24,
+              position: "relative",
+            }}
+          >
+            <div style={{ display: "flex", flexDirection: "column", marginBottom: 20 }}>
+              {content.titleLeadLines.map((line) => (
+                <div
+                  key={line}
+                  style={{
+                    color: BRAND_COLOR,
+                    display: "flex",
+                    fontSize: 50,
+                    fontWeight: 700,
+                    letterSpacing: "0.5px",
+                    lineHeight: 1.08,
+                    marginBottom: 4,
+                  }}
+                >
+                  {line}
+                </div>
+              ))}
+
+              <div
+                style={{
+                  alignItems: "flex-end",
+                  display: "flex",
+                  flexWrap: "nowrap",
+                }}
+              >
+                <div
+                  style={{
+                    color: BRAND_COLOR,
+                    display: "flex",
+                    fontSize: 50,
+                    fontWeight: 700,
+                    letterSpacing: "0.5px",
+                    lineHeight: 1.08,
+                  }}
+                >
+                  {content.titleLeadPrefix}
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                  }}
+                >
+                  <div
+                    style={{
+                      color: BRAND_COLOR,
+                      display: "flex",
+                      fontSize: 50,
+                      fontWeight: 700,
+                      letterSpacing: "0.5px",
+                      lineHeight: 1.08,
+                    }}
+                  >
+                    {content.titleEmphasis}
+                  </div>
+                  <HandUnderline />
+                </div>
+              </div>
+            </div>
+
             <div
-              key={line}
               style={{
                 color: BRAND_COLOR,
                 display: "flex",
-                fontSize: 38,
-                fontWeight: 600,
-                letterSpacing: "-0.02em",
-                lineHeight: 1.12,
-                marginBottom: 6,
+                fontSize: 22,
+                fontWeight: 400,
+                letterSpacing: "0.5px",
+                lineHeight: 1.35,
+                marginBottom: 28,
+                maxWidth: 480,
               }}
             >
-              {`${line}.`}
+              {content.subtitle}
             </div>
-          ))}
-        </div>
 
-        <div
-          style={{
-            color: "rgba(0, 55, 62, 0.72)",
-            display: "flex",
-            fontSize: 22,
-            fontWeight: 400,
-            lineHeight: 1.35,
-            marginTop: 24,
-            maxWidth: 520,
-          }}
-        >
-          {content.subtitle}
-        </div>
-      </div>
+            <div
+              style={{
+                alignItems: "center",
+                background: BRAND_COLOR,
+                borderRadius: 100,
+                color: "#ffffff",
+                display: "flex",
+                fontSize: 18,
+                fontWeight: 600,
+                height: 44,
+                justifyContent: "center",
+                letterSpacing: "0.5px",
+                minWidth: 130,
+                padding: "0 32px",
+              }}
+            >
+              {content.cta}
+            </div>
 
-      <div
-        style={{
-          alignItems: "center",
-          display: "flex",
-          justifyContent: "center",
-          padding: "36px 56px 36px 0",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            height: 420,
-            width: 298,
-          }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            alt={content.alt}
-            height={420}
-            src={posterSrc}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              alt=""
+              height={64}
+              src={CONSTELLATION_1_DATA_URI}
+              style={{
+                bottom: 36,
+                height: 64,
+                left: 200,
+                position: "absolute",
+                width: 64,
+              }}
+              width={64}
+            />
+          </div>
+
+          <div
             style={{
-              borderRadius: 20,
-              objectFit: "cover",
+              alignItems: "center",
+              display: "flex",
+              justifyContent: "center",
+              width: 340,
             }}
-            width={298}
-          />
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              alt={content.alt}
+              height={420}
+              src={posterSrc}
+              style={{
+                objectFit: "contain",
+              }}
+              width={298}
+            />
+          </div>
         </div>
       </div>
     </div>,
     {
       ...OG_IMAGE_SIZE,
-      fonts,
+      fonts: fonts.length > 0 ? fonts : undefined,
     },
   );
 }

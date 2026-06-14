@@ -5,7 +5,7 @@ import { AuthProvider } from "@/entities/user";
 import { LOCALE_PREFERENCE_KEY, parseLocalePreferenceValue } from "@/shared/lib/i18n/locale-preference";
 import { buildRootMetadata, resolveRequestLocale } from "@/shared/lib/site-metadata";
 import { cn } from "@/shared/lib/utils";
-import { Providers, UmamiAnalytics } from "@/shared/ui";
+import { JsonLd, Providers, UmamiAnalytics } from "@/shared/ui";
 
 import type { Locale } from "@/shared/lib/i18n/dictionaries";
 import type { Metadata } from "next";
@@ -34,6 +34,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html className={cn("font-sans", inter.variable)} lang={initialLocale} suppressHydrationWarning>
       <body>
+        <JsonLd locale={initialLocale} />
         <AuthProvider>
           <UmamiAnalytics />
           <Providers cookiePresent={cookiePresent} initialLocale={initialLocale}>
