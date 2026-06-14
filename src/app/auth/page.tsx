@@ -4,14 +4,14 @@ import { Suspense } from "react";
 
 import { Skeleton } from "@/shared/ui";
 import { AuthPageContent } from "@/widgets/page-auth/AuthPageContent";
-import { CREAM, golosText } from "@/widgets/page-auth/constants";
+import { CREAM } from "@/widgets/page-auth/constants";
 
 export default function AuthPage() {
   return (
     <Suspense
       fallback={
         <div
-          className={`${golosText.className} min-h-screen overflow-x-clip px-4 py-10 text-[#00373e] antialiased sm:px-6`}
+          className="min-h-screen overflow-x-clip px-4 py-10 text-[#00373e] antialiased sm:px-6"
           style={{ backgroundColor: CREAM }}
         >
           <div className="mx-auto max-w-[480px] space-y-6">

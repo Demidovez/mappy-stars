@@ -1,10 +1,8 @@
-import { Inter } from "next/font/google";
 import { cookies } from "next/headers";
 
 import { AuthProvider } from "@/entities/user";
 import { LOCALE_PREFERENCE_KEY, parseLocalePreferenceValue } from "@/shared/lib/i18n/locale-preference";
 import { buildRootMetadata, resolveRequestLocale } from "@/shared/lib/site-metadata";
-import { cn } from "@/shared/lib/utils";
 import { JsonLd, Providers, UmamiAnalytics } from "@/shared/ui";
 
 import type { Locale } from "@/shared/lib/i18n/dictionaries";
@@ -12,11 +10,6 @@ import type { Metadata, Viewport } from "next";
 
 import "./globals.css";
 import "react-beautiful-color/dist/react-beautiful-color.css";
-
-const inter = Inter({
-  subsets: ["latin", "cyrillic"],
-  variable: "--font-sans",
-});
 
 export const viewport: Viewport = {
   themeColor: "#00373e",
@@ -36,7 +29,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const initialLocale: Locale = fromCookie ?? "en";
 
   return (
-    <html className={cn("font-sans", inter.variable)} lang={initialLocale} suppressHydrationWarning>
+    <html className="font-sans" lang={initialLocale} suppressHydrationWarning>
       <body>
         <JsonLd locale={initialLocale} />
         <AuthProvider>

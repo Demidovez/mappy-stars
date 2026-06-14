@@ -1,10 +1,3 @@
-import { Golos_Text } from "next/font/google";
-
-export const golosText = Golos_Text({
-  subsets: ["latin", "cyrillic"],
-  weight: ["400", "500", "600", "700"],
-});
-
 export const CREAM = "#f7f6f4";
 
 export const mobileBackClass =
