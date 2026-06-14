@@ -104,7 +104,7 @@ async function tryExtendAppwriteSession(
 
     assertSessionDuration(session.expire);
 
-    return { expiresAt: session.expire, secret: session.secret };
+    return { expiresAt: session.expire, secret: session.secret || sessionSecret };
   } catch {
     return undefined;
   }
