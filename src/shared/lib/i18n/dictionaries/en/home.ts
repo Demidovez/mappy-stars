@@ -8,7 +8,7 @@ export const home = {
   homeHeroTitleEmphasis: "story",
   homeHeroSubtitle: "Capture the stars exactly as they shone in your special moment.",
   homeMetaDescription:
-    "Create a personalized star map poster for your special date and place. Design in the editor, then export a print-ready PNG or PDF — a meaningful gift for weddings, birthdays, and anniversaries.",
+    "Create a personalized star map for your date and place. Design in the editor, export print-ready PNG or PDF — a gift for weddings and anniversaries.",
   homeHeroCta: "Create",
   homeHeroPosterAlt: "Example personalized star map poster",
   homeAboutEyebrow: "How it works",
