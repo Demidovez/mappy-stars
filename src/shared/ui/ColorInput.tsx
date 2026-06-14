@@ -21,6 +21,8 @@ export interface ColorInputProps {
   /** When true, alpha is fixed at 1: no opacity slider (e.g. poster print background). */
   hideOpacity?: boolean;
   onChange: (next: string) => void;
+  /** Called when the hex text field loses focus (after commit). */
+  onBlur?: () => void;
   /** Called when the floating picker closes (outside click, Escape, swatch toggle). Host may start persist / autosave. */
   onPickerDismiss?: () => void;
   /** Called when the floating picker opens. Host may pause autosave while dragging. */
@@ -30,6 +32,7 @@ export interface ColorInputProps {
 export const ColorInput = ({
   value,
   onChange,
+  onBlur,
   onPickerOpen,
   onPickerDismiss,
   className,
@@ -117,18 +120,14 @@ export const ColorInput = ({
 
       setHexDraft(expanded);
       commitHex(expanded);
-
-      return;
-    }
-
-    if (upper.length === 6) {
+    } else if (upper.length === 6) {
       commitHex(upper);
-
-      return;
+    } else {
+      setHexDraft("");
     }
 
-    setHexDraft("");
-  }, [hexDraft, commitHex]);
+    onBlur?.();
+  }, [hexDraft, commitHex, onBlur]);
 
   const handlePickerColorChange = useCallback(
     (next: Color) => {

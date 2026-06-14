@@ -10,6 +10,8 @@ import { ApiRequestError, createGuestProject, createProject, purchaseCheckout } 
 import { writeGuestProjectToken } from "@/shared/lib/guest-project-token";
 import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
+import { trackUmamiEvent } from "@/shared/lib/umami";
+import { SectionViewTracker } from "@/shared/ui/SectionViewTracker";
 import { CREAM } from "@/widgets/page-home/constants";
 import { AboutSection } from "@/widgets/page-home/sections/AboutSection";
 import { CommunitySection } from "@/widgets/page-home/sections/CommunitySection";
@@ -42,10 +44,13 @@ export default function HomePage() {
   }, []);
 
   const openResourceLightbox = useCallback((src: string) => {
+    trackUmamiEvent("example_preview_open", { example: src });
     setResourceLightboxSrc(src);
   }, []);
 
   const handleHeroCreateProject = useCallback(async () => {
+    const mode = session ? "auth" : "guest";
+
     setIsHeroCreatePending(true);
 
     try {
@@ -58,6 +63,7 @@ export default function HomePage() {
           // ignore quota / private mode
         }
 
+        trackUmamiEvent("project_created", { mode });
         router.push(`/projects/${project.id}`);
 
         return;
@@ -73,8 +79,11 @@ export default function HomePage() {
         // ignore quota / private mode
       }
 
+      trackUmamiEvent("project_created", { mode });
       router.push(`/projects/${created.id}`);
     } catch (err) {
+      trackUmamiEvent("project_create_failed", { mode });
+
       const description = err instanceof ApiRequestError ? err.message : err instanceof Error ? err.message : undefined;
 
       toast.error(t("createProjectFailed"), { description });
@@ -83,9 +92,13 @@ export default function HomePage() {
     }
   }, [router, session, t]);
 
-  const handleHeroCreateProjectClick = useCallback(() => {
-    void handleHeroCreateProject();
-  }, [handleHeroCreateProject]);
+  const handleCreateProjectClick = useCallback(
+    (source: string) => {
+      trackUmamiEvent("create_project_click", { source });
+      void handleHeroCreateProject();
+    },
+    [handleHeroCreateProject],
+  );
 
   const handleChoosePlus = useCallback(async () => {
     // Purchasing needs an account; the fake checkout grants the credits for free.
@@ -96,21 +109,26 @@ export default function HomePage() {
     }
 
     setPlusPending(true);
+    trackUmamiEvent("checkout_start", { kind: "plus_plan" });
 
     try {
       const result = await purchaseCheckout({ kind: "plus_plan" });
 
       if (result.status === "redirect") {
         if (result.redirectUrl) {
+          trackUmamiEvent("checkout_redirect", { kind: "plus_plan" });
           window.location.href = result.redirectUrl;
         }
 
         return;
       }
 
+      trackUmamiEvent("checkout_complete", { kind: "plus_plan" });
       toast.success(t("buyCreditsThanksTitle"), { description: t("buyCreditsThanksDescription") });
       await refreshProfile();
     } catch (err) {
+      trackUmamiEvent("checkout_failed", { kind: "plus_plan" });
+
       const description = err instanceof ApiRequestError ? err.message : err instanceof Error ? err.message : undefined;
 
       toast.error(t("buyCreditsError"), { description });
@@ -120,8 +138,24 @@ export default function HomePage() {
   }, [refreshProfile, router, session, t]);
 
   const handleChoosePlusClick = useCallback(() => {
+    trackUmamiEvent("pricing_plus_click");
     void handleChoosePlus();
   }, [handleChoosePlus]);
+
+  const onCreateFromHero = useCallback(() => handleCreateProjectClick("hero"), [handleCreateProjectClick]);
+  const onCreateFromAbout = useCallback(() => handleCreateProjectClick("about"), [handleCreateProjectClick]);
+
+  const onCreateFromResources = useCallback(
+    () => handleCreateProjectClick("resources_coaching"),
+    [handleCreateProjectClick],
+  );
+
+  const onCreateFromPricingFree = useCallback(
+    () => handleCreateProjectClick("pricing_free"),
+    [handleCreateProjectClick],
+  );
+
+  const onCreateFromFooter = useCallback(() => handleCreateProjectClick("footer"), [handleCreateProjectClick]);
 
   return (
     <div
@@ -131,25 +165,37 @@ export default function HomePage() {
       <SiteHeader />
 
       <main className="mx-auto max-w-[1240px] space-y-20 px-4 pb-[max(30px,env(safe-area-inset-bottom))] pt-4 sm:px-6 lg:space-y-28 lg:px-8">
-        <HeroSection createPending={isHeroCreatePending} onCreateProject={handleHeroCreateProjectClick} />
-        <AboutSection createPending={isHeroCreatePending} onCreateProject={handleHeroCreateProjectClick} />
+        <SectionViewTracker section="hero">
+          <HeroSection createPending={isHeroCreatePending} onCreateProject={onCreateFromHero} />
+        </SectionViewTracker>
+        <SectionViewTracker section="about">
+          <AboutSection createPending={isHeroCreatePending} onCreateProject={onCreateFromAbout} />
+        </SectionViewTracker>
         <DigitalNoticeSection />
         <TestimonialsSection />
-        <ResourcesSection
-          createPending={isHeroCreatePending}
-          onCreateProject={handleHeroCreateProjectClick}
-          onOpenExample={openResourceLightbox}
-        />
+        <SectionViewTracker section="resources">
+          <ResourcesSection
+            createPending={isHeroCreatePending}
+            onCreateProject={onCreateFromResources}
+            onOpenExample={openResourceLightbox}
+          />
+        </SectionViewTracker>
         <CommunitySection />
-        <ServicesSection
-          freePending={isHeroCreatePending}
-          onChooseFree={handleHeroCreateProjectClick}
-          onChoosePlus={handleChoosePlusClick}
-          plusPending={plusPending}
-        />
-        <FaqSection />
-        <ContactSection />
-        <SiteFooter createPending={isHeroCreatePending} onCreateProject={handleHeroCreateProjectClick} />
+        <SectionViewTracker section="services">
+          <ServicesSection
+            freePending={isHeroCreatePending}
+            onChooseFree={onCreateFromPricingFree}
+            onChoosePlus={handleChoosePlusClick}
+            plusPending={plusPending}
+          />
+        </SectionViewTracker>
+        <SectionViewTracker section="faq">
+          <FaqSection />
+        </SectionViewTracker>
+        <SectionViewTracker section="contact">
+          <ContactSection />
+        </SectionViewTracker>
+        <SiteFooter createPending={isHeroCreatePending} onCreateProject={onCreateFromFooter} />
 
         <p className="text-center text-lg text-[#b8b8b8]">
           {t("homeCopyright").replace("{{year}}", String(new Date().getFullYear()))}

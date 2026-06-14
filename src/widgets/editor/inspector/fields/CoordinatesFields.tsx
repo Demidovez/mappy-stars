@@ -2,6 +2,7 @@ import { useCallback } from "react";
 
 import { useLocale } from "@/shared/lib/i18n";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 import { CmBackedPosterPxInput, ColorInput, Input as ShadcnInput } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
@@ -20,6 +21,10 @@ export const CoordinatesFields = ({ element, onConfigChange }: CoordinatesFields
   const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
 
+  const handleBlur = useCallback(() => {
+    trackUmamiEvent("coordinates_layer_edit");
+  }, []);
+
   const handleLatChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => onConfigChange(element.id, { lat: Number(event.target.value) }),
     [onConfigChange, element.id],
@@ -34,6 +39,11 @@ export const CoordinatesFields = ({ element, onConfigChange }: CoordinatesFields
     (next: string) => onConfigChange(element.id, { color: next }),
     [onConfigChange, element.id],
   );
+
+  const handleColorPickerDismiss = useCallback(() => {
+    colorPickerSessionProps.onPickerDismiss?.();
+    handleBlur();
+  }, [colorPickerSessionProps, handleBlur]);
 
   const handleFontFamilyChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => onConfigChange(element.id, { fontFamily: event.target.value }),
@@ -63,23 +73,42 @@ export const CoordinatesFields = ({ element, onConfigChange }: CoordinatesFields
   return (
     <div className="flex flex-col gap-3">
       <Field label={t("latField")}>
-        <ShadcnInput onChange={handleLatChange} step="any" type="number" value={element.config.lat} />
+        <ShadcnInput
+          onBlur={handleBlur}
+          onChange={handleLatChange}
+          step="any"
+          type="number"
+          value={element.config.lat}
+        />
       </Field>
 
       <Field label={t("lonField")}>
-        <ShadcnInput onChange={handleLonChange} step="any" type="number" value={element.config.lon} />
+        <ShadcnInput
+          onBlur={handleBlur}
+          onChange={handleLonChange}
+          step="any"
+          type="number"
+          value={element.config.lon}
+        />
       </Field>
 
       <Field label={t("textColor")}>
-        <ColorInput {...colorPickerSessionProps} onChange={handleColorChange} value={element.config.color} />
+        <ColorInput
+          {...colorPickerSessionProps}
+          onBlur={handleBlur}
+          onChange={handleColorChange}
+          onPickerDismiss={handleColorPickerDismiss}
+          value={element.config.color}
+        />
       </Field>
 
       <Field label={t("fontFamily")}>
-        <ShadcnInput onChange={handleFontFamilyChange} value={element.config.fontFamily} />
+        <ShadcnInput onBlur={handleBlur} onChange={handleFontFamilyChange} value={element.config.fontFamily} />
       </Field>
 
       <Field label={t("fontSize")}>
         <CmBackedPosterPxInput
+          onBlur={handleBlur}
           onKeyDown={handleFontSizeKeyDown}
           onPxChange={handleFontSizePxChange}
           px={element.config.fontSize}
@@ -89,6 +118,7 @@ export const CoordinatesFields = ({ element, onConfigChange }: CoordinatesFields
 
       <Field label={t("align")}>
         <SelectField
+          onBlur={handleBlur}
           onChange={handleAlignChange}
           options={[
             { value: "left", label: t("left") },

@@ -1,8 +1,10 @@
 "use client";
 
 import { Languages } from "lucide-react";
+import { useCallback } from "react";
 
 import { type Locale, SUPPORTED_LOCALES } from "../lib/i18n";
+import { trackUmamiEvent } from "../lib/umami";
 
 import { LocaleMenuItem } from "./LocaleMenuItem";
 import { Button } from "./shadcn/button";
@@ -24,6 +26,17 @@ export const LocaleSwitcher = ({
   menuSide = "bottom",
   menuAlign = "end",
 }: LocaleSwitcherProps) => {
+  const handleLocaleChange = useCallback(
+    (nextLocale: Locale) => {
+      if (nextLocale !== currentLocale) {
+        trackUmamiEvent("locale_change", { locale: nextLocale });
+      }
+
+      onLocaleChange(nextLocale);
+    },
+    [currentLocale, onLocaleChange],
+  );
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -39,7 +52,7 @@ export const LocaleSwitcher = ({
       </DropdownMenuTrigger>
       <DropdownMenuContent align={menuAlign} className="min-w-36" side={menuSide}>
         {SUPPORTED_LOCALES.map((code) => (
-          <LocaleMenuItem code={code} currentLocale={currentLocale} key={code} onLocaleChange={onLocaleChange} />
+          <LocaleMenuItem code={code} currentLocale={currentLocale} key={code} onLocaleChange={handleLocaleChange} />
         ))}
       </DropdownMenuContent>
     </DropdownMenu>

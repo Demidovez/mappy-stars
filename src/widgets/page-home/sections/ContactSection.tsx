@@ -3,6 +3,7 @@ import { toast } from "sonner";
 
 import { ApiRequestError, submitContactMessage } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 
 import {
   CONTACT_STARS_MASK,
@@ -48,13 +49,17 @@ export const ContactSection = () => {
       }
 
       setContactSubmitPending(true);
+      trackUmamiEvent("contact_submit");
 
       try {
         await submitContactMessage({ contact, message, locale });
+        trackUmamiEvent("contact_success");
         toast.success(t("homeContactSubmitSuccess"));
         setFormContact("");
         setFormMessage("");
       } catch (err) {
+        trackUmamiEvent("contact_failed");
+
         const description =
           err instanceof ApiRequestError ? err.message : err instanceof Error ? err.message : undefined;
 
@@ -128,6 +133,8 @@ export const ContactSection = () => {
               <p className="flex items-center gap-3">
                 <a
                   className="block shrink-0 transition-opacity hover:opacity-80"
+                  data-umami-event="external_link_click"
+                  data-umami-event-type="email"
                   href={`mailto:${t("homeContactEmailValue")}`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}

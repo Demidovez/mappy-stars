@@ -10,6 +10,7 @@ import {
   type PosterBackgroundObjectFit,
   type PosterBackgroundObjectPosition,
 } from "@/shared/lib/poster-background";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Button, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
 
 import { InspectorImageFieldRow } from "../user-image/InspectorImageFieldRow";
@@ -35,10 +36,12 @@ export const ImageFields = ({ element, user, onConfigChange }: ImageFieldsProps)
   const position = element.config.objectPosition;
 
   const handleOpenGallery = useCallback(() => {
+    trackUmamiEvent("image_layer_gallery_open");
     setGalleryOpen(true);
   }, []);
 
   const handleRemoveImage = useCallback(() => {
+    trackUmamiEvent("image_layer_remove");
     onConfigChange(element.id, {
       userImageId: "",
     });
@@ -64,6 +67,7 @@ export const ImageFields = ({ element, user, onConfigChange }: ImageFieldsProps)
 
   const handleSelectImage = useCallback(
     (imageId: string) => {
+      trackUmamiEvent("image_layer_select");
       onConfigChange(element.id, {
         userImageId: imageId,
       });

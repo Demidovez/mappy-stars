@@ -30,7 +30,12 @@ export const CommunitySection = () => {
         <p className="w-full max-w-full text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:max-w-[476px] lg:text-[22px]">
           {t("homeCommunityBody")}
         </p>
-        <PrimaryButton ariaLabel={t("homeBtnJoinCommunity")} className="mt-2 w-fit max-sm:text-[17px]" href="#contact">
+        <PrimaryButton
+          ariaLabel={t("homeBtnJoinCommunity")}
+          className="mt-2 w-fit max-sm:text-[17px]"
+          dataUmamiEvent="community_cta_click"
+          href="#contact"
+        >
           <span className="max-[440px]:hidden">{t("homeBtnJoinCommunity")}</span>
           <span className="hidden max-[440px]:inline">Следить</span>
         </PrimaryButton>

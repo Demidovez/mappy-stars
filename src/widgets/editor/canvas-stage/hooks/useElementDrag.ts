@@ -1,6 +1,7 @@
 import { type PointerEvent as ReactPointerEvent, type RefObject, useCallback, useRef, useState } from "react";
 
 import { type EditorElement, type EditorProject } from "@/entities/project";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 
 import { ALIGN_SNAP_SCREEN_PX } from "../utils/constants";
 import { collectInitialPositions, computeDragMemberIds, resolveDragTargetElement } from "../utils/drag";
@@ -155,6 +156,7 @@ export function useElementDrag({
       dragStateRef.current = null;
 
       if (hadDrag) {
+        trackUmamiEvent("canvas_element_move");
         onCanvasElementDragEnd?.(scheduleAutosave);
       }
 

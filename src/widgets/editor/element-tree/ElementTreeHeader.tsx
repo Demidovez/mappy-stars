@@ -2,7 +2,9 @@
 
 import { ArrowLeftIcon, Copy, EllipsisVerticalIcon, FileText, PencilLine, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { useCallback } from "react";
 
+import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import {
   Alert,
@@ -48,11 +50,25 @@ export const ElementTreeHeader = ({
   onOpenDeleteProjectSelect,
   t,
 }: ElementTreeHeaderProps) => {
+  const handleNavProjects = useCallback(() => {
+    trackUmamiEvent("nav_projects");
+  }, []);
+
+  const handleDuplicateProject = useCallback(() => {
+    trackUmamiEvent("project_duplicate", { source: "editor" });
+    onDuplicateProjectSelect();
+  }, [onDuplicateProjectSelect]);
+
+  const handleOpenDeleteProject = useCallback(() => {
+    trackUmamiEvent("project_delete_confirm", { source: "editor" });
+    onOpenDeleteProjectSelect();
+  }, [onOpenDeleteProjectSelect]);
+
   return (
     <div className="flex shrink-0 flex-col gap-2 border-b border-border px-4 py-2.5">
       <div className={cn("flex min-w-0 gap-2", hasDescription ? "items-start" : "min-h-11 items-center")}>
         <Button asChild className={cn("size-8 shrink-0", hasDescription ? "mt-0.5" : null)} size="icon" variant="ghost">
-          <Link aria-label={t("backToProjects")} href="/projects">
+          <Link aria-label={t("backToProjects")} href="/projects" onClick={handleNavProjects}>
             <ArrowLeftIcon className="size-4" />
           </Link>
         </Button>
@@ -80,7 +96,7 @@ export const ElementTreeHeader = ({
           <DropdownMenuContent align="end" className="min-w-48">
             <DropdownMenuItem
               disabled={!isAuthenticated || !canDuplicateProject || duplicateProjectPending || deleteProjectSaving}
-              onSelect={onDuplicateProjectSelect}
+              onSelect={handleDuplicateProject}
             >
               <Copy aria-hidden className="size-4" />
               {t("duplicateProject")}
@@ -97,7 +113,7 @@ export const ElementTreeHeader = ({
             <DropdownMenuSeparator />
             <DropdownMenuItem
               disabled={!isAuthenticated || deleteProjectSaving}
-              onSelect={onOpenDeleteProjectSelect}
+              onSelect={handleOpenDeleteProject}
               variant="destructive"
             >
               <Trash2 aria-hidden className="size-4" />

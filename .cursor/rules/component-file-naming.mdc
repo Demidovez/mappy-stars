@@ -1,0 +1,35 @@
+---
+description: React component files must be named after the exported component (PascalCase)
+globs: src/**/*.tsx
+alwaysApply: false
+---
+
+# Component file naming
+
+In mappy-stars, a file that exports a React component must be named **exactly like that component** — PascalCase, one primary component per file.
+
+## Rules
+
+- `export const UserImageGalleryDialog` → `UserImageGalleryDialog.tsx`
+- Do **not** use kebab-case for component files (`user-image-gallery-dialog.tsx` is wrong)
+- Update barrel `index.ts` re-exports when renaming
+- Non-component modules keep their own conventions:
+  - hooks: `useSomething.ts` (camelCase)
+  - helpers/utils/types: `kebab-case.ts`
+
+## Examples
+
+```
+✅ UserImageGalleryDialog.tsx   → export const UserImageGalleryDialog
+✅ GalleryImageCard.tsx         → export const GalleryImageCard
+✅ useEditorCommands.ts         → export function useEditorCommands (hook, not a component)
+
+❌ user-image-gallery-dialog.tsx → rename to UserImageGalleryDialog.tsx
+❌ gallery-dialog.tsx            → name must match the component identifier
+```
+
+## When adding or moving components
+
+1. Pick the component name first (PascalCase).
+2. Create the file with the same name: `ComponentName.tsx`.
+3. Place it in the feature/widget folder; folder names stay kebab-case (`user-image-gallery/`).

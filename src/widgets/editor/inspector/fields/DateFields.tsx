@@ -2,6 +2,7 @@ import { useCallback } from "react";
 
 import { useLocale } from "@/shared/lib/i18n";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 import { CmBackedPosterPxInput, ColorInput, Input as ShadcnInput } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
@@ -18,6 +19,10 @@ type DateFieldsProps = {
 export const DateFields = ({ element, onConfigChange }: DateFieldsProps) => {
   const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
+
+  const handleBlur = useCallback(() => {
+    trackUmamiEvent("date_layer_edit");
+  }, []);
 
   const handleDateChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => onConfigChange(element.id, { date: event.target.value }),
@@ -71,7 +76,7 @@ export const DateFields = ({ element, onConfigChange }: DateFieldsProps) => {
   return (
     <div className="flex flex-col gap-3">
       <Field label={t("dateField")}>
-        <ShadcnInput onChange={handleDateChange} type="date" value={element.config.date} />
+        <ShadcnInput onBlur={handleBlur} onChange={handleDateChange} type="date" value={element.config.date} />
       </Field>
 
       <Field label={t("dateFormat")}>

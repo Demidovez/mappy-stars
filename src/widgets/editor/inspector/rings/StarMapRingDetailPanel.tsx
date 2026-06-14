@@ -7,6 +7,7 @@ import { type StarMapElement, type StarMapRingFrame, type StarMapRingLineStyle }
 import { normalizeStarMapConfig } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 import {
   Button,
   CmBackedPosterPxInput,
@@ -44,6 +45,8 @@ export const StarMapRingDetailPanel = ({ element, frame, onConfigChange, onBack 
 
   const patchFrame = useCallback(
     (patch: Partial<StarMapRingFrame>) => {
+      trackUmamiEvent("star_map_ring_edit");
+
       const c = normalizeStarMapConfig(element.config);
       const next = c.mapRingFrames.map((f) => (f.id === frame.id ? { ...f, ...patch } : f));
 
@@ -53,6 +56,8 @@ export const StarMapRingDetailPanel = ({ element, frame, onConfigChange, onBack 
   );
 
   const duplicate = useCallback(() => {
+    trackUmamiEvent("star_map_ring_edit", { action: "duplicate" });
+
     const c = normalizeStarMapConfig(element.config);
     const id = crypto.randomUUID();
 
@@ -70,6 +75,8 @@ export const StarMapRingDetailPanel = ({ element, frame, onConfigChange, onBack 
   }, [element, frame, onConfigChange, t]);
 
   const remove = useCallback(() => {
+    trackUmamiEvent("star_map_ring_edit", { action: "delete" });
+
     const c = normalizeStarMapConfig(element.config);
     const next = c.mapRingFrames.filter((f) => f.id !== frame.id);
 

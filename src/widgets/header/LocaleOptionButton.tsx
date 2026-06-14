@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 
 import { type Locale, LOCALE_NATIVE_NAMES } from "@/shared/lib/i18n";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 
 type LocaleOptionButtonProps = {
   code: Locale;
@@ -13,6 +14,7 @@ type LocaleOptionButtonProps = {
 
 export const LocaleOptionButton = ({ code, isSelected, onSelect, onClose }: LocaleOptionButtonProps) => {
   const handleClick = useCallback(() => {
+    trackUmamiEvent("locale_change", { locale: code });
     onSelect(code);
     onClose();
   }, [code, onSelect, onClose]);

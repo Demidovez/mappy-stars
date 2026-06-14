@@ -2,6 +2,7 @@ import { ImageIcon, MoreVertical } from "lucide-react";
 import Image from "next/image";
 import { useCallback } from "react";
 
+import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import {
   ContextMenu,
@@ -47,6 +48,7 @@ export const GalleryImageCard = ({
 
   const handleClick = useCallback(() => {
     if (onSelectImage) {
+      trackUmamiEvent("gallery_image_select");
       onSelectImage(img.id);
       onOpenChange(false);
     }
@@ -58,6 +60,7 @@ export const GalleryImageCard = ({
         e.preventDefault();
 
         if (onSelectImage) {
+          trackUmamiEvent("gallery_image_select");
           onSelectImage(img.id);
           onOpenChange(false);
         }

@@ -3,6 +3,7 @@ type PrimaryButtonProps = {
   /** Optional accessible name (e.g. when visible label is shortened on narrow viewports). */
   ariaLabel?: string;
   className?: string;
+  dataUmamiEvent?: string;
   disabled?: boolean;
   /** When `href` is set, open in a new tab with safe `rel`. */
   external?: boolean;
@@ -18,6 +19,7 @@ export const PrimaryButton = ({
   onClick,
   href,
   external = false,
+  dataUmamiEvent,
   type = "button",
   ariaLabel,
 }: PrimaryButtonProps) => {
@@ -27,6 +29,7 @@ export const PrimaryButton = ({
     return (
       <a
         className={classNameMerged}
+        {...(dataUmamiEvent ? { "data-umami-event": dataUmamiEvent } : {})}
         href={href}
         {...(ariaLabel !== undefined ? { "aria-label": ariaLabel } : {})}
         {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}

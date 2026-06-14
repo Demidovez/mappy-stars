@@ -12,6 +12,7 @@ import {
   updateProject,
 } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Button, Card, CardContent, Skeleton } from "@/shared/ui";
 
 import { ProjectCard } from "./ProjectCard";
@@ -78,6 +79,7 @@ export const ProjectsListContent = () => {
   }, [descriptionTarget]);
 
   const handleNavigateToAuth = useCallback(() => {
+    trackUmamiEvent("auth_cta_click");
     router.push("/auth");
   }, [router]);
 
@@ -131,6 +133,7 @@ export const ProjectsListContent = () => {
       const updated = await updateProject(renameTarget.id, { name: trimmed });
 
       setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+      trackUmamiEvent("project_rename_save", { source: "projects_list" });
       setRenameTarget(null);
     } catch (err) {
       setProjectDialogError(err instanceof Error ? err.message : t("projectUpdateFailed"));
@@ -157,6 +160,7 @@ export const ProjectsListContent = () => {
       });
 
       setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+      trackUmamiEvent("project_description_save", { source: "projects_list" });
       setDescriptionTarget(null);
     } catch (err) {
       setProjectDialogError(err instanceof Error ? err.message : t("projectUpdateFailed"));
@@ -178,6 +182,7 @@ export const ProjectsListContent = () => {
 
     try {
       await deleteProject(deleteTarget.id);
+      trackUmamiEvent("project_delete_confirm", { source: "projects_list" });
 
       const removedId = deleteTarget.id;
 
@@ -201,6 +206,7 @@ export const ProjectsListContent = () => {
         const copyLabel = locale === "ru" ? `Копия: ${source.name}` : `Copy of ${source.name}`;
         const duplicated = await duplicateEditorProject(source, copyLabel);
 
+        trackUmamiEvent("project_duplicate", { source: "list" });
         router.push(`/projects/${duplicated.id}`);
       } catch (err) {
         const msg = err instanceof Error ? err.message : t("duplicateProjectFailed");

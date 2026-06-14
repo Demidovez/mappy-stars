@@ -2,14 +2,15 @@
 
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { registerAuthSessionBridge, unregisterAuthSessionBridge } from "@/shared/api/auth-bridge";
 import {
   login as loginRequest,
   logout as logoutRequest,
   refreshAuth,
-  registerAuthSessionBridge,
   register as registerRequest,
-  unregisterAuthSessionBridge,
-} from "@/shared/api";
+} from "@/shared/api/client";
+import { type AuthResponse } from "@/shared/api/types";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 
 import { AuthContext } from "./auth-context";
 import { type AuthContextValue, type AuthSession } from "./auth-types";
@@ -25,7 +26,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setSession(nextSession);
   }, []);
 
-  const toSession = useCallback((pack: { accessToken: string; user: AuthSession["user"] }): AuthSession => {
+  const toSession = useCallback((pack: AuthResponse): AuthSession => {
     return { accessToken: pack.accessToken, user: pack.user };
   }, []);
 
@@ -101,6 +102,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   );
 
   const logout = useCallback(() => {
+    trackUmamiEvent("auth_logout");
+
     const runLogout = async () => {
       try {
         await logoutRequest();

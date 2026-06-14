@@ -1,5 +1,8 @@
 "use client";
 
+import { useCallback } from "react";
+
+import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, Label } from "@/shared/ui";
 
 type ProjectRenameDialogProps = {
@@ -25,6 +28,11 @@ export const ProjectRenameDialog = ({
   onSave,
   t,
 }: ProjectRenameDialogProps) => {
+  const handleSave = useCallback(() => {
+    trackUmamiEvent("project_rename_save", { source: "editor" });
+    onSave();
+  }, [onSave]);
+
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent showCloseButton={!saving}>
@@ -46,7 +54,7 @@ export const ProjectRenameDialog = ({
           <Button disabled={saving} onClick={onCancel} type="button" variant="outline">
             {t("cancel")}
           </Button>
-          <Button disabled={!name.trim() || saving} onClick={onSave} type="button">
+          <Button disabled={!name.trim() || saving} onClick={handleSave} type="button">
             {saving ? "…" : t("save")}
           </Button>
         </DialogFooter>

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/entities/user";
 import { type CreditsPricing, getBillingState, purchaseCheckout } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui";
 
 interface BuyCreditsModalProps {
@@ -28,6 +29,8 @@ export const BuyCreditsModal = ({ open, onOpenChange, insufficient = false }: Bu
       return;
     }
 
+    trackUmamiEvent("buy_credits_open", { reason: insufficient ? "insufficient" : "manual" });
+
     let cancelled = false;
 
     void getBillingState()
@@ -43,11 +46,12 @@ export const BuyCreditsModal = ({ open, onOpenChange, insufficient = false }: Bu
     return () => {
       cancelled = true;
     };
-  }, [open]);
+  }, [insufficient, open]);
 
   const handleBuy = useCallback(
     async (kind: "credits_topup" | "plus_plan") => {
       setPending(kind);
+      trackUmamiEvent("checkout_start", { kind, quantity: kind === "credits_topup" ? packs : undefined });
 
       try {
         const result = await purchaseCheckout({
@@ -57,19 +61,21 @@ export const BuyCreditsModal = ({ open, onOpenChange, insufficient = false }: Bu
 
         if (result.status === "redirect") {
           if (result.redirectUrl) {
+            trackUmamiEvent("checkout_redirect", { kind });
             window.location.href = result.redirectUrl;
           }
 
           return;
         }
 
-        // Mock provider completed the "purchase" for free.
+        trackUmamiEvent("checkout_complete", { kind });
         toast.success(t("buyCreditsThanksTitle"), {
           description: t("buyCreditsThanksDescription"),
         });
         await refreshProfile();
         onOpenChange(false);
       } catch {
+        trackUmamiEvent("checkout_failed", { kind });
         toast.error(t("buyCreditsError"));
       } finally {
         setPending(null);
@@ -80,8 +86,27 @@ export const BuyCreditsModal = ({ open, onOpenChange, insufficient = false }: Bu
 
   const handleBuyPlus = useCallback(() => void handleBuy("plus_plan"), [handleBuy]);
   const handleBuyTopup = useCallback(() => void handleBuy("credits_topup"), [handleBuy]);
-  const decrementPacks = useCallback(() => setPacks((value) => Math.max(1, value - 1)), []);
-  const incrementPacks = useCallback(() => setPacks((value) => Math.min(MAX_TOPUP_PACKS, value + 1)), []);
+
+  const decrementPacks = useCallback(() => {
+    setPacks((value) => {
+      const next = Math.max(1, value - 1);
+
+      trackUmamiEvent("topup_quantity_change", { quantity: next });
+
+      return next;
+    });
+  }, []);
+
+  const incrementPacks = useCallback(() => {
+    setPacks((value) => {
+      const next = Math.min(MAX_TOPUP_PACKS, value + 1);
+
+      trackUmamiEvent("topup_quantity_change", { quantity: next });
+
+      return next;
+    });
+  }, []);
+
   const topupCredits = pricing ? pricing.topupCredits * packs : 0;
   const topupPrice = pricing ? pricing.topupUnitPriceUsd * packs : 0;
   const isBusy = pending !== null;

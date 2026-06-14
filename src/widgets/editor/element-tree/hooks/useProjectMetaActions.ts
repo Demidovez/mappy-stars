@@ -2,6 +2,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 
 import { deleteProject, updateProject } from "@/shared/api";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 
 type ProjectMetaActionsParams = {
   isAuthenticated: boolean;
@@ -59,6 +60,7 @@ export function useProjectMetaActions({
         description: updated.description,
         updatedAt: updated.updatedAt,
       });
+      trackUmamiEvent("project_rename_save", { source: "editor" });
       setRenameOpen(false);
     } catch (err) {
       setProjectDialogError(err instanceof Error ? err.message : t("projectUpdateFailed"));
@@ -85,6 +87,7 @@ export function useProjectMetaActions({
         description: updated.description,
         updatedAt: updated.updatedAt,
       });
+      trackUmamiEvent("project_description_save", { source: "editor" });
       setDescriptionOpen(false);
     } catch (err) {
       setProjectDialogError(err instanceof Error ? err.message : t("projectUpdateFailed"));
@@ -103,6 +106,7 @@ export function useProjectMetaActions({
 
     try {
       await deleteProject(projectId);
+      trackUmamiEvent("project_delete_confirm", { source: "editor" });
       setDeleteProjectDialogOpen(false);
       router.push("/projects");
     } catch (err) {

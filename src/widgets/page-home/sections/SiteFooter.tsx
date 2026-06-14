@@ -27,27 +27,67 @@ export const SiteFooter = ({ createPending, onCreateProject }: SiteFooterProps) 
           </p>
           <div className="mt-10 flex flex-col gap-y-8 sm:flex-row sm:items-start sm:gap-x-32 sm:gap-y-0">
             <div className="flex min-w-0 flex-col gap-3 text-lg tracking-[0.5px] text-[#00373e]">
-              <a className="hover:underline" href="#about">
+              <a
+                className="hover:underline"
+                data-umami-event="nav_click"
+                data-umami-event-placement="footer"
+                data-umami-event-target="about"
+                href="#about"
+              >
                 {t("homeFooterAbout")}
               </a>
-              <a className="hover:underline" href="#services">
+              <a
+                className="hover:underline"
+                data-umami-event="nav_click"
+                data-umami-event-placement="footer"
+                data-umami-event-target="services"
+                href="#services"
+              >
                 {t("homeFooterServices")}
               </a>
-              <a className="hover:underline" href="#examples">
+              <a
+                className="hover:underline"
+                data-umami-event="nav_click"
+                data-umami-event-placement="footer"
+                data-umami-event-target="examples"
+                href="#examples"
+              >
                 {t("homeNavExamples")}
               </a>
-              <a className="hover:underline" href="#faq">
+              <a
+                className="hover:underline"
+                data-umami-event="nav_click"
+                data-umami-event-placement="footer"
+                data-umami-event-target="faq"
+                href="#faq"
+              >
                 {t("homeFooterQuestions")}
               </a>
-              <a className="hover:underline" href="#contact">
+              <a
+                className="hover:underline"
+                data-umami-event="nav_click"
+                data-umami-event-placement="footer"
+                data-umami-event-target="contact"
+                href="#contact"
+              >
                 {t("homeFooterContact")}
               </a>
             </div>
             <div className="flex min-w-0 flex-col gap-3 text-lg tracking-[0.5px] text-[#00373e]">
-              <Link className="hover:underline" href="/terms">
+              <Link
+                className="hover:underline"
+                data-umami-event="legal_link_click"
+                data-umami-event-page="terms"
+                href="/terms"
+              >
                 {t("homeFooterTerms")}
               </Link>
-              <Link className="hover:underline" href="/privacy">
+              <Link
+                className="hover:underline"
+                data-umami-event="legal_link_click"
+                data-umami-event-page="privacy"
+                href="/privacy"
+              >
                 {t("homeFooterPrivacy")}
               </Link>
             </div>

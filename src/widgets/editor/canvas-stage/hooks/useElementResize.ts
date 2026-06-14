@@ -8,6 +8,7 @@ import {
   type StarMapElement,
 } from "@/entities/project";
 import { normalizeStarMapConfig } from "@/shared/api";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 
 import { computeResizePatch, pointerEventResizeLocksAspectRatio } from "../utils/resize";
 import { type StarMapResizeGesture, type ViewState } from "../utils/types";
@@ -66,6 +67,7 @@ export function useElementResize({
       elementDragPointerIdRef.current = null;
 
       if (had) {
+        trackUmamiEvent("canvas_element_resize");
         onStarMapResizeGestureEnd?.();
         onCanvasElementDragEnd?.(scheduleAutosave);
       }

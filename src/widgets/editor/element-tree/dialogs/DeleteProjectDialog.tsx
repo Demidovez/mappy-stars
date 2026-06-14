@@ -1,5 +1,8 @@
 "use client";
 
+import { useCallback } from "react";
+
+import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui";
 
 type DeleteProjectDialogProps = {
@@ -21,6 +24,11 @@ export const DeleteProjectDialog = ({
   onConfirm,
   t,
 }: DeleteProjectDialogProps) => {
+  const handleConfirm = useCallback(() => {
+    trackUmamiEvent("project_delete_confirm", { source: "editor" });
+    onConfirm();
+  }, [onConfirm]);
+
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent showCloseButton={!saving}>
@@ -33,7 +41,7 @@ export const DeleteProjectDialog = ({
           <Button disabled={saving} onClick={onCancel} type="button" variant="outline">
             {t("cancel")}
           </Button>
-          <Button disabled={saving} onClick={onConfirm} type="button" variant="destructive">
+          <Button disabled={saving} onClick={handleConfirm} type="button" variant="destructive">
             {saving ? "…" : t("delete")}
           </Button>
         </DialogFooter>

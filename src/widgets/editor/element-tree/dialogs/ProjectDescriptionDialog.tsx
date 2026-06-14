@@ -1,5 +1,8 @@
 "use client";
 
+import { useCallback } from "react";
+
+import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Label, Textarea } from "@/shared/ui";
 
 type ProjectDescriptionDialogProps = {
@@ -25,6 +28,11 @@ export const ProjectDescriptionDialog = ({
   onSave,
   t,
 }: ProjectDescriptionDialogProps) => {
+  const handleSave = useCallback(() => {
+    trackUmamiEvent("project_description_save", { source: "editor" });
+    onSave();
+  }, [onSave]);
+
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent showCloseButton={!saving}>
@@ -47,7 +55,7 @@ export const ProjectDescriptionDialog = ({
           <Button disabled={saving} onClick={onCancel} type="button" variant="outline">
             {t("cancel")}
           </Button>
-          <Button disabled={saving} onClick={onSave} type="button">
+          <Button disabled={saving} onClick={handleSave} type="button">
             {saving ? "…" : t("save")}
           </Button>
         </DialogFooter>

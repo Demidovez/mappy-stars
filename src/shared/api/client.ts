@@ -112,14 +112,18 @@ async function authorizedJsonRequest<T>(path: string, init: RequestInit = {}): P
 
 export { ApiRequestError } from "./http-error";
 
-export async function register(payload: { email: string; password: string; displayName?: string }) {
+export async function register(payload: {
+  email: string;
+  password: string;
+  displayName?: string;
+}): Promise<AuthResponse> {
   return publicJsonRequest<AuthResponse>("/auth/register", {
     method: "POST",
     body: JSON.stringify(payload),
   });
 }
 
-export async function login(payload: { email: string; password: string }) {
+export async function login(payload: { email: string; password: string }): Promise<AuthResponse> {
   return publicJsonRequest<AuthResponse>("/auth/login", {
     method: "POST",
     body: JSON.stringify(payload),
@@ -133,7 +137,7 @@ export async function logout() {
   });
 }
 
-export async function refreshAuth() {
+export async function refreshAuth(): Promise<AuthResponse> {
   return publicJsonRequest<AuthResponse>("/auth/refresh", {
     method: "POST",
     body: JSON.stringify({}),

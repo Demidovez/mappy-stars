@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 
 import { useLocale } from "@/shared/lib/i18n";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 import { ColorInput } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
@@ -19,6 +20,10 @@ export const DividerFields = ({ element, onConfigChange }: DividerFieldsProps) =
   const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
 
+  const handleBlur = useCallback(() => {
+    trackUmamiEvent("divider_layer_edit");
+  }, []);
+
   const handleLineStyleChange = useCallback(
     (value: string) => {
       onConfigChange(element.id, {
@@ -29,11 +34,14 @@ export const DividerFields = ({ element, onConfigChange }: DividerFieldsProps) =
   );
 
   const handleColorChange = useCallback(
-    (next: string) => {
-      onConfigChange(element.id, dividerInspectorParseColorChange(next));
-    },
+    (next: string) => onConfigChange(element.id, dividerInspectorParseColorChange(next)),
     [element.id, onConfigChange],
   );
+
+  const handleColorPickerDismiss = useCallback(() => {
+    colorPickerSessionProps.onPickerDismiss?.();
+    handleBlur();
+  }, [colorPickerSessionProps, handleBlur]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -41,6 +49,7 @@ export const DividerFields = ({ element, onConfigChange }: DividerFieldsProps) =
 
       <Field label={t("dividerShape")}>
         <SelectField
+          onBlur={handleBlur}
           onChange={handleLineStyleChange}
           options={[
             { value: "solid", label: t("dividerLineSolidRounded") },
@@ -55,7 +64,9 @@ export const DividerFields = ({ element, onConfigChange }: DividerFieldsProps) =
       <Field label={t("elementColor")}>
         <ColorInput
           {...colorPickerSessionProps}
+          onBlur={handleBlur}
           onChange={handleColorChange}
+          onPickerDismiss={handleColorPickerDismiss}
           value={dividerInspectorColorValue(element.config.color, element.config.opacity)}
         />
       </Field>

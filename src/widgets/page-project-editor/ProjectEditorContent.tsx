@@ -1,9 +1,10 @@
 import { useParams, useRouter } from "next/navigation";
-import { useCallback, useLayoutEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 
 import { useAuth } from "@/entities/user";
 import { readGuestProjectToken } from "@/shared/lib/guest-project-token";
 import { useLocale } from "@/shared/lib/i18n";
+import { trackUmamiEventOnce } from "@/shared/lib/umami";
 import { Button, Skeleton } from "@/shared/ui";
 
 import { ProjectEditorLoaded } from "./ProjectEditorLoaded";
@@ -36,6 +37,14 @@ export const ProjectEditorContent = () => {
       setGuestTokenResolved(true);
     });
   }, [projectId, session]);
+
+  useEffect(() => {
+    if (!guestTokenResolved || authLoading || session || guestToken) {
+      return;
+    }
+
+    trackUmamiEventOnce("guest_auth_required");
+  }, [authLoading, guestToken, guestTokenResolved, session]);
 
   const handleGoToAuth = useCallback(() => {
     const target = `/projects/${projectId}`;

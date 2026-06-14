@@ -8,7 +8,7 @@ Key files:
 
 - `src/server/modules/user-images/{user-images-service,schemas,user-images.constants}.ts`
 - Routes: `src/app/api/user-images/route.ts`, `…/[id]/route.ts`, `…/[id]/file/route.ts`
-- UI: `src/features/user-image-gallery/user-image-gallery-dialog.tsx`
+- UI: `src/features/user-image-gallery/UserImageGalleryDialog.tsx`
 
 ## Storage
 

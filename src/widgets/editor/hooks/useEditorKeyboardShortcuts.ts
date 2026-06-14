@@ -1,6 +1,7 @@
 import { type RefObject, useEffect } from "react";
 
 import { type EditorAction, type EditorState } from "@/entities/project";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 
 type EditorKeyboardShortcutsParams = {
   stateRef: RefObject<EditorState>;
@@ -27,7 +28,11 @@ function applyRedo(event: KeyboardEvent, ctx: Pick<HistoryShortcutContext, "hasF
 
 function applyUndoOrRedo(event: KeyboardEvent, wantRedo: boolean, ctx: HistoryShortcutContext): void {
   if (wantRedo) {
-    applyRedo(event, ctx);
+    if (ctx.hasFuture()) {
+      applyRedo(event, ctx);
+      trackUmamiEvent("editor_redo");
+      trackUmamiEvent("editor_keyboard_shortcut", { key: "mod+shift+z" });
+    }
 
     return;
   }
@@ -35,6 +40,8 @@ function applyUndoOrRedo(event: KeyboardEvent, wantRedo: boolean, ctx: HistorySh
   if (ctx.hasPast()) {
     event.preventDefault();
     ctx.undo();
+    trackUmamiEvent("editor_undo");
+    trackUmamiEvent("editor_keyboard_shortcut", { key: "mod+z" });
   }
 }
 
@@ -50,7 +57,11 @@ function handleHistoryShortcut(event: KeyboardEvent, ctx: HistoryShortcutContext
   }
 
   if (event.key === "y" && event.ctrlKey && !event.metaKey) {
-    applyRedo(event, ctx);
+    if (ctx.hasFuture()) {
+      applyRedo(event, ctx);
+      trackUmamiEvent("editor_redo");
+      trackUmamiEvent("editor_keyboard_shortcut", { key: "ctrl+y" });
+    }
 
     return true;
   }
@@ -71,6 +82,7 @@ function handleSelectionShortcut(
 
     event.preventDefault();
     dispatchWithHistory({ type: "setSelection", elementIds: [] });
+    trackUmamiEvent("editor_keyboard_shortcut", { key: "Escape" });
 
     return;
   }
@@ -82,6 +94,8 @@ function handleSelectionShortcut(
 
     event.preventDefault();
     dispatchWithHistory({ type: "removeElements", elementIds: selectedIds });
+    trackUmamiEvent("canvas_delete_selected");
+    trackUmamiEvent("editor_keyboard_shortcut", { key: event.key });
   }
 }
 
