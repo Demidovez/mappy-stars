@@ -5,6 +5,12 @@ export interface AuthSession {
   user: ApiUser;
 }
 
+export interface BillingBaseline {
+  credits: number;
+  currentTier: string;
+  userId: string;
+}
+
 export interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
@@ -13,4 +19,6 @@ export interface AuthContextValue {
   logout: () => void;
   refreshProfile: () => Promise<void>;
   register: (payload: { email: string; password: string; displayName?: string }) => Promise<void>;
+  /** Poll GET /billing/me and merge credits/tier into session. Returns true when baseline differs. */
+  syncBillingState: (baseline: BillingBaseline) => Promise<boolean>;
 }
