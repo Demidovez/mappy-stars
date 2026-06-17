@@ -39,6 +39,7 @@ function parsePayment(row: AppwriteRow): PaymentRow {
     amountUsdCents: Number(row.amountUsdCents ?? 0),
     creditsGranted: Number(row.creditsGranted ?? 0),
     provider: String(row.provider ?? "mock"),
+    providerRef: (row.providerRef as null | string | undefined) ?? null,
     status: String(row.status ?? "completed"),
     createdAt: rowParsers.parseDate(row.$createdAt),
   };
@@ -108,6 +109,18 @@ export async function insertSubscription(input: {
   return parseSubscription(row);
 }
 
+export async function findPaymentByProviderRef(provider: string, providerRef: string): Promise<null | PaymentRow> {
+  const result = await getServerTablesDb().listRows({
+    databaseId: databaseId(),
+    tableId: TableId.payments,
+    queries: [Query.equal("provider", provider), Query.equal("providerRef", providerRef), Query.limit(1)],
+  });
+
+  const row = result.rows[0];
+
+  return row ? parsePayment(row) : null;
+}
+
 export async function insertPayment(input: {
   amountUsdCents: number;
   creditsGranted: number;
@@ -115,6 +128,7 @@ export async function insertPayment(input: {
   quantity: number;
   userId: string;
   provider?: string;
+  providerRef?: null | string;
   status?: string;
 }): Promise<PaymentRow> {
   const row = await getServerTablesDb().createRow({
@@ -124,9 +138,21 @@ export async function insertPayment(input: {
     data: toRowData({
       ...input,
       provider: input.provider ?? "mock",
+      providerRef: input.providerRef ?? null,
       status: input.status ?? "completed",
       createdAt: new Date(),
     }),
+  });
+
+  return parsePayment(row);
+}
+
+export async function updatePaymentStatus(paymentId: string, status: string): Promise<PaymentRow> {
+  const row = await getServerTablesDb().updateRow({
+    databaseId: databaseId(),
+    tableId: TableId.payments,
+    rowId: paymentId,
+    data: toRowData({ status }),
   });
 
   return parsePayment(row);

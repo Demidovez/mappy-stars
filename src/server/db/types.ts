@@ -102,6 +102,7 @@ export interface PaymentRow {
   id: string;
   kind: string;
   provider: string;
+  providerRef: null | string;
   quantity: number;
   status: string;
   userId: string;

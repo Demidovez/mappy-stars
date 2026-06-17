@@ -203,9 +203,10 @@ export const editor = {
   buyCreditsBuyPlus: "Get Plus",
   buyCreditsBuyTopup: "Buy credits",
   buyCreditsProcessing: "Processing…",
-  buyCreditsThanksTitle: "Thanks for trying to pay!",
-  buyCreditsThanksDescription:
-    "The service is still being connected — you don't need to pay right now. Your credits have been added.",
+  buyCreditsThanksTitle: "Thanks for your purchase!",
+  buyCreditsThanksDescription: "Your credits have been added to your account.",
+  purchaseReturnTitle: "Thanks for your purchase!",
+  purchaseReturnDescription: "Your balance will update in a few seconds after payment is confirmed.",
   buyCreditsError: "Something went wrong. Please try again.",
   insufficientCreditsTitle: "Not enough credits",
   insufficientCreditsDescription: "You don't have enough credits to download. Top up to continue.",
