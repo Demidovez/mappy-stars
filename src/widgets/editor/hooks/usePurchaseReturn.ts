@@ -7,7 +7,8 @@ const POLL_INTERVAL_MS = 2000;
 const POLL_ATTEMPTS = 8;
 
 interface UsePurchaseReturnOptions {
-  onCreditsUpdated?: () => Promise<void> | void;
+  /** Return true to stop polling (e.g. webhook fulfillment detected). */
+  onCreditsUpdated?: () => boolean | Promise<boolean | void> | void;
 }
 
 /** After Gumroad redirect with ?purchase=success, show toast and poll profile for webhook fulfillment. */
@@ -48,15 +49,19 @@ export function usePurchaseReturn({ onCreditsUpdated }: UsePurchaseReturnOptions
     const poll = async () => {
       attempts += 1;
 
+      let fulfilled = false;
+
       try {
-        await onCreditsUpdatedRef.current?.();
+        fulfilled = Boolean(await onCreditsUpdatedRef.current?.());
       } catch {
-        /* profile refresh is best-effort */
+        /* billing sync is best-effort */
       }
 
-      if (attempts < POLL_ATTEMPTS) {
-        timeoutId = window.setTimeout(() => void poll(), POLL_INTERVAL_MS);
+      if (fulfilled || attempts >= POLL_ATTEMPTS) {
+        return;
       }
+
+      timeoutId = window.setTimeout(() => void poll(), POLL_INTERVAL_MS);
     };
 
     void poll();

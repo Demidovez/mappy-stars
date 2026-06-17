@@ -36,10 +36,12 @@ export const ProjectsListContent = () => {
   const [duplicatingProjectId, setDuplicatingProjectId] = useState<null | string>(null);
   const [deleteTarget, setDeleteTarget] = useState<null | ProjectSummary>(null);
   const [deleteSaving, setDeleteSaving] = useState(false);
+  const sessionUserId = session?.user.id;
 
   useEffect(() => {
-    if (!session) {
+    if (!sessionUserId) {
       setIsLoading(false);
+      setProjects([]);
 
       return;
     }
@@ -62,7 +64,7 @@ export const ProjectsListContent = () => {
     return () => {
       cancelled = true;
     };
-  }, [session]);
+  }, [sessionUserId]);
 
   useEffect(() => {
     if (renameTarget) {

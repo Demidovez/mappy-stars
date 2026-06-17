@@ -4,16 +4,23 @@ import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 
 import { registerAuthSessionBridge, unregisterAuthSessionBridge } from "@/shared/api/auth-bridge";
 import {
+  getBillingState,
   login as loginRequest,
   logout as logoutRequest,
   refreshAuth,
   register as registerRequest,
 } from "@/shared/api/client";
-import { type AuthResponse } from "@/shared/api/types";
+import { type ApiUser, type AuthResponse } from "@/shared/api/types";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
 import { AuthContext } from "./auth-context";
-import { type AuthContextValue, type AuthSession } from "./auth-types";
+import { type AuthContextValue, type AuthSession, type BillingBaseline } from "./auth-types";
+
+const PROFILE_SYNC_FIELDS = ["credits", "subscriptionTier", "displayName", "email", "promoCodeActivatedAt"] as const;
+
+function userProfileFieldsEqual(left: ApiUser, right: ApiUser): boolean {
+  return PROFILE_SYNC_FIELDS.every((field) => left[field] === right[field]);
+}
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -124,8 +131,53 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
 
-    updateSession(toSession(await refreshAuth()));
+    const next = toSession(await refreshAuth());
+
+    if (userProfileFieldsEqual(base.user, next.user)) {
+      if (next.accessToken !== base.accessToken) {
+        updateSession({ ...base, accessToken: next.accessToken });
+      }
+
+      return;
+    }
+
+    updateSession(next);
   }, [toSession, updateSession]);
+
+  const syncBillingState = useCallback(async (baseline: BillingBaseline): Promise<boolean> => {
+    if (sessionRef.current?.user.id !== baseline.userId) {
+      return true;
+    }
+
+    const billing = await getBillingState();
+
+    if (sessionRef.current?.user.id !== baseline.userId) {
+      return true;
+    }
+
+    const fulfilled = billing.credits !== baseline.credits || billing.currentTier !== baseline.currentTier;
+
+    setSession((prev) => {
+      if (prev?.user.id !== baseline.userId) {
+        return prev;
+      }
+
+      if (billing.credits === prev.user.credits && billing.currentTier === prev.user.subscriptionTier) {
+        return prev;
+      }
+
+      return {
+        ...prev,
+        user: {
+          ...prev.user,
+          credits: billing.credits,
+          subscriptionTier: billing.currentTier as ApiUser["subscriptionTier"],
+        },
+      };
+    });
+
+    return fulfilled;
+  }, []);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -136,8 +188,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       register,
       logout,
       refreshProfile,
+      syncBillingState,
     }),
-    [session, isLoading, login, register, logout, refreshProfile],
+    [session, isLoading, login, register, logout, refreshProfile, syncBillingState],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
