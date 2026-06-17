@@ -40,15 +40,30 @@ Hide from receipt if Gumroad offers that option.
 
 You can create [offer codes](https://gumroad.com/help/article/128-offer-codes) in Gumroad for either product. The webhook accepts the **discounted** `price` from Ping as long as it is not above the list price. Buyers still receive the **full** Plus or top-up credits for the purchased quantity — only `payments.amountUsdCents` reflects the discount.
 
-### Redirect after purchase
+### Redirect after purchase (required)
 
-Set **Redirect URL** on both products to your production editor, for example:
+Gumroad does **not** redirect automatically unless you configure it on **each** product. If `custom_delivery_url` is empty in the API, buyers stay on Gumroad’s receipt page.
 
-```
-https://mappy-stars.shoomit.com/projects/<any>?purchase=success
-```
+In the **2025+ product editor** (tabs: Product · Content · Receipt · Share), there is no separate “Redirect to URL” setting. The **Insert** menu has Button, Divider, Input, etc. — but not an external redirect block. **Share** and account **OAuth** also do not control post-checkout redirect.
 
-Gumroad only supports a fixed URL; use a generic path users land on after pay (e.g. `/projects` or your main editor entry). The app shows a success toast on any project URL with `?purchase=success`.
+**Workaround (both products):** **Content** → **Insert** → **Button**:
+
+| Field | Value                                                              |
+| ----- | ------------------------------------------------------------------ |
+| Label | `Back to Mappy Stars` (or `Вернуться в Mappy Stars`)               |
+| URL   | `https://mappy-stars.shoomit.com/purchase/return?purchase=success` |
+
+Add a short line above the button, e.g. “Thanks! Your credits are applied automatically.” → **Save changes**.
+
+After pay, Gumroad shows its content page; the buyer clicks the button once. Credits still apply via Ping webhook — this is UX only, not fulfillment.
+
+Optional: **Receipt** tab — add the same URL in the purchase email text.
+
+Before checkout the app saves the current page in `sessionStorage`; `/purchase/return` sends the user back to that editor (or `/projects` as fallback) with `?purchase=success` and shows a success toast.
+
+`custom_delivery_url` in the Gumroad API may stay `null`; that is expected with this UI.
+
+> **Not this:** **Settings → Advanced → OAuth application → Redirect URI** is only for Gumroad OAuth login flows (API access). It does **not** send buyers back to your site after checkout. Mappy Stars does not use Gumroad OAuth for payments — leave that app as-is or ignore it.
 
 ## 2. Ping (webhooks)
 

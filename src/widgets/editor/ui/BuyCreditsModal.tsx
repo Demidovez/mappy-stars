@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 import { useAuth } from "@/entities/user";
 import { type CreditsPricing, getBillingState, purchaseCheckout } from "@/shared/api";
+import { redirectToGumroadCheckout } from "@/shared/lib/gumroad-return";
 import { useLocale } from "@/shared/lib/i18n";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 import { trackUmamiEvent } from "@/shared/lib/umami";
@@ -63,7 +64,7 @@ export const BuyCreditsModal = ({ open, onOpenChange, insufficient = false }: Bu
         if (result.status === "redirect") {
           if (result.redirectUrl) {
             trackUmamiEvent("checkout_redirect", { kind });
-            window.location.href = result.redirectUrl;
+            redirectToGumroadCheckout(result.redirectUrl);
           }
 
           return;

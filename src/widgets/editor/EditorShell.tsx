@@ -23,7 +23,6 @@ import { useEditorSelection } from "./hooks/useEditorSelection";
 import { useMapRingFrameEditor } from "./hooks/useMapRingFrameEditor";
 import { useProjectActions } from "./hooks/useProjectActions";
 import { useProjectSave } from "./hooks/useProjectSave";
-import { usePurchaseReturn } from "./hooks/usePurchaseReturn";
 import { useStarMapRasterRefresh } from "./hooks/useStarMapRasterRefresh";
 import { InspectorPanel } from "./inspector";
 import { BuyCreditsModal } from "./ui/BuyCreditsModal";
@@ -59,8 +58,6 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     setBuyCreditsInsufficient(true);
     setBuyCreditsOpen(true);
   }, []);
-
-  usePurchaseReturn({ onCreditsUpdated: refreshProfile });
 
   const [state, dispatchRaw] = useReducer(editorReducer, createInitialEditorState(initialProject));
   const stateRef = useRef(state);

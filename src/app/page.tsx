@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/entities/user";
 import { ApiRequestError, createGuestProject, createProject, purchaseCheckout } from "@/shared/api";
 import { writeGuestProjectToken } from "@/shared/lib/guest-project-token";
+import { redirectToGumroadCheckout } from "@/shared/lib/gumroad-return";
 import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
 import { trackUmamiEvent } from "@/shared/lib/umami";
@@ -111,7 +112,7 @@ export default function HomePage() {
       if (result.status === "redirect") {
         if (result.redirectUrl) {
           trackUmamiEvent("checkout_redirect", { kind: "plus_plan" });
-          window.location.href = result.redirectUrl;
+          redirectToGumroadCheckout(result.redirectUrl);
         }
 
         return;
