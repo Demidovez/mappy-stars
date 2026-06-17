@@ -1,0 +1,106 @@
+# Gumroad setup (Merchant of Record)
+
+Manual checklist for connecting [Gumroad](https://gumroad.com/) to Mappy Stars billing. The app code reads products and fulfills purchases via **Ping** webhooks; nothing in Gumroad is changed by automation from this repo.
+
+**Store:** `https://shoomit.gumroad.com`
+
+## 1. Create products
+
+Create **two one-time digital products** (not membership / subscription).
+
+### Mappy Stars Plus
+
+| Setting          | Value                                  |
+| ---------------- | -------------------------------------- |
+| Name             | Mappy Stars Plus                       |
+| Price            | **$19** (fixed; not pay-what-you-want) |
+| Custom permalink | `mappy-stars-plus` (example)           |
+| Quantity         | Disabled (always 1)                    |
+
+### Mappy Stars Credits
+
+| Setting          | Value                                |
+| ---------------- | ------------------------------------ |
+| Name             | Mappy Stars Credits                  |
+| Price            | **$4** per unit                      |
+| Custom permalink | `mappy-stars-credits` (example)      |
+| Quantity         | **Enabled** (buyer can choose 1–100) |
+
+### Custom field (both products)
+
+Add a **required** custom checkout field:
+
+| Name      | Type | Purpose                                                                |
+| --------- | ---- | ---------------------------------------------------------------------- |
+| `user_id` | Text | Appwrite user id — prefilled by the app, used in Ping to grant credits |
+
+Hide from receipt if Gumroad offers that option.
+
+### Offer codes (optional)
+
+You can create [offer codes](https://gumroad.com/help/article/128-offer-codes) in Gumroad for either product. The webhook accepts the **discounted** `price` from Ping as long as it is not above the list price. Buyers still receive the **full** Plus or top-up credits for the purchased quantity — only `payments.amountUsdCents` reflects the discount.
+
+### Redirect after purchase
+
+Set **Redirect URL** on both products to your production editor, for example:
+
+```
+https://mappy-stars.shoomit.com/projects/<any>?purchase=success
+```
+
+Gumroad only supports a fixed URL; use a generic path users land on after pay (e.g. `/projects` or your main editor entry). The app shows a success toast on any project URL with `?purchase=success`.
+
+## 2. Ping (webhooks)
+
+Gumroad → **Settings** → **Advanced** → **Ping endpoint**:
+
+```
+https://<your-production-host>/api/billing/webhooks/gumroad
+```
+
+Enable pings for **sale** and **refund** (or use [Resource Subscriptions API](https://gumroad.com/api) with `resource_name=sale` and `resource_name=refund`).
+
+Use **Send test ping** to verify `200` from the server.
+
+For local testing: expose the dev server (ngrok, Cloudflare tunnel) and point a separate Ping URL at it, or rely on Gumroad test purchases (`test=true` in the payload).
+
+## 3. Environment variables
+
+Copy from [`.env.example`](../.env.example) into production (and staging if needed):
+
+```env
+PAYMENT_PROVIDER=gumroad
+
+GUMROAD_SELLER_ID=          # seller_id from Ping payload (must match exactly)
+GUMROAD_PLUS_PRODUCT_ID=    # product id for Plus
+GUMROAD_TOPUP_PRODUCT_ID=   # product id for Credits
+GUMROAD_PLUS_PRODUCT_URL=https://shoomit.gumroad.com/l/mappy-stars-plus
+GUMROAD_TOPUP_PRODUCT_URL=https://shoomit.gumroad.com/l/mappy-stars-credits
+GUMROAD_CUSTOM_FIELD_USER_ID=user_id
+```
+
+`GUMROAD_ACCESS_TOKEN` is optional for checkout redirects; required only if you add server-side sale verification later.
+
+Local development keeps `PAYMENT_PROVIDER=mock` (instant free fulfillment).
+
+## 4. Database
+
+After deploying code that adds `payments.providerRef`, run on each Appwrite database:
+
+```bash
+npm run appwrite:bootstrap
+```
+
+## 5. Smoke test
+
+1. Set `PAYMENT_PROVIDER=gumroad` on staging.
+2. Log in, open **Buy credits**, choose Plus or top-up → redirect to Gumroad.
+3. Complete a **test** purchase.
+4. Confirm Ping returns `200` and `GET /api/billing/me` shows new credits / PLUS tier.
+5. Refund the test sale in Gumroad → credits clawed back and PLUS removed if applicable.
+
+## References
+
+- [Send customers directly to payment form (`?wanted=true`)](https://gumroad.com/help/article/144-send-customers-directly-to-your-payment-form)
+- [Build Gumroad into your website (URL parameters)](https://gumroad.com/help/article/44-build-gumroad-into-your-website)
+- [Gumroad API](https://gumroad.com/api)

@@ -1,10 +1,12 @@
 /**
- * Pluggable payment layer. Today the only implementation is `mock`, which
- * "completes" instantly and for free (no real charge) — the product is grant-on-
- * intent while we select a Merchant-of-Record provider. A real MoR provider will
- * return `{ status: "redirect", redirectUrl }` and fulfillment will move to its
- * webhook; the billing service is already shaped for that branch.
+ * Pluggable payment layer. `mock` completes instantly (local dev). `gumroad` redirects
+ * to Gumroad checkout; fulfillment runs in the Ping webhook handler.
  */
+
+import { getPaymentProviderName, isGumroadConfigured } from "@/server/config/gumroad";
+import { ServiceUnavailableError } from "@/server/http/errors";
+
+import { gumroadProvider } from "./gumroad-provider";
 
 export type CheckoutKind = "credits_topup" | "plus_plan";
 
@@ -35,6 +37,13 @@ const mockProvider: PaymentProvider = {
 };
 
 export function getPaymentProvider(): PaymentProvider {
-  // Only the mock provider exists today; future MoR providers branch here.
+  if (getPaymentProviderName() === "gumroad") {
+    if (!isGumroadConfigured()) {
+      throw new ServiceUnavailableError("Gumroad billing is not configured");
+    }
+
+    return gumroadProvider;
+  }
+
   return mockProvider;
 }

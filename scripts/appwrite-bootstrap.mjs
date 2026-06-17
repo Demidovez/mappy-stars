@@ -263,6 +263,7 @@ async function bootstrapPayments(databaseId) {
   await ensureInteger(databaseId, tableId, "amountUsdCents", true);
   await ensureInteger(databaseId, tableId, "creditsGranted", true);
   await ensureVarchar(databaseId, tableId, "provider", 32, true);
+  await ensureVarchar(databaseId, tableId, "providerRef", 128, false);
   await ensureVarchar(databaseId, tableId, "status", 32, true);
   await ensureDatetime(databaseId, tableId, "createdAt", true);
 }

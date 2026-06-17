@@ -14,6 +14,8 @@ import {
 import { type CheckoutKind, getPaymentProvider } from "./payment-provider";
 import { type CheckoutInputDto } from "./schemas";
 
+const GUMROAD_PROVIDER = "gumroad";
+
 export async function getCurrentPlan(userId: string) {
   const user = await usersService.findById(userId);
 
@@ -29,58 +31,181 @@ export async function getCurrentPlan(userId: string) {
   };
 }
 
+interface FulfillOptions {
+  amountUsdCents?: number;
+  offerCode?: null | string;
+  provider?: string;
+  providerRef?: null | string;
+}
+
 interface FulfillResult {
   creditsGranted: number;
   newBalance: number;
 }
 
-async function fulfillPurchase(userId: string, kind: CheckoutKind, quantity: number): Promise<FulfillResult> {
-  if (kind === "plus_plan") {
-    const user = await usersService.findById(userId);
+async function fulfillPlusPlan(userId: string, options: FulfillOptions): Promise<FulfillResult> {
+  const provider = options.provider ?? "mock";
+  const providerRef = options.providerRef ?? null;
+  const amountUsdCents = options.amountUsdCents ?? PLUS_PLAN_PRICE_USD * 100;
+  const purchaseMeta = {
+    saleId: providerRef ?? undefined,
+    offerCode: options.offerCode ?? undefined,
+  };
 
-    if (!user) {
-      throw new BadRequestError("User not found");
-    }
+  const user = await usersService.findById(userId);
 
-    if (user.subscriptionTier === SubscriptionTier.Plus) {
+  if (!user) {
+    throw new BadRequestError("User not found");
+  }
+
+  if (user.subscriptionTier === SubscriptionTier.Plus) {
+    if (provider !== GUMROAD_PROVIDER || !providerRef) {
       throw new BadRequestError("PLUS plan is already active");
     }
 
-    await usersService.updateSubscriptionTier(userId, SubscriptionTier.Plus);
-    await billingRepo.endActiveSubscriptions(userId);
-
-    const newBalance = await creditsService.grantCredits(userId, PLUS_PLAN_CREDITS, "plus_purchase");
-
-    await billingRepo.insertSubscription({
-      userId,
-      tier: SubscriptionTier.Plus,
-      source: "purchase",
-      status: "active",
+    const newBalance = await creditsService.grantCredits(userId, PLUS_PLAN_CREDITS, "plus_purchase", {
+      ...purchaseMeta,
+      repeatPurchase: true,
     });
 
     await billingRepo.insertPayment({
       userId,
-      kind,
+      kind: "plus_plan",
       quantity: 1,
-      amountUsdCents: PLUS_PLAN_PRICE_USD * 100,
+      amountUsdCents,
       creditsGranted: PLUS_PLAN_CREDITS,
+      provider,
+      providerRef,
     });
 
     return { creditsGranted: PLUS_PLAN_CREDITS, newBalance };
   }
 
-  const creditsGranted = quantity * TOPUP_CREDITS_PER_UNIT;
-  const newBalance = await creditsService.grantCredits(userId, creditsGranted, "topup_purchase", { quantity });
+  await usersService.updateSubscriptionTier(userId, SubscriptionTier.Plus);
+  await billingRepo.endActiveSubscriptions(userId);
+
+  const newBalance = await creditsService.grantCredits(userId, PLUS_PLAN_CREDITS, "plus_purchase", purchaseMeta);
+
+  await billingRepo.insertSubscription({
+    userId,
+    tier: SubscriptionTier.Plus,
+    source: "purchase",
+    status: "active",
+  });
 
   await billingRepo.insertPayment({
     userId,
-    kind,
+    kind: "plus_plan",
+    quantity: 1,
+    amountUsdCents,
+    creditsGranted: PLUS_PLAN_CREDITS,
+    provider,
+    providerRef,
+  });
+
+  return { creditsGranted: PLUS_PLAN_CREDITS, newBalance };
+}
+
+async function fulfillTopup(userId: string, quantity: number, options: FulfillOptions): Promise<FulfillResult> {
+  const provider = options.provider ?? "mock";
+  const providerRef = options.providerRef ?? null;
+  const amountUsdCents = options.amountUsdCents ?? quantity * TOPUP_UNIT_PRICE_USD * 100;
+
+  const user = await usersService.findById(userId);
+
+  if (!user) {
+    throw new BadRequestError("User not found");
+  }
+
+  const creditsGranted = quantity * TOPUP_CREDITS_PER_UNIT;
+  const newBalance = await creditsService.grantCredits(userId, creditsGranted, "topup_purchase", {
     quantity,
-    amountUsdCents: quantity * TOPUP_UNIT_PRICE_USD * 100,
+    saleId: providerRef ?? undefined,
+    offerCode: options.offerCode ?? undefined,
+  });
+
+  await billingRepo.insertPayment({
+    userId,
+    kind: "credits_topup",
+    quantity,
+    amountUsdCents,
     creditsGranted,
+    provider,
+    providerRef,
   });
 
   return { creditsGranted, newBalance };
+}
+
+async function fulfillPurchase(
+  userId: string,
+  kind: CheckoutKind,
+  quantity: number,
+  options: FulfillOptions = {},
+): Promise<FulfillResult> {
+  if (kind === "plus_plan") {
+    return fulfillPlusPlan(userId, options);
+  }
+
+  return fulfillTopup(userId, quantity, options);
+}
+
+export async function fulfillPurchaseFromWebhook(
+  userId: string,
+  kind: CheckoutKind,
+  quantity: number,
+  providerRef: string,
+  amountUsdCents: number,
+  offerCode: null | string = null,
+): Promise<FulfillResult> {
+  const existing = await billingRepo.findPaymentByProviderRef(GUMROAD_PROVIDER, providerRef);
+
+  if (existing) {
+    if (existing.userId !== userId) {
+      throw new BadRequestError("Sale already fulfilled for a different user");
+    }
+
+    const newBalance = await creditsService.getBalance(userId);
+
+    return { creditsGranted: existing.creditsGranted, newBalance };
+  }
+
+  return fulfillPurchase(userId, kind, quantity, {
+    provider: GUMROAD_PROVIDER,
+    providerRef,
+    amountUsdCents,
+    offerCode,
+  });
+}
+
+export async function revokePurchaseFromWebhook(saleId: string): Promise<void> {
+  const payment = await billingRepo.findPaymentByProviderRef(GUMROAD_PROVIDER, saleId);
+
+  if (!payment || payment.status === "refunded") {
+    return;
+  }
+
+  const clawback = await creditsService.debitCreditsUpTo(payment.userId, payment.creditsGranted, "purchase_refund", {
+    saleId,
+    kind: payment.kind,
+  });
+
+  if (clawback.deficit > 0) {
+    console.warn("[gumroad-webhook] partial refund clawback", {
+      saleId,
+      userId: payment.userId,
+      requested: payment.creditsGranted,
+      debited: clawback.debited,
+      deficit: clawback.deficit,
+    });
+  }
+
+  if (payment.kind === "plus_plan") {
+    await usersService.updateSubscriptionTier(payment.userId, SubscriptionTier.Free);
+    await billingRepo.endActiveSubscriptions(payment.userId);
+  }
+
+  await billingRepo.updatePaymentStatus(payment.id, "refunded");
 }
 
 export async function checkout(userId: string, dto: CheckoutInputDto) {
