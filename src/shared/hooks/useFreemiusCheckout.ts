@@ -3,6 +3,8 @@
 import { useCallback, useRef } from "react";
 import { toast } from "sonner";
 
+import "@/shared/styles/hide-freemius-loader.css";
+
 import { type BillingBaseline, useAuth } from "@/entities/user";
 import { type FreemiusCheckoutOptions, type FreemiusClientConfig } from "@/shared/api/client";
 import { CheckoutUnavailableError } from "@/shared/lib/checkout-errors";
@@ -53,20 +55,43 @@ export function useFreemiusCheckout() {
 
       const handler = createFreemiusCheckoutHandler(overlay.checkoutOptions, credentials);
 
-      await handler.open({
-        success: () => {
-          stopPollingRef.current = pollBillingAfterPurchase({
-            baseline,
-            onStart: () => {
-              toast.success(t("purchaseReturnTitle"), {
-                description: t("purchaseReturnDescription"),
-              });
-            },
-            onCreditsUpdated: (currentBaseline) => syncBillingState(currentBaseline),
-          });
+      await new Promise<void>((resolve) => {
+        let overlayOpened = false;
+        let settled = false;
 
-          void options.onComplete?.();
-        },
+        const settle = () => {
+          if (settled) {
+            return;
+          }
+
+          settled = true;
+          resolve();
+        };
+
+        void handler.open({
+          success: () => {
+            stopPollingRef.current = pollBillingAfterPurchase({
+              baseline,
+              onStart: () => {
+                toast.success(t("purchaseReturnTitle"), {
+                  description: t("purchaseReturnDescription"),
+                });
+              },
+              onCreditsUpdated: (currentBaseline) => syncBillingState(currentBaseline),
+            });
+
+            void options.onComplete?.();
+          },
+          afterOpen: () => {
+            overlayOpened = true;
+          },
+          afterClose: settle,
+          cancel: () => {
+            if (!overlayOpened) {
+              settle();
+            }
+          },
+        });
       });
     },
     [session, syncBillingState, t],

@@ -1,0 +1,14 @@
+/* Freemius overlay injects #fs-loader-{guid} with a full-screen dimmed backdrop while the iframe loads. */
+[id^="fs-loader-"] {
+  display: none !important;
+}
+
+/* Chrome shows the iframe immediately; Safari hides it until loaded. Mirror Safari to avoid a white flash. */
+iframe[id^="fs-checkout-page-"]:not(.show) {
+  visibility: hidden !important;
+}
+
+div[id^="fs-checkout-page-"][id$="-wrapper"]:has(iframe:not(.show)) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}

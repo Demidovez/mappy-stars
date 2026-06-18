@@ -53,7 +53,8 @@
   --fs-ds-theme-primary-accent-color-hover: #002a30;
   --fs-ds-theme-primary-accent-color-active: #001f24;
 
-  --fs-ds-theme-body-background-color: #f7f6f4;
+  /* Dialog overlay: semi-transparent so the host page stays visible behind checkout */
+  --fs-ds-theme-body-background-color: rgba(0, 55, 62, 0.55);
   --fs-ds-theme-body-text-color: #00373e;
 
   --fs-ds-theme-surface-background-color: #ffffff;
