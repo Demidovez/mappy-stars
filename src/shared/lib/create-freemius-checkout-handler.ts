@@ -2,6 +2,9 @@ import { Checkout, type CheckoutOptions } from "@freemius/checkout";
 
 import type { FreemiusCheckoutOptions } from "@/shared/api/client";
 
+/** 1×1 transparent GIF — suppresses Freemius spinner if overlay CSS has not loaded yet. */
+const TRANSPARENT_LOADING_IMAGE = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
 interface FreemiusCheckoutCredentials {
   productId: string;
   publicKey: string;
@@ -24,6 +27,8 @@ export function createFreemiusCheckoutHandler(
     ...serverOptions,
     product_id: credentials.productId,
     public_key: credentials.publicKey,
+    loadingImageUrl: TRANSPARENT_LOADING_IMAGE,
+    loadingImageAlt: "",
   } as CheckoutOptions;
 
   return new Checkout(options, false, payload.baseUrl);
