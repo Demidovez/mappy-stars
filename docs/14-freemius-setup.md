@@ -72,12 +72,12 @@ PAYMENT_PROVIDER=freemius
 FREEMIUS_PRODUCT_ID=
 FREEMIUS_PUBLIC_KEY=
 FREEMIUS_API_KEY=
-FREEMIUS_SECRET_KEY=
+FREEMIUS_SECRET_KEY=   # must be quoted in .env if it contains `#` (comment char)
 FREEMIUS_PLUS_PLAN_ID=
 FREEMIUS_TOPUP_PLAN_ID=
 FREEMIUS_SANDBOX=false
 
-# Client overlay checkout (public keys only)
+# Client overlay checkout (public keys only — optional; server returns freemiusClient in checkout response)
 NEXT_PUBLIC_FREEMIUS_PRODUCT_ID=
 NEXT_PUBLIC_FREEMIUS_PUBLIC_KEY=
 ```

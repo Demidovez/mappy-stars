@@ -34,6 +34,10 @@ export const freemiusProvider: PaymentProvider = {
     return {
       status: "overlay",
       checkoutOptions: checkout.serialize(),
+      freemiusClient: {
+        productId: config.productId,
+        publicKey: config.publicKey,
+      },
     };
   },
 };
