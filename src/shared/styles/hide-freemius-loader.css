@@ -1,4 +1,4 @@
-/* Freemius overlay injects #fs-loader-{guid} with a full-screen dimmed spinner while the iframe loads. */
+/* Freemius overlay injects #fs-loader-{guid} with a full-screen dimmed backdrop while the iframe loads. */
 [id^="fs-loader-"] {
   display: none !important;
 }
