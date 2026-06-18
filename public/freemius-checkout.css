@@ -9,18 +9,7 @@
 
 @import url("https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap");
 
-/*
- * Transparent overlay: host page stays visible through the iframe.
- * Freemius defaults paint html/body white before theme variables apply.
- */
-html {
-  background: transparent !important;
-}
-
-body {
-  background-color: var(--fs-ds-theme-body-background-color) !important;
-}
-
+/* Force light theme even when OS/browser prefers dark (Freemius adds checkout-dark / freemius-dark). */
 :root {
   /* Typography — matches marketing site (Golos Text) */
   --fs-ds-typography-font-family: "Golos Text", ui-sans-serif, system-ui, sans-serif;
