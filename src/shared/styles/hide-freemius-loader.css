@@ -3,6 +3,12 @@
   display: none !important;
 }
 
+/* Host page must not paint an opaque canvas behind the cross-origin checkout document. */
+iframe[id^="fs-checkout-page-"],
+div[id^="fs-checkout-page-"][id$="-wrapper"] {
+  background: transparent !important;
+}
+
 /* Chrome shows the iframe immediately; Safari hides it until loaded. Mirror Safari to avoid a white flash. */
 iframe[id^="fs-checkout-page-"]:not(.show) {
   visibility: hidden !important;
