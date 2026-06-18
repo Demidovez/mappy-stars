@@ -20,7 +20,7 @@ This is one of the "projects" (standalone projects) inside the [shoomit](../../R
 - **User image gallery** — upload your own images (stored in a private Appwrite Storage bucket).
 - **Export** of the finished poster to PNG (via `@resvg/resvg-js`) and PDF (via `pdf-lib`) as background tasks (export jobs) with subsequent download of the result.
 - **Authentication** via server-side Appwrite Account; the browser uses `/api/auth/*` only.
-- **Billing**: credit balance for exports; **Plus** one-time upgrade and top-ups via **Gumroad** (or `mock` provider in dev). See [`docs/08-billing.md`](docs/08-billing.md) and [`docs/14-gumroad-setup.md`](docs/14-gumroad-setup.md).
+- **Billing**: credit balance for exports; **Plus** one-time upgrade and top-ups via **Freemius** (or `mock` provider in dev). See [`docs/08-billing.md`](docs/08-billing.md) and [`docs/14-freemius-setup.md`](docs/14-freemius-setup.md).
 - **Localization** of the UI: English and Russian (`en` / `ru`).
 - **Light and dark themes** (`next-themes`).
 - **Changelog dialog** — fixes and improvements per release, opened from the inspector footer.

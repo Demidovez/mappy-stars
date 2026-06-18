@@ -14,7 +14,7 @@ import {
 import { type CheckoutKind, getPaymentProvider } from "./payment-provider";
 import { type CheckoutInputDto } from "./schemas";
 
-const GUMROAD_PROVIDER = "gumroad";
+const FREEMIUS_PROVIDER = "freemius";
 
 export async function getCurrentPlan(userId: string) {
   const user = await usersService.findById(userId);
@@ -47,6 +47,7 @@ async function fulfillPlusPlan(userId: string, options: FulfillOptions): Promise
   const provider = options.provider ?? "mock";
   const providerRef = options.providerRef ?? null;
   const amountUsdCents = options.amountUsdCents ?? PLUS_PLAN_PRICE_USD * 100;
+
   const purchaseMeta = {
     saleId: providerRef ?? undefined,
     offerCode: options.offerCode ?? undefined,
@@ -59,7 +60,7 @@ async function fulfillPlusPlan(userId: string, options: FulfillOptions): Promise
   }
 
   if (user.subscriptionTier === SubscriptionTier.Plus) {
-    if (provider !== GUMROAD_PROVIDER || !providerRef) {
+    if (provider !== FREEMIUS_PROVIDER || !providerRef) {
       throw new BadRequestError("PLUS plan is already active");
     }
 
@@ -110,7 +111,6 @@ async function fulfillTopup(userId: string, quantity: number, options: FulfillOp
   const provider = options.provider ?? "mock";
   const providerRef = options.providerRef ?? null;
   const amountUsdCents = options.amountUsdCents ?? quantity * TOPUP_UNIT_PRICE_USD * 100;
-
   const user = await usersService.findById(userId);
 
   if (!user) {
@@ -118,6 +118,7 @@ async function fulfillTopup(userId: string, quantity: number, options: FulfillOp
   }
 
   const creditsGranted = quantity * TOPUP_CREDITS_PER_UNIT;
+
   const newBalance = await creditsService.grantCredits(userId, creditsGranted, "topup_purchase", {
     quantity,
     saleId: providerRef ?? undefined,
@@ -158,7 +159,7 @@ export async function fulfillPurchaseFromWebhook(
   amountUsdCents: number,
   offerCode: null | string = null,
 ): Promise<FulfillResult> {
-  const existing = await billingRepo.findPaymentByProviderRef(GUMROAD_PROVIDER, providerRef);
+  const existing = await billingRepo.findPaymentByProviderRef(FREEMIUS_PROVIDER, providerRef);
 
   if (existing) {
     if (existing.userId !== userId) {
@@ -171,7 +172,7 @@ export async function fulfillPurchaseFromWebhook(
   }
 
   return fulfillPurchase(userId, kind, quantity, {
-    provider: GUMROAD_PROVIDER,
+    provider: FREEMIUS_PROVIDER,
     providerRef,
     amountUsdCents,
     offerCode,
@@ -179,7 +180,7 @@ export async function fulfillPurchaseFromWebhook(
 }
 
 export async function revokePurchaseFromWebhook(saleId: string): Promise<void> {
-  const payment = await billingRepo.findPaymentByProviderRef(GUMROAD_PROVIDER, saleId);
+  const payment = await billingRepo.findPaymentByProviderRef(FREEMIUS_PROVIDER, saleId);
 
   if (!payment || payment.status === "refunded") {
     return;
@@ -191,7 +192,7 @@ export async function revokePurchaseFromWebhook(saleId: string): Promise<void> {
   });
 
   if (clawback.deficit > 0) {
-    console.warn("[gumroad-webhook] partial refund clawback", {
+    console.warn("[freemius-webhook] partial refund clawback", {
       saleId,
       userId: payment.userId,
       requested: payment.creditsGranted,
@@ -213,8 +214,8 @@ export async function checkout(userId: string, dto: CheckoutInputDto) {
   const provider = getPaymentProvider();
   const result = await provider.createCheckout({ userId, kind: dto.kind, quantity });
 
-  if (result.status === "redirect") {
-    return { status: "redirect" as const, redirectUrl: result.redirectUrl };
+  if (result.status === "overlay") {
+    return { status: "overlay" as const, checkoutOptions: result.checkoutOptions };
   }
 
   const { newBalance } = await fulfillPurchase(userId, dto.kind, quantity);

@@ -1,0 +1,34 @@
+import { NextResponse } from "next/server";
+
+import { getPaymentProviderName, isFreemiusConfigured } from "@/server/config/freemius";
+import { withErrorHandling } from "@/server/http/errors";
+import { getFreemius } from "@/server/lib/freemius";
+import { createFreemiusWebhookListener } from "@/server/modules/billing/freemius-webhook";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export const POST = withErrorHandling(async (req: Request) => {
+  if (getPaymentProviderName() !== "freemius") {
+    return NextResponse.json({ ok: true, skipped: "payment_provider_not_freemius" });
+  }
+
+  if (!isFreemiusConfigured()) {
+    console.error("[freemius-webhook] PAYMENT_PROVIDER=freemius but Freemius env is incomplete");
+
+    return NextResponse.json({ ok: true, skipped: "freemius_not_configured" });
+  }
+
+  try {
+    const freemius = getFreemius();
+    const listener = createFreemiusWebhookListener();
+
+    return await freemius.webhook.processFetch(listener, req);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+
+    console.error("[freemius-webhook] processing failed", { message });
+
+    return NextResponse.json({ ok: true, error: "webhook_failed" });
+  }
+});

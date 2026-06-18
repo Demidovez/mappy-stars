@@ -2,7 +2,6 @@
 
 import { LocaleProvider } from "../lib/i18n";
 
-import { PurchaseReturnListener } from "./PurchaseReturnListener";
 import { Toaster } from "./shadcn/sonner";
 import { TooltipProvider } from "./shadcn/tooltip";
 import { ThemeProvider } from "./ThemeProvider";
@@ -21,7 +20,6 @@ export const Providers = ({ children, cookiePresent, initialLocale }: ProvidersP
     <ThemeProvider attribute="class" defaultTheme="system" disableTransitionOnChange enableSystem>
       <TooltipProvider>
         <LocaleProvider cookiePresent={cookiePresent} initialLocale={initialLocale}>
-          <PurchaseReturnListener />
           {children}
           <Toaster position="top-center" />
         </LocaleProvider>

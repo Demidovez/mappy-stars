@@ -1,0 +1,39 @@
+import { getFreemiusConfig, isFreemiusSandbox } from "@/server/config/freemius";
+import { BadRequestError } from "@/server/http/errors";
+import { getFreemius } from "@/server/lib/freemius";
+import * as usersService from "@/server/modules/users/users-service";
+
+import type { CheckoutInput, CheckoutResult, PaymentProvider } from "./payment-provider";
+
+export const freemiusProvider: PaymentProvider = {
+  name: "freemius",
+
+  async createCheckout(input: CheckoutInput): Promise<CheckoutResult> {
+    const config = getFreemiusConfig();
+    const user = await usersService.findById(input.userId);
+
+    if (!user) {
+      throw new BadRequestError("User not found");
+    }
+
+    const freemius = getFreemius();
+
+    const checkout = await freemius.checkout.create({
+      user: { email: user.email, name: user.displayName ?? undefined },
+      isSandbox: isFreemiusSandbox(),
+    });
+
+    if (input.kind === "plus_plan") {
+      checkout.setPlan(config.plusPlanId).setBillingCycle("lifetime").setQuota(1);
+    } else {
+      checkout.setPlan(config.topupPlanId).setBillingCycle("lifetime").setQuota(input.quantity);
+    }
+
+    checkout.setUser({ email: user.email, name: user.displayName ?? undefined }, true);
+
+    return {
+      status: "overlay",
+      checkoutOptions: checkout.serialize(),
+    };
+  },
+};
