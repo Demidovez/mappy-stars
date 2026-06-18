@@ -24,7 +24,7 @@ export function Toaster({ ...props }: ToasterProps) {
             "inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground",
           cancelButton:
             "inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border bg-transparent px-3 text-xs font-medium text-muted-foreground hover:bg-muted",
-          success: "border-emerald-500/20",
+          success: "border-emerald-500/30 [&_[data-icon]]:text-emerald-600 [&_[data-title]]:text-emerald-600",
           error: "[&_[data-icon]]:text-destructive",
           warning: "border-amber-500/30",
           info: "border-sky-500/30",

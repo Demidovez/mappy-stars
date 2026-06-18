@@ -27,6 +27,7 @@ export function createFreemiusCheckoutHandler(
     ...serverOptions,
     product_id: credentials.productId,
     public_key: credentials.publicKey,
+    fullscreen: false,
     loadingImageUrl: TRANSPARENT_LOADING_IMAGE,
     loadingImageAlt: "",
   } as CheckoutOptions;
