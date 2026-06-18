@@ -348,9 +348,15 @@ export async function getBillingState() {
   }>("/billing/me", { method: "GET" });
 }
 
+export interface FreemiusCheckoutOptions {
+  baseUrl: string;
+  link: string;
+  options: Record<string, unknown>;
+}
+
 export type CheckoutResponse =
-  | { credits: number; currentTier: string; status: "completed" }
-  | { status: "redirect"; redirectUrl?: string };
+  | { checkoutOptions: FreemiusCheckoutOptions; status: "overlay" }
+  | { credits: number; currentTier: string; status: "completed" };
 
 export async function purchaseCheckout(payload: { kind: "credits_topup" | "plus_plan"; quantity?: number }) {
   return authorizedJsonRequest<CheckoutResponse>("/billing/checkout", {

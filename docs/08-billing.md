@@ -1,17 +1,17 @@
 # Billing & credits
 
-Credit-based monetization with optional **Gumroad** as Merchant of Record (MoR). Exports cost credits; users buy **Plus** (one-time) or **credit top-ups**.
+Credit-based monetization with optional **Freemius** as Merchant of Record (MoR). Exports cost credits; users buy **Plus** (one-time) or **credit top-ups**.
 
 Key files:
 
-- `src/server/modules/billing/{billing-service,credits-config,payment-provider,gumroad-provider,gumroad-ping}.ts`
+- `src/server/modules/billing/{billing-service,credits-config,payment-provider,freemius-provider,freemius-webhook}.ts`
 - `src/server/modules/credits/credits-service.ts`
-- Routes: `src/app/api/billing/me/route.ts`, `src/app/api/billing/checkout/route.ts`, `src/app/api/billing/webhooks/gumroad/route.ts`
-- Manual Gumroad setup: [`14-gumroad-setup.md`](14-gumroad-setup.md)
+- Routes: `src/app/api/billing/me/route.ts`, `src/app/api/billing/checkout/route.ts`, `src/app/api/billing/webhooks/freemius/route.ts`
+- Manual Freemius setup: [`14-freemius-setup.md`](14-freemius-setup.md)
 
 ## Tiers
 
-`FREE` (default) and `PLUS` (`SubscriptionTier` in `common/enums.ts`). Plus is granted by a **one-time** Gumroad purchase ($19 → 5000 credits + `PLUS` tier). `PRO` exists in the schema but is not sold via the app.
+`FREE` (default) and `PLUS` (`SubscriptionTier` in `common/enums.ts`). Plus is granted by a **one-time** Freemius purchase ($19 → 5000 credits + `PLUS` tier). `PRO` exists in the schema but is not sold via the app.
 
 Export is gated by **credits** (200 per download), not tier — see `05-export.md`.
 
@@ -36,16 +36,16 @@ Returns `currentTier`, `credits`, `availableTiers`, and `pricing`.
 
 Body: `{ kind: "plus_plan" | "credits_topup", quantity?: number }` (quantity for top-up only, 1–100).
 
-| `PAYMENT_PROVIDER` | Behaviour                                                |
-| ------------------ | -------------------------------------------------------- |
-| `mock` (default)   | Instant fulfillment, no charge                           |
-| `gumroad`          | `{ status: "redirect", redirectUrl }` → Gumroad checkout |
+| `PAYMENT_PROVIDER` | Behaviour                                                         |
+| ------------------ | ----------------------------------------------------------------- |
+| `mock` (default)   | Instant fulfillment, no charge                                    |
+| `freemius`         | `{ status: "overlay", checkoutOptions }` → Freemius overlay modal |
 
-### `POST /api/billing/webhooks/gumroad` (Gumroad Ping)
+### `POST /api/billing/webhooks/freemius` (Freemius webhooks)
 
-`application/x-www-form-urlencoded` body. Validates `seller_id`, `product_id`, price, and `sale_id`; idempotent fulfillment via `payments.providerRef`. Handles **refund** pings with credit clawback and PLUS downgrade.
+JSON body with HMAC signature. Handles `license.created` (fulfillment) and `license.deleted` (refund clawback). Idempotent via `payments.providerRef` = Freemius `license_id`.
 
-**Offer codes / discounts:** Gumroad Ping sends the **actual** amount paid in `price` (cents). The webhook accepts any `0 < price ≤ list price` for the product and quantity. The buyer still receives the **full** entitlement (Plus + 5000 credits, or `quantity × 1000` top-up credits). `payments.amountUsdCents` stores the discounted amount; `offer_code` is saved in the credit ledger metadata when present.
+**Coupons / discounts:** Freemius sends the **actual** amount paid. The buyer still receives the **full** entitlement (Plus + 5000 credits, or `quantity × 1000` top-up credits). `payments.amountUsdCents` stores the discounted amount.
 
 ## Data model
 

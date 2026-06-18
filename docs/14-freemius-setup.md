@@ -1,0 +1,99 @@
+# Freemius setup (Merchant of Record)
+
+Manual checklist for connecting [Freemius](https://freemius.com/) to Mappy Stars billing. The app uses **overlay checkout** and fulfills purchases via **webhooks**; nothing in Freemius is changed by automation from this repo.
+
+## 1. Create SaaS product
+
+In [Freemius Dashboard](https://dashboard.freemius.com), create a **SaaS** product named **Mappy Stars**.
+
+Copy credentials from the product settings:
+
+- `product_id`
+- `public_key`
+- `secret_key`
+- `api_key`
+
+## 2. Create plans
+
+### Mappy Stars Plus
+
+| Setting       | Value                   |
+| ------------- | ----------------------- |
+| Billing cycle | **Lifetime** (one-time) |
+| Price         | **$19**                 |
+| Licenses      | 1 (fixed)               |
+
+Note the **plan id** for env `FREEMIUS_PLUS_PLAN_ID`.
+
+### Mappy Stars Credits (top-up)
+
+| Setting       | Value                                        |
+| ------------- | -------------------------------------------- |
+| Billing cycle | **Lifetime**                                 |
+| Price         | **$4 per license** (per-unit / multisite)    |
+| Licenses      | Buyer selects quantity **1–100** in checkout |
+
+Each license = 1 pack × 1000 credits. Note the **plan id** for env `FREEMIUS_TOPUP_PLAN_ID`.
+
+### Coupons (optional)
+
+Create coupons in Freemius for either plan. The webhook accepts the **discounted** amount from the purchase while granting **full** credits (Plus + 5000, or `quantity × 1000` top-up). `payments.amountUsdCents` stores the discounted amount.
+
+## 3. Webhooks
+
+Freemius Dashboard → product → **Webhooks** (or Developer → Webhooks):
+
+```
+https://<your-production-host>/api/billing/webhooks/freemius
+```
+
+Subscribe to:
+
+- `license.created` — grant credits / Plus tier
+- `license.deleted` — refund clawback
+
+Optional (defensive): `license.cancelled`, `license.expired`.
+
+For local testing: expose the dev server (ngrok, Cloudflare tunnel) and point a staging webhook URL at it.
+
+## 4. Sandbox
+
+Dashboard → **Plans** → **Sandbox** tab — copy sandbox token parameters for non-production testing.
+
+Set `FREEMIUS_SANDBOX=true` in staging/local `.env`.
+
+## 5. Environment variables
+
+Copy from [`.env.example`](../.env.example) into production (and staging if needed):
+
+```env
+PAYMENT_PROVIDER=freemius
+
+FREEMIUS_PRODUCT_ID=
+FREEMIUS_PUBLIC_KEY=
+FREEMIUS_API_KEY=
+FREEMIUS_SECRET_KEY=
+FREEMIUS_PLUS_PLAN_ID=
+FREEMIUS_TOPUP_PLAN_ID=
+FREEMIUS_SANDBOX=false
+
+# Client overlay checkout (public keys only)
+NEXT_PUBLIC_FREEMIUS_PRODUCT_ID=
+NEXT_PUBLIC_FREEMIUS_PUBLIC_KEY=
+```
+
+Local development keeps `PAYMENT_PROVIDER=mock` (instant free fulfillment).
+
+## 6. Smoke test
+
+1. Set `PAYMENT_PROVIDER=freemius` and `FREEMIUS_SANDBOX=true` on staging.
+2. Log in, open **Buy credits**, choose Plus or top-up → Freemius overlay opens in-app.
+3. Complete a **sandbox** purchase.
+4. Confirm webhook returns `200` and `GET /api/billing/me` shows new credits / PLUS tier.
+5. Delete/refund the test license in Freemius → credits clawed back and PLUS removed if applicable.
+
+## References
+
+- [Freemius JS SDK](https://freemius.com/help/documentation/saas-sdk/js-sdk/)
+- [Overlay checkout](https://freemius.com/help/documentation/checkout/integration/overlay-checkout)
+- [Webhooks](https://freemius.com/help/documentation/saas-sdk/js-sdk/integration)

@@ -22,7 +22,7 @@ export const TOPUP_CREDITS_PER_UNIT = 1000;
 /** Price of a single top-up unit in whole US dollars. */
 export const TOPUP_UNIT_PRICE_USD = 4;
 
-/** Maximum top-up packs per checkout (UI and Gumroad webhook). */
+/** Maximum top-up packs per checkout (UI and Freemius webhook). */
 export const MAX_TOPUP_QUANTITY = 100;
 
 export interface CreditsPricing {

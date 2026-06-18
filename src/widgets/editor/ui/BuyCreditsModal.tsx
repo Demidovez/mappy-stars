@@ -4,7 +4,7 @@ import { toast } from "sonner";
 
 import { useAuth } from "@/entities/user";
 import { type CreditsPricing, getBillingState, purchaseCheckout } from "@/shared/api";
-import { redirectToGumroadCheckout } from "@/shared/lib/gumroad-return";
+import { useFreemiusCheckout } from "@/shared/hooks/useFreemiusCheckout";
 import { useLocale } from "@/shared/lib/i18n";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 import { trackUmamiEvent } from "@/shared/lib/umami";
@@ -22,6 +22,7 @@ const MAX_TOPUP_PACKS = 100;
 export const BuyCreditsModal = ({ open, onOpenChange, insufficient = false }: BuyCreditsModalProps) => {
   const { t } = useLocale();
   const { refreshProfile } = useAuth();
+  const { openFreemiusCheckout } = useFreemiusCheckout();
   const [pricing, setPricing] = useState<CreditsPricing | null>(null);
   const [packs, setPacks] = useState(1);
   const [pending, setPending] = useState<"credits_topup" | "plus_plan" | null>(null);
@@ -61,11 +62,15 @@ export const BuyCreditsModal = ({ open, onOpenChange, insufficient = false }: Bu
           quantity: kind === "credits_topup" ? packs : undefined,
         });
 
-        if (result.status === "redirect") {
-          if (result.redirectUrl) {
-            trackUmamiEvent("checkout_redirect", { kind });
-            redirectToGumroadCheckout(result.redirectUrl);
-          }
+        if (result.status === "overlay") {
+          trackUmamiEvent("checkout_overlay", { kind });
+          await openFreemiusCheckout(result.checkoutOptions, {
+            onComplete: async () => {
+              trackUmamiEvent("checkout_complete", { kind });
+              await refreshProfile();
+              onOpenChange(false);
+            },
+          });
 
           return;
         }
@@ -84,7 +89,7 @@ export const BuyCreditsModal = ({ open, onOpenChange, insufficient = false }: Bu
         setPending(null);
       }
     },
-    [packs, refreshProfile, onOpenChange, t],
+    [openFreemiusCheckout, packs, refreshProfile, onOpenChange, t],
   );
 
   const handleBuyPlus = useCallback(() => void handleBuy("plus_plan"), [handleBuy]);

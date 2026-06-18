@@ -6,8 +6,8 @@ import { toast } from "sonner";
 
 import { useAuth } from "@/entities/user";
 import { ApiRequestError, createGuestProject, createProject, purchaseCheckout } from "@/shared/api";
+import { useFreemiusCheckout } from "@/shared/hooks/useFreemiusCheckout";
 import { writeGuestProjectToken } from "@/shared/lib/guest-project-token";
-import { redirectToGumroadCheckout } from "@/shared/lib/gumroad-return";
 import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
 import { trackUmamiEvent } from "@/shared/lib/umami";
@@ -30,6 +30,7 @@ export default function HomePage() {
   const { t } = useLocale();
   const router = useRouter();
   const { session, refreshProfile } = useAuth();
+  const { openFreemiusCheckout } = useFreemiusCheckout();
   const [isHeroCreatePending, setIsHeroCreatePending] = useState(false);
   const [resourceLightboxSrc, setResourceLightboxSrc] = useState<null | string>(null);
   const [plusPending, setPlusPending] = useState(false);
@@ -109,11 +110,14 @@ export default function HomePage() {
     try {
       const result = await purchaseCheckout({ kind: "plus_plan" });
 
-      if (result.status === "redirect") {
-        if (result.redirectUrl) {
-          trackUmamiEvent("checkout_redirect", { kind: "plus_plan" });
-          redirectToGumroadCheckout(result.redirectUrl);
-        }
+      if (result.status === "overlay") {
+        trackUmamiEvent("checkout_overlay", { kind: "plus_plan" });
+        await openFreemiusCheckout(result.checkoutOptions, {
+          onComplete: async () => {
+            trackUmamiEvent("checkout_complete", { kind: "plus_plan" });
+            await refreshProfile();
+          },
+        });
 
         return;
       }
@@ -130,7 +134,7 @@ export default function HomePage() {
     } finally {
       setPlusPending(false);
     }
-  }, [refreshProfile, router, session, t]);
+  }, [openFreemiusCheckout, refreshProfile, router, session, t]);
 
   const handleChoosePlusClick = useCallback(() => {
     trackUmamiEvent("pricing_plus_click");

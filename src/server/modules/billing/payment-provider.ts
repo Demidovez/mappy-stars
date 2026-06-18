@@ -1,14 +1,20 @@
 /**
- * Pluggable payment layer. `mock` completes instantly (local dev). `gumroad` redirects
- * to Gumroad checkout; fulfillment runs in the Ping webhook handler.
+ * Pluggable payment layer. `mock` completes instantly (local dev). `freemius` opens
+ * overlay checkout; fulfillment runs in the Freemius webhook handler.
  */
 
-import { getPaymentProviderName, isGumroadConfigured } from "@/server/config/gumroad";
+import { getPaymentProviderName, isFreemiusConfigured } from "@/server/config/freemius";
 import { ServiceUnavailableError } from "@/server/http/errors";
 
-import { gumroadProvider } from "./gumroad-provider";
+import { freemiusProvider } from "./freemius-provider";
 
 export type CheckoutKind = "credits_topup" | "plus_plan";
+
+export interface FreemiusCheckoutOptions {
+  baseUrl: string;
+  link: string;
+  options: Record<string, unknown>;
+}
 
 export interface CheckoutInput {
   kind: CheckoutKind;
@@ -17,11 +23,10 @@ export interface CheckoutInput {
 }
 
 export interface CheckoutResult {
-  status: "completed" | "redirect";
-  /** Provider-side reference id (e.g. session/transaction id). */
+  status: "completed" | "overlay";
+  checkoutOptions?: FreemiusCheckoutOptions;
+  /** Provider-side reference id (e.g. license id). */
   providerRef?: string;
-  /** Set when status is "redirect" — where to send the user to pay. */
-  redirectUrl?: string;
 }
 
 export interface PaymentProvider {
@@ -37,12 +42,12 @@ const mockProvider: PaymentProvider = {
 };
 
 export function getPaymentProvider(): PaymentProvider {
-  if (getPaymentProviderName() === "gumroad") {
-    if (!isGumroadConfigured()) {
-      throw new ServiceUnavailableError("Gumroad billing is not configured");
+  if (getPaymentProviderName() === "freemius") {
+    if (!isFreemiusConfigured()) {
+      throw new ServiceUnavailableError("Freemius billing is not configured");
     }
 
-    return gumroadProvider;
+    return freemiusProvider;
   }
 
   return mockProvider;
