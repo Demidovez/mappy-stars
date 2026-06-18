@@ -5,8 +5,8 @@ import { toast } from "sonner";
 import { useAuth } from "@/entities/user";
 import { type CreditsPricing, getBillingState, purchaseCheckout } from "@/shared/api";
 import { useFreemiusCheckout } from "@/shared/hooks/useFreemiusCheckout";
+import { reportCheckoutFailure, resolveCheckoutFailureToast } from "@/shared/lib/checkout-errors";
 import { useLocale } from "@/shared/lib/i18n";
-import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui";
 
@@ -64,13 +64,19 @@ export const BuyCreditsModal = ({ open, onOpenChange, insufficient = false }: Bu
 
         if (result.status === "overlay") {
           trackUmamiEvent("checkout_overlay", { kind });
-          await openFreemiusCheckout(result.checkoutOptions, {
-            onComplete: async () => {
-              trackUmamiEvent("checkout_complete", { kind });
-              await refreshProfile();
-              onOpenChange(false);
+          await openFreemiusCheckout(
+            {
+              checkoutOptions: result.checkoutOptions,
+              freemiusClient: result.freemiusClient,
             },
-          });
+            {
+              onComplete: async () => {
+                trackUmamiEvent("checkout_complete", { kind });
+                await refreshProfile();
+                onOpenChange(false);
+              },
+            },
+          );
 
           return;
         }
@@ -83,8 +89,11 @@ export const BuyCreditsModal = ({ open, onOpenChange, insufficient = false }: Bu
         onOpenChange(false);
       } catch (checkoutError) {
         trackUmamiEvent("checkout_failed", { kind });
-        reportUnexpectedError(checkoutError, { feature: "billing", surface: "client", kind });
-        toast.error(t("buyCreditsError"));
+        reportCheckoutFailure(checkoutError, { kind });
+
+        const { description } = resolveCheckoutFailureToast(checkoutError);
+
+        toast.error(t("buyCreditsError"), { description });
       } finally {
         setPending(null);
       }

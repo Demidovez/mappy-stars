@@ -36,10 +36,10 @@ Returns `currentTier`, `credits`, `availableTiers`, and `pricing`.
 
 Body: `{ kind: "plus_plan" | "credits_topup", quantity?: number }` (quantity for top-up only, 1–100).
 
-| `PAYMENT_PROVIDER` | Behaviour                                                         |
-| ------------------ | ----------------------------------------------------------------- |
-| `mock` (default)   | Instant fulfillment, no charge                                    |
-| `freemius`         | `{ status: "overlay", checkoutOptions }` → Freemius overlay modal |
+| `PAYMENT_PROVIDER` | Behaviour                                                                         |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `mock` (default)   | Instant fulfillment, no charge                                                    |
+| `freemius`         | `{ status: "overlay", checkoutOptions, freemiusClient }` → Freemius overlay modal |
 
 ### `POST /api/billing/webhooks/freemius` (Freemius webhooks)
 

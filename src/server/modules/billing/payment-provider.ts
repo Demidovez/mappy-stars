@@ -22,9 +22,16 @@ export interface CheckoutInput {
   userId: string;
 }
 
+export interface FreemiusClientConfig {
+  productId: string;
+  publicKey: string;
+}
+
 export interface CheckoutResult {
   status: "completed" | "overlay";
   checkoutOptions?: FreemiusCheckoutOptions;
+  /** Public Freemius keys for overlay checkout (safe to send to the browser). */
+  freemiusClient?: FreemiusClientConfig;
   /** Provider-side reference id (e.g. license id). */
   providerRef?: string;
 }

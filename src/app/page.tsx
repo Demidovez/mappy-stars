@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/entities/user";
 import { ApiRequestError, createGuestProject, createProject, purchaseCheckout } from "@/shared/api";
 import { useFreemiusCheckout } from "@/shared/hooks/useFreemiusCheckout";
+import { reportCheckoutFailure, resolveCheckoutFailureToast } from "@/shared/lib/checkout-errors";
 import { writeGuestProjectToken } from "@/shared/lib/guest-project-token";
 import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
@@ -80,7 +81,7 @@ export default function HomePage() {
     } catch (err) {
       trackUmamiEvent("project_create_failed", { mode });
 
-      const description = err instanceof ApiRequestError ? err.message : err instanceof Error ? err.message : undefined;
+      const description = err instanceof ApiRequestError ? err.message : undefined;
 
       toast.error(t("createProjectFailed"), { description });
     } finally {
@@ -112,12 +113,18 @@ export default function HomePage() {
 
       if (result.status === "overlay") {
         trackUmamiEvent("checkout_overlay", { kind: "plus_plan" });
-        await openFreemiusCheckout(result.checkoutOptions, {
-          onComplete: async () => {
-            trackUmamiEvent("checkout_complete", { kind: "plus_plan" });
-            await refreshProfile();
+        await openFreemiusCheckout(
+          {
+            checkoutOptions: result.checkoutOptions,
+            freemiusClient: result.freemiusClient,
           },
-        });
+          {
+            onComplete: async () => {
+              trackUmamiEvent("checkout_complete", { kind: "plus_plan" });
+              await refreshProfile();
+            },
+          },
+        );
 
         return;
       }
@@ -127,8 +134,9 @@ export default function HomePage() {
       await refreshProfile();
     } catch (err) {
       trackUmamiEvent("checkout_failed", { kind: "plus_plan" });
+      reportCheckoutFailure(err, { kind: "plus_plan" });
 
-      const description = err instanceof ApiRequestError ? err.message : err instanceof Error ? err.message : undefined;
+      const { description } = resolveCheckoutFailureToast(err);
 
       toast.error(t("buyCreditsError"), { description });
     } finally {

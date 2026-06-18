@@ -215,7 +215,11 @@ export async function checkout(userId: string, dto: CheckoutInputDto) {
   const result = await provider.createCheckout({ userId, kind: dto.kind, quantity });
 
   if (result.status === "overlay") {
-    return { status: "overlay" as const, checkoutOptions: result.checkoutOptions };
+    return {
+      status: "overlay" as const,
+      checkoutOptions: result.checkoutOptions,
+      freemiusClient: result.freemiusClient,
+    };
   }
 
   const { newBalance } = await fulfillPurchase(userId, dto.kind, quantity);

@@ -354,8 +354,13 @@ export interface FreemiusCheckoutOptions {
   options: Record<string, unknown>;
 }
 
+export interface FreemiusClientConfig {
+  productId: string;
+  publicKey: string;
+}
+
 export type CheckoutResponse =
-  | { checkoutOptions: FreemiusCheckoutOptions; status: "overlay" }
+  | { checkoutOptions: FreemiusCheckoutOptions; freemiusClient: FreemiusClientConfig; status: "overlay" }
   | { credits: number; currentTier: string; status: "completed" };
 
 export async function purchaseCheckout(payload: { kind: "credits_topup" | "plus_plan"; quantity?: number }) {
