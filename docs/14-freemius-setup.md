@@ -56,13 +56,25 @@ Optional (defensive): `license.cancelled`, `license.expired`.
 
 For local testing: expose the dev server (ngrok, Cloudflare tunnel) and point a staging webhook URL at it.
 
-## 4. Sandbox
+## 4. Checkout styling (optional)
+
+Brand-themed CSS lives at [`public/freemius-checkout.css`](../public/freemius-checkout.css) (served as a static file after deploy).
+
+Freemius Dashboard → **Plans** → **Customization** → **Custom Checkout CSS file**:
+
+```
+https://mappy-stars.shoomit.com/freemius-checkout.css
+```
+
+Uses Mappy Stars cream/teal palette and Golos Text. No app rebuild required after CSS-only edits — redeploy (or sync `public/`) so the URL serves the new file; Freemius loads it on the next checkout open.
+
+## 5. Sandbox
 
 Dashboard → **Plans** → **Sandbox** tab — copy sandbox token parameters for non-production testing.
 
 Set `FREEMIUS_SANDBOX=true` in staging/local `.env`.
 
-## 5. Environment variables
+## 6. Environment variables
 
 Copy from [`.env.example`](../.env.example) into production (and staging if needed):
 
@@ -84,7 +96,7 @@ NEXT_PUBLIC_FREEMIUS_PUBLIC_KEY=
 
 Local development keeps `PAYMENT_PROVIDER=mock` (instant free fulfillment).
 
-## 6. Smoke test
+## 7. Smoke test
 
 1. Set `PAYMENT_PROVIDER=freemius` and `FREEMIUS_SANDBOX=true` on staging.
 2. Log in, open **Buy credits**, choose Plus or top-up → Freemius overlay opens in-app.

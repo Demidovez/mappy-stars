@@ -1,0 +1,72 @@
+/**
+ * Mappy Stars — Freemius overlay checkout theme.
+ *
+ * Public URL (production): https://mappy-stars.shoomit.com/freemius-checkout.css
+ * Freemius Dashboard → Plans → Customization → Custom Checkout CSS file
+ *
+ * @see https://freemius.com/help/documentation/checkout/customization/applying-css-customization/
+ */
+
+@import url("https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap");
+
+:root {
+  /* Typography — matches marketing site (Golos Text) */
+  --fs-ds-typography-font-family: "Golos Text", ui-sans-serif, system-ui, sans-serif;
+  --fs-ds-typography-font-family-heading: "Golos Text", ui-sans-serif, system-ui, sans-serif;
+
+  /* Shape — matches --radius: 0.625rem in globals.css */
+  --fs-ds-appearance-border-radius: 0.625rem;
+  --fs-ds-appearance-border-radius-sm: 0.375rem;
+  --fs-ds-appearance-border-radius-lg: 0.75rem;
+
+  /* Layer 1: neutrals (cream background, teal text) */
+  --fs-ds-neutral-10: #f7f6f4;
+  --fs-ds-neutral-100: #f4f4f2;
+  --fs-ds-neutral-200: #e8e7e4;
+  --fs-ds-neutral-300: #d1d0cc;
+  --fs-ds-neutral-400: #a8b0b1;
+  --fs-ds-neutral-500: #7a9194;
+  --fs-ds-neutral-600: #5a7478;
+  --fs-ds-neutral-700: #3d5c60;
+  --fs-ds-neutral-800: #004a52;
+  --fs-ds-neutral-900: #00373e;
+
+  /* Surfaces */
+  --fs-ds-white-100: #ffffff;
+  --fs-ds-white-200: #fdfcfa;
+
+  /* Remap Freemius / blue accents to brand teal */
+  --fs-ds-freemius-400: #004a52;
+  --fs-ds-freemius-500: #00373e;
+  --fs-ds-freemius-600: #002a30;
+
+  --fs-ds-blue-400: #004a52;
+  --fs-ds-blue-500: #00373e;
+  --fs-ds-blue-600: #002a30;
+
+  /* Selection / highlight yellow from site */
+  --fs-ds-yellow-400: #efc01d;
+  --fs-ds-yellow-500: #e6c419;
+
+  /* Layer 2: component theme */
+  --fs-ds-theme-primary-accent-color: #00373e;
+  --fs-ds-theme-primary-accent-color-hover: #002a30;
+  --fs-ds-theme-primary-accent-color-active: #001f24;
+
+  --fs-ds-theme-body-background-color: #f7f6f4;
+  --fs-ds-theme-body-text-color: #00373e;
+
+  --fs-ds-theme-surface-background-color: #ffffff;
+  --fs-ds-theme-surface-text-color: #00373e;
+
+  --fs-ds-theme-muted-text-color: color-mix(in oklch, #00373e 68%, #f7f6f4);
+  --fs-ds-theme-border-color: color-mix(in oklch, #00373e 14%, #f7f6f4);
+
+  --fs-ds-theme-link-color: #00373e;
+  --fs-ds-theme-link-color-hover: #002a30;
+
+  /* Softer shadows on cream background */
+  --fs-ds-box-shadow-sm: 0 1px 2px rgb(0 55 62 / 0.06);
+  --fs-ds-box-shadow-md: 0 4px 12px rgb(0 55 62 / 0.08);
+  --fs-ds-box-shadow-lg: 0 12px 32px rgb(0 55 62 / 0.1);
+}
