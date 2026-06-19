@@ -14,6 +14,7 @@ interface FreemiusCheckoutCredentials {
  * Build a Freemius overlay handler from server-serialized checkout data.
  *
  * @freemius/checkout constructor: (options, recoverCart?, baseUrl?)
+ * - cart=false — disable cart abandonment recovery emails (users are already logged in)
  * - recoverCart=false — do not auto-reopen an abandoned cart from URL query params
  * - baseUrl — from checkout.serialize().baseUrl (sandbox vs production iframe host)
  */
@@ -28,6 +29,7 @@ export function createFreemiusCheckoutHandler(
     product_id: credentials.productId,
     public_key: credentials.publicKey,
     fullscreen: false,
+    cart: false,
     loadingImageUrl: TRANSPARENT_LOADING_IMAGE,
     loadingImageAlt: "",
   } as CheckoutOptions;

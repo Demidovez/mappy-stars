@@ -68,6 +68,12 @@ https://mappy-stars.shoomit.com/freemius-checkout.css
 
 Uses Mappy Stars cream/teal palette and Golos Text. No app rebuild required after CSS-only edits — redeploy (or sync `public/`) so the URL serves the new file; Freemius loads it on the next checkout open.
 
+### Cart abandonment emails (disabled)
+
+Freemius sends up to 3 follow-up emails when a buyer enters an email in checkout but does not complete the purchase. Mappy Stars disables this via `cart: false` in [`create-freemius-checkout-handler.ts`](../src/shared/lib/create-freemius-checkout-handler.ts), because checkout runs for already logged-in users and recovery emails are not desired.
+
+Transactional emails (receipt, refund, etc.) are unaffected.
+
 ## 5. Sandbox
 
 Dashboard → **Plans** → **Sandbox** tab — copy sandbox token parameters for non-production testing.
@@ -103,6 +109,7 @@ Local development keeps `PAYMENT_PROVIDER=mock` (instant free fulfillment).
 3. Complete a **sandbox** purchase.
 4. Confirm webhook returns `200` and `GET /api/billing/me` shows new credits / PLUS tier.
 5. Delete/refund the test license in Freemius → credits clawed back and PLUS removed if applicable.
+6. **Cart recovery off:** open checkout, enter email, close without buying → no cart appears in Freemius Dashboard → **Carts** (or `is_disabled: true`), and no follow-up email after ~60 min.
 
 ## References
 
