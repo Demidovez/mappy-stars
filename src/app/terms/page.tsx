@@ -4,25 +4,27 @@ import Link from "next/link";
 
 import { TERMS_SECTION_KEYS, useLocale } from "@/shared/lib/i18n";
 import { HeaderLocaleMenu } from "@/widgets/header/HeaderLocaleMenu";
-
-const CREAM = "#f7f6f4";
+import { MARKETING_CREAM } from "@/widgets/header/marketing-layout";
+import { MarketingStickyHeader } from "@/widgets/header/MarketingStickyHeader";
 
 export default function TermsPage() {
   const { t } = useLocale();
 
   return (
-    <div className="min-h-screen text-[#00373e] antialiased" style={{ backgroundColor: CREAM }}>
-      <header className="mx-auto flex max-w-[720px] items-center justify-between gap-4 px-4 py-6 sm:px-6">
-        <Link
-          className="cursor-pointer border-b-2 border-transparent pb-0.5 text-[18px] font-normal tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:border-[#00373e] focus-visible:outline-none focus-visible:border-[#00373e]"
-          href="/"
-        >
-          {t("termsBackHome")}
-        </Link>
-        <div className="flex items-center gap-3">
-          <HeaderLocaleMenu />
+    <div className="min-h-screen text-[#00373e] antialiased" style={{ backgroundColor: MARKETING_CREAM }}>
+      <MarketingStickyHeader maxWidth="720">
+        <div className="flex items-center justify-between gap-4 py-4">
+          <Link
+            className="cursor-pointer border-b-2 border-transparent pb-0.5 text-[18px] font-normal tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:border-[#00373e] focus-visible:border-[#00373e] focus-visible:outline-none"
+            href="/"
+          >
+            {t("termsBackHome")}
+          </Link>
+          <div className="flex items-center gap-3">
+            <HeaderLocaleMenu />
+          </div>
         </div>
-      </header>
+      </MarketingStickyHeader>
 
       <main className="mx-auto max-w-[720px] px-4 pb-[max(30px,env(safe-area-inset-bottom))] pt-2 sm:px-6">
         <h1 className="text-balance text-3xl font-bold tracking-[0.5px] text-[#00373e] sm:text-4xl">
