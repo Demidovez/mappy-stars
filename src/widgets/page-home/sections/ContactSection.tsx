@@ -126,7 +126,7 @@ export const ContactSection = () => {
             <div className="h-full w-full" />
           )}
         </div>
-        <div className="grid gap-10 rounded-[50px] bg-white p-6 sm:p-8 lg:grid-cols-2 lg:gap-16 lg:rounded-[50px] lg:p-12">
+        <div className="grid gap-10 rounded-[50px] bg-white p-8 sm:p-10 lg:grid-cols-2 lg:gap-16 lg:rounded-[50px] lg:p-12">
           <div className="space-y-8">
             <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
               {t("homeContactDetailsHeading")}

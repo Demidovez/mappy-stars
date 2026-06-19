@@ -8,7 +8,12 @@ import { HeroHandUnderline } from "../ui/HeroHandUnderline";
 import { PrimaryButton } from "../ui/PrimaryButton";
 import { useRevealOnceOnIntersect } from "../useRevealOnceOnIntersect";
 
-export const CommunitySection = () => {
+type CommunitySectionProps = {
+  createPending: boolean;
+  onCreateProject: () => void;
+};
+
+export const CommunitySection = ({ createPending, onCreateProject }: CommunitySectionProps) => {
   const { t } = useLocale();
   const communityDecorRef = useRef<HTMLElement>(null);
   const [communityDecorVisible, setCommunityDecorVisible] = useState(false);
@@ -22,22 +27,18 @@ export const CommunitySection = () => {
     >
       <div className="flex flex-col justify-center gap-6 p-8 lg:p-12 xl:p-16">
         <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">{t("homeCommunityEyebrow")}</p>
-        <h2 className="text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px] lg:leading-tight">
+        <h2 className="text-balance text-4xl font-bold leading-[1.2] tracking-[0.5px] text-[#00373e] lg:text-[52px] lg:leading-[1.2]">
           {t("homeCommunityTitleBefore")}
-          <HeroHandUnderline strokeReady={communityDecorVisible}>{t("homeCommunityTitleEmphasis")}</HeroHandUnderline>
+          <HeroHandUnderline flush strokeReady={communityDecorVisible}>
+            {t("homeCommunityTitleEmphasis")}
+          </HeroHandUnderline>
           {t("homeCommunityTitleAfter")}
         </h2>
         <p className="w-full max-w-full text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:max-w-[476px] lg:text-[22px]">
           {t("homeCommunityBody")}
         </p>
-        <PrimaryButton
-          ariaLabel={t("homeBtnJoinCommunity")}
-          className="mt-2 w-fit max-sm:text-[17px]"
-          dataUmamiEvent="community_cta_click"
-          href="#contact"
-        >
-          <span className="max-[440px]:hidden">{t("homeBtnJoinCommunity")}</span>
-          <span className="hidden max-[440px]:inline">Следить</span>
+        <PrimaryButton className="mt-2 w-fit max-sm:text-[17px]" disabled={createPending} onClick={onCreateProject}>
+          {t("homeAboutCta")}
         </PrimaryButton>
       </div>
       <div className="relative min-h-[280px] lg:min-h-0">

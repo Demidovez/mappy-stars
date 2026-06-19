@@ -9,6 +9,8 @@
 @import "@fontsource/golos-text/cyrillic-600.css";
 @import "@fontsource/golos-text/cyrillic-700.css";
 
+@import "@fontsource/rum-raisin/latin-400.css";
+
 @import "../shared/ui/theme.css";
 
 @import "tw-animate-css";
@@ -18,7 +20,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-heading: var(--font-sans);
+  --font-heading: "Rum Raisin", var(--font-sans);
 
   --font-sans: "Golos Text", ui-sans-serif, system-ui, sans-serif;
 
@@ -238,8 +240,18 @@
   body {
     @apply bg-background text-foreground;
   }
+
   html {
     @apply font-sans;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-heading;
   }
 
   /**

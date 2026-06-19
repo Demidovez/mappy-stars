@@ -113,7 +113,7 @@ export const FaqSection = () => {
           </div>
         </div>
       </div>
-      <div className="space-y-4 pt-0 lg:pt-[50px]">
+      <div className="space-y-4 pt-14 sm:pt-16 lg:pt-28">
         {FAQ_ITEMS.map(([questionKey, answerKey]) => (
           <FaqItem answerKey={answerKey} key={questionKey} questionKey={questionKey} />
         ))}
