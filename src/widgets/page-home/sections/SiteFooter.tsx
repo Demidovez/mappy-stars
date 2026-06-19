@@ -23,7 +23,7 @@ export const SiteFooter = ({ createPending, onCreateProject }: SiteFooterProps) 
     <footer className="grid grid-cols-1 gap-8 overflow-x-clip lg:grid-cols-2 lg:items-stretch lg:gap-6">
       <div className="flex h-full w-full min-w-0 flex-col rounded-[50px] bg-white p-8 sm:p-10 lg:max-w-[570px] lg:p-12">
         <div className="flex min-h-0 flex-1 flex-col">
-          <p className="text-[32px] font-bold capitalize tracking-[0.5px] text-[#00373e] sm:text-[36px] lg:text-[40px]">
+          <p className="font-heading text-[32px] font-bold capitalize tracking-[0.5px] text-[#00373e] sm:text-[36px] lg:text-[40px]">
             Mappy Stars
           </p>
           <div className="mt-10 flex flex-col gap-y-8 sm:flex-row sm:items-start sm:gap-x-32 sm:gap-y-0">
@@ -105,7 +105,7 @@ export const SiteFooter = ({ createPending, onCreateProject }: SiteFooterProps) 
         ref={footerDecorRef}
       >
         <div className="relative z-10 flex max-w-[260px] flex-col justify-center sm:max-w-[280px]">
-          <p className="text-balance text-3xl font-bold leading-tight tracking-[0.5px] text-white lg:text-[44px]">
+          <p className="font-heading text-balance text-3xl font-bold leading-tight tracking-[0.5px] text-white lg:text-[44px]">
             {t("homeFooterCtaTitle")}
           </p>
           <button

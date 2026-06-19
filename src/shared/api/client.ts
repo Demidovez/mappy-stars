@@ -333,10 +333,15 @@ export async function saveEditorState(project: EditorProject, guestToken?: null 
 
 export interface CreditsPricing {
   exportCost: number;
+  freeSignupCredits: number;
   plusCredits: number;
   plusPriceUsd: number;
   topupCredits: number;
   topupUnitPriceUsd: number;
+}
+
+export async function getPublicPricing() {
+  return publicJsonRequest<CreditsPricing>("/billing/pricing", { method: "GET" });
 }
 
 export async function getBillingState() {

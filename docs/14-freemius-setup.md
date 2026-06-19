@@ -20,7 +20,7 @@ Copy credentials from the product settings:
 | Setting       | Value                   |
 | ------------- | ----------------------- |
 | Billing cycle | **Lifetime** (one-time) |
-| Price         | **$19**                 |
+| Price         | **$14**                 |
 | Licenses      | 1 (fixed)               |
 
 Note the **plan id** for env `FREEMIUS_PLUS_PLAN_ID`.
@@ -33,11 +33,11 @@ Note the **plan id** for env `FREEMIUS_PLUS_PLAN_ID`.
 | Price         | **$4 per license** (per-unit / multisite)    |
 | Licenses      | Buyer selects quantity **1–100** in checkout |
 
-Each license = 1 pack × 1000 credits. Note the **plan id** for env `FREEMIUS_TOPUP_PLAN_ID`.
+Each license = 1 pack × 2000 credits. Note the **plan id** for env `FREEMIUS_TOPUP_PLAN_ID`.
 
 ### Coupons (optional)
 
-Create coupons in Freemius for either plan. The webhook accepts the **discounted** amount from the purchase while granting **full** credits (Plus + 5000, or `quantity × 1000` top-up). `payments.amountUsdCents` stores the discounted amount.
+Create coupons in Freemius for either plan. The webhook accepts the **discounted** amount from the purchase while granting **full** credits (Plus + 5000, or `quantity × 2000` top-up). `payments.amountUsdCents` stores the discounted amount.
 
 ## 3. Webhooks
 

@@ -4,13 +4,8 @@ import { SubscriptionTier } from "@/server/modules/common/enums";
 import * as creditsService from "@/server/modules/credits/credits-service";
 import * as usersService from "@/server/modules/users/users-service";
 
-import {
-  getCreditsPricing,
-  PLUS_PLAN_CREDITS,
-  PLUS_PLAN_PRICE_USD,
-  TOPUP_CREDITS_PER_UNIT,
-  TOPUP_UNIT_PRICE_USD,
-} from "./credits-config";
+import { PLUS_PLAN_CREDITS, PLUS_PLAN_PRICE_USD, TOPUP_CREDITS_PER_UNIT, TOPUP_UNIT_PRICE_USD } from "./credits-config";
+import { resolveCreditsPricing } from "./freemius-pricing";
 import { type CheckoutKind, getPaymentProvider } from "./payment-provider";
 import { type CheckoutInputDto } from "./schemas";
 
@@ -27,8 +22,12 @@ export async function getCurrentPlan(userId: string) {
     currentTier: user.subscriptionTier,
     credits: user.credits,
     availableTiers: ["FREE", "PLUS"],
-    pricing: getCreditsPricing(),
+    pricing: await resolveCreditsPricing(),
   };
+}
+
+export async function getPublicPricing() {
+  return resolveCreditsPricing();
 }
 
 interface FulfillOptions {

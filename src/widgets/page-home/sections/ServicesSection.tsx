@@ -1,6 +1,13 @@
 import { Loader2Icon } from "lucide-react";
 import { useRef, useState } from "react";
 
+import { usePublicPricing } from "@/shared/hooks/usePublicPricing";
+import {
+  applyTemplate,
+  estimatePosterDownloads,
+  formatCreditsCount,
+  formatUsdPrice,
+} from "@/shared/lib/format-marketing-pricing";
 import { useLocale } from "@/shared/lib/i18n";
 
 import { ASSETS, HERO_CONSTELLATION_1_MASK, SCROLL_REVEAL_OBSERVER_INIT, SERVICES_STARS_2_MASK } from "../constants";
@@ -22,11 +29,41 @@ type ServicesSectionProps = {
 };
 
 export const ServicesSection = ({ freePending, plusPending, onChooseFree, onChoosePlus }: ServicesSectionProps) => {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
+  const pricing = usePublicPricing();
   const servicesHeaderRef = useRef<HTMLDivElement>(null);
   const [servicesHeaderInView, setServicesHeaderInView] = useState(false);
 
   useRevealOnceOnIntersect(servicesHeaderRef, setServicesHeaderInView, SCROLL_REVEAL_OBSERVER_INIT);
+
+  const freeCredits = pricing ? formatCreditsCount(pricing.freeSignupCredits, locale) : null;
+  const freeDownloads = pricing ? String(estimatePosterDownloads(pricing.freeSignupCredits, pricing.exportCost)) : null;
+  const plusCredits = pricing ? formatCreditsCount(pricing.plusCredits, locale) : null;
+  const plusDownloads = pricing ? String(estimatePosterDownloads(pricing.plusCredits, pricing.exportCost)) : null;
+  const plusPrice = pricing ? formatUsdPrice(pricing.plusPriceUsd) : null;
+  const topupPrice = pricing ? formatUsdPrice(pricing.topupUnitPriceUsd) : null;
+  const topupCredits = pricing ? formatCreditsCount(pricing.topupCredits, locale) : null;
+
+  const freeFeat1 = freeCredits
+    ? applyTemplate(t("homeSvcFreeFeat1"), { credits: freeCredits })
+    : t("homeSvcFreeFeat1");
+
+  const freeFeat2 = freeDownloads
+    ? applyTemplate(t("homeSvcFreeFeat2"), { downloads: freeDownloads })
+    : t("homeSvcFreeFeat2");
+
+  const plusFeat1 = plusCredits
+    ? applyTemplate(t("homeSvcPlusFeat1"), { credits: plusCredits })
+    : t("homeSvcPlusFeat1");
+
+  const plusFeat2 = plusDownloads
+    ? applyTemplate(t("homeSvcPlusFeat2"), { downloads: plusDownloads })
+    : t("homeSvcPlusFeat2");
+
+  const plusFeat4 =
+    topupPrice && topupCredits
+      ? applyTemplate(t("homeSvcPlusFeat4"), { topupPrice, topupCredits })
+      : t("homeSvcPlusFeat4");
 
   return (
     <section className="relative scroll-mt-28 overflow-x-clip" id="services">
@@ -75,8 +112,8 @@ export const ServicesSection = ({ freePending, plusPending, onChooseFree, onChoo
                 </h3>
               </div>
               <ul className={SERVICE_CARD_FEATURE_LIST_CLASS}>
-                <li>{t("homeSvcFreeFeat1")}</li>
-                <li>{t("homeSvcFreeFeat2")}</li>
+                <li>{freeFeat1}</li>
+                <li>{freeFeat2}</li>
                 <li>{t("homeSvcFreeFeat3")}</li>
               </ul>
             </div>
@@ -96,21 +133,21 @@ export const ServicesSection = ({ freePending, plusPending, onChooseFree, onChoo
               <div className={SERVICE_CARD_HEADING_BAND_CLASS}>
                 <h3 className="inline-flex max-w-full flex-row flex-nowrap items-center gap-2 text-[28px] font-semibold tracking-[0.5px] text-[#00373e] sm:gap-2.5 sm:text-[26px] lg:text-[26px] xl:gap-3 xl:text-[31px]">
                   <span className="shrink-0">{t("homeSvcPlusTitle")}</span>
-                  <span className="inline-flex shrink-0 items-center rounded-full bg-[#00373e]/12 px-2.5 py-1 text-[0.55em] font-semibold leading-none tracking-[0.35px] text-[#00373e] sm:px-3 sm:py-1.5">
+                  <span className="inline-flex shrink-0 items-center rounded-full bg-[#00373e]/12 px-2.5 py-1 font-sans text-[0.55em] font-semibold leading-none tracking-[0.35px] text-[#00373e] sm:px-3 sm:py-1.5">
                     {t("homeSvcPlusBadge")}
                   </span>
                 </h3>
               </div>
               <ul className={SERVICE_CARD_FEATURE_LIST_CLASS}>
-                <li>{t("homeSvcPlusFeat1")}</li>
-                <li>{t("homeSvcPlusFeat2")}</li>
+                <li>{plusFeat1}</li>
+                <li>{plusFeat2}</li>
                 <li>{t("homeSvcPlusFeat3")}</li>
-                <li>{t("homeSvcPlusFeat4")}</li>
+                <li>{plusFeat4}</li>
               </ul>
             </div>
             <div className="mt-auto flex flex-col items-center gap-2 pt-6 text-center sm:pt-6">
               <p className="text-[34px] font-semibold leading-tight tracking-[0.5px] text-[#00373e]">
-                {t("homeSvcPlusPrice")}
+                {plusPrice ?? t("homeSvcPlusPrice")}
               </p>
               <span className="relative mt-[6px] mb-[6px] inline-flex overflow-visible">
                 <PrimaryButton className="relative z-0 text-[17px]!" disabled={plusPending} onClick={onChoosePlus}>

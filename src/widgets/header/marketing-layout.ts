@@ -27,7 +27,7 @@ export const MARKETING_HEADER_LAYOUT_TRANSITION =
 export const MARKETING_HEADER_TRANSITION =
   "motion-safe:transition-[font-size,line-height] motion-safe:duration-300 motion-safe:ease-out";
 
-const MARKETING_HEADER_TITLE_BASE = "font-bold tracking-[0.5px] text-[#00373e]";
+const MARKETING_HEADER_TITLE_BASE = "font-heading font-bold tracking-[0.5px] text-[#00373e]";
 const MARKETING_HEADER_TITLE_MOBILE_EXPANDED = "text-[28px] leading-tight";
 const MARKETING_HEADER_TITLE_MOBILE_COMPACT = "text-[22px] leading-tight";
 const MARKETING_HEADER_TITLE_DESKTOP_EXPANDED = "lg:text-[50px] lg:leading-tight lg:capitalize";
