@@ -21,15 +21,15 @@ export const SiteFooter = ({ createPending, onCreateProject }: SiteFooterProps) 
 
   return (
     <footer className="grid grid-cols-1 gap-8 overflow-x-clip lg:grid-cols-2 lg:items-stretch lg:gap-6">
-      <div className="flex h-full w-full min-w-0 flex-col rounded-[50px] bg-white p-8 sm:p-10 lg:max-w-[570px] lg:p-12">
+      <div className="flex h-full w-full min-w-0 flex-col rounded-[50px] bg-white p-8 sm:p-10 lg:max-w-[620px] lg:p-12">
         <div className="flex min-h-0 flex-1 flex-col">
           <p className="font-heading text-[32px] font-bold capitalize tracking-[0.5px] text-[#00373e] sm:text-[36px] lg:text-[40px]">
             Mappy Stars
           </p>
-          <div className="mt-10 flex flex-col gap-y-8 sm:flex-row sm:items-start sm:gap-x-32 sm:gap-y-0">
-            <div className="flex min-w-0 flex-col gap-3 text-lg tracking-[0.5px] text-[#00373e]">
+          <div className="mt-10 flex flex-col gap-y-8 sm:flex-row sm:items-start sm:gap-x-20 sm:gap-y-0 lg:gap-x-24">
+            <div className="flex shrink-0 flex-col gap-3 text-lg tracking-[0.5px] text-[#00373e]">
               <a
-                className="hover:underline"
+                className="whitespace-nowrap hover:underline"
                 data-umami-event="nav_click"
                 data-umami-event-placement="footer"
                 data-umami-event-target="about"
@@ -38,7 +38,7 @@ export const SiteFooter = ({ createPending, onCreateProject }: SiteFooterProps) 
                 {t("homeFooterAbout")}
               </a>
               <a
-                className="hover:underline"
+                className="whitespace-nowrap hover:underline"
                 data-umami-event="nav_click"
                 data-umami-event-placement="footer"
                 data-umami-event-target="services"
@@ -47,7 +47,7 @@ export const SiteFooter = ({ createPending, onCreateProject }: SiteFooterProps) 
                 {t("homeFooterServices")}
               </a>
               <a
-                className="hover:underline"
+                className="whitespace-nowrap hover:underline"
                 data-umami-event="nav_click"
                 data-umami-event-placement="footer"
                 data-umami-event-target="examples"
@@ -56,7 +56,7 @@ export const SiteFooter = ({ createPending, onCreateProject }: SiteFooterProps) 
                 {t("homeNavExamples")}
               </a>
               <a
-                className="hover:underline"
+                className="whitespace-nowrap hover:underline"
                 data-umami-event="nav_click"
                 data-umami-event-placement="footer"
                 data-umami-event-target="faq"
@@ -65,7 +65,7 @@ export const SiteFooter = ({ createPending, onCreateProject }: SiteFooterProps) 
                 {t("homeFooterQuestions")}
               </a>
               <a
-                className="hover:underline"
+                className="whitespace-nowrap hover:underline"
                 data-umami-event="nav_click"
                 data-umami-event-placement="footer"
                 data-umami-event-target="contact"
@@ -74,9 +74,9 @@ export const SiteFooter = ({ createPending, onCreateProject }: SiteFooterProps) 
                 {t("homeFooterContact")}
               </a>
             </div>
-            <div className="flex min-w-0 flex-col gap-3 text-lg tracking-[0.5px] text-[#00373e]">
+            <div className="flex shrink-0 flex-col gap-3 text-lg tracking-[0.5px] text-[#00373e]">
               <Link
-                className="hover:underline"
+                className="whitespace-nowrap hover:underline"
                 data-umami-event="legal_link_click"
                 data-umami-event-page="terms"
                 href="/terms"
@@ -84,7 +84,7 @@ export const SiteFooter = ({ createPending, onCreateProject }: SiteFooterProps) 
                 {t("homeFooterTerms")}
               </Link>
               <Link
-                className="hover:underline"
+                className="whitespace-nowrap hover:underline"
                 data-umami-event="legal_link_click"
                 data-umami-event-page="privacy"
                 href="/privacy"

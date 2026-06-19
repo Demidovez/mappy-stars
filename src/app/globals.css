@@ -11,6 +11,8 @@
 
 @import "@fontsource/rum-raisin/latin-400.css";
 
+@import "@fontsource/orelega-one/cyrillic-400.css";
+
 @import "../shared/ui/theme.css";
 
 @import "tw-animate-css";
@@ -254,6 +256,18 @@
     @apply font-heading;
   }
 
+  /* Rum Raisin is latin-only; Orelega One covers Cyrillic. @theme inline bakes Rum Raisin into
+     `.font-heading`, so overriding `--font-heading` alone does not apply — set family explicitly. */
+  :lang(ru) h1,
+  :lang(ru) h2,
+  :lang(ru) h3,
+  :lang(ru) h4,
+  :lang(ru) h5,
+  :lang(ru) h6,
+  :lang(ru) .font-heading {
+    font-family: "Orelega One", var(--font-sans);
+  }
+
   /**
    * App workspace (`/projects/*`) uses `h-dvh` + inner scroll; a stray document scrollbar
    * can still appear and look like “reserved” space on the right. Lock the root while
@@ -417,21 +431,21 @@
   }
 }
 
-/** Services CTA: decorative pencil stroke above primary button. */
-@keyframes home-service-pencil-line-in {
+/** Services: decorative pencil oval around the Plus plan title. */
+@keyframes home-service-pencil-line-in-heading {
   0% {
     opacity: 0;
-    transform: translate3d(-50%, calc(-50% - 5px), 0) scale(0.5);
+    transform: translate3d(-50%, -50%, 0) scale(0.5, 0.42);
   }
 
   62% {
     opacity: 1;
-    transform: translate3d(-50%, calc(-50% - 5px), 0) scale(1.05);
+    transform: translate3d(-50%, calc(-50% - 10px), 0) scale(1.12, 0.92);
   }
 
   100% {
     opacity: 1;
-    transform: translate3d(-50%, calc(-50% - 5px), 0) scale(1);
+    transform: translate3d(-50%, calc(-50% - 10px), 0) scale(1.12, 0.92);
   }
 }
 
@@ -517,9 +531,13 @@
     animation-delay: 0.07s;
   }
 
-  .home-service-pencil-line-in {
+  .home-service-pencil-line-in--heading {
+    width: calc(100% + 5.75rem);
+    min-width: 15.25rem;
+    max-width: calc(100vw - 2.5rem);
+    height: auto;
     transform-origin: center;
-    animation: home-service-pencil-line-in 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: home-service-pencil-line-in-heading 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 
@@ -565,11 +583,20 @@
     animation: none;
   }
 
-  .home-service-pencil-line-in {
+  .home-service-pencil-line-in--heading {
     animation: none;
     opacity: 1;
-    transform: translate3d(-50%, calc(-50% - 5px), 0) scale(1);
+    transform: translate3d(-50%, calc(-50% - 10px), 0) scale(1.12, 0.92);
   }
+}
+
+/**
+ * Latin display headings (unlayered): beats `@layer base` `:lang(ru)` Orelega overrides.
+ * Use on English brand copy shown on the Russian UI (e.g. “Free Plan”, “Plus Plan”).
+ */
+.font-heading-latin {
+  font-family: "Rum Raisin", var(--font-sans);
+  font-weight: 400;
 }
 
 /**
