@@ -21,7 +21,7 @@ export const SiteFooter = ({ createPending, onCreateProject }: SiteFooterProps) 
 
   return (
     <footer className="grid grid-cols-1 gap-8 overflow-x-clip lg:grid-cols-2 lg:items-stretch lg:gap-6">
-      <div className="flex h-full w-full min-w-0 flex-col rounded-[50px] bg-white p-6 sm:p-8 lg:max-w-[570px] lg:p-10">
+      <div className="flex h-full w-full min-w-0 flex-col rounded-[50px] bg-white p-8 sm:p-10 lg:max-w-[570px] lg:p-12">
         <div className="flex min-h-0 flex-1 flex-col">
           <p className="text-[32px] font-bold capitalize tracking-[0.5px] text-[#00373e] sm:text-[36px] lg:text-[40px]">
             Mappy Stars
@@ -101,7 +101,7 @@ export const SiteFooter = ({ createPending, onCreateProject }: SiteFooterProps) 
       </div>
 
       <div
-        className="relative flex w-full min-w-0 overflow-hidden rounded-[50px] bg-[#00373e] p-6 sm:p-8 lg:min-h-[460px] lg:max-w-[620px] lg:p-12"
+        className="relative flex w-full min-w-0 overflow-hidden rounded-[50px] bg-[#00373e] p-8 sm:p-10 lg:min-h-[460px] lg:max-w-[620px] lg:p-12"
         ref={footerDecorRef}
       >
         <div className="relative z-10 flex max-w-[260px] flex-col justify-center sm:max-w-[280px]">
