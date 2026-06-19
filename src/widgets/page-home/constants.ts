@@ -18,7 +18,7 @@ export const SCROLL_REVEAL_OBSERVER_INIT_LATE: IntersectionObserverInit = {
 };
 
 export const ASSETS = {
-  /** Decorative stroke above the highlighted pricing CTA (`public/pencil-line.svg`). */
+  /** Decorative oval around the Plus plan title (`public/pencil-line.svg`). */
   aroundLine: "/pencil-line.svg",
 } as const;
 

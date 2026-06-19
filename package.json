@@ -16,6 +16,7 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@fontsource/golos-text": "^5.2.8",
+    "@fontsource/orelega-one": "^5.2.7",
     "@fontsource/rum-raisin": "^5.2.8",
     "@freemius/checkout": "^1.4.1",
     "@freemius/sdk": "^0.3.0",
