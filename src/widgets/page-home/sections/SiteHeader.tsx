@@ -1,14 +1,11 @@
-import { useAuth } from "@/entities/user";
 import { useLocale } from "@/shared/lib/i18n";
 import { HeaderAuthControl } from "@/widgets/header/HeaderAuthControl";
-import { HeaderLocaleMenu } from "@/widgets/header/HeaderLocaleMenu";
 import { HomeMobileNav } from "@/widgets/mobile-nav/HomeMobileNav";
 
 import { NavLink } from "../ui/NavLink";
 
 export const SiteHeader = () => {
   const { t } = useLocale();
-  const { isLoading: authLoading } = useAuth();
 
   return (
     <header className="relative z-50 mx-auto max-w-[1240px] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-6 lg:px-8">
@@ -25,12 +22,7 @@ export const SiteHeader = () => {
           Mappy Stars
         </p>
         <div className="hidden flex-1 items-center justify-end lg:flex">
-          {!authLoading ? (
-            <div className="flex items-center gap-3">
-              <HeaderLocaleMenu />
-              <HeaderAuthControl />
-            </div>
-          ) : null}
+          <HeaderAuthControl />
         </div>
       </div>
     </header>

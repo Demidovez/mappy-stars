@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 
 import { useLocale } from "@/shared/lib/i18n";
+import { HeaderLocaleMenu } from "@/widgets/header/HeaderLocaleMenu";
 
 import { FOOTER_CONSTELLATION_8_MASK, SCROLL_REVEAL_OBSERVER_INIT } from "../constants";
 import { useRevealOnceOnIntersect } from "../useRevealOnceOnIntersect";
@@ -20,8 +21,8 @@ export const SiteFooter = ({ createPending, onCreateProject }: SiteFooterProps) 
 
   return (
     <footer className="grid grid-cols-1 gap-8 overflow-x-clip lg:grid-cols-2 lg:items-stretch lg:gap-6">
-      <div className="flex w-full min-w-0 flex-col rounded-[50px] bg-white p-6 sm:p-8 lg:max-w-[570px] lg:p-10">
-        <div>
+      <div className="flex h-full w-full min-w-0 flex-col rounded-[50px] bg-white p-6 sm:p-8 lg:max-w-[570px] lg:p-10">
+        <div className="flex min-h-0 flex-1 flex-col">
           <p className="text-[32px] font-bold capitalize tracking-[0.5px] text-[#00373e] sm:text-[36px] lg:text-[40px]">
             Mappy Stars
           </p>
@@ -91,6 +92,10 @@ export const SiteFooter = ({ createPending, onCreateProject }: SiteFooterProps) 
                 {t("homeFooterPrivacy")}
               </Link>
             </div>
+          </div>
+
+          <div className="mt-auto pt-10">
+            <HeaderLocaleMenu variant="footer" />
           </div>
         </div>
       </div>

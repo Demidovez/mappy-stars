@@ -10,7 +10,8 @@ import { mobileBackClass } from "./constants";
 
 export const AuthBrandHeader = () => {
   const { t } = useLocale();
-  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { authHint, isAuthenticated, isAuthHintReady } = useAuth();
+  const showAccountControl = isAuthHintReady && (authHint === "authenticated" || isAuthenticated);
 
   return (
     <header className="relative z-50 mx-auto max-w-[1240px] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-6 lg:px-8">
@@ -38,12 +39,10 @@ export const AuthBrandHeader = () => {
           <p className="pointer-events-none absolute left-1/2 top-1/2 max-w-[calc(100%-5rem)] -translate-x-1/2 -translate-y-1/2 truncate text-center text-[28px] font-bold tracking-[0.5px] text-[#00373e]">
             Mappy Stars
           </p>
-          {!authLoading ? (
-            <div className="flex shrink-0 items-center gap-1">
-              <HeaderLocaleMenu variant="icon" />
-              {isAuthenticated ? <HeaderAuthControl variant="icon" /> : null}
-            </div>
-          ) : null}
+          <div className="flex shrink-0 items-center gap-1">
+            <HeaderLocaleMenu variant="icon" />
+            {showAccountControl ? <HeaderAuthControl variant="icon" /> : null}
+          </div>
         </div>
 
         <div className="pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 lg:block">
@@ -53,12 +52,10 @@ export const AuthBrandHeader = () => {
         </div>
 
         <div className="hidden flex-1 items-center justify-end lg:flex">
-          {!authLoading ? (
-            <div className="flex items-center gap-3">
-              <HeaderLocaleMenu />
-              {isAuthenticated ? <HeaderAuthControl /> : null}
-            </div>
-          ) : null}
+          <div className="flex items-center gap-3">
+            <HeaderLocaleMenu />
+            {showAccountControl ? <HeaderAuthControl /> : null}
+          </div>
         </div>
       </div>
     </header>

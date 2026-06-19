@@ -7,75 +7,78 @@ import { useAuth } from "@/entities/user";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
-const accountChipClass =
-  "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-[#00373e] shadow-sm transition-colors duration-200 ease-out hover:bg-[#f4f4f2]";
+import { accountIconClass, accountUserIconClass } from "./header-auth-constants";
+import { HeaderAccountMenu } from "./HeaderAccountMenu";
 
-const iconPlainClass =
-  "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[#00373e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00373e]/25";
+import type { ReactNode } from "react";
 
 type HeaderAuthControlProps = {
   /** `icon`: round icon for guests (narrow header); logged-in stays icon-only. */
   variant?: "default" | "icon";
 };
 
-/** Login link or account shortcut (user icon) when session exists. */
+const HeaderAuthPlaceholder = ({ variant }: { variant: "default" | "icon" }) => {
+  if (variant === "icon") {
+    return <div aria-hidden className="size-12 shrink-0" />;
+  }
+
+  return <div aria-hidden className="inline-flex h-[48px] min-w-[120px] shrink-0" />;
+};
+
+const HeaderAuthReveal = ({ children, variant }: { children: ReactNode; variant: "default" | "icon" }) => (
+  <div
+    className={cn(
+      "inline-flex shrink-0 animate-in fade-in-0 zoom-in-95 duration-300 ease-out motion-reduce:animate-none",
+      variant === "icon" && "origin-center",
+    )}
+  >
+    {children}
+  </div>
+);
+
+/** Login link or account menu when session exists (or auth hint says authenticated). */
 export const HeaderAuthControl = ({ variant = "default" }: HeaderAuthControlProps = {}) => {
-  const { isAuthenticated, isLoading, session } = useAuth();
+  const { authHint, isAuthHintReady, session, logout } = useAuth();
   const { t } = useLocale();
 
-  if (isLoading) {
-    return (
-      <div
-        aria-busy="true"
-        aria-label={t("homeAriaLoading")}
-        className={cn(
-          "h-12 w-12 shrink-0 animate-pulse rounded-full",
-          variant === "icon" ? "bg-[#00373e]/10" : "bg-white/60 shadow-sm",
-        )}
-      />
-    );
+  if (!isAuthHintReady) {
+    return <HeaderAuthPlaceholder variant={variant} />;
   }
 
-  if (isAuthenticated && session) {
-    const user = session.user;
-    const label = user.displayName?.trim() || user.email;
-
-    return (
-      <Link
-        aria-label={`${t("homeAriaAccount")}: ${label}`}
-        className={variant === "icon" ? iconPlainClass : accountChipClass}
-        data-umami-event="account_click"
-        href="/projects"
-        title={label}
-      >
-        <User aria-hidden className="size-5 shrink-0" strokeWidth={1.75} />
-      </Link>
-    );
-  }
-
-  if (variant === "icon") {
-    return (
+  const content =
+    authHint === "authenticated" ? (
+      session ? (
+        <HeaderAccountMenu onLogout={logout} user={session.user} />
+      ) : (
+        <button aria-busy="true" aria-label={t("homeAriaLoading")} className={accountIconClass} type="button">
+          <User aria-hidden className={accountUserIconClass} strokeWidth={1.75} />
+        </button>
+      )
+    ) : variant === "icon" ? (
       <Link
         aria-label={t("auth")}
-        className={iconPlainClass}
+        className={accountIconClass}
         data-umami-event="auth_cta_click"
         data-umami-event-placement="header"
         href="/auth"
         title={t("auth")}
       >
-        <LogIn aria-hidden className="size-5 shrink-0" strokeWidth={1.75} />
+        <LogIn aria-hidden className={accountUserIconClass} strokeWidth={1.75} />
+      </Link>
+    ) : (
+      <Link
+        className="inline-flex h-[48px] min-w-[120px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-white px-8 text-[18px] font-semibold tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:bg-[#f4f4f2]"
+        data-umami-event="auth_cta_click"
+        data-umami-event-placement="header"
+        href="/auth"
+      >
+        {t("auth")}
       </Link>
     );
-  }
 
   return (
-    <Link
-      className="inline-flex h-[48px] min-w-[120px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-white px-8 text-[18px] font-semibold tracking-[0.5px] text-[#00373e] shadow-sm transition-colors duration-200 ease-out hover:bg-[#f4f4f2]"
-      data-umami-event="auth_cta_click"
-      data-umami-event-placement="header"
-      href="/auth"
-    >
-      {t("auth")}
-    </Link>
+    <HeaderAuthReveal key={session?.user.id ?? authHint} variant={variant}>
+      {content}
+    </HeaderAuthReveal>
   );
 };

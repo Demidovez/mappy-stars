@@ -11,12 +11,18 @@ import {
   register as registerRequest,
 } from "@/shared/api/client";
 import { type ApiUser, type AuthResponse } from "@/shared/api/types";
+import { type AuthHint, readAuthHint, writeAuthHint } from "@/shared/lib/auth-hint";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
 import { AuthContext } from "./auth-context";
 import { type AuthContextValue, type AuthSession, type BillingBaseline } from "./auth-types";
 
 const PROFILE_SYNC_FIELDS = ["credits", "subscriptionTier", "displayName", "email", "promoCodeActivatedAt"] as const;
+
+function syncAuthHint(hint: AuthHint, setAuthHint: (hint: AuthHint) => void): void {
+  writeAuthHint(hint);
+  setAuthHint(hint);
+}
 
 function userProfileFieldsEqual(left: ApiUser, right: ApiUser): boolean {
   return PROFILE_SYNC_FIELDS.every((field) => left[field] === right[field]);
@@ -25,9 +31,17 @@ function userProfileFieldsEqual(left: ApiUser, right: ApiUser): boolean {
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  // Always "guest" until localStorage is read in useLayoutEffect (SSR-safe).
+  const [authHint, setAuthHint] = useState<AuthHint>("guest");
+  const [isAuthHintReady, setIsAuthHintReady] = useState(false);
   const sessionRef = useRef(session);
 
   sessionRef.current = session;
+
+  useLayoutEffect(() => {
+    setAuthHint(readAuthHint());
+    setIsAuthHintReady(true);
+  }, []);
 
   const updateSession = useCallback((nextSession: AuthSession | null) => {
     setSession(nextSession);
@@ -82,9 +96,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const bootstrap = async () => {
       try {
-        setSession(toSession(await refreshAuth()));
+        const nextSession = toSession(await refreshAuth());
+
+        setSession(nextSession);
+        syncAuthHint("authenticated", setAuthHint);
       } catch {
         setSession(null);
+        syncAuthHint("guest", setAuthHint);
       } finally {
         setIsLoading(false);
         getAuthReady().resolve();
@@ -97,6 +115,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const login = useCallback(
     async (payload: { email: string; password: string }) => {
       updateSession(toSession(await loginRequest(payload)));
+      syncAuthHint("authenticated", setAuthHint);
     },
     [toSession, updateSession],
   );
@@ -104,12 +123,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const register = useCallback(
     async (payload: { email: string; password: string; displayName?: string }) => {
       updateSession(toSession(await registerRequest(payload)));
+      syncAuthHint("authenticated", setAuthHint);
     },
     [toSession, updateSession],
   );
 
   const logout = useCallback(() => {
     trackUmamiEvent("auth_logout");
+    syncAuthHint("guest", setAuthHint);
 
     const runLogout = async () => {
       try {
@@ -181,6 +202,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const value = useMemo<AuthContextValue>(
     () => ({
+      authHint,
+      isAuthHintReady,
       session,
       isLoading,
       isAuthenticated: Boolean(session),
@@ -190,7 +213,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       refreshProfile,
       syncBillingState,
     }),
-    [session, isLoading, login, register, logout, refreshProfile, syncBillingState],
+    [authHint, isAuthHintReady, session, isLoading, login, register, logout, refreshProfile, syncBillingState],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

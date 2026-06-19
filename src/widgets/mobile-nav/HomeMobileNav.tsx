@@ -3,21 +3,18 @@
 import { Menu } from "lucide-react";
 import * as React from "react";
 
-import { useAuth } from "@/entities/user";
 import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/shadcn/button";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/ui/shadcn/dialog";
 import { HeaderAuthControl } from "@/widgets/header/HeaderAuthControl";
-import { HeaderLocaleMenu } from "@/widgets/header/HeaderLocaleMenu";
 
 const MOBILE_NAV_LINK_CLASS =
   "block cursor-pointer border-b-2 border-transparent py-3.5 text-[18px] font-normal tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:border-[#00373e] focus-visible:outline-none focus-visible:border-[#00373e]";
 
 export const HomeMobileNav = () => {
   const { t } = useLocale();
-  const { isLoading: authLoading } = useAuth();
   const [open, setOpen] = React.useState(false);
 
   const close = React.useCallback(() => {
@@ -108,12 +105,9 @@ export const HomeMobileNav = () => {
                 {t("homeFooterContact")}
               </a>
             </nav>
-            {!authLoading ? (
-              <div className="mt-6 flex shrink-0 flex-wrap items-center gap-4 border-t border-[#00373e]/10 pt-6">
-                <HeaderLocaleMenu listPlacement="up" variant="icon" />
-                <HeaderAuthControl variant="icon" />
-              </div>
-            ) : null}
+            <div className="mt-6 flex shrink-0 flex-wrap items-center gap-4 border-t border-[#00373e]/10 pt-6">
+              <HeaderAuthControl variant="icon" />
+            </div>
           </div>
         </DialogContent>
       </Dialog>
