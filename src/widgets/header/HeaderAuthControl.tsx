@@ -9,6 +9,8 @@ import { cn } from "@/shared/lib/utils";
 
 import { accountIconClass, accountUserIconClass } from "./header-auth-constants";
 import { HeaderAccountMenu } from "./HeaderAccountMenu";
+import { marketingHeaderAuthButtonClass, marketingHeaderAuthPlaceholderClass } from "./marketing-layout";
+import { useMarketingHeaderCompact } from "./MarketingStickyHeader";
 
 import type { ReactNode } from "react";
 
@@ -17,12 +19,12 @@ type HeaderAuthControlProps = {
   variant?: "default" | "icon";
 };
 
-const HeaderAuthPlaceholder = ({ variant }: { variant: "default" | "icon" }) => {
+const HeaderAuthPlaceholder = ({ isCompact, variant }: { isCompact: boolean; variant: "default" | "icon" }) => {
   if (variant === "icon") {
     return <div aria-hidden className="size-12 shrink-0" />;
   }
 
-  return <div aria-hidden className="inline-flex h-[48px] min-w-[120px] shrink-0" />;
+  return <div aria-hidden className={marketingHeaderAuthPlaceholderClass(isCompact)} />;
 };
 
 const HeaderAuthReveal = ({ children, variant }: { children: ReactNode; variant: "default" | "icon" }) => (
@@ -40,9 +42,10 @@ const HeaderAuthReveal = ({ children, variant }: { children: ReactNode; variant:
 export const HeaderAuthControl = ({ variant = "default" }: HeaderAuthControlProps = {}) => {
   const { authHint, isAuthHintReady, session, logout } = useAuth();
   const { t } = useLocale();
+  const { isCompact } = useMarketingHeaderCompact();
 
   if (!isAuthHintReady) {
-    return <HeaderAuthPlaceholder variant={variant} />;
+    return <HeaderAuthPlaceholder isCompact={isCompact} variant={variant} />;
   }
 
   const content =
@@ -67,7 +70,7 @@ export const HeaderAuthControl = ({ variant = "default" }: HeaderAuthControlProp
       </Link>
     ) : (
       <Link
-        className="inline-flex h-[48px] min-w-[120px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-white px-8 text-[18px] font-semibold tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:bg-[#f4f4f2]"
+        className={marketingHeaderAuthButtonClass(isCompact)}
         data-umami-event="auth_cta_click"
         data-umami-event-placement="header"
         href="/auth"
