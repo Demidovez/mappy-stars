@@ -9,8 +9,12 @@
 
 @import url("https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap");
 
-/* Force light theme even when OS/browser prefers dark (Freemius adds checkout-dark / freemius-dark). */
-:root {
+/* Always light — independent of host page theme and OS dark mode. */
+:root,
+:root.checkout-dark,
+:root.freemius-dark {
+  color-scheme: light;
+
   /* Typography — matches marketing site (Golos Text) */
   --fs-ds-typography-font-family: "Golos Text", ui-sans-serif, system-ui, sans-serif;
   --fs-ds-typography-font-family-heading: "Golos Text", ui-sans-serif, system-ui, sans-serif;
