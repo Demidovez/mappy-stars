@@ -3,6 +3,11 @@
   display: none !important;
 }
 
+/* Checkout is always light; decouple iframe canvas from site dark/light theme (next-themes). */
+iframe[id^="fs-checkout-page-"] {
+  color-scheme: light;
+}
+
 /* Chrome shows the iframe immediately; Safari hides it until loaded. Mirror Safari to avoid a white flash. */
 iframe[id^="fs-checkout-page-"]:not(.show) {
   visibility: hidden !important;
