@@ -1,6 +1,6 @@
 export const home = {
   homeNavAbout: "About",
-  homeNavServices: "Plans",
+  homeNavServices: "Pricing",
   homeNavExamples: "Examples",
   homePageTitle: "Mappy Stars - Your date. Your stars. Your story",
   homeHeroTitle: "Your date\nYour stars\nYour story",
@@ -20,7 +20,7 @@ export const home = {
   homeAboutCta: "Try it",
   homeAboutIllustrationAlt:
     "Illustration of a smiling person under a star map, remembering a happy moment with a loved one",
-  homeServicesEyebrow: "Plans",
+  homeServicesEyebrow: "Pricing",
   homeServicesTitle: "Pick the plan that fits you",
   homeServicesIntro:
     "One-time pricing — no subscription. Credits are spent on downloads, and you can top up your balance anytime.",
@@ -180,7 +180,7 @@ export const home = {
   homePlaceholderMessage: "Your message",
   homeFormMessageHint: "Up to 3000 characters",
   homeFooterAbout: "About",
-  homeFooterServices: "Plans",
+  homeFooterServices: "Pricing",
   homeFooterQuestions: "FAQ",
   homeFooterContact: "Contact",
   homeFooterTerms: "Terms of use",

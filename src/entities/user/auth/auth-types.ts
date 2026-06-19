@@ -1,4 +1,7 @@
 import { type ApiUser } from "@/shared/api";
+import { type AuthHint } from "@/shared/lib/auth-hint";
+
+export type { AuthHint };
 
 export interface AuthSession {
   accessToken: string;
@@ -12,7 +15,10 @@ export interface BillingBaseline {
 }
 
 export interface AuthContextValue {
+  authHint: AuthHint;
   isAuthenticated: boolean;
+  /** False until localStorage auth hint is read on the client (avoids guest UI flash). */
+  isAuthHintReady: boolean;
   isLoading: boolean;
   session: AuthSession | null;
   login: (payload: { email: string; password: string }) => Promise<void>;

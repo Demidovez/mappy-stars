@@ -1,0 +1,48 @@
+import { cn } from "@/shared/lib/utils";
+
+export { CREAM as MARKETING_CREAM } from "@/widgets/page-home/constants";
+
+/** Scroll past ~expanded header before compact — must exceed layout shrink (~59px on desktop). */
+export const MARKETING_HEADER_SCROLL_COMPACT_ENTER = 100;
+
+/** Expand again only near the top — hysteresis prevents scroll/layout feedback loops. */
+export const MARKETING_HEADER_SCROLL_COMPACT_EXIT = 8;
+
+export const MARKETING_HEADER_SHELL_PADDING_EXPANDED = "pt-[max(1.5rem,env(safe-area-inset-top))]";
+export const MARKETING_HEADER_SHELL_PADDING_COMPACT = "pt-[env(safe-area-inset-top,0px)]";
+
+export const MARKETING_HEADER_SCROLL_PT = "scroll-pt-[calc(3.5rem+env(safe-area-inset-top,0px))]";
+
+export const MARKETING_HEADER_TRANSITION_MS = 300;
+
+export const MARKETING_HEADER_INNER_BASE_CLASS = "flex items-center overflow-visible";
+
+export const MARKETING_HEADER_INNER_EXPANDED_CLASS = "h-[91px]";
+
+export const MARKETING_HEADER_INNER_COMPACT_CLASS = "h-14";
+
+export const MARKETING_HEADER_LAYOUT_TRANSITION =
+  "motion-safe:transition-[height,padding] motion-safe:duration-300 motion-safe:ease-out";
+
+export const MARKETING_HEADER_TRANSITION =
+  "motion-safe:transition-[font-size,line-height] motion-safe:duration-300 motion-safe:ease-out";
+
+const MARKETING_HEADER_TITLE_BASE = "font-bold tracking-[0.5px] text-[#00373e]";
+const MARKETING_HEADER_TITLE_MOBILE_EXPANDED = "text-[28px] leading-tight";
+const MARKETING_HEADER_TITLE_MOBILE_COMPACT = "text-[22px] leading-tight";
+const MARKETING_HEADER_TITLE_DESKTOP_EXPANDED = "lg:text-[50px] lg:leading-tight lg:capitalize";
+const MARKETING_HEADER_TITLE_DESKTOP_COMPACT = "lg:text-[28px] lg:leading-tight lg:capitalize";
+
+export function marketingHeaderRowClass(className?: string) {
+  return cn("relative flex h-full w-full items-center justify-between gap-4 overflow-visible", className);
+}
+
+export function marketingBrandTitleClass(isCompact: boolean, className?: string) {
+  return cn(
+    MARKETING_HEADER_TITLE_BASE,
+    MARKETING_HEADER_TRANSITION,
+    isCompact ? MARKETING_HEADER_TITLE_MOBILE_COMPACT : MARKETING_HEADER_TITLE_MOBILE_EXPANDED,
+    isCompact ? MARKETING_HEADER_TITLE_DESKTOP_COMPACT : MARKETING_HEADER_TITLE_DESKTOP_EXPANDED,
+    className,
+  );
+}

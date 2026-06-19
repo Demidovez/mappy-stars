@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Languages } from "lucide-react";
+import { ChevronDown, Globe } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { type Locale, LOCALE_NATIVE_NAMES, SUPPORTED_LOCALES, useLocale } from "@/shared/lib/i18n";
@@ -12,7 +12,7 @@ type HeaderLocaleMenuProps = {
   /** `up`: open list above the trigger (e.g. bottom of a drawer). */
   listPlacement?: "down" | "up";
   /** `icon`: compact trigger for narrow headers (dropdown unchanged). */
-  variant?: "default" | "icon";
+  variant?: "default" | "footer" | "icon";
 };
 
 /** Custom locale dropdown; uses global locale from LocaleProvider. */
@@ -52,9 +52,18 @@ export const HeaderLocaleMenu = ({ variant = "default", listPlacement = "down" }
 
   const handleToggle = useCallback(() => setOpen((o) => !o), []);
   const isIcon = variant === "icon";
+  const isFooter = variant === "footer";
+  const menuPlacement = isFooter ? "up" : listPlacement;
+  const menuAlign = isFooter ? "left" : "right";
 
   return (
-    <div className={cn("relative inline-flex items-end", isIcon ? "translate-y-0" : "translate-y-[2px]")} ref={rootRef}>
+    <div
+      className={cn(
+        "relative inline-flex items-end",
+        isIcon ? "translate-y-0" : isFooter ? "translate-y-0" : "translate-y-[2px]",
+      )}
+      ref={rootRef}
+    >
       <button
         aria-controls={open ? `${listboxId}-listbox` : undefined}
         aria-expanded={open}
@@ -64,16 +73,23 @@ export const HeaderLocaleMenu = ({ variant = "default", listPlacement = "down" }
           "inline-flex cursor-pointer items-center text-[#00373e] transition-colors duration-200 ease-out focus-visible:outline-none",
           isIcon
             ? "size-11 shrink-0 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-[#00373e]/25"
-            : `gap-0.5 border-b-2 pb-0.5 text-left text-[18px] font-normal leading-normal tracking-[0.5px] ${
-                open ? "border-[#00373e]" : "border-transparent hover:border-[#00373e] focus-visible:border-[#00373e]"
-              }`,
+            : isFooter
+              ? "gap-2 text-lg tracking-[0.5px] focus-visible:ring-2 focus-visible:ring-[#00373e]/25 rounded-sm"
+              : `gap-0.5 border-b-2 pb-0.5 text-left text-[18px] font-normal leading-normal tracking-[0.5px] ${
+                  open ? "border-[#00373e]" : "border-transparent hover:border-[#00373e] focus-visible:border-[#00373e]"
+                }`,
         )}
         id={`${listboxId}-trigger`}
         onClick={handleToggle}
         type="button"
       >
         {isIcon ? (
-          <Languages aria-hidden className="size-5 shrink-0" strokeWidth={1.75} />
+          <Globe aria-hidden className="size-5 shrink-0" strokeWidth={1.75} />
+        ) : isFooter ? (
+          <>
+            <Globe aria-hidden className="size-5 shrink-0" strokeWidth={1.75} />
+            <span>{selectedLabel}</span>
+          </>
         ) : (
           <>
             <span>{selectedLabel}</span>
@@ -92,8 +108,9 @@ export const HeaderLocaleMenu = ({ variant = "default", listPlacement = "down" }
         <ul
           aria-labelledby={`${listboxId}-trigger`}
           className={cn(
-            "absolute right-0 z-100 min-w-[168px] overflow-hidden rounded-[20px] border border-[#00373e]/12 bg-white py-1.5 shadow-[0_12px_40px_rgba(0,55,62,0.12)]",
-            listPlacement === "up" ? "bottom-full mb-2" : "top-full mt-2",
+            "absolute z-100 min-w-[168px] overflow-hidden rounded-[20px] border border-[#00373e]/12 bg-white py-1.5 shadow-[0_12px_40px_rgba(0,55,62,0.12)]",
+            menuAlign === "left" ? "left-0" : "right-0",
+            menuPlacement === "up" ? "bottom-full mb-2" : "top-full mt-2",
           )}
           id={`${listboxId}-listbox`}
           role="listbox"

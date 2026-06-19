@@ -29,7 +29,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const initialLocale: Locale = fromCookie ?? "en";
 
   return (
-    <html className="font-sans" lang={initialLocale} suppressHydrationWarning>
+    <html className="font-sans motion-safe:scroll-smooth" lang={initialLocale} suppressHydrationWarning>
       <body>
         <JsonLd locale={initialLocale} />
         <AuthProvider>

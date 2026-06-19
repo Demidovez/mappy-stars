@@ -12,7 +12,9 @@ import { writeGuestProjectToken } from "@/shared/lib/guest-project-token";
 import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
 import { trackUmamiEvent } from "@/shared/lib/umami";
+import { cn } from "@/shared/lib/utils";
 import { SectionViewTracker } from "@/shared/ui/SectionViewTracker";
+import { MARKETING_HEADER_SCROLL_PT } from "@/widgets/header/marketing-layout";
 import { CREAM } from "@/widgets/page-home/constants";
 import { AboutSection } from "@/widgets/page-home/sections/AboutSection";
 import { CommunitySection } from "@/widgets/page-home/sections/CommunitySection";
@@ -165,7 +167,10 @@ export default function HomePage() {
   const onCreateFromFooter = useCallback(() => handleCreateProjectClick("footer"), [handleCreateProjectClick]);
 
   return (
-    <div className="min-h-screen overflow-x-clip text-[#00373e] antialiased" style={{ backgroundColor: CREAM }}>
+    <div
+      className={cn("min-h-screen overflow-x-clip text-[#00373e] antialiased", MARKETING_HEADER_SCROLL_PT)}
+      style={{ backgroundColor: CREAM }}
+    >
       <SiteHeader />
 
       <main className="mx-auto max-w-[1240px] space-y-20 px-4 pb-[max(30px,env(safe-area-inset-bottom))] pt-4 sm:px-6 lg:space-y-28 lg:px-8">
