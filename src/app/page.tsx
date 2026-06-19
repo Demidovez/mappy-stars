@@ -165,6 +165,7 @@ export default function HomePage() {
   );
 
   const onCreateFromFooter = useCallback(() => handleCreateProjectClick("footer"), [handleCreateProjectClick]);
+  const onCreateFromPrintReady = useCallback(() => handleCreateProjectClick("print_ready"), [handleCreateProjectClick]);
 
   return (
     <div
@@ -189,7 +190,7 @@ export default function HomePage() {
             onOpenExample={openResourceLightbox}
           />
         </SectionViewTracker>
-        <CommunitySection />
+        <CommunitySection createPending={isHeroCreatePending} onCreateProject={onCreateFromPrintReady} />
         <SectionViewTracker section="services">
           <ServicesSection
             freePending={isHeroCreatePending}

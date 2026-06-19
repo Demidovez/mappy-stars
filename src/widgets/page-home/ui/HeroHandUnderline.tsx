@@ -1,6 +1,8 @@
 type HeroHandUnderlineProps = {
   children: React.ReactNode;
   compact?: boolean;
+  /** Drops reserved padding below the word (tighter multi-line headings; stroke unchanged). */
+  flush?: boolean;
   strokeBottomOffsetPx?: number;
   /** When false, stroke stays hidden until true (e.g. after scroll into view). */
   strokeReady?: boolean;
@@ -10,12 +12,17 @@ type HeroHandUnderlineProps = {
 export const HeroHandUnderline = ({
   children,
   compact = false,
+  flush = false,
   strokeReady = true,
   /** Moves the stroke down (px); positive = lower on screen. */
   strokeBottomOffsetPx = 0,
 }: HeroHandUnderlineProps) => {
+  const reserveBottomSpace = !compact && !flush;
+
   return (
-    <span className={`relative inline-block overflow-visible ${compact ? "pb-0" : "pb-[0.4em]"}`}>
+    <span
+      className={`relative inline-block overflow-visible ${reserveBottomSpace ? "pb-[0.4em]" : flush ? "pb-[0.2em]" : "pb-0"}`}
+    >
       {children}
       <svg
         aria-hidden
