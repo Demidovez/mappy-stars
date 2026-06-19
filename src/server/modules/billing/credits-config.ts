@@ -4,23 +4,25 @@
  * client via GET /billing/me so the UI never hardcodes amounts or prices.
  */
 
+import { DEFAULT_CREDITS_PRICING } from "@/shared/lib/credits-pricing-default";
+
 /** Credits consumed by a single poster export (download). */
-export const EXPORT_CREDIT_COST = 200;
+export const EXPORT_CREDIT_COST = DEFAULT_CREDITS_PRICING.exportCost;
 
 /** Credits granted to a new Free user on signup. */
-export const FREE_SIGNUP_CREDITS = 500;
+export const FREE_SIGNUP_CREDITS = DEFAULT_CREDITS_PRICING.freeSignupCredits;
 
 /** Credits granted by a one-time Plus purchase. */
-export const PLUS_PLAN_CREDITS = 5000;
+export const PLUS_PLAN_CREDITS = DEFAULT_CREDITS_PRICING.plusCredits;
 
 /** Plus plan price in whole US dollars (fallback when Freemius is unavailable). */
-export const PLUS_PLAN_PRICE_USD = 14;
+export const PLUS_PLAN_PRICE_USD = DEFAULT_CREDITS_PRICING.plusPriceUsd;
 
 /** Credits granted per top-up unit. */
-export const TOPUP_CREDITS_PER_UNIT = 2000;
+export const TOPUP_CREDITS_PER_UNIT = DEFAULT_CREDITS_PRICING.topupCredits;
 
 /** Price of a single top-up unit in whole US dollars. */
-export const TOPUP_UNIT_PRICE_USD = 4;
+export const TOPUP_UNIT_PRICE_USD = DEFAULT_CREDITS_PRICING.topupUnitPriceUsd;
 
 /** Maximum top-up packs per checkout (UI and Freemius webhook). */
 export const MAX_TOPUP_QUANTITY = 100;
@@ -35,14 +37,7 @@ export interface CreditsPricing {
 }
 
 export function getCreditsPricingFallback(): CreditsPricing {
-  return {
-    exportCost: EXPORT_CREDIT_COST,
-    freeSignupCredits: FREE_SIGNUP_CREDITS,
-    plusCredits: PLUS_PLAN_CREDITS,
-    plusPriceUsd: PLUS_PLAN_PRICE_USD,
-    topupCredits: TOPUP_CREDITS_PER_UNIT,
-    topupUnitPriceUsd: TOPUP_UNIT_PRICE_USD,
-  };
+  return { ...DEFAULT_CREDITS_PRICING };
 }
 
 /** @deprecated Use {@link resolveCreditsPricing} for live Freemius prices. */

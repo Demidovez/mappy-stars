@@ -2,12 +2,7 @@ import { Loader2Icon } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { usePublicPricing } from "@/shared/hooks/usePublicPricing";
-import {
-  applyTemplate,
-  estimatePosterDownloads,
-  formatCreditsCount,
-  formatUsdPrice,
-} from "@/shared/lib/format-marketing-pricing";
+import { buildServicePricingCopy } from "@/shared/lib/format-marketing-pricing";
 import { useLocale } from "@/shared/lib/i18n";
 
 import { ASSETS, HERO_CONSTELLATION_1_MASK, SCROLL_REVEAL_OBSERVER_INIT, SERVICES_STARS_2_MASK } from "../constants";
@@ -36,34 +31,11 @@ export const ServicesSection = ({ freePending, plusPending, onChooseFree, onChoo
 
   useRevealOnceOnIntersect(servicesHeaderRef, setServicesHeaderInView, SCROLL_REVEAL_OBSERVER_INIT);
 
-  const freeCredits = pricing ? formatCreditsCount(pricing.freeSignupCredits, locale) : null;
-  const freeDownloads = pricing ? String(estimatePosterDownloads(pricing.freeSignupCredits, pricing.exportCost)) : null;
-  const plusCredits = pricing ? formatCreditsCount(pricing.plusCredits, locale) : null;
-  const plusDownloads = pricing ? String(estimatePosterDownloads(pricing.plusCredits, pricing.exportCost)) : null;
-  const plusPrice = pricing ? formatUsdPrice(pricing.plusPriceUsd) : null;
-  const topupPrice = pricing ? formatUsdPrice(pricing.topupUnitPriceUsd) : null;
-  const topupCredits = pricing ? formatCreditsCount(pricing.topupCredits, locale) : null;
-
-  const freeFeat1 = freeCredits
-    ? applyTemplate(t("homeSvcFreeFeat1"), { credits: freeCredits })
-    : t("homeSvcFreeFeat1");
-
-  const freeFeat2 = freeDownloads
-    ? applyTemplate(t("homeSvcFreeFeat2"), { downloads: freeDownloads })
-    : t("homeSvcFreeFeat2");
-
-  const plusFeat1 = plusCredits
-    ? applyTemplate(t("homeSvcPlusFeat1"), { credits: plusCredits })
-    : t("homeSvcPlusFeat1");
-
-  const plusFeat2 = plusDownloads
-    ? applyTemplate(t("homeSvcPlusFeat2"), { downloads: plusDownloads })
-    : t("homeSvcPlusFeat2");
-
-  const plusFeat4 =
-    topupPrice && topupCredits
-      ? applyTemplate(t("homeSvcPlusFeat4"), { topupPrice, topupCredits })
-      : t("homeSvcPlusFeat4");
+  const { freeFeat1, freeFeat2, plusFeat1, plusFeat2, plusFeat4, plusPrice } = buildServicePricingCopy(
+    pricing,
+    locale,
+    t,
+  );
 
   return (
     <section className="relative scroll-mt-28 overflow-x-clip" id="services">
@@ -146,9 +118,7 @@ export const ServicesSection = ({ freePending, plusPending, onChooseFree, onChoo
               </ul>
             </div>
             <div className="mt-auto flex flex-col items-center gap-2 pt-6 text-center sm:pt-6">
-              <p className="text-[34px] font-semibold leading-tight tracking-[0.5px] text-[#00373e]">
-                {plusPrice ?? t("homeSvcPlusPrice")}
-              </p>
+              <p className="text-[34px] font-semibold leading-tight tracking-[0.5px] text-[#00373e]">{plusPrice}</p>
               <span className="relative mt-[6px] mb-[6px] inline-flex overflow-visible">
                 <PrimaryButton className="relative z-0 text-[17px]!" disabled={plusPending} onClick={onChoosePlus}>
                   {plusPending ? <Loader2Icon aria-hidden className="size-5 animate-spin" /> : t("homeSvcPlusCta")}

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 
 import { type CreditsPricing, getPublicPricing } from "@/shared/api";
+import { DEFAULT_CREDITS_PRICING } from "@/shared/lib/credits-pricing-default";
 
-export function usePublicPricing(): CreditsPricing | null {
-  const [pricing, setPricing] = useState<CreditsPricing | null>(null);
+export function usePublicPricing(): CreditsPricing {
+  const [pricing, setPricing] = useState<CreditsPricing>(DEFAULT_CREDITS_PRICING);
 
   useEffect(() => {
     let cancelled = false;
@@ -15,7 +16,7 @@ export function usePublicPricing(): CreditsPricing | null {
         }
       })
       .catch(() => {
-        /* section keeps i18n fallbacks until pricing loads */
+        /* keep DEFAULT_CREDITS_PRICING */
       });
 
     return () => {
