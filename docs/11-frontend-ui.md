@@ -6,16 +6,15 @@ reducer (see `03-editor-state.md`).
 
 ## Pages (App Router)
 
-| Route | File | Purpose |
-| --- | --- | --- |
-| `/` | `src/app/page.tsx` | Marketing landing: hero, feature showcase, steps, examples gallery, contact form |
-| `/auth` | `src/app/auth/page.tsx` | Login / register (email validation, password confirm) |
-| `/projects` | `src/app/projects/page.tsx` | Project list — create, rename, edit description, duplicate, delete |
+| Route                   | File                                    | Purpose                                                                              |
+| ----------------------- | --------------------------------------- | ------------------------------------------------------------------------------------ |
+| `/`                     | `src/app/page.tsx`                      | Marketing landing: hero, feature showcase, steps, examples gallery, contact form     |
+| `/projects`             | `src/app/projects/page.tsx`             | Project list — create, rename, edit description, duplicate, delete                   |
 | `/projects/[projectId]` | `src/app/projects/[projectId]/page.tsx` | Editor entry — resolves guest token / auth, loads the project, renders `EditorShell` |
-| `/privacy`, `/terms` | `src/app/{privacy,terms}/page.tsx` | Legal pages rendered from i18n dictionaries |
+| `/privacy`, `/terms`    | `src/app/{privacy,terms}/page.tsx`      | Legal pages rendered from i18n dictionaries                                          |
 
 `src/app/layout.tsx` sets the Inter font (latin + cyrillic), metadata, and the provider
-stack (theme → tooltip → locale → toaster) and `AuthProvider`.
+stack (theme → tooltip → locale → toaster), `AuthProvider`, and `AuthModalProvider`.
 
 ## The editor (`src/widgets/editor`)
 

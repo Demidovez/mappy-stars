@@ -12,7 +12,7 @@ import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessio
 import { SelectField } from "../ui/SelectField";
 import { StarMapBoolCheckbox } from "../ui/StarMapBoolCheckbox";
 
-import type { StarMapConfig, StarMapElement } from "@/entities/project";
+import type { StarMapElement } from "@/entities/project";
 
 type StarMapFieldsProps = {
   element: StarMapElement;
@@ -92,7 +92,7 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
     (value: string) => {
       trackUmamiEvent("star_map_shape_change", { shape: value });
       onConfigChange(element.id, {
-        shape: value as StarMapConfig["shape"],
+        shape: value,
       });
     },
     [onConfigChange, element.id],

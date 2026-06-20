@@ -17,7 +17,6 @@ export const auth = {
   authHint: "Sign in to save projects and export posters.",
   authLoginHintLine1: "Sign in to save projects",
   authLoginHintLine2: "and export posters.",
-  authHintRegister: "Create an account to save projects and export posters.",
   authRegisterHintLine1: "Create an account to save projects",
   authRegisterHintLine2: "and export posters.",
 };

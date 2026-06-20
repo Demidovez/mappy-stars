@@ -67,7 +67,7 @@ export const StarMapPreview = ({
       return null;
     }
 
-    return bakeStarMapSkeleton(skeletonSvg, { ...normalized } as Record<string, unknown>);
+    return bakeStarMapSkeleton(skeletonSvg, { ...normalized });
   }, [skeletonSvg, normalized]);
 
   const fallbackSrc = element.projectId && !isAuthenticated ? getStarMapImage(element.projectId, previewKey) : null;
@@ -86,7 +86,7 @@ export const StarMapPreview = ({
     }
 
     // Blur the previous baked preview while debouncing + fetching; keep old SVG until the new one arrives.
-    setIsPreviewRefreshing(true);
+    queueMicrotask(() => setIsPreviewRefreshing(true));
 
     const ac = new AbortController();
 

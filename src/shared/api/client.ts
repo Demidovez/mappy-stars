@@ -187,7 +187,7 @@ function cloneElementsWithNewIds(project: EditorProject): EditorProject["element
   return project.elements.map((element) => ({
     ...element,
     id: crypto.randomUUID(),
-  })) as EditorProject["elements"];
+  }));
 }
 
 export async function duplicateEditorProject(source: EditorProject, duplicateName: string): Promise<EditorProject> {

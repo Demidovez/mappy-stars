@@ -28,6 +28,7 @@ const UmamiIdentify = () => {
     }
 
     const generation = identifyGenerationRef.current;
+
     let attempts = 0;
     let timeoutId: number | undefined;
 

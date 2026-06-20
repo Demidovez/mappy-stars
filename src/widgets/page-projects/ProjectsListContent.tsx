@@ -15,6 +15,7 @@ import { resolveApiErrorDescription, resolveApiErrorMessage } from "@/shared/lib
 import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Button, Card, CardContent, Skeleton } from "@/shared/ui";
+import { useAuthModal } from "@/widgets/auth-modal";
 
 import { ProjectCard } from "./ProjectCard";
 import { ProjectDeleteDialog } from "./ProjectDeleteDialog";
@@ -23,10 +24,11 @@ import { ProjectRenameDialog } from "./ProjectRenameDialog";
 
 export const ProjectsListContent = () => {
   const router = useRouter();
+  const { openAuthModal } = useAuthModal();
   const { session, isLoading: authLoading } = useAuth();
   const { t, locale } = useLocale();
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [loadedForUserId, setLoadedForUserId] = useState<null | string>(null);
   const [renameTarget, setRenameTarget] = useState<null | ProjectSummary>(null);
   const [renameName, setRenameName] = useState("");
   const [renameSaving, setRenameSaving] = useState(false);
@@ -38,18 +40,15 @@ export const ProjectsListContent = () => {
   const [deleteTarget, setDeleteTarget] = useState<null | ProjectSummary>(null);
   const [deleteSaving, setDeleteSaving] = useState(false);
   const sessionUserId = session?.user.id;
+  const isLoadingProjects = sessionUserId !== undefined && loadedForUserId !== sessionUserId;
 
   useEffect(() => {
     if (!sessionUserId) {
-      setIsLoading(false);
-      setProjects([]);
-
       return;
     }
 
     let cancelled = false;
 
-    setIsLoading(true);
     void listProjects()
       .then((data) => {
         if (!cancelled) {
@@ -58,7 +57,7 @@ export const ProjectsListContent = () => {
       })
       .finally(() => {
         if (!cancelled) {
-          setIsLoading(false);
+          setLoadedForUserId(sessionUserId);
         }
       });
 
@@ -67,24 +66,10 @@ export const ProjectsListContent = () => {
     };
   }, [sessionUserId]);
 
-  useEffect(() => {
-    if (renameTarget) {
-      setRenameName(renameTarget.name);
-      setProjectDialogError(null);
-    }
-  }, [renameTarget]);
-
-  useEffect(() => {
-    if (descriptionTarget) {
-      setDescriptionDraft(descriptionTarget.description ?? "");
-      setProjectDialogError(null);
-    }
-  }, [descriptionTarget]);
-
   const handleNavigateToAuth = useCallback(() => {
     trackUmamiEvent("auth_cta_click");
-    router.push("/auth");
-  }, [router]);
+    openAuthModal();
+  }, [openAuthModal]);
 
   const handleRenameDialogOpenChange = useCallback((open: boolean) => {
     if (!open) {
@@ -224,19 +209,23 @@ export const ProjectsListContent = () => {
 
   const handleCardRename = useCallback((project: ProjectSummary) => {
     setRenameTarget(project);
+    setRenameName(project.name);
+    setProjectDialogError(null);
   }, []);
 
   const handleCardEditDescription = useCallback((project: ProjectSummary) => {
     setDescriptionTarget(project);
+    setDescriptionDraft(project.description ?? "");
+    setProjectDialogError(null);
   }, []);
 
   const handleCardDelete = useCallback((project: ProjectSummary) => {
     setDeleteTarget(project);
   }, []);
 
-  if (authLoading || isLoading) {
+  if (authLoading || isLoadingProjects) {
     return (
-      <div className="h-full min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
+      <div className="h-full min-h-0 flex-1 overflow-y-auto scrollbar-thin">
         <div className="mx-auto max-w-4xl space-y-8 p-6">
           <div className="flex items-center justify-between gap-4">
             <Skeleton className="h-10 w-48" />
@@ -254,7 +243,7 @@ export const ProjectsListContent = () => {
 
   if (!session) {
     return (
-      <div className="h-full min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
+      <div className="h-full min-h-0 flex-1 overflow-y-auto scrollbar-thin">
         <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-24 text-center">
           <p className="text-muted-foreground">{t("authHint")}</p>
           <Button onClick={handleNavigateToAuth}>{t("auth")}</Button>
@@ -264,7 +253,7 @@ export const ProjectsListContent = () => {
   }
 
   return (
-    <div className="h-full min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
+    <div className="h-full min-h-0 flex-1 overflow-y-auto scrollbar-thin">
       <div className="mx-auto max-w-4xl space-y-8 p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h1 className="text-3xl font-bold tracking-tight">{t("projects")}</h1>

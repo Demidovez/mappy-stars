@@ -46,7 +46,7 @@ export const TestimonialsSection = () => {
   useLayoutEffect(() => {
     // Re-measure the tallest carousel page after layout (e.g. locale change) and sync the
     // reserved min-height; this is a DOM-measurement effect, not avoidable derived state.
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- measure-then-set is intentional here
+
     recomputeReasonsRowMinHeight();
   }, [locale, recomputeReasonsRowMinHeight]);
 

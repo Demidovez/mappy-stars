@@ -1,5 +1,4 @@
-import { Plus } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { useLocale } from "@/shared/lib/i18n";
 
@@ -9,10 +8,9 @@ import {
   RESOURCES_CONSTELLATION_RIGHT_MASK,
   SCROLL_REVEAL_OBSERVER_INIT,
 } from "../constants";
-import { AccentButton } from "../ui/AccentButton";
 import { HeroHandUnderline } from "../ui/HeroHandUnderline";
 import { PrimaryButton } from "../ui/PrimaryButton";
-import { ResourceExampleThumb } from "../ui/ResourceExampleThumb";
+import { ResourceExamplesCarousel } from "../ui/ResourceExamplesCarousel";
 import { RevealSwap } from "../ui/RevealSwap";
 import { useRevealOnceOnIntersect } from "../useRevealOnceOnIntersect";
 
@@ -43,8 +41,6 @@ export const ResourcesSection = ({ createPending, onCreateProject, onOpenExample
 
   useRevealOnceOnIntersect(resourcesTitleRef, setResourcesTitleVisible, SCROLL_REVEAL_OBSERVER_INIT);
   useRevealOnceOnIntersect(coachingTitleRef, setCoachingTitleVisible, SCROLL_REVEAL_OBSERVER_INIT);
-
-  const handleNoOp = useCallback(() => {}, []);
 
   return (
     <section className="relative scroll-mt-28 overflow-x-clip" id="resources">
@@ -87,7 +83,7 @@ export const ResourcesSection = ({ createPending, onCreateProject, onOpenExample
       <div className="relative z-10 scroll-mt-28 space-y-10 overflow-x-clip pt-[30px]" id="examples">
         <div
           aria-hidden
-          className="pointer-events-none absolute left-2 z-0 block h-14 w-14 max-[1024px]:top-14 max-[1024px]:-translate-y-[75px] max-[1024px]:origin-top-left max-[1024px]:scale-[0.8] sm:max-[1024px]:top-20 sm:left-4 sm:h-16 sm:w-16 min-[1025px]:top-4 min-[1025px]:translate-y-[125px] min-[1025px]:sm:top-6 lg:left-0 lg:top-8 xl:left-2 xl:h-[88px] xl:w-[88px]"
+          className="pointer-events-none absolute left-2 z-0 block h-14 w-14 max-[1024px]:top-14 max-[1024px]:translate-y-[-75px] max-[1024px]:origin-top-left max-[1024px]:scale-[0.8] sm:max-[1024px]:top-20 sm:left-4 sm:h-16 sm:w-16 min-[1025px]:top-4 min-[1025px]:translate-y-[125px] min-[1025px]:sm:top-6 lg:left-0 lg:top-8 xl:left-2 xl:h-[88px] xl:w-[88px]"
         >
           <RevealSwap fallback={<div className="h-full w-full" />} visible={resourcesTitleVisible}>
             <div className="hero-constellation-float-y h-full w-full">
@@ -97,7 +93,7 @@ export const ResourcesSection = ({ createPending, onCreateProject, onOpenExample
         </div>
         <div
           aria-hidden
-          className="pointer-events-none absolute right-2 top-14 z-0 block h-14 w-14 -translate-y-[75px] max-[1024px]:origin-top-right max-[1024px]:scale-[0.8] sm:right-4 sm:top-20 sm:h-16 sm:w-16 lg:right-0 lg:top-24 xl:right-2 xl:h-[88px] xl:w-[88px]"
+          className="pointer-events-none absolute right-2 top-14 z-0 block h-14 w-14 translate-y-[-75px] max-[1024px]:origin-top-right max-[1024px]:scale-[0.8] sm:right-4 sm:top-20 sm:h-16 sm:w-16 lg:right-0 lg:top-24 xl:right-2 xl:h-[88px] xl:w-[88px]"
         >
           <RevealSwap fallback={<div className="h-full w-full" />} visible={resourcesTitleVisible}>
             <div className="hero-constellation-float-y--opposite hero-constellation-float-y--late h-full w-full">
@@ -120,30 +116,7 @@ export const ResourcesSection = ({ createPending, onCreateProject, onOpenExample
             {t("homeResourcesIntro")}
           </p>
         </div>
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {RESOURCE_CARDS.map((card) => (
-            <article
-              className="flex min-h-[404px] flex-col rounded-[50px] bg-white p-8 text-center lg:rounded-[59px] lg:p-10"
-              key={card.title}
-            >
-              <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">{t(card.title)}</h3>
-              <p
-                className={`mt-4 flex-1 text-lg leading-[26px] tracking-[0.5px] text-[#00373e]${
-                  card.preLine ? " whitespace-pre-line" : ""
-                }`}
-              >
-                {t(card.desc)}
-              </p>
-              <ResourceExampleThumb onOpen={onOpenExample} openLabel={t("homeAriaOpenExamplePreview")} src={card.img} />
-              <div className="mt-8 flex justify-center">
-                <AccentButton bg="#efc01d" onClick={handleNoOp}>
-                  <Plus aria-hidden className="size-5 shrink-0" strokeWidth={2.25} />
-                  {t("homeBtnUse")}
-                </AccentButton>
-              </div>
-            </article>
-          ))}
-        </div>
+        <ResourceExamplesCarousel cards={RESOURCE_CARDS} onOpenExample={onOpenExample} />
       </div>
     </section>
   );

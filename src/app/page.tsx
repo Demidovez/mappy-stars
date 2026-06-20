@@ -19,6 +19,7 @@ import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id"
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import { SectionViewTracker } from "@/shared/ui/SectionViewTracker";
+import { useAuthModal } from "@/widgets/auth-modal";
 import { MARKETING_HEADER_SCROLL_PT } from "@/widgets/header/marketing-layout";
 import { CREAM } from "@/widgets/page-home/constants";
 import { AboutSection } from "@/widgets/page-home/sections/AboutSection";
@@ -38,6 +39,7 @@ export default function HomePage() {
   const { locale, t } = useLocale();
   const router = useRouter();
   const { session, refreshProfile } = useAuth();
+  const { openAuthModal } = useAuthModal();
   const { openFreemiusCheckout } = useFreemiusCheckout();
   const [isHeroCreatePending, setIsHeroCreatePending] = useState(false);
   const [resourceLightboxSrc, setResourceLightboxSrc] = useState<null | string>(null);
@@ -104,14 +106,7 @@ export default function HomePage() {
     [handleHeroCreateProject],
   );
 
-  const handleChoosePlus = useCallback(async () => {
-    // Purchasing needs an account; the fake checkout grants the credits for free.
-    if (!session) {
-      router.push(`/auth?redirect=${encodeURIComponent("/#services")}`);
-
-      return;
-    }
-
+  const runPlusCheckout = useCallback(async () => {
     setPlusPending(true);
     trackUmamiEvent("checkout_start", { kind: "plus_plan" });
 
@@ -149,7 +144,17 @@ export default function HomePage() {
     } finally {
       setPlusPending(false);
     }
-  }, [locale, openFreemiusCheckout, refreshProfile, router, session, t]);
+  }, [locale, openFreemiusCheckout, refreshProfile, t]);
+
+  const handleChoosePlus = useCallback(async () => {
+    if (!session) {
+      openAuthModal({ onSuccess: runPlusCheckout });
+
+      return;
+    }
+
+    await runPlusCheckout();
+  }, [openAuthModal, runPlusCheckout, session]);
 
   const handleChoosePlusClick = useCallback(() => {
     trackUmamiEvent("pricing_plus_click");

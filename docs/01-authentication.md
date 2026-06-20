@@ -10,9 +10,18 @@ Key files:
 
 - `src/server/appwrite/client.ts` — server Appwrite clients (API key + JWT/session-scoped Account)
 - `src/entities/user/auth/AuthProvider.tsx` — client session state
+- `src/widgets/auth-modal/` — login/register modal (`AuthModalProvider`, `openAuthModal()`)
 - `src/server/http/{auth,auth-cookie}.ts` — JWT/session verification and httpOnly cookies
 - `src/server/modules/auth/auth-service.ts` — register/login/refresh and profile serialization
 - Routes: `src/app/api/auth/{register,login,logout,refresh,me}/route.ts`
+
+## Login / register UI
+
+Authentication is presented as a global modal (`AuthModalProvider` in `src/app/layout.tsx`).
+Call sites use `openAuthModal()` from `useAuthModal()` — for example the header sign-in button,
+the projects list CTA, or gated actions such as Plus checkout and poster export. After a
+successful login or register, an optional `onSuccess` callback runs so the interrupted action
+can continue without a page navigation.
 
 ## Registration & login
 

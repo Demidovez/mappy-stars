@@ -27,7 +27,9 @@ export const MarketingBrandTitle = ({ variant }: MarketingBrandTitleProps) => {
   if (variant === "auth-desktop") {
     return (
       <div className="pointer-events-none absolute inset-0 hidden items-center justify-center overflow-visible lg:flex">
-        <p className={marketingBrandTitleClass(isCompact, titleLayoutClass[variant])}>Mappy Stars</p>
+        <p className={marketingBrandTitleClass(isCompact, titleLayoutClass[variant])} data-marketing-brand-title="">
+          Mappy Stars
+        </p>
       </div>
     );
   }
@@ -35,7 +37,9 @@ export const MarketingBrandTitle = ({ variant }: MarketingBrandTitleProps) => {
   if (variant === "auth-mobile") {
     return (
       <div className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center overflow-visible">
-        <p className={marketingBrandTitleClass(isCompact, titleLayoutClass[variant])}>Mappy Stars</p>
+        <p className={marketingBrandTitleClass(isCompact, titleLayoutClass[variant])} data-marketing-brand-title="">
+          Mappy Stars
+        </p>
       </div>
     );
   }
@@ -48,6 +52,7 @@ export const MarketingBrandTitle = ({ variant }: MarketingBrandTitleProps) => {
           marketingBrandTitleClass(isCompact, titleLayoutClass[variant]),
           "pointer-events-auto inline-flex min-h-full cursor-pointer items-center border-0 bg-transparent px-2 py-1",
         )}
+        data-marketing-brand-title=""
         data-umami-event="logo_click"
         data-umami-event-placement="header"
         onClick={scrollToTop}

@@ -1,0 +1,111 @@
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { useSyncExternalStore } from "react";
+
+import { useLocale } from "@/shared/lib/i18n";
+
+import { useResourceExamplesCarousel } from "../hooks/useResourceExamplesCarousel";
+
+import { CarouselScrollProgress } from "./CarouselScrollProgress";
+import { REASON_CAROUSEL_ARROW_BTN_CLASS, REASON_CAROUSEL_ARROW_BTN_NEXT_CLASS } from "./HomeReasonCardsRow";
+import { ResourceExampleCard, type ResourceExampleCardData } from "./ResourceExampleCard";
+
+type ResourceExamplesCarouselProps = {
+  cards: readonly ResourceExampleCardData[];
+  onOpenExample: (src: string) => void;
+};
+
+type CarouselNavButtonProps = {
+  direction: "next" | "prev";
+  label: string;
+  onClick: () => void;
+};
+
+const subscribeNoop = () => () => {};
+const CarouselPlaceholder = () => <div aria-hidden className="min-h-[464px]" />;
+
+const CarouselNavButton = ({ direction, label, onClick }: CarouselNavButtonProps) => {
+  const isPrev = direction === "prev";
+  const Icon = isPrev ? ArrowLeft : ArrowRight;
+
+  return (
+    <button
+      aria-controls="resource-examples-carousel"
+      aria-label={label}
+      className={`${isPrev ? REASON_CAROUSEL_ARROW_BTN_CLASS : REASON_CAROUSEL_ARROW_BTN_NEXT_CLASS} shrink-0`}
+      onClick={onClick}
+      type="button"
+    >
+      <Icon aria-hidden className="relative z-1 size-[17px] shrink-0 lg:size-5" strokeWidth={1.75} />
+    </button>
+  );
+};
+
+const ResourceExamplesCarouselLoaded = ({ cards, onOpenExample }: ResourceExamplesCarouselProps) => {
+  const { t } = useLocale();
+
+  const { animate, handleTransitionEnd, progress, showNext, showPrev, slideWidthCss, trackItems, translateX } =
+    useResourceExamplesCarousel({ itemCount: cards.length });
+
+  const prevLabel = t("homeAriaCarouselPrev");
+  const nextLabel = t("homeAriaCarouselNext");
+
+  return (
+    <div>
+      <div className="flex items-center gap-3 sm:gap-4 lg:gap-5">
+        <div className="hidden min-[475px]:block">
+          <CarouselNavButton direction="prev" label={prevLabel} onClick={showPrev} />
+        </div>
+
+        <div aria-live="polite" className="min-w-0 flex-1 overflow-hidden" id="resource-examples-carousel">
+          <div
+            className={`flex gap-6${animate ? " transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]" : ""}`}
+            onTransitionEnd={handleTransitionEnd}
+            style={{ transform: `translateX(${translateX})` }}
+          >
+            {trackItems.map((cardIndex, trackIndex) => {
+              const card = cards[cardIndex];
+
+              if (!card) {
+                return null;
+              }
+
+              return (
+                <ResourceExampleCard
+                  card={card}
+                  key={`${card.img}-track-${String(trackIndex)}`}
+                  onOpenExample={onOpenExample}
+                  style={{ width: slideWidthCss }}
+                />
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="hidden min-[475px]:block">
+          <CarouselNavButton direction="next" label={nextLabel} onClick={showNext} />
+        </div>
+      </div>
+
+      <CarouselScrollProgress progress={progress} />
+
+      <div className="mt-4 flex justify-center gap-4 min-[475px]:hidden">
+        <CarouselNavButton direction="prev" label={prevLabel} onClick={showPrev} />
+        <CarouselNavButton direction="next" label={nextLabel} onClick={showNext} />
+      </div>
+    </div>
+  );
+};
+
+export const ResourceExamplesCarousel = (props: ResourceExamplesCarouselProps) => {
+  const isClient = useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false,
+  );
+
+  if (!isClient) {
+    return <CarouselPlaceholder />;
+  }
+
+  return <ResourceExamplesCarouselLoaded {...props} />;
+};

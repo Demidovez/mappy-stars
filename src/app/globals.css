@@ -627,3 +627,32 @@
   background-color: Highlight;
   color: HighlightText;
 }
+
+/* Compact marketing header before React hydrates (see MarketingHeaderCompactBootstrap). */
+html[data-marketing-header-compact="true"] [data-marketing-sticky-header] {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+html[data-marketing-header-compact="true"] [data-marketing-header-inner] {
+  height: 3.5rem;
+}
+
+html[data-marketing-header-compact="true"] [data-marketing-brand-title] {
+  font-size: 22px;
+  line-height: 1.25;
+}
+
+@media (min-width: 1024px) {
+  html[data-marketing-header-compact="true"] [data-marketing-brand-title] {
+    font-size: 28px;
+    line-height: 1.25;
+    text-transform: capitalize;
+  }
+}
+
+html[data-marketing-header-compact="true"] [data-marketing-auth-button] {
+  height: 2.25rem;
+  min-width: 104px;
+  padding-inline: 1.5rem;
+  font-size: 1rem;
+}

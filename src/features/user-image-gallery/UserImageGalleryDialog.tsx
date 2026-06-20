@@ -45,6 +45,17 @@ export const UserImageGalleryDialog = ({ open, onOpenChange, onSelectImage }: Us
     setPreviewById(next);
   }, []);
 
+  const handleDialogOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      if (!nextOpen) {
+        replacePreviewMap({});
+      }
+
+      onOpenChange(nextOpen);
+    },
+    [onOpenChange, replacePreviewMap],
+  );
+
   const loadGallery = useCallback(async () => {
     setListLoading(true);
 
@@ -62,8 +73,6 @@ export const UserImageGalleryDialog = ({ open, onOpenChange, onSelectImage }: Us
 
   useEffect(() => {
     if (!open) {
-      replacePreviewMap({});
-
       return;
     }
 
@@ -73,13 +82,13 @@ export const UserImageGalleryDialog = ({ open, onOpenChange, onSelectImage }: Us
       return;
     }
 
-    void loadGallery();
-  }, [open, session?.user, loadGallery, onOpenChange, replacePreviewMap]);
+    queueMicrotask(() => {
+      void loadGallery();
+    });
+  }, [open, session?.user, loadGallery, onOpenChange]);
 
   useEffect(() => {
     if (!open || items.length === 0) {
-      replacePreviewMap({});
-
       return;
     }
 
@@ -273,7 +282,7 @@ export const UserImageGalleryDialog = ({ open, onOpenChange, onSelectImage }: Us
 
   return (
     <>
-      <Dialog onOpenChange={onOpenChange} open={open}>
+      <Dialog onOpenChange={handleDialogOpenChange} open={open}>
         <DialogContent
           className="flex h-[min(85vh,92dvh)] max-h-[min(85vh,92dvh)] max-w-3xl flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl"
           showCloseButton

@@ -1,11 +1,11 @@
 "use client";
 
-import { ChevronDown, Globe } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { type Locale, LOCALE_NATIVE_NAMES, SUPPORTED_LOCALES, useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
+import { LocaleMenuTriggerContent, type LocaleMenuVariant } from "./LocaleMenuTriggerContent";
 import { LocaleOptionButton } from "./LocaleOptionButton";
 import { MARKETING_DROPDOWN_LIST_CLASS } from "./marketing-dropdown-styles";
 
@@ -13,8 +13,38 @@ type HeaderLocaleMenuProps = {
   /** `up`: open list above the trigger (e.g. bottom of a drawer). */
   listPlacement?: "down" | "up";
   /** `icon`: compact trigger for narrow headers (dropdown unchanged). */
-  variant?: "default" | "footer" | "icon";
+  variant?: LocaleMenuVariant;
 };
+
+function localeMenuRootClassName(variant: LocaleMenuVariant) {
+  if (variant === "icon" || variant === "footer") {
+    return "translate-y-0";
+  }
+
+  return "translate-y-[2px]";
+}
+
+function localeMenuTriggerClassName(variant: LocaleMenuVariant, open: boolean) {
+  const base =
+    "inline-flex cursor-pointer items-center text-[#00373e] transition-colors duration-200 ease-out focus-visible:outline-none";
+
+  if (variant === "icon") {
+    return cn(
+      base,
+      "size-11 shrink-0 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-[#00373e]/25",
+    );
+  }
+
+  if (variant === "footer") {
+    return cn(base, "gap-2 rounded-sm text-lg tracking-[0.5px] focus-visible:ring-2 focus-visible:ring-[#00373e]/25");
+  }
+
+  return cn(
+    base,
+    "gap-0.5 border-b-2 pb-0.5 text-left text-[18px] font-normal leading-normal tracking-[0.5px]",
+    open ? "border-[#00373e]" : "border-transparent hover:border-[#00373e] focus-visible:border-[#00373e]",
+  );
+}
 
 /** Custom locale dropdown; uses global locale from LocaleProvider. */
 export const HeaderLocaleMenu = ({ variant = "default", listPlacement = "down" }: HeaderLocaleMenuProps = {}) => {
@@ -24,6 +54,9 @@ export const HeaderLocaleMenu = ({ variant = "default", listPlacement = "down" }
   const listboxId = useId();
   const selectedLabel = LOCALE_NATIVE_NAMES[locale];
   const close = useCallback(() => setOpen(false), []);
+  const isFooter = variant === "footer";
+  const menuPlacement = isFooter ? "up" : listPlacement;
+  const menuAlign = isFooter ? "left" : "right";
 
   useEffect(() => {
     if (!open) {
@@ -52,57 +85,20 @@ export const HeaderLocaleMenu = ({ variant = "default", listPlacement = "down" }
   }, [open, close]);
 
   const handleToggle = useCallback(() => setOpen((o) => !o), []);
-  const isIcon = variant === "icon";
-  const isFooter = variant === "footer";
-  const menuPlacement = isFooter ? "up" : listPlacement;
-  const menuAlign = isFooter ? "left" : "right";
 
   return (
-    <div
-      className={cn(
-        "relative inline-flex items-end",
-        isIcon ? "translate-y-0" : isFooter ? "translate-y-0" : "translate-y-[2px]",
-      )}
-      ref={rootRef}
-    >
+    <div className={cn("relative inline-flex items-end", localeMenuRootClassName(variant))} ref={rootRef}>
       <button
         aria-controls={open ? `${listboxId}-listbox` : undefined}
         aria-expanded={open}
         aria-haspopup="listbox"
         aria-label={`${t("localeSwitcherAriaLabel")}: ${selectedLabel}`}
-        className={cn(
-          "inline-flex cursor-pointer items-center text-[#00373e] transition-colors duration-200 ease-out focus-visible:outline-none",
-          isIcon
-            ? "size-11 shrink-0 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-[#00373e]/25"
-            : isFooter
-              ? "gap-2 text-lg tracking-[0.5px] focus-visible:ring-2 focus-visible:ring-[#00373e]/25 rounded-sm"
-              : `gap-0.5 border-b-2 pb-0.5 text-left text-[18px] font-normal leading-normal tracking-[0.5px] ${
-                  open ? "border-[#00373e]" : "border-transparent hover:border-[#00373e] focus-visible:border-[#00373e]"
-                }`,
-        )}
+        className={localeMenuTriggerClassName(variant, open)}
         id={`${listboxId}-trigger`}
         onClick={handleToggle}
         type="button"
       >
-        {isIcon ? (
-          <Globe aria-hidden className="size-5 shrink-0" strokeWidth={1.75} />
-        ) : isFooter ? (
-          <>
-            <Globe aria-hidden className="size-5 shrink-0" strokeWidth={1.75} />
-            <span>{selectedLabel}</span>
-          </>
-        ) : (
-          <>
-            <span>{selectedLabel}</span>
-            <ChevronDown
-              aria-hidden
-              className={`size-4 shrink-0 text-[#00373e]/55 transition-transform duration-200 ${
-                open ? "-rotate-180" : ""
-              }`}
-              strokeWidth={1.75}
-            />
-          </>
-        )}
+        <LocaleMenuTriggerContent open={open} selectedLabel={selectedLabel} variant={variant} />
       </button>
 
       {open ? (

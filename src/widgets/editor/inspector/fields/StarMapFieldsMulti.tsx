@@ -11,7 +11,7 @@ import { SelectFieldMixed } from "../ui/SelectFieldMixed";
 import { StarMapBoolCheckbox } from "../ui/StarMapBoolCheckbox";
 import { pickUniform } from "../utils/pick-uniform";
 
-import type { StarMapConfig, StarMapElement } from "@/entities/project";
+import type { StarMapElement } from "@/entities/project";
 
 type StarMapFieldsMultiProps = {
   elements: StarMapElement[];
@@ -72,7 +72,7 @@ export const StarMapFieldsMulti = ({ elements, onConfigChange }: StarMapFieldsMu
   const handleShapeChange = useCallback(
     (value: string) =>
       patchAll({
-        shape: value as StarMapConfig["shape"],
+        shape: value,
       }),
     [patchAll],
   );

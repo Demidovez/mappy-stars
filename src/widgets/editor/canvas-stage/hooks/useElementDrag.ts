@@ -1,4 +1,11 @@
-import { type PointerEvent as ReactPointerEvent, type RefObject, useCallback, useRef, useState } from "react";
+import {
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { type EditorElement, type EditorProject } from "@/entities/project";
 import { trackUmamiEvent } from "@/shared/lib/umami";
@@ -48,7 +55,9 @@ export function useElementDrag({
   const dragStateRef = useRef<DragState | null>(null);
   const moveHistoryPrimedRef = useRef(false);
 
-  dragStateRef.current = dragState;
+  useLayoutEffect(() => {
+    dragStateRef.current = dragState;
+  }, [dragState]);
 
   const handlePointerMove = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>) => {

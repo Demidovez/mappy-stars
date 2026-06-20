@@ -4,6 +4,8 @@ import { AuthProvider } from "@/entities/user";
 import { LOCALE_PREFERENCE_KEY, parseLocalePreferenceValue } from "@/shared/lib/i18n/locale-preference";
 import { buildRootMetadata, resolveRequestLocale } from "@/shared/lib/site-metadata";
 import { JsonLd, Providers, UmamiAnalytics } from "@/shared/ui";
+import { AuthModalProvider } from "@/widgets/auth-modal";
+import { MarketingHeaderCompactBootstrap } from "@/widgets/header/MarketingHeaderCompactBootstrap";
 
 import type { Locale } from "@/shared/lib/i18n/dictionaries";
 import type { Metadata, Viewport } from "next";
@@ -29,13 +31,21 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const initialLocale: Locale = fromCookie ?? "en";
 
   return (
-    <html className="font-sans motion-safe:scroll-smooth" lang={initialLocale} suppressHydrationWarning>
+    <html
+      className="font-sans motion-safe:scroll-smooth"
+      data-marketing-header-compact="true"
+      lang={initialLocale}
+      suppressHydrationWarning
+    >
+      <head>
+        <MarketingHeaderCompactBootstrap />
+      </head>
       <body>
         <JsonLd locale={initialLocale} />
         <AuthProvider>
           <UmamiAnalytics />
           <Providers cookiePresent={cookiePresent} initialLocale={initialLocale}>
-            {children}
+            <AuthModalProvider>{children}</AuthModalProvider>
           </Providers>
         </AuthProvider>
       </body>

@@ -45,9 +45,13 @@ export const UserImageInspectorSwatch = ({
 
     let cancelled = false;
 
-    setLoading(true);
-
     const loadPreview = async () => {
+      queueMicrotask(() => {
+        if (!cancelled) {
+          setLoading(true);
+        }
+      });
+
       try {
         const blob = await fetchUserImageBlob(id);
 

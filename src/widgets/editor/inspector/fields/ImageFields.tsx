@@ -4,12 +4,7 @@ import { useCallback, useState } from "react";
 
 import { UserImageGalleryDialog } from "@/features/user-image-gallery";
 import { useLocale } from "@/shared/lib/i18n";
-import {
-  POSTER_BACKGROUND_OBJECT_FITS,
-  POSTER_BACKGROUND_OBJECT_POSITIONS,
-  type PosterBackgroundObjectFit,
-  type PosterBackgroundObjectPosition,
-} from "@/shared/lib/poster-background";
+import { POSTER_BACKGROUND_OBJECT_FITS, POSTER_BACKGROUND_OBJECT_POSITIONS } from "@/shared/lib/poster-background";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Button, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
 
@@ -50,7 +45,7 @@ export const ImageFields = ({ element, user, onConfigChange }: ImageFieldsProps)
   const handleObjectFitChange = useCallback(
     (v: string) => {
       onConfigChange(element.id, {
-        objectFit: v as PosterBackgroundObjectFit,
+        objectFit: v,
       });
     },
     [element.id, onConfigChange],
@@ -59,7 +54,7 @@ export const ImageFields = ({ element, user, onConfigChange }: ImageFieldsProps)
   const handleObjectPositionChange = useCallback(
     (v: string) => {
       onConfigChange(element.id, {
-        objectPosition: v as PosterBackgroundObjectPosition,
+        objectPosition: v,
       });
     },
     [element.id, onConfigChange],

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import { createContext, type ReactNode, useContext, useLayoutEffect, useRef, useState } from "react";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -14,6 +14,8 @@ import {
   MARKETING_HEADER_SHELL_PADDING_COMPACT,
   MARKETING_HEADER_SHELL_PADDING_EXPANDED,
   MARKETING_HEADER_TRANSITION_MS,
+  readMarketingHeaderCompactFromDocument,
+  writeMarketingHeaderCompactToDocument,
 } from "./marketing-layout";
 
 type MarketingHeaderCompactContextValue = {
@@ -41,11 +43,12 @@ type MarketingStickyHeaderProps = {
 };
 
 export const MarketingStickyHeader = ({ children, compact = false, maxWidth }: MarketingStickyHeaderProps) => {
-  const [isCompact, setIsCompact] = useState(false);
+  const [isCompact, setIsCompact] = useState(readMarketingHeaderCompactFromDocument);
+  const [transitionEnabled, setTransitionEnabled] = useState(false);
   const compactLockedRef = useRef(false);
-  const lockTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lockTimeoutRef = useRef<null | ReturnType<typeof setTimeout>>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!compact) {
       return;
     }
@@ -80,11 +83,15 @@ export const MarketingStickyHeader = ({ children, compact = false, maxWidth }: M
       });
     };
 
-    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
+
+    const transitionFrameId = requestAnimationFrame(() => {
+      setTransitionEnabled(true);
+    });
 
     return () => {
       window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(transitionFrameId);
 
       if (lockTimeoutRef.current) {
         clearTimeout(lockTimeoutRef.current);
@@ -92,7 +99,16 @@ export const MarketingStickyHeader = ({ children, compact = false, maxWidth }: M
     };
   }, [compact]);
 
+  useLayoutEffect(() => {
+    if (!compact) {
+      return;
+    }
+
+    writeMarketingHeaderCompactToDocument(isCompact);
+  }, [compact, isCompact]);
+
   const isCompactActive = compact && isCompact;
+  const layoutTransition = compact && transitionEnabled && MARKETING_HEADER_LAYOUT_TRANSITION;
 
   const shellPadding = isCompactActive
     ? MARKETING_HEADER_SHELL_PADDING_COMPACT
@@ -102,19 +118,23 @@ export const MarketingStickyHeader = ({ children, compact = false, maxWidth }: M
     <MarketingHeaderCompactContext.Provider value={{ isCompact: isCompactActive }}>
       <header
         className={cn(
-          "sticky top-0 z-50 w-full bg-[#f7f6f4]/90 backdrop-blur supports-[backdrop-filter]:bg-[#f7f6f4]/80",
-          compact && MARKETING_HEADER_LAYOUT_TRANSITION,
+          "sticky top-0 z-50 w-full bg-[#f7f6f4]/90 backdrop-blur supports-backdrop-filter:bg-[#f7f6f4]/80",
+          compact && layoutTransition,
           shellPadding,
         )}
+        data-marketing-sticky-header=""
+        suppressHydrationWarning
       >
         <div
           className={cn(
             "mx-auto px-4 sm:px-6",
             maxWidth === "1240" ? "max-w-[1240px] lg:px-8" : "max-w-[720px]",
             MARKETING_HEADER_INNER_BASE_CLASS,
-            compact && MARKETING_HEADER_LAYOUT_TRANSITION,
+            layoutTransition,
             isCompactActive ? MARKETING_HEADER_INNER_COMPACT_CLASS : MARKETING_HEADER_INNER_EXPANDED_CLASS,
           )}
+          data-marketing-header-inner=""
+          suppressHydrationWarning
         >
           {children}
         </div>

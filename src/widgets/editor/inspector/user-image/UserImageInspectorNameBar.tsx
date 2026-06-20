@@ -33,6 +33,7 @@ export const UserImageInspectorNameBar = ({
 }: UserImageInspectorNameBarProps) => {
   const trimmedId = imageId.trim();
   const fallbackBase = t(fallbackNameKey);
+  const staticLabel = userImageFileNameWithExt(undefined, undefined, fallbackBase);
   const [fileLabel, setFileLabel] = useState<null | string>(null);
   const [loading, setLoading] = useState(false);
   const rowRef = useRef<HTMLDivElement>(null);
@@ -65,25 +66,20 @@ export const UserImageInspectorNameBar = ({
   }, []);
 
   useEffect(() => {
-    if (!trimmedId) {
-      setFileLabel(null);
-      setLoading(false);
-
-      return;
-    }
-
-    if (!canFetch) {
-      setFileLabel(userImageFileNameWithExt(undefined, undefined, fallbackBase));
-      setLoading(false);
-
+    if (!trimmedId || !canFetch) {
       return;
     }
 
     let cancelled = false;
 
-    setLoading(true);
-
     const loadFileLabel = async () => {
+      queueMicrotask(() => {
+        if (!cancelled) {
+          setFileLabel(null);
+          setLoading(true);
+        }
+      });
+
       try {
         const list = await listUserImages();
 
@@ -96,7 +92,7 @@ export const UserImageInspectorNameBar = ({
         setFileLabel(userImageDisplayFileLabelFromSummary(found, fallbackBase));
       } catch {
         if (!cancelled) {
-          setFileLabel(userImageFileNameWithExt(undefined, undefined, fallbackBase));
+          setFileLabel(staticLabel);
         }
       } finally {
         if (!cancelled) {
@@ -110,10 +106,12 @@ export const UserImageInspectorNameBar = ({
     return () => {
       cancelled = true;
     };
-  }, [canFetch, fallbackBase, trimmedId]);
+  }, [canFetch, fallbackBase, staticLabel, trimmedId]);
 
-  const fullLabel = fileLabel ?? userImageFileNameWithExt(undefined, undefined, fallbackBase);
-  const displayLabel = loading || fileLabel === null ? null : middleEllipsisFileName(fullLabel, charBudget);
+  const fullLabel = !trimmedId || !canFetch ? staticLabel : (fileLabel ?? staticLabel);
+  const isLoading = Boolean(trimmedId && canFetch && loading);
+  const awaitsFetchedLabel = Boolean(trimmedId && canFetch && fileLabel === null);
+  const displayLabel = isLoading || awaitsFetchedLabel ? null : middleEllipsisFileName(fullLabel, charBudget);
 
   return (
     <div className="flex min-h-9 min-w-0 flex-1 items-center gap-1" ref={rowRef}>
@@ -121,7 +119,7 @@ export const UserImageInspectorNameBar = ({
         className="min-w-0 flex-1 truncate whitespace-nowrap text-sm leading-tight text-foreground"
         title={fullLabel}
       >
-        {loading ? (
+        {isLoading ? (
           <span className="inline-flex items-center gap-1.5 text-muted-foreground">
             <Loader2Icon aria-hidden className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none" />
             <span className="sr-only">{t(loadingLabelKey)}</span>
