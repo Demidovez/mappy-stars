@@ -17,7 +17,7 @@ type ProvidersProps = {
 
 export const Providers = ({ children, cookiePresent, initialLocale }: ProvidersProps) => {
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" disableTransitionOnChange enableSystem>
+    <ThemeProvider attribute="class" defaultTheme="light" disableTransitionOnChange enableSystem>
       <TooltipProvider>
         <LocaleProvider cookiePresent={cookiePresent} initialLocale={initialLocale}>
           {children}

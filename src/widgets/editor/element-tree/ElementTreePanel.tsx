@@ -77,7 +77,7 @@ export const ElementTreePanel = ({
   onLayerOrderPreviewChange,
   onLayerOrderDragActiveIdChange,
 }: ElementTreePanelProps) => {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const descriptionText = projectDescription?.trim() ?? "";
   const hasDescription = descriptionText.length > 0;
   const hasLayers = elements.length > 0;
@@ -87,6 +87,7 @@ export const ElementTreePanel = ({
   const projectMeta = useProjectMetaActions({
     projectId,
     isAuthenticated,
+    locale,
     projectName,
     projectDescription,
     onProjectMetaPatched,

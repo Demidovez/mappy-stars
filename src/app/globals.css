@@ -256,15 +256,14 @@
     @apply font-heading;
   }
 
-  /* Rum Raisin is latin-only; Orelega One covers Cyrillic. @theme inline bakes Rum Raisin into
-     `.font-heading`, so overriding `--font-heading` alone does not apply — set family explicitly. */
+  /* Rum Raisin is latin-only; Orelega One covers Cyrillic headings via h1–h6. For `.font-heading`
+     utility, see unlayered `:lang(ru) .font-heading` below (utilities layer beats @layer base). */
   :lang(ru) h1,
   :lang(ru) h2,
   :lang(ru) h3,
   :lang(ru) h4,
   :lang(ru) h5,
-  :lang(ru) h6,
-  :lang(ru) .font-heading {
+  :lang(ru) h6 {
     font-family: "Orelega One", var(--font-sans);
   }
 
@@ -591,7 +590,15 @@
 }
 
 /**
- * Latin display headings (unlayered): beats `@layer base` `:lang(ru)` Orelega overrides.
+ * Cyrillic display headings (unlayered): beats Tailwind `.font-heading` utility (Rum Raisin).
+ * Pair with `.font-heading-latin` for Latin brand copy on the Russian UI.
+ */
+:lang(ru) .font-heading {
+  font-family: "Orelega One", var(--font-sans);
+}
+
+/**
+ * Latin display headings (unlayered): beats `:lang(ru) .font-heading` for English brand copy.
  * Use on English brand copy shown on the Russian UI (e.g. “Free Plan”, “Plus Plan”).
  */
 .font-heading-latin {

@@ -5,6 +5,7 @@
 
 import { getPaymentProviderName, isFreemiusConfigured } from "@/server/config/freemius";
 import { ServiceUnavailableError } from "@/server/http/errors";
+import { API_ERROR } from "@/shared/lib/i18n/error-codes";
 
 import { freemiusProvider } from "./freemius-provider";
 
@@ -51,7 +52,7 @@ const mockProvider: PaymentProvider = {
 export function getPaymentProvider(): PaymentProvider {
   if (getPaymentProviderName() === "freemius") {
     if (!isFreemiusConfigured()) {
-      throw new ServiceUnavailableError("Freemius billing is not configured");
+      throw new ServiceUnavailableError(API_ERROR.BILLING_NOT_CONFIGURED);
     }
 
     return freemiusProvider;

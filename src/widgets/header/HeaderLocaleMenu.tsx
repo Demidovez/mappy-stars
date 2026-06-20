@@ -7,6 +7,7 @@ import { type Locale, LOCALE_NATIVE_NAMES, SUPPORTED_LOCALES, useLocale } from "
 import { cn } from "@/shared/lib/utils";
 
 import { LocaleOptionButton } from "./LocaleOptionButton";
+import { MARKETING_DROPDOWN_LIST_CLASS } from "./marketing-dropdown-styles";
 
 type HeaderLocaleMenuProps = {
   /** `up`: open list above the trigger (e.g. bottom of a drawer). */
@@ -108,7 +109,8 @@ export const HeaderLocaleMenu = ({ variant = "default", listPlacement = "down" }
         <ul
           aria-labelledby={`${listboxId}-trigger`}
           className={cn(
-            "absolute z-100 min-w-[168px] overflow-hidden rounded-[20px] border border-[#00373e]/12 bg-white py-1.5 shadow-[0_12px_40px_rgba(0,55,62,0.12)]",
+            MARKETING_DROPDOWN_LIST_CLASS,
+            "absolute z-100 min-w-[168px]",
             menuAlign === "left" ? "left-0" : "right-0",
             menuPlacement === "up" ? "bottom-full mb-2" : "top-full mt-2",
           )}

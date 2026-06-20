@@ -2,10 +2,13 @@ import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 
 import { deleteProject, updateProject } from "@/shared/api";
+import { resolveApiErrorMessage } from "@/shared/lib/api-errors";
+import { type Locale } from "@/shared/lib/i18n/dictionaries";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
 type ProjectMetaActionsParams = {
   isAuthenticated: boolean;
+  locale: Locale;
   projectDescription: null | string;
   projectId: string;
   projectName: string;
@@ -21,6 +24,7 @@ type ProjectMetaActionsParams = {
 export function useProjectMetaActions({
   projectId,
   isAuthenticated,
+  locale,
   projectName,
   projectDescription,
   onProjectMetaPatched,
@@ -63,11 +67,11 @@ export function useProjectMetaActions({
       trackUmamiEvent("project_rename_save", { source: "editor" });
       setRenameOpen(false);
     } catch (err) {
-      setProjectDialogError(err instanceof Error ? err.message : t("projectUpdateFailed"));
+      setProjectDialogError(resolveApiErrorMessage(err, { locale, t }, "projectUpdateFailed"));
     } finally {
       setRenameSaving(false);
     }
-  }, [renameName, isAuthenticated, projectId, onProjectMetaPatched, t]);
+  }, [renameName, isAuthenticated, locale, projectId, onProjectMetaPatched, t]);
 
   const handleDescriptionSave = useCallback(async () => {
     if (!isAuthenticated) {
@@ -90,11 +94,11 @@ export function useProjectMetaActions({
       trackUmamiEvent("project_description_save", { source: "editor" });
       setDescriptionOpen(false);
     } catch (err) {
-      setProjectDialogError(err instanceof Error ? err.message : t("projectUpdateFailed"));
+      setProjectDialogError(resolveApiErrorMessage(err, { locale, t }, "projectUpdateFailed"));
     } finally {
       setDescriptionSaving(false);
     }
-  }, [isAuthenticated, projectId, descriptionDraft, onProjectMetaPatched, t]);
+  }, [isAuthenticated, locale, projectId, descriptionDraft, onProjectMetaPatched, t]);
 
   const handleDeleteProjectConfirm = useCallback(async () => {
     if (!isAuthenticated) {
@@ -110,11 +114,11 @@ export function useProjectMetaActions({
       setDeleteProjectDialogOpen(false);
       router.push("/projects");
     } catch (err) {
-      setDeleteProjectError(err instanceof Error ? err.message : t("deleteProjectFailed"));
+      setDeleteProjectError(resolveApiErrorMessage(err, { locale, t }, "deleteProjectFailed"));
     } finally {
       setDeleteProjectSaving(false);
     }
-  }, [isAuthenticated, projectId, router, t]);
+  }, [isAuthenticated, locale, projectId, router, t]);
 
   const handleDuplicateProjectSelect = useCallback(() => {
     if (!onDuplicateProject) {

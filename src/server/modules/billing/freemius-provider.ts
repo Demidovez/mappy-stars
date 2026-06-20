@@ -2,6 +2,7 @@ import { getFreemiusConfig, isFreemiusSandbox } from "@/server/config/freemius";
 import { BadRequestError } from "@/server/http/errors";
 import { getFreemius } from "@/server/lib/freemius";
 import * as usersService from "@/server/modules/users/users-service";
+import { API_ERROR } from "@/shared/lib/i18n/error-codes";
 
 import type { CheckoutInput, CheckoutResult, PaymentProvider } from "./payment-provider";
 
@@ -13,7 +14,7 @@ export const freemiusProvider: PaymentProvider = {
     const user = await usersService.findById(input.userId);
 
     if (!user) {
-      throw new BadRequestError("User not found");
+      throw new BadRequestError(API_ERROR.BILLING_USER_NOT_FOUND);
     }
 
     const freemius = getFreemius();

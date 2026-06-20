@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { ApiRequestError, submitContactMessage } from "@/shared/api";
+import { submitContactMessage } from "@/shared/api";
+import { resolveApiErrorDescription } from "@/shared/lib/api-errors";
 import { useLocale } from "@/shared/lib/i18n";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 import { trackUmamiEvent } from "@/shared/lib/umami";
@@ -62,10 +63,9 @@ export const ContactSection = () => {
         trackUmamiEvent("contact_failed");
         reportUnexpectedError(err, { feature: "contact", surface: "client" });
 
-        const description =
-          err instanceof ApiRequestError ? err.message : err instanceof Error ? err.message : undefined;
-
-        toast.error(t("homeContactSubmitError"), { description });
+        toast.error(t("homeContactSubmitError"), {
+          description: resolveApiErrorDescription(err, { locale, t }, "homeContactSubmitError"),
+        });
       } finally {
         setContactSubmitPending(false);
       }

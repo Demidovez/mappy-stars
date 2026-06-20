@@ -14,17 +14,19 @@ const SiteHeaderContent = () => {
 
   return (
     <div className={marketingHeaderRowClass()}>
-      <nav className="relative z-10 hidden flex-1 items-center gap-8 lg:flex lg:gap-10">
+      <nav className="relative z-10 hidden flex-1 items-center gap-8 pointer-events-none lg:flex lg:gap-10">
         <NavLink href="#about">{t("homeNavAbout")}</NavLink>
         <NavLink href="#services">{t("homeNavServices")}</NavLink>
         <NavLink href="#examples">{t("homeNavExamples")}</NavLink>
       </nav>
-      <div className="relative z-10 flex shrink-0 items-center lg:hidden">
+      <div className="relative z-10 flex shrink-0 items-center pointer-events-auto lg:hidden">
         <HomeMobileNav />
       </div>
       <MarketingBrandTitle variant="site" />
-      <div className="relative z-10 hidden flex-1 items-center justify-end lg:flex">
-        <HeaderAuthControl />
+      <div className="relative z-10 hidden flex-1 items-center justify-end pointer-events-none lg:flex">
+        <div className="pointer-events-auto">
+          <HeaderAuthControl />
+        </div>
       </div>
     </div>
   );

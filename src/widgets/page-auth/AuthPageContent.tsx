@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 
 import { useAuth } from "@/entities/user";
 import { cn } from "@/shared/lib";
+import { resolveApiErrorMessage } from "@/shared/lib/api-errors";
 import { useLocale } from "@/shared/lib/i18n";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 import { trackUmamiEvent } from "@/shared/lib/umami";
@@ -16,7 +17,7 @@ export const AuthPageContent = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { register, login, isAuthenticated } = useAuth();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const [mode, setMode] = useState<"login" | "register">("login");
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
@@ -61,11 +62,11 @@ export const AuthPageContent = () => {
     } catch (authError) {
       trackUmamiEvent(mode === "login" ? "auth_login_failed" : "auth_register_failed");
       reportUnexpectedError(authError, { feature: "auth", surface: "client", mode });
-      setError(authError instanceof Error ? authError.message : t("authFailed"));
+      setError(resolveApiErrorMessage(authError, { locale, t }, "authFailed"));
     } finally {
       setIsLoading(false);
     }
-  }, [email, displayName, password, passwordConfirm, mode, t, login, register, searchParams, router]);
+  }, [email, displayName, password, passwordConfirm, mode, locale, t, login, register, searchParams, router]);
 
   const handleSelectLogin = useCallback(() => {
     setMode("login");

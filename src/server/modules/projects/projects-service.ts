@@ -10,6 +10,7 @@ import {
   normalizeCanvasSettings,
   normalizeElements,
 } from "@/server/modules/editor/editor-service";
+import { API_ERROR } from "@/shared/lib/i18n/error-codes";
 
 import { assertGuestProject, getOwnedProject } from "./project-access";
 import { insertElements } from "./project-repository";
@@ -36,13 +37,13 @@ async function assertOwnedUserImage(userId: null | string, imageId: null | strin
   }
 
   if (!userId) {
-    throw new BadRequestError("Invalid poster background image");
+    throw new BadRequestError(API_ERROR.INVALID_POSTER_BACKGROUND);
   }
 
   const image = await userImagesRepo.findByIdForUser(userId, imageId);
 
   if (!image) {
-    throw new BadRequestError("Invalid poster background image");
+    throw new BadRequestError(API_ERROR.INVALID_POSTER_BACKGROUND);
   }
 }
 
@@ -102,7 +103,9 @@ export async function getGuestEditorState(projectId: string, guestToken: string)
 
 export async function updateGuestEditorState(projectId: string, guestToken: string, dto: UpdateEditorStateInput) {
   if (isForceSaveFailure()) {
-    throw new ServiceUnavailableError("Test: forced editor save failure (unset FORCE_EDITOR_SAVE_FAILURE)");
+    throw new ServiceUnavailableError(API_ERROR.SERVICE_UNAVAILABLE, {
+      detail: "Test: forced editor save failure (unset FORCE_EDITOR_SAVE_FAILURE)",
+    });
   }
 
   const project = await assertGuestProject(projectId, guestToken);
@@ -114,7 +117,7 @@ export async function claimGuestProject(projectId: string, guestToken: string, u
   const project = await projectsRepo.findGuestProject(projectId);
 
   if (!project) {
-    throw new NotFoundError("Project not found");
+    throw new NotFoundError(API_ERROR.PROJECT_NOT_FOUND);
   }
 
   if (
@@ -123,7 +126,7 @@ export async function claimGuestProject(projectId: string, guestToken: string, u
     !project.guestTokenHash ||
     !verifyGuestToken(guestToken, project.guestTokenHash)
   ) {
-    throw new ForbiddenError("Invalid or expired guest session");
+    throw new ForbiddenError(API_ERROR.GUEST_SESSION_INVALID);
   }
 
   await projectsRepo.update(projectId, {
@@ -238,7 +241,9 @@ export async function updateProjectMetadata(projectId: string, userId: string, d
 
 export async function updateEditorState(projectId: string, userId: string, dto: UpdateEditorStateInput) {
   if (isForceSaveFailure()) {
-    throw new ServiceUnavailableError("Test: forced editor save failure (unset FORCE_EDITOR_SAVE_FAILURE)");
+    throw new ServiceUnavailableError(API_ERROR.SERVICE_UNAVAILABLE, {
+      detail: "Test: forced editor save failure (unset FORCE_EDITOR_SAVE_FAILURE)",
+    });
   }
 
   const project = await getOwnedProject(projectId, userId);

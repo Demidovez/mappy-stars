@@ -1,6 +1,7 @@
 import * as creditTransactionsRepo from "@/server/db/repositories/credit-transactions";
 import * as usersRepo from "@/server/db/repositories/users";
 import { BadRequestError, InsufficientCreditsError, NotFoundError } from "@/server/http/errors";
+import { API_ERROR } from "@/shared/lib/i18n/error-codes";
 
 export type CreditReason =
   | "export_debit"
@@ -14,7 +15,7 @@ type Metadata = Record<string, unknown>;
 
 function assertPositiveAmount(amount: number): void {
   if (!Number.isFinite(amount) || amount <= 0) {
-    throw new BadRequestError("Credit amount must be positive");
+    throw new BadRequestError(API_ERROR.CREDIT_AMOUNT_POSITIVE);
   }
 }
 
@@ -30,7 +31,7 @@ export async function grantCredits(
   const user = await usersRepo.findById(userId);
 
   if (!user) {
-    throw new NotFoundError("User not found");
+    throw new NotFoundError(API_ERROR.USER_NOT_FOUND);
   }
 
   await creditTransactionsRepo.insert({
@@ -55,7 +56,7 @@ export async function debitCredits(
   const balanceAfter = await usersRepo.decrementCreditsIfEnough(userId, amount);
 
   if (balanceAfter === null) {
-    throw new InsufficientCreditsError("Not enough credits");
+    throw new InsufficientCreditsError(API_ERROR.INSUFFICIENT_CREDITS);
   }
 
   await creditTransactionsRepo.insert({
@@ -73,7 +74,7 @@ export async function getBalance(userId: string): Promise<number> {
   const user = await usersRepo.findById(userId);
 
   if (!user) {
-    throw new NotFoundError("User not found");
+    throw new NotFoundError(API_ERROR.USER_NOT_FOUND);
   }
 
   return user.credits;
@@ -97,7 +98,7 @@ export async function debitCreditsUpTo(
   const user = await usersRepo.findById(userId);
 
   if (!user) {
-    throw new NotFoundError("User not found");
+    throw new NotFoundError(API_ERROR.USER_NOT_FOUND);
   }
 
   const debited = Math.min(user.credits, maxAmount);

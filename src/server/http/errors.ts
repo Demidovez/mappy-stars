@@ -1,87 +1,128 @@
 import { NextResponse } from "next/server";
 
+import { API_ERROR } from "@/shared/lib/i18n/error-codes";
+import { translateKey } from "@/shared/lib/i18n/translate";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 
+import { getRequestLocale } from "./request-locale";
+
+import type { Locale } from "@/shared/lib/i18n/dictionaries";
+
+type AppErrorOptions = {
+  detail?: string | string[];
+  params?: Record<string, number | string>;
+};
+
 /**
- * Mirrors NestJS HttpException bodies: `{ statusCode, message, error }` where
- * `message` is a string (or string[] for validation) and `error` is the HTTP
- * reason phrase. The frontend's `toErrorMessage` reads `message` then `error`.
+ * Mirrors NestJS HttpException bodies: `{ statusCode, message, error, code }` where
+ * `message` is localized for the request locale, `code` is a stable i18n key.
  */
 export class AppError extends Error {
   readonly status: number;
   readonly reason: string;
-  readonly messages: string | string[];
+  readonly code: string;
+  readonly detail?: string | string[];
+  readonly params?: Record<string, number | string>;
 
-  constructor(status: number, message: string | string[], reason: string) {
-    super(Array.isArray(message) ? message.join("\n") : message);
+  constructor(status: number, code: string, reason: string, options?: AppErrorOptions) {
+    const fallbackMessage =
+      typeof options?.detail === "string"
+        ? options.detail
+        : Array.isArray(options?.detail)
+          ? options.detail.join("\n")
+          : translateKey("en", code, options?.params);
+
+    super(fallbackMessage);
     this.name = "AppError";
     this.status = status;
     this.reason = reason;
-    this.messages = message;
+    this.code = code;
+    this.detail = options?.detail;
+    this.params = options?.params;
   }
 
-  get body(): {
+  localizedMessage(locale: Locale): string | string[] {
+    if (this.detail !== undefined) {
+      return this.detail;
+    }
+
+    return translateKey(locale, this.code, this.params);
+  }
+
+  localizedBody(locale: Locale): {
+    code: string;
     error: string;
     message: string | string[];
     statusCode: number;
+    params?: Record<string, number | string>;
   } {
     return {
       statusCode: this.status,
-      message: this.messages,
+      message: this.localizedMessage(locale),
       error: this.reason,
+      code: this.code,
+      ...(this.params ? { params: this.params } : {}),
     };
   }
 }
 
 export class BadRequestError extends AppError {
-  constructor(message: string | string[] = "Bad Request") {
-    super(400, message, "Bad Request");
-  }
-}
-export class UnauthorizedError extends AppError {
-  constructor(message: string | string[] = "Unauthorized") {
-    super(401, message, "Unauthorized");
-  }
-}
-export class ForbiddenError extends AppError {
-  constructor(message: string | string[] = "Forbidden") {
-    super(403, message, "Forbidden");
-  }
-}
-export class NotFoundError extends AppError {
-  constructor(message: string | string[] = "Not Found") {
-    super(404, message, "Not Found");
-  }
-}
-export class ConflictError extends AppError {
-  constructor(message: string | string[] = "Conflict") {
-    super(409, message, "Conflict");
-  }
-}
-export class InsufficientCreditsError extends AppError {
-  constructor(message: string | string[] = "Not enough credits") {
-    super(402, message, "Payment Required");
-  }
-}
-export class TooManyRequestsError extends AppError {
-  constructor(message: string | string[] = "ThrottlerException: Too Many Requests") {
-    super(429, message, "Too Many Requests");
-  }
-}
-export class ServiceUnavailableError extends AppError {
-  constructor(message: string | string[] = "Service Unavailable") {
-    super(503, message, "Service Unavailable");
-  }
-}
-export class BadGatewayError extends AppError {
-  constructor(message: string | string[] = "Bad Gateway") {
-    super(502, message, "Bad Gateway");
+  constructor(code: string = API_ERROR.BAD_REQUEST, options?: AppErrorOptions) {
+    super(400, code, "Bad Request", options);
   }
 }
 
-export function toErrorResponse(err: unknown): NextResponse {
+export class UnauthorizedError extends AppError {
+  constructor(code: string = API_ERROR.AUTH_UNAUTHORIZED, options?: AppErrorOptions) {
+    super(401, code, "Unauthorized", options);
+  }
+}
+
+export class ForbiddenError extends AppError {
+  constructor(code: string = API_ERROR.FORBIDDEN, options?: AppErrorOptions) {
+    super(403, code, "Forbidden", options);
+  }
+}
+
+export class NotFoundError extends AppError {
+  constructor(code: string = API_ERROR.NOT_FOUND, options?: AppErrorOptions) {
+    super(404, code, "Not Found", options);
+  }
+}
+
+export class ConflictError extends AppError {
+  constructor(code: string = API_ERROR.CONFLICT, options?: AppErrorOptions) {
+    super(409, code, "Conflict", options);
+  }
+}
+
+export class InsufficientCreditsError extends AppError {
+  constructor(code: string = API_ERROR.INSUFFICIENT_CREDITS, options?: AppErrorOptions) {
+    super(402, code, "Payment Required", options);
+  }
+}
+
+export class TooManyRequestsError extends AppError {
+  constructor(code: string = API_ERROR.TOO_MANY_REQUESTS, options?: AppErrorOptions) {
+    super(429, code, "Too Many Requests", options);
+  }
+}
+
+export class ServiceUnavailableError extends AppError {
+  constructor(code: string = API_ERROR.SERVICE_UNAVAILABLE, options?: AppErrorOptions) {
+    super(503, code, "Service Unavailable", options);
+  }
+}
+
+export class BadGatewayError extends AppError {
+  constructor(code: string = API_ERROR.SERVICE_UNAVAILABLE, options?: AppErrorOptions) {
+    super(502, code, "Bad Gateway", options);
+  }
+}
+
+export function toErrorResponse(err: unknown, locale: Locale = "en"): NextResponse {
   if (err instanceof AppError) {
-    return NextResponse.json(err.body, { status: err.status });
+    return NextResponse.json(err.localizedBody(locale), { status: err.status });
   }
 
   console.error("[api] unhandled error:", err);
@@ -90,8 +131,9 @@ export function toErrorResponse(err: unknown): NextResponse {
   return NextResponse.json(
     {
       statusCode: 500,
-      message: "Internal Server Error",
+      message: translateKey(locale, API_ERROR.INTERNAL_SERVER_ERROR),
       error: "Internal Server Error",
+      code: API_ERROR.INTERNAL_SERVER_ERROR,
     },
     { status: 500 },
   );
@@ -108,7 +150,10 @@ export function withErrorHandling<Args extends unknown[]>(
     try {
       return await handler(...args);
     } catch (err) {
-      return toErrorResponse(err);
+      const request = args.find((arg): arg is Request => arg instanceof Request);
+      const locale = request ? getRequestLocale(request) : "en";
+
+      return toErrorResponse(err, locale);
     }
   };
 }

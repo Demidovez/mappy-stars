@@ -3,6 +3,7 @@ import { BadRequestError } from "@/server/http/errors";
 import { SubscriptionTier } from "@/server/modules/common/enums";
 import * as creditsService from "@/server/modules/credits/credits-service";
 import * as usersService from "@/server/modules/users/users-service";
+import { API_ERROR } from "@/shared/lib/i18n/error-codes";
 
 import { PLUS_PLAN_CREDITS, PLUS_PLAN_PRICE_USD, TOPUP_CREDITS_PER_UNIT, TOPUP_UNIT_PRICE_USD } from "./credits-config";
 import { resolveCreditsPricing } from "./freemius-pricing";
@@ -15,7 +16,7 @@ export async function getCurrentPlan(userId: string) {
   const user = await usersService.findById(userId);
 
   if (!user) {
-    throw new BadRequestError("User not found");
+    throw new BadRequestError(API_ERROR.BILLING_USER_NOT_FOUND);
   }
 
   return {
@@ -55,12 +56,12 @@ async function fulfillPlusPlan(userId: string, options: FulfillOptions): Promise
   const user = await usersService.findById(userId);
 
   if (!user) {
-    throw new BadRequestError("User not found");
+    throw new BadRequestError(API_ERROR.BILLING_USER_NOT_FOUND);
   }
 
   if (user.subscriptionTier === SubscriptionTier.Plus) {
     if (provider !== FREEMIUS_PROVIDER || !providerRef) {
-      throw new BadRequestError("PLUS plan is already active");
+      throw new BadRequestError(API_ERROR.BILLING_PLUS_ALREADY_ACTIVE);
     }
 
     const newBalance = await creditsService.grantCredits(userId, PLUS_PLAN_CREDITS, "plus_purchase", {
@@ -113,7 +114,7 @@ async function fulfillTopup(userId: string, quantity: number, options: FulfillOp
   const user = await usersService.findById(userId);
 
   if (!user) {
-    throw new BadRequestError("User not found");
+    throw new BadRequestError(API_ERROR.BILLING_USER_NOT_FOUND);
   }
 
   const creditsGranted = quantity * TOPUP_CREDITS_PER_UNIT;
@@ -162,7 +163,7 @@ export async function fulfillPurchaseFromWebhook(
 
   if (existing) {
     if (existing.userId !== userId) {
-      throw new BadRequestError("Sale already fulfilled for a different user");
+      throw new BadRequestError(API_ERROR.BILLING_SALE_WRONG_USER);
     }
 
     const newBalance = await creditsService.getBalance(userId);

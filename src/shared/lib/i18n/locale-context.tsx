@@ -2,13 +2,10 @@
 
 import { type ReactNode, useLayoutEffect, useMemo, useState } from "react";
 
-import { dictionaries, type Locale } from "./dictionaries";
+import { type Locale } from "./dictionaries";
 import { LocaleContext, type LocaleContextValue } from "./locale-context-value";
 import { LOCALE_PREFERENCE_KEY, parseLocalePreferenceValue, writeLocalePreferenceCookie } from "./locale-preference";
-
-function translateKey(locale: Locale, key: string): string {
-  return dictionaries[locale][key] ?? key;
-}
+import { translateKey } from "./translate";
 
 type LocaleProviderProps = {
   children: ReactNode;

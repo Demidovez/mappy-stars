@@ -2,6 +2,7 @@ import * as creditTransactionsRepo from "@/server/db/repositories/credit-transac
 import * as usersRepo from "@/server/db/repositories/users";
 import { ConflictError } from "@/server/http/errors";
 import { FREE_SIGNUP_CREDITS } from "@/server/modules/billing/credits-config";
+import { API_ERROR } from "@/shared/lib/i18n/error-codes";
 
 import { normalizeEmail } from "./normalize-email";
 
@@ -33,7 +34,7 @@ async function findExistingUser(input: CreateUserInput): Promise<null | UserRow>
   const byEmail = await usersRepo.findByEmail(input.email);
 
   if (byId && byEmail && byId.id !== byEmail.id) {
-    throw new ConflictError("Account email is linked to a different profile");
+    throw new ConflictError(API_ERROR.ACCOUNT_EMAIL_LINKED);
   }
 
   return byId ?? byEmail;
@@ -95,7 +96,7 @@ export async function ensureUser(input: CreateUserInput): Promise<UserRow> {
 
   if (existing) {
     if (existing.id !== normalized.id) {
-      throw new ConflictError("Account email is linked to a different profile");
+      throw new ConflictError(API_ERROR.ACCOUNT_EMAIL_LINKED);
     }
 
     if (normalized.displayName && normalized.displayName !== existing.displayName) {

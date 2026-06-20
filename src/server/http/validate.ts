@@ -1,5 +1,7 @@
 import { type z, type ZodType } from "zod";
 
+import { API_ERROR } from "@/shared/lib/i18n/error-codes";
+
 import { BadRequestError } from "./errors";
 
 /**
@@ -29,7 +31,7 @@ export async function parseJson<T>(req: Request, schema: ZodType<T>): Promise<T>
   const result = schema.safeParse(raw);
 
   if (!result.success) {
-    throw new BadRequestError(flattenZodError(result.error));
+    throw new BadRequestError(API_ERROR.VALIDATION_FAILED, { detail: flattenZodError(result.error) });
   }
 
   return result.data;
@@ -46,7 +48,7 @@ export function parseQuery<T>(req: Request, schema: ZodType<T>): T {
   const result = schema.safeParse(obj);
 
   if (!result.success) {
-    throw new BadRequestError(flattenZodError(result.error));
+    throw new BadRequestError(API_ERROR.VALIDATION_FAILED, { detail: flattenZodError(result.error) });
   }
 
   return result.data;

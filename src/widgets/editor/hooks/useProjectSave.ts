@@ -3,6 +3,8 @@ import { toast } from "sonner";
 
 import { type EditorAction, type EditorProject, type EditorState } from "@/entities/project";
 import { refreshProjectStarMapImage } from "@/shared/api";
+import { resolveApiErrorMessage } from "@/shared/lib/api-errors";
+import { type Locale } from "@/shared/lib/i18n/dictionaries";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 
 type SaveFn = (project: EditorProject) => Promise<EditorProject>;
@@ -10,6 +12,7 @@ type SaveFn = (project: EditorProject) => Promise<EditorProject>;
 export type FlushSaveFn = (project: EditorProject, silent: boolean) => Promise<EditorProject>;
 
 type ProjectSaveParams = {
+  locale: Locale;
   save: SaveFn;
   sessionRef: RefObject<unknown>;
   stateRef: RefObject<EditorState>;
@@ -26,7 +29,7 @@ type ProjectSaveParams = {
  * latest `flushSave` without a render-order dependency) and the shared
  * `pendingStarMapRasterRefreshRef` flag consumed here and set by the resize logic.
  */
-export function useProjectSave({ stateRef, sessionRef, dispatchRaw, save, t, setFeedback }: ProjectSaveParams) {
+export function useProjectSave({ stateRef, sessionRef, dispatchRaw, save, locale, t, setFeedback }: ProjectSaveParams) {
   const saveRef = useRef(save);
   const saveErrorToastIdRef = useRef<null | number>(null);
   const saveErrorToastSeqRef = useRef(0);
@@ -85,7 +88,7 @@ export function useProjectSave({ stateRef, sessionRef, dispatchRaw, save, t, set
     } catch (saveError) {
       reportUnexpectedError(saveError, { feature: "editor", surface: "client", action: "save" });
 
-      const message = saveError instanceof Error ? saveError.message : "Save failed";
+      const message = resolveApiErrorMessage(saveError, { locale, t }, "saveFailed");
 
       dismissSaveErrorToast();
 

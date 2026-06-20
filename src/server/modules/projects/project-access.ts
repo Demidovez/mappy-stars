@@ -1,5 +1,6 @@
 import { verifyGuestToken } from "@/server/auth/guest-token";
 import { ForbiddenError, NotFoundError } from "@/server/http/errors";
+import { API_ERROR } from "@/shared/lib/i18n/error-codes";
 
 import { loadGuestProject, loadOwnedProject } from "./project-repository";
 import { sortElements } from "./project-serializers";
@@ -10,7 +11,7 @@ export async function getOwnedProject(projectId: string, userId: string): Promis
   const project = await loadOwnedProject(projectId, userId);
 
   if (!project) {
-    throw new NotFoundError("Project not found");
+    throw new NotFoundError(API_ERROR.PROJECT_NOT_FOUND);
   }
 
   project.elements = sortElements(project.elements);
@@ -22,7 +23,7 @@ export async function assertGuestProject(projectId: string, guestToken: string):
   const project = await loadGuestProject(projectId);
 
   if (!project) {
-    throw new NotFoundError("Project not found");
+    throw new NotFoundError(API_ERROR.PROJECT_NOT_FOUND);
   }
 
   if (
@@ -31,7 +32,7 @@ export async function assertGuestProject(projectId: string, guestToken: string):
     !project.guestTokenHash ||
     !verifyGuestToken(guestToken, project.guestTokenHash)
   ) {
-    throw new ForbiddenError("Invalid or expired guest session");
+    throw new ForbiddenError(API_ERROR.GUEST_SESSION_INVALID);
   }
 
   project.elements = sortElements(project.elements);

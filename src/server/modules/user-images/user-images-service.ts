@@ -11,6 +11,7 @@ import * as projectsRepo from "@/server/db/repositories/projects";
 import * as userImagesRepo from "@/server/db/repositories/user-images";
 import { type UserImageRow } from "@/server/db/types";
 import { BadRequestError, NotFoundError } from "@/server/http/errors";
+import { API_ERROR } from "@/shared/lib/i18n/error-codes";
 
 import {
   extensionForMime,
@@ -61,27 +62,29 @@ export async function createFromUpload(userId: string, file: UploadFile): Promis
   const mime = file.mimetype.toLowerCase();
 
   if (!USER_IMAGE_ALLOWED_MIME_TYPES.has(mime)) {
-    throw new BadRequestError("Unsupported image type");
+    throw new BadRequestError(API_ERROR.IMAGE_UNSUPPORTED_TYPE);
   }
 
   const ext = extensionForMime(mime);
 
   if (!ext) {
-    throw new BadRequestError("Unsupported image type");
+    throw new BadRequestError(API_ERROR.IMAGE_UNSUPPORTED_TYPE);
   }
 
   if (file.size > USER_IMAGE_MAX_BYTES) {
-    throw new BadRequestError(`Image must be at most ${USER_IMAGE_MAX_BYTES / (1024 * 1024)} MB`);
+    throw new BadRequestError(API_ERROR.IMAGE_TOO_LARGE, {
+      params: { maxMb: USER_IMAGE_MAX_BYTES / (1024 * 1024) },
+    });
   }
 
   const uploadBody = file.buffer.length > 0 ? file.buffer : null;
 
   if (!uploadBody) {
-    throw new BadRequestError("Empty upload");
+    throw new BadRequestError(API_ERROR.IMAGE_EMPTY_UPLOAD);
   }
 
   if (!matchesDeclaredMime(uploadBody, mime)) {
-    throw new BadRequestError("Unsupported image type");
+    throw new BadRequestError(API_ERROR.IMAGE_UNSUPPORTED_TYPE);
   }
 
   const displayName = sanitizeDisplayName(file.originalname);
@@ -97,7 +100,9 @@ export async function createFromUpload(userId: string, file: UploadFile): Promis
   } catch (error) {
     const message = error instanceof Error ? error.message : "Upload failed";
 
-    throw new Error(`Failed to upload image: ${message}`);
+    throw new BadRequestError(API_ERROR.IMAGE_UPLOAD_FAILED, {
+      detail: `Failed to upload image: ${message}`,
+    });
   }
 
   try {
@@ -123,13 +128,13 @@ export async function updateDisplayName(userId: string, imageId: string, display
   const row = await userImagesRepo.findByIdForUser(userId, imageId);
 
   if (!row) {
-    throw new NotFoundError("Image not found");
+    throw new NotFoundError(API_ERROR.IMAGE_NOT_FOUND);
   }
 
   const nextName = displayName.trim().slice(0, 255);
 
   if (nextName.length === 0) {
-    throw new BadRequestError("displayName must not be empty");
+    throw new BadRequestError(API_ERROR.IMAGE_DISPLAY_NAME_EMPTY);
   }
 
   return userImagesRepo.updateDisplayName(imageId, nextName);
@@ -139,7 +144,7 @@ export async function remove(userId: string, imageId: string): Promise<void> {
   const row = await userImagesRepo.findByIdForUser(userId, imageId);
 
   if (!row) {
-    throw new NotFoundError("Image not found");
+    throw new NotFoundError(API_ERROR.IMAGE_NOT_FOUND);
   }
 
   await userImagesRepo.remove(imageId);
@@ -170,7 +175,7 @@ export async function getFileStreamForOwner(
   const row = await userImagesRepo.findByIdForUser(userId, imageId);
 
   if (!row) {
-    throw new NotFoundError("Image not found");
+    throw new NotFoundError(API_ERROR.IMAGE_NOT_FOUND);
   }
 
   const buffer = await downloadBuffer(row.storageFileId);

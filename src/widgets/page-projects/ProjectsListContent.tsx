@@ -11,6 +11,7 @@ import {
   type ProjectSummary,
   updateProject,
 } from "@/shared/api";
+import { resolveApiErrorDescription, resolveApiErrorMessage } from "@/shared/lib/api-errors";
 import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Button, Card, CardContent, Skeleton } from "@/shared/ui";
@@ -138,11 +139,11 @@ export const ProjectsListContent = () => {
       trackUmamiEvent("project_rename_save", { source: "projects_list" });
       setRenameTarget(null);
     } catch (err) {
-      setProjectDialogError(err instanceof Error ? err.message : t("projectUpdateFailed"));
+      setProjectDialogError(resolveApiErrorMessage(err, { locale, t }, "projectUpdateFailed"));
     } finally {
       setRenameSaving(false);
     }
-  }, [renameTarget, renameName, session, t]);
+  }, [renameTarget, renameName, session, locale, t]);
 
   const handleDescriptionCancelClick = useCallback(() => {
     setDescriptionTarget(null);
@@ -165,11 +166,11 @@ export const ProjectsListContent = () => {
       trackUmamiEvent("project_description_save", { source: "projects_list" });
       setDescriptionTarget(null);
     } catch (err) {
-      setProjectDialogError(err instanceof Error ? err.message : t("projectUpdateFailed"));
+      setProjectDialogError(resolveApiErrorMessage(err, { locale, t }, "projectUpdateFailed"));
     } finally {
       setDescriptionSaving(false);
     }
-  }, [descriptionTarget, descriptionDraft, session, t]);
+  }, [descriptionTarget, descriptionDraft, session, locale, t]);
 
   const handleDeleteCancelClick = useCallback(() => {
     setDeleteTarget(null);
@@ -191,13 +192,13 @@ export const ProjectsListContent = () => {
       setDeleteTarget(null);
       setProjects((prev) => prev.filter((p) => p.id !== removedId));
     } catch (err) {
-      const msg = err instanceof Error ? err.message : t("deleteProjectFailed");
-
-      toast.error(t("deleteProjectFailed"), { description: msg });
+      toast.error(resolveApiErrorMessage(err, { locale, t }, "deleteProjectFailed"), {
+        description: resolveApiErrorDescription(err, { locale, t }, "deleteProjectFailed"),
+      });
     } finally {
       setDeleteSaving(false);
     }
-  }, [deleteTarget, session, t]);
+  }, [deleteTarget, session, locale, t]);
 
   const handleCardDuplicate = useCallback(
     async (project: ProjectSummary) => {
@@ -211,9 +212,9 @@ export const ProjectsListContent = () => {
         trackUmamiEvent("project_duplicate", { source: "list" });
         router.push(`/projects/${duplicated.id}`);
       } catch (err) {
-        const msg = err instanceof Error ? err.message : t("duplicateProjectFailed");
-
-        toast.error(t("duplicateProjectFailed"), { description: msg });
+        toast.error(resolveApiErrorMessage(err, { locale, t }, "duplicateProjectFailed"), {
+          description: resolveApiErrorDescription(err, { locale, t }, "duplicateProjectFailed"),
+        });
       } finally {
         setDuplicatingProjectId(null);
       }
