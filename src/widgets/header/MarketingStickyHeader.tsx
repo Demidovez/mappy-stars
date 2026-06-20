@@ -5,16 +5,15 @@ import { createContext, type ReactNode, useContext, useLayoutEffect, useRef, use
 import { cn } from "@/shared/lib/utils";
 
 import {
+  getInitialMarketingHeaderCompact,
   MARKETING_HEADER_INNER_BASE_CLASS,
   MARKETING_HEADER_INNER_COMPACT_CLASS,
   MARKETING_HEADER_INNER_EXPANDED_CLASS,
   MARKETING_HEADER_LAYOUT_TRANSITION,
-  MARKETING_HEADER_SCROLL_COMPACT_ENTER,
-  MARKETING_HEADER_SCROLL_COMPACT_EXIT,
   MARKETING_HEADER_SHELL_PADDING_COMPACT,
   MARKETING_HEADER_SHELL_PADDING_EXPANDED,
   MARKETING_HEADER_TRANSITION_MS,
-  readMarketingHeaderCompactFromDocument,
+  resolveMarketingHeaderCompactFromScroll,
   writeMarketingHeaderCompactToDocument,
 } from "./marketing-layout";
 
@@ -28,14 +27,6 @@ const MarketingHeaderCompactContext = createContext<MarketingHeaderCompactContex
 
 export const useMarketingHeaderCompact = () => useContext(MarketingHeaderCompactContext);
 
-function resolveCompactScrollState(scrollY: number, isCompact: boolean) {
-  if (isCompact) {
-    return scrollY > MARKETING_HEADER_SCROLL_COMPACT_EXIT;
-  }
-
-  return scrollY > MARKETING_HEADER_SCROLL_COMPACT_ENTER;
-}
-
 type MarketingStickyHeaderProps = {
   children: ReactNode;
   maxWidth: "720" | "1240";
@@ -43,7 +34,7 @@ type MarketingStickyHeaderProps = {
 };
 
 export const MarketingStickyHeader = ({ children, compact = false, maxWidth }: MarketingStickyHeaderProps) => {
-  const [isCompact, setIsCompact] = useState(readMarketingHeaderCompactFromDocument);
+  const [isCompact, setIsCompact] = useState(() => (compact ? getInitialMarketingHeaderCompact() : false));
   const [transitionEnabled, setTransitionEnabled] = useState(false);
   const compactLockedRef = useRef(false);
   const lockTimeoutRef = useRef<null | ReturnType<typeof setTimeout>>(null);
@@ -71,7 +62,7 @@ export const MarketingStickyHeader = ({ children, compact = false, maxWidth }: M
       }
 
       setIsCompact((current) => {
-        const next = resolveCompactScrollState(window.scrollY, current);
+        const next = resolveMarketingHeaderCompactFromScroll(window.scrollY, current);
 
         if (next === current) {
           return current;

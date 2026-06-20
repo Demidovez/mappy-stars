@@ -17,3 +17,8 @@ div[id^="fs-checkout-page-"][id$="-wrapper"]:has(iframe:not(.show)) {
   visibility: hidden !important;
   pointer-events: none !important;
 }
+
+/* Above our dialog backdrop/content (z-50) so checkout stays clickable with modal={false}. */
+div[id^="fs-checkout-page-"][id$="-wrapper"] {
+  z-index: 60 !important;
+}

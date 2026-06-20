@@ -14,7 +14,7 @@ type MarketingBrandTitleProps = {
 const titleLayoutClass: Record<MarketingBrandTitleVariant, string> = {
   "auth-desktop": "text-center",
   "auth-mobile": "max-w-[calc(100%-5rem)] truncate text-center lg:max-w-none lg:overflow-visible",
-  site: "max-w-[calc(100%-4rem)] truncate text-center lg:max-w-none lg:overflow-visible",
+  site: "max-w-[calc(100%-12rem)] truncate text-center lg:max-w-none lg:overflow-visible",
 };
 
 function scrollToTop() {

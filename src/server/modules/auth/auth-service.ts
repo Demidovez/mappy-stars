@@ -26,6 +26,8 @@ export function serializeUser(user: UserRow) {
     id: user.id,
     email: user.email,
     displayName: user.displayName,
+    avatarUrl: user.avatarUrl,
+    avatarColor: user.avatarColor,
     subscriptionTier: user.subscriptionTier,
     credits: user.credits,
     promoCodeActivatedAt: user.promoCodeActivatedAt,

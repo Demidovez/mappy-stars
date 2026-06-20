@@ -1,6 +1,16 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type PointerEvent as ReactPointerEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 const CAROUSEL_GAP_REM = 1.5;
+const SWIPE_AXIS_LOCK_PX = 10;
+const SWIPE_COMMIT_RATIO = 0.2;
 const MEDIA_SM = "(min-width: 640px)";
 const MEDIA_LG = "(min-width: 1024px)";
 
@@ -54,6 +64,13 @@ function subscribeVisibleCount(onStoreChange: () => void): () => void {
   };
 }
 
+type SwipeGestureState = {
+  axis: "horizontal" | "none" | "vertical";
+  pointerId: number;
+  startX: number;
+  startY: number;
+};
+
 type UseResourceExamplesCarouselArgs = {
   itemCount: number;
 };
@@ -63,8 +80,11 @@ export function useResourceExamplesCarousel({ itemCount }: UseResourceExamplesCa
   const [index, setIndex] = useState(() => getCarouselOffsets(getVisibleCountSnapshot(), itemCount).startIndex);
   const [progressIndex, setProgressIndex] = useState(0);
   const [animate, setAnimate] = useState(true);
+  const [dragOffsetPx, setDragOffsetPx] = useState(0);
   const [reduceMotion, setReduceMotion] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
   const skipTransitionRef = useRef(false);
+  const swipeRef = useRef<null | SwipeGestureState>(null);
   const previousVisibleCountRef = useRef(visibleCount);
   const { loopResetIndex, startIndex } = getCarouselOffsets(visibleCount, itemCount);
   const maxIndex = Math.max(0, itemCount - visibleCount);
@@ -80,6 +100,8 @@ export function useResourceExamplesCarousel({ itemCount }: UseResourceExamplesCa
     const nextMaxIndex = Math.max(0, itemCount - visibleCount);
 
     previousVisibleCountRef.current = visibleCount;
+    swipeRef.current = null;
+    setDragOffsetPx(0);
     setIndex(nextOffsets.startIndex);
     setProgressIndex((current) => Math.min(current, nextMaxIndex));
   }, [itemCount, visibleCount]);
@@ -161,6 +183,108 @@ export function useResourceExamplesCarousel({ itemCount }: UseResourceExamplesCa
     setIndex(index - 1);
   }, [index, itemCount, jumpWithoutAnimation, loopResetIndex, maxIndex, startIndex]);
 
+  const swipeEnabled = visibleCount === 1;
+
+  const finishSwipe = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      const swipe = swipeRef.current;
+
+      if (swipe?.pointerId !== event.pointerId) {
+        return;
+      }
+
+      const wasHorizontal = swipe.axis === "horizontal";
+
+      swipeRef.current = null;
+
+      if (!wasHorizontal) {
+        return;
+      }
+
+      const dx = event.clientX - swipe.startX;
+      const containerWidth = containerRef.current?.offsetWidth ?? 0;
+      const threshold = containerWidth * SWIPE_COMMIT_RATIO;
+
+      setDragOffsetPx(0);
+      setAnimate(true);
+
+      if (dx < -threshold) {
+        showNext();
+      } else if (dx > threshold) {
+        showPrev();
+      }
+    },
+    [showNext, showPrev],
+  );
+
+  const handlePointerDown = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (!swipeEnabled || event.button !== 0) {
+        return;
+      }
+
+      swipeRef.current = {
+        axis: "none",
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+      };
+
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        /* */
+      }
+    },
+    [swipeEnabled],
+  );
+
+  const handlePointerMove = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+    const swipe = swipeRef.current;
+
+    if (swipe?.pointerId !== event.pointerId) {
+      return;
+    }
+
+    const dx = event.clientX - swipe.startX;
+    const dy = event.clientY - swipe.startY;
+
+    if (swipe.axis === "none") {
+      if (Math.abs(dx) < SWIPE_AXIS_LOCK_PX && Math.abs(dy) < SWIPE_AXIS_LOCK_PX) {
+        return;
+      }
+
+      if (Math.abs(dy) > Math.abs(dx)) {
+        swipe.axis = "vertical";
+
+        return;
+      }
+
+      swipe.axis = "horizontal";
+      setAnimate(false);
+    }
+
+    if (swipe.axis === "vertical") {
+      return;
+    }
+
+    setDragOffsetPx(dx);
+  }, []);
+
+  const handlePointerUp = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      finishSwipe(event);
+    },
+    [finishSwipe],
+  );
+
+  const handlePointerCancel = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      finishSwipe(event);
+    },
+    [finishSwipe],
+  );
+
   const handleTransitionEnd = useCallback(
     (event: React.TransitionEvent<HTMLDivElement>) => {
       if (event.propertyName !== "transform") {
@@ -184,11 +308,18 @@ export function useResourceExamplesCarousel({ itemCount }: UseResourceExamplesCa
 
   return {
     animate: animate && !reduceMotion,
+    containerRef,
+    dragOffsetPx,
+    handlePointerCancel,
+    handlePointerDown,
+    handlePointerMove,
+    handlePointerUp,
     handleTransitionEnd,
     progress,
     showNext,
     showPrev,
     slideWidthCss,
+    swipeEnabled,
     trackItems,
     translateX,
     visibleCount,

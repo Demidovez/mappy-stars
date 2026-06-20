@@ -1,6 +1,8 @@
 import type { ProjectElementType, SubscriptionTier } from "@/server/modules/common/enums";
 
 export interface UserRow {
+  avatarColor: null | string;
+  avatarUrl: null | string;
   createdAt: Date;
   credits: number;
   displayName: null | string;

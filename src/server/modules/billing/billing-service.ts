@@ -6,7 +6,7 @@ import * as usersService from "@/server/modules/users/users-service";
 import { API_ERROR } from "@/shared/lib/i18n/error-codes";
 
 import { PLUS_PLAN_CREDITS, PLUS_PLAN_PRICE_USD, TOPUP_CREDITS_PER_UNIT, TOPUP_UNIT_PRICE_USD } from "./credits-config";
-import { resolveCreditsPricing } from "./freemius-pricing";
+import { findTopupOption, resolveCreditsPricing } from "./freemius-pricing";
 import { type CheckoutKind, getPaymentProvider } from "./payment-provider";
 import { type CheckoutInputDto } from "./schemas";
 
@@ -33,6 +33,7 @@ export async function getPublicPricing() {
 
 interface FulfillOptions {
   amountUsdCents?: number;
+  credits?: number;
   offerCode?: null | string;
   provider?: string;
   providerRef?: null | string;
@@ -46,6 +47,7 @@ interface FulfillResult {
 async function fulfillPlusPlan(userId: string, options: FulfillOptions): Promise<FulfillResult> {
   const provider = options.provider ?? "mock";
   const providerRef = options.providerRef ?? null;
+  const creditsGranted = options.credits ?? PLUS_PLAN_CREDITS;
   const amountUsdCents = options.amountUsdCents ?? PLUS_PLAN_PRICE_USD * 100;
 
   const purchaseMeta = {
@@ -64,7 +66,7 @@ async function fulfillPlusPlan(userId: string, options: FulfillOptions): Promise
       throw new BadRequestError(API_ERROR.BILLING_PLUS_ALREADY_ACTIVE);
     }
 
-    const newBalance = await creditsService.grantCredits(userId, PLUS_PLAN_CREDITS, "plus_purchase", {
+    const newBalance = await creditsService.grantCredits(userId, creditsGranted, "plus_purchase", {
       ...purchaseMeta,
       repeatPurchase: true,
     });
@@ -74,18 +76,18 @@ async function fulfillPlusPlan(userId: string, options: FulfillOptions): Promise
       kind: "plus_plan",
       quantity: 1,
       amountUsdCents,
-      creditsGranted: PLUS_PLAN_CREDITS,
+      creditsGranted,
       provider,
       providerRef,
     });
 
-    return { creditsGranted: PLUS_PLAN_CREDITS, newBalance };
+    return { creditsGranted, newBalance };
   }
 
   await usersService.updateSubscriptionTier(userId, SubscriptionTier.Plus);
   await billingRepo.endActiveSubscriptions(userId);
 
-  const newBalance = await creditsService.grantCredits(userId, PLUS_PLAN_CREDITS, "plus_purchase", purchaseMeta);
+  const newBalance = await creditsService.grantCredits(userId, creditsGranted, "plus_purchase", purchaseMeta);
 
   await billingRepo.insertSubscription({
     userId,
@@ -99,25 +101,34 @@ async function fulfillPlusPlan(userId: string, options: FulfillOptions): Promise
     kind: "plus_plan",
     quantity: 1,
     amountUsdCents,
-    creditsGranted: PLUS_PLAN_CREDITS,
+    creditsGranted,
     provider,
     providerRef,
   });
 
-  return { creditsGranted: PLUS_PLAN_CREDITS, newBalance };
+  return { creditsGranted, newBalance };
 }
 
-async function fulfillTopup(userId: string, quantity: number, options: FulfillOptions): Promise<FulfillResult> {
+async function fulfillTopup(
+  userId: string,
+  quantity: number,
+  options: FulfillOptions & { credits?: number } = {},
+): Promise<FulfillResult> {
   const provider = options.provider ?? "mock";
   const providerRef = options.providerRef ?? null;
-  const amountUsdCents = options.amountUsdCents ?? quantity * TOPUP_UNIT_PRICE_USD * 100;
+  const creditsGranted = options.credits ?? quantity * TOPUP_CREDITS_PER_UNIT;
+
+  const amountUsdCents =
+    options.amountUsdCents ??
+    (options.credits
+      ? Math.round((creditsGranted / TOPUP_CREDITS_PER_UNIT) * TOPUP_UNIT_PRICE_USD * 100)
+      : quantity * TOPUP_UNIT_PRICE_USD * 100);
+
   const user = await usersService.findById(userId);
 
   if (!user) {
     throw new BadRequestError(API_ERROR.BILLING_USER_NOT_FOUND);
   }
-
-  const creditsGranted = quantity * TOPUP_CREDITS_PER_UNIT;
 
   const newBalance = await creditsService.grantCredits(userId, creditsGranted, "topup_purchase", {
     quantity,
@@ -142,7 +153,7 @@ async function fulfillPurchase(
   userId: string,
   kind: CheckoutKind,
   quantity: number,
-  options: FulfillOptions = {},
+  options: FulfillOptions & { credits?: number } = {},
 ): Promise<FulfillResult> {
   if (kind === "plus_plan") {
     return fulfillPlusPlan(userId, options);
@@ -158,6 +169,7 @@ export async function fulfillPurchaseFromWebhook(
   providerRef: string,
   amountUsdCents: number,
   offerCode: null | string = null,
+  credits?: number,
 ): Promise<FulfillResult> {
   const existing = await billingRepo.findPaymentByProviderRef(FREEMIUS_PROVIDER, providerRef);
 
@@ -176,6 +188,7 @@ export async function fulfillPurchaseFromWebhook(
     providerRef,
     amountUsdCents,
     offerCode,
+    credits,
   });
 }
 
@@ -210,9 +223,40 @@ export async function revokePurchaseFromWebhook(saleId: string): Promise<void> {
 }
 
 export async function checkout(userId: string, dto: CheckoutInputDto) {
-  const quantity = dto.kind === "credits_topup" ? (dto.quantity ?? 1) : 1;
+  const pricing = await resolveCreditsPricing();
+
+  let quantity = 1;
+  let pricingId: string | undefined;
+  let topupCredits: number | undefined;
+  let topupAmountUsdCents: number | undefined;
+
+  if (dto.kind === "credits_topup") {
+    if (dto.pricingId) {
+      const option = findTopupOption(pricing, dto.pricingId);
+
+      if (!option) {
+        throw new BadRequestError(API_ERROR.BAD_REQUEST, { detail: "Unknown top-up pricing tier" });
+      }
+
+      pricingId = option.pricingId;
+      topupCredits = option.credits;
+      quantity = 1;
+      topupAmountUsdCents = Math.round(option.priceUsd * 100);
+    } else {
+      quantity = dto.quantity ?? 1;
+      topupCredits = quantity * TOPUP_CREDITS_PER_UNIT;
+    }
+  }
+
   const provider = getPaymentProvider();
-  const result = await provider.createCheckout({ userId, kind: dto.kind, quantity });
+
+  const result = await provider.createCheckout({
+    userId,
+    kind: dto.kind,
+    quantity,
+    pricingId,
+    topupCredits,
+  });
 
   if (result.status === "overlay") {
     return {
@@ -222,7 +266,11 @@ export async function checkout(userId: string, dto: CheckoutInputDto) {
     };
   }
 
-  const { newBalance } = await fulfillPurchase(userId, dto.kind, quantity);
+  const { newBalance } = await fulfillPurchase(userId, dto.kind, quantity, {
+    credits: topupCredits,
+    amountUsdCents: topupAmountUsdCents,
+  });
+
   const user = await usersService.findById(userId);
 
   return {

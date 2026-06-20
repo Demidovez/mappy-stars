@@ -331,12 +331,19 @@ export async function saveEditorState(project: EditorProject, guestToken?: null 
   });
 }
 
+export interface TopupPricingOption {
+  credits: number;
+  priceUsd: number;
+  pricingId: string;
+}
+
 export interface CreditsPricing {
   exportCost: number;
   freeSignupCredits: number;
   plusCredits: number;
   plusPriceUsd: number;
   topupCredits: number;
+  topupOptions: TopupPricingOption[];
   topupUnitPriceUsd: number;
 }
 
@@ -368,7 +375,22 @@ export type CheckoutResponse =
   | { checkoutOptions: FreemiusCheckoutOptions; freemiusClient: FreemiusClientConfig; status: "overlay" }
   | { credits: number; currentTier: string; status: "completed" };
 
-export async function purchaseCheckout(payload: { kind: "credits_topup" | "plus_plan"; quantity?: number }) {
+export async function syncBillingPurchase(licenseId: string) {
+  return authorizedJsonRequest<{
+    credits: number;
+    creditsGranted: number;
+    currentTier: string;
+  }>("/billing/sync", {
+    method: "POST",
+    body: JSON.stringify({ licenseId }),
+  });
+}
+
+export async function purchaseCheckout(payload: {
+  kind: "credits_topup" | "plus_plan";
+  pricingId?: string;
+  quantity?: number;
+}) {
   return authorizedJsonRequest<CheckoutResponse>("/billing/checkout", {
     method: "POST",
     body: JSON.stringify(payload),

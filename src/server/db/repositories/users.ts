@@ -13,6 +13,8 @@ function parseUser(row: AppwriteRow): UserRow {
 
   return {
     ...base,
+    avatarColor: (row.avatarColor as null | string | undefined) ?? null,
+    avatarUrl: (row.avatarUrl as null | string | undefined) ?? null,
     displayName: (row.displayName as null | string | undefined) ?? null,
     subscriptionTier: base.subscriptionTier,
     credits: Number(row.credits ?? 0),
@@ -55,6 +57,7 @@ export async function findByEmail(email: string): Promise<null | UserRow> {
 export async function insert(input: {
   email: string;
   id: string;
+  avatarColor?: null | string;
   credits?: number;
   displayName?: null | string;
   subscriptionTier?: SubscriptionTier;
@@ -66,6 +69,8 @@ export async function insert(input: {
     tableId: TableId.users,
     rowId: input.id,
     data: toRowData({
+      avatarColor: input.avatarColor ?? null,
+      avatarUrl: null,
       email: input.email.toLowerCase(),
       displayName: input.displayName ?? null,
       subscriptionTier: input.subscriptionTier ?? "FREE",
@@ -81,7 +86,9 @@ export async function insert(input: {
 
 export async function update(
   id: string,
-  patch: Partial<Pick<UserRow, "credits" | "displayName" | "promoCodeActivatedAt" | "subscriptionTier">>,
+  patch: Partial<
+    Pick<UserRow, "avatarColor" | "avatarUrl" | "credits" | "displayName" | "promoCodeActivatedAt" | "subscriptionTier">
+  >,
 ): Promise<UserRow> {
   const row = await getServerTablesDb().updateRow({
     databaseId: databaseId(),

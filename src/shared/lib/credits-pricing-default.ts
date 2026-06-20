@@ -7,5 +7,6 @@ export const DEFAULT_CREDITS_PRICING: CreditsPricing = {
   plusCredits: 5000,
   plusPriceUsd: 14,
   topupCredits: 2000,
+  topupOptions: [{ credits: 2000, priceUsd: 4, pricingId: "" }],
   topupUnitPriceUsd: 4,
 };

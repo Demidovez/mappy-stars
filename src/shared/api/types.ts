@@ -204,6 +204,8 @@ export interface ExportJob {
 }
 
 export interface ApiUser {
+  avatarColor: null | string;
+  avatarUrl: null | string;
   createdAt: string;
   credits: number;
   displayName: null | string;

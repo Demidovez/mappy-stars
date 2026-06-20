@@ -23,7 +23,7 @@ export const home = {
   homeServicesEyebrow: "Тарифы",
   homeServicesTitle: "Выберите подходящий тариф",
   homeServicesIntro:
-    "Разовая оплата — без подписки. Кредиты тратятся на скачивания, пополнить баланс можно в любой момент.",
+    "Разовая оплата — без подписки. Кредиты нужны для скачиваний и расширенных функций — пополнить баланс можно в любой момент.",
   homeSvcFreeTitle: "Free Plan",
   homeSvcFreePrice: "$0",
   homeSvcFreeFeat1: "{{credits}} кредитов включено",
@@ -38,6 +38,9 @@ export const home = {
   homeSvcPlusFeat3: "Всё из Free",
   homeSvcPlusFeat4: "Докупка в любой момент — {{topupPrice}} за {{topupCredits}} кредитов",
   homeSvcPlusCta: "Получить Plus Plan",
+  homeSvcPlusAlreadyTitle: "У вас уже есть Plus Plan",
+  homeSvcPlusAlreadyDescription:
+    "Plus — разовое улучшение, и оно уже активно на вашем аккаунте. Нужно больше кредитов для скачиваний и расширенных функций? Пополните баланс в любой момент.",
   homeSvcMindTitle: "Бесплатно",
   homeSvcFreeList1: "1 проект",
   homeSvcFreeList2: "Базовый функционал",
@@ -66,7 +69,7 @@ export const home = {
   homeBtnLearnMore: "Подробнее",
   homeBtnChoose: "Выбрать",
   homeBtnExplore: "Смотреть",
-  homeBtnUse: "Создать такой же",
+  homeBtnUse: "Создать",
   homeBtnSend: "Отправить",
   homeBtnStart: "Начать",
   homeBtnFindTherapist: "Найти специалиста",
@@ -184,6 +187,8 @@ export const home = {
   homeFooterPrivacy: "Политика конфиденциальности",
   homeCopyright: "© {{year}} Mappy Stars. Все права защищены.",
   homeFooterCtaTitle: "Создай свой постер со своей историей",
+  homeFooterCtaBody:
+    "Выберите дату, место и оформление — и за несколько минут получите карту звёзд, готовую к печати. Начните бесплатно и превратите важный момент в украшение для стены.",
   homeTariffWaitlistTitleDay: "Тариф «На 1 день» пока недоступен",
   homeTariffWaitlistTitlePlus: "Подписка Plus пока недоступна",
   homeTariffWaitlistBody:
@@ -198,4 +203,6 @@ export const home = {
   homeTariffWaitlistMessageNoteKey: "Комментарий",
   homeAriaLoading: "Загрузка",
   homeAriaAccount: "Аккаунт",
+  accountMenuCopyEmail: "Скопировать почту",
+  accountMenuEmailCopied: "Почта скопирована",
 };

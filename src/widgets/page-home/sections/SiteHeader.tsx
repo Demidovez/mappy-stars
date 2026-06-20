@@ -23,10 +23,8 @@ const SiteHeaderContent = () => {
         <HomeMobileNav />
       </div>
       <MarketingBrandTitle variant="site" />
-      <div className="relative z-10 hidden flex-1 items-center justify-end pointer-events-none lg:flex">
-        <div className="pointer-events-auto">
-          <HeaderAuthControl />
-        </div>
+      <div className="relative z-10 flex shrink-0 items-center justify-end pointer-events-auto lg:flex-1">
+        <HeaderAuthControl />
       </div>
     </div>
   );

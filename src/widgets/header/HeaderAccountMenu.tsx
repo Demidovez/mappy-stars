@@ -1,8 +1,8 @@
 "use client";
 
-import { Coins, FolderOpen, Loader2, LogOut, Plus, Settings, User } from "lucide-react";
+import { Check, Coins, Copy, FolderOpen, Loader2, LogOut, Plus, Settings, User } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/entities/user";
@@ -32,6 +32,7 @@ import {
 } from "@/shared/ui/shadcn/dropdown-menu";
 import { Label } from "@/shared/ui/shadcn/label";
 import { ThemeToggle } from "@/shared/ui/ThemeToggle";
+import { UserAvatar } from "@/shared/ui/UserAvatar";
 import { BuyCreditsModal } from "@/widgets/editor/ui/BuyCreditsModal";
 
 import { accountIconClass, accountUserIconClass } from "./header-auth-constants";
@@ -57,17 +58,36 @@ export const HeaderAccountMenu = ({ user, onLogout }: HeaderAccountMenuProps) =>
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [buyCreditsOpen, setBuyCreditsOpen] = useState(false);
   const [createPending, setCreatePending] = useState(false);
+  const [emailCopied, setEmailCopied] = useState(false);
+  const emailCopiedTimeoutRef = useRef<null | ReturnType<typeof setTimeout>>(null);
   const displayName = user.displayName?.trim() || user.email;
   const secondaryEmail = user.displayName?.trim() ? user.email : null;
 
   const handleMenuOpenChange = useCallback(
     (open: boolean) => {
+      if (!open) {
+        setEmailCopied(false);
+
+        if (emailCopiedTimeoutRef.current) {
+          clearTimeout(emailCopiedTimeoutRef.current);
+          emailCopiedTimeoutRef.current = null;
+        }
+      }
+
       if (open) {
         void refreshProfile();
       }
     },
     [refreshProfile],
   );
+
+  useEffect(() => {
+    return () => {
+      if (emailCopiedTimeoutRef.current) {
+        clearTimeout(emailCopiedTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const handleOpenProjects = useCallback(() => {
     router.push("/projects");
@@ -132,6 +152,34 @@ export const HeaderAccountMenu = ({ user, onLogout }: HeaderAccountMenuProps) =>
     event.preventDefault();
   }, []);
 
+  const handleCopyEmail = useCallback(
+    async (event: React.MouseEvent<HTMLButtonElement>) => {
+      event.preventDefault();
+      event.stopPropagation();
+
+      if (!secondaryEmail) {
+        return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(secondaryEmail);
+        setEmailCopied(true);
+
+        if (emailCopiedTimeoutRef.current) {
+          clearTimeout(emailCopiedTimeoutRef.current);
+        }
+
+        emailCopiedTimeoutRef.current = setTimeout(() => {
+          setEmailCopied(false);
+          emailCopiedTimeoutRef.current = null;
+        }, 2000);
+      } catch {
+        /* clipboard unavailable */
+      }
+    },
+    [secondaryEmail],
+  );
+
   const accountMenuItemClass = cn(
     MARKETING_DROPDOWN_ITEM_CLASS,
     "flex cursor-pointer items-center gap-2 outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -163,16 +211,49 @@ export const HeaderAccountMenu = ({ user, onLogout }: HeaderAccountMenuProps) =>
           side="bottom"
           sideOffset={8}
         >
-          <DropdownMenuLabel className="flex flex-col gap-1.5 rounded-[8px] px-3 py-2 font-normal text-[#00373e]">
-            <span className="truncate text-base font-medium">{displayName}</span>
-            {secondaryEmail ? <span className="truncate text-xs text-[#00373e]/60">{secondaryEmail}</span> : null}
-            <div className="flex flex-wrap items-center gap-2 pt-0.5">
-              <Badge className="h-auto border-0 bg-[#00373e] px-1.5 py-[3px] text-[10px] font-normal leading-none text-white">
-                {t("plan")}: {user.subscriptionTier}
-              </Badge>
-              <span className="text-xs text-[#00373e]/60">
-                {t("accountMenuCredits").replace("{count}", user.credits.toLocaleString(locale))}
-              </span>
+          <DropdownMenuLabel className="rounded-[8px] px-3 py-2 font-normal text-[#00373e]">
+            <div className="flex items-start gap-2.5">
+              <UserAvatar className="mt-0.5" user={user} />
+              <div className="min-w-0 flex flex-1 flex-col gap-1.5">
+                <span className="truncate text-base font-medium">{displayName}</span>
+                {secondaryEmail ? (
+                  <button
+                    aria-label={t("accountMenuCopyEmail")}
+                    className="flex min-w-0 w-full cursor-default items-center gap-1.5 rounded-md text-left text-xs text-[#00373e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00373e]/25"
+                    onClick={handleCopyEmail}
+                    title={secondaryEmail}
+                    type="button"
+                  >
+                    <span className="min-w-0 flex-1 truncate select-none">{secondaryEmail}</span>
+                    <span className="relative inline-flex size-3.5 shrink-0 cursor-pointer items-center justify-center">
+                      <Copy
+                        aria-hidden
+                        className={cn(
+                          "absolute inset-0 size-3.5 text-[#00373e]/60 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none",
+                          emailCopied ? "scale-75 opacity-0" : "scale-100 opacity-100",
+                        )}
+                        strokeWidth={2}
+                      />
+                      <Check
+                        aria-hidden
+                        className={cn(
+                          "absolute inset-0 size-3.5 text-[#22c55e] transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none",
+                          emailCopied ? "scale-100 opacity-100" : "scale-75 opacity-0",
+                        )}
+                        strokeWidth={2}
+                      />
+                    </span>
+                  </button>
+                ) : null}
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  <Badge className="h-auto border-0 bg-[#00373e] px-1.5 py-[3px] text-[10px] font-normal leading-none text-white">
+                    {t("plan")}: {user.subscriptionTier}
+                  </Badge>
+                  <span className="text-xs text-[#00373e]/60">
+                    {t("accountMenuCredits").replace("{count}", user.credits.toLocaleString(locale))}
+                  </span>
+                </div>
+              </div>
             </div>
           </DropdownMenuLabel>
           <DropdownMenuSeparator className={MARKETING_DROPDOWN_SEPARATOR_CLASS} />

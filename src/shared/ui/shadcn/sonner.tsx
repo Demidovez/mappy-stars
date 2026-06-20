@@ -16,15 +16,16 @@ export function Toaster({ ...props }: ToasterProps) {
         unstyled: true,
         classNames: {
           toast:
-            "group toast flex w-[var(--width)] max-w-[calc(100vw-2rem)] items-center gap-3 rounded-lg border border-border bg-popover px-4 py-4 text-popover-foreground shadow-lg",
+            "group toast flex w-[var(--width)] max-w-[calc(100vw-2rem)] items-center gap-3 rounded-lg border border-border bg-popover px-4 py-3 text-popover-foreground shadow-lg",
           content: "flex min-w-0 flex-1 flex-col gap-0.5",
-          title: "text-sm font-semibold",
-          description: "text-sm text-muted-foreground",
+          title: "text-sm font-semibold leading-snug",
+          description: "text-sm leading-snug text-muted-foreground",
           actionButton:
             "inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground",
           cancelButton:
             "inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border bg-transparent px-3 text-xs font-medium text-muted-foreground hover:bg-muted",
-          success: "border-emerald-500/30 [&_[data-icon]]:text-emerald-600 [&_[data-title]]:text-emerald-600",
+          success:
+            "!border-emerald-600 !bg-emerald-600 !text-white dark:!border-emerald-500/30 dark:!bg-popover dark:!text-popover-foreground [&_[data-icon]]:!text-white dark:[&_[data-icon]]:!text-emerald-500 [&_[data-title]]:!text-white dark:[&_[data-title]]:!text-emerald-600 [&_[data-description]]:!text-white/90 dark:[&_[data-description]]:!text-muted-foreground",
           error: "[&_[data-icon]]:text-destructive",
           warning: "border-amber-500/30",
           info: "border-sky-500/30",

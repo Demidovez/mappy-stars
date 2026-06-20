@@ -7,12 +7,7 @@ import { useLocale } from "@/shared/lib/i18n";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
-import {
-  CONTACT_STARS_MASK,
-  FORM_BG,
-  HERO_CONSTELLATION_1_MASK,
-  SCROLL_REVEAL_OBSERVER_INIT_EARLY,
-} from "../constants";
+import { CONTACT_STARS_MASK, HERO_CONSTELLATION_1_MASK, SCROLL_REVEAL_OBSERVER_INIT_EARLY } from "../constants";
 import { HeroHandUnderline } from "../ui/HeroHandUnderline";
 import { PrimaryButton } from "../ui/PrimaryButton";
 import { RevealSwap } from "../ui/RevealSwap";
@@ -88,7 +83,7 @@ export const ContactSection = () => {
         className="pointer-events-none absolute right-2 top-3 z-10 h-12 w-12 sm:right-6 sm:top-6 sm:h-16 sm:w-16 lg:right-8 lg:top-8 lg:h-24 lg:w-24 xl:h-[106px] xl:w-[106px]"
       >
         <RevealSwap fallback={<div className="h-full w-full" />} visible={contactHeaderInView}>
-          <div className="h-full w-full max-lg:origin-top-right max-lg:-translate-y-[30px] max-lg:scale-[0.8]">
+          <div className="h-full w-full max-lg:origin-top-right max-lg:translate-y-[-30px] max-lg:scale-[0.8]">
             <div className="h-full w-full origin-top-right will-change-transform lg:scale-[1.38]">
               <div className="hero-constellation-float-y h-full w-full">
                 <div className={`hero-constellation-pop-tl ${HERO_CONSTELLATION_1_MASK}`} />
@@ -154,7 +149,7 @@ export const ContactSection = () => {
             <p className="text-xl leading-relaxed tracking-[0.5px] text-[#00373e]">{t("homeContactHours")}</p>
           </div>
 
-          <div className="rounded-[50px] p-[40px]" style={{ backgroundColor: FORM_BG }}>
+          <div className="rounded-[50px] bg-transparent p-0 max-sm:rounded-none sm:bg-[#fdf7f1] sm:p-10 lg:p-[40px]">
             <h3 className="mb-8 text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
               {t("homeFormHeading")}
             </h3>

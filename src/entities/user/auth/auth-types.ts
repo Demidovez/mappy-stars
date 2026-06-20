@@ -8,6 +8,11 @@ export interface AuthSession {
   user: ApiUser;
 }
 
+export interface BillingSnapshot {
+  credits: number;
+  subscriptionTier: ApiUser["subscriptionTier"];
+}
+
 export interface BillingBaseline {
   credits: number;
   currentTier: string;
@@ -21,6 +26,9 @@ export interface AuthContextValue {
   isAuthHintReady: boolean;
   isLoading: boolean;
   session: AuthSession | null;
+  applyBillingSnapshot: (snapshot: BillingSnapshot) => void;
+  /** Latest session without waiting for a React re-render (e.g. right after login). */
+  getSessionSync: () => AuthSession | null;
   login: (payload: { email: string; password: string }) => Promise<void>;
   logout: () => void;
   refreshProfile: () => Promise<void>;
