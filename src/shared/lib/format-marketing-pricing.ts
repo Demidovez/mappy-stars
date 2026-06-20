@@ -44,8 +44,8 @@ export function buildServicePricingCopy(
   const freeDownloads = String(estimatePosterDownloads(pricing.freeSignupCredits, pricing.exportCost));
   const plusCredits = formatCreditsCount(pricing.plusCredits, locale);
   const plusDownloads = String(estimatePosterDownloads(pricing.plusCredits, pricing.exportCost));
-  const topupPrice = formatUsdPrice(pricing.topupUnitPriceUsd);
-  const topupCredits = formatCreditsCount(pricing.topupCredits, locale);
+  const topupPrice = formatUsdPrice(pricing.topupOptions[0]?.priceUsd ?? pricing.topupUnitPriceUsd);
+  const topupCredits = formatCreditsCount(pricing.topupOptions[0]?.credits ?? pricing.topupCredits, locale);
 
   return {
     freeFeat1: applyTemplate(t("homeSvcFreeFeat1"), { credits: freeCredits }),

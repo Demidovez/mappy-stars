@@ -6,20 +6,35 @@ import { toast } from "sonner";
 import "@/shared/styles/hide-freemius-loader.css";
 
 import { type BillingBaseline, useAuth } from "@/entities/user";
-import { type FreemiusCheckoutOptions, type FreemiusClientConfig } from "@/shared/api/client";
+import { type FreemiusCheckoutOptions, type FreemiusClientConfig, syncBillingPurchase } from "@/shared/api/client";
+import { toSubscriptionTier } from "@/shared/lib/billing-tier";
 import { CheckoutUnavailableError } from "@/shared/lib/checkout-errors";
 import { createFreemiusCheckoutHandler } from "@/shared/lib/create-freemius-checkout-handler";
 import { useLocale } from "@/shared/lib/i18n";
 import { pollBillingAfterPurchase } from "@/shared/lib/poll-billing-after-purchase";
+import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 
 interface FreemiusOverlayCheckout {
   checkoutOptions: FreemiusCheckoutOptions;
   freemiusClient: FreemiusClientConfig;
 }
 
+export type FreemiusCheckoutResult = {
+  purchaseCompleted: boolean;
+};
+
 interface OpenFreemiusCheckoutOptions {
+  showReturnToast?: boolean;
   onComplete?: () => Promise<void> | void;
+  onOverlayOpen?: () => void;
+  /** Fires when Freemius reports payment, before server sync finishes. */
+  onPurchaseStarted?: () => void;
 }
+
+type FreemiusCheckoutResponse = {
+  purchase?: { license_id?: string };
+  trial?: { license_id?: string };
+};
 
 function resolveFreemiusClient(freemiusClient: FreemiusClientConfig): FreemiusClientConfig {
   const productId = freemiusClient.productId || process.env.NEXT_PUBLIC_FREEMIUS_PRODUCT_ID;
@@ -32,14 +47,35 @@ function resolveFreemiusClient(freemiusClient: FreemiusClientConfig): FreemiusCl
   return { productId, publicKey };
 }
 
+function resolveLicenseId(response: FreemiusCheckoutResponse): null | string {
+  return response.purchase?.license_id ?? response.trial?.license_id ?? null;
+}
+
 export function useFreemiusCheckout() {
   const { t } = useLocale();
-  const { session, syncBillingState } = useAuth();
+  const { getSessionSync, syncBillingState, applyBillingSnapshot } = useAuth();
   const stopPollingRef = useRef<(() => void) | null>(null);
 
+  const syncLicensePurchase = useCallback(
+    async (licenseId: string) => {
+      const synced = await syncBillingPurchase(licenseId);
+
+      applyBillingSnapshot({
+        credits: synced.credits,
+        subscriptionTier: toSubscriptionTier(synced.currentTier),
+      });
+    },
+    [applyBillingSnapshot],
+  );
+
   const openFreemiusCheckout = useCallback(
-    async (overlay: FreemiusOverlayCheckout, options: OpenFreemiusCheckoutOptions = {}) => {
+    async (
+      overlay: FreemiusOverlayCheckout,
+      options: OpenFreemiusCheckoutOptions = {},
+    ): Promise<FreemiusCheckoutResult> => {
+      const { showReturnToast = true } = options;
       const credentials = resolveFreemiusClient(overlay.freemiusClient);
+      const session = getSessionSync();
 
       if (!session) {
         throw new CheckoutUnavailableError("session required");
@@ -55,46 +91,110 @@ export function useFreemiusCheckout() {
 
       const handler = createFreemiusCheckoutHandler(overlay.checkoutOptions, credentials);
 
-      await new Promise<void>((resolve) => {
+      const startBillingSync = () => {
+        stopPollingRef.current = pollBillingAfterPurchase({
+          baseline,
+          onStart: () => {
+            if (!showReturnToast) {
+              return;
+            }
+
+            toast.success(t("purchaseReturnTitle"), {
+              description: t("purchaseReturnDescription"),
+            });
+          },
+          onCreditsUpdated: (currentBaseline) => syncBillingState(currentBaseline),
+        });
+      };
+
+      return await new Promise<FreemiusCheckoutResult>((resolve) => {
         let overlayOpened = false;
+        let purchaseCompletedFired = false;
+        let purchaseSettled = false;
+        let overlayClosed = false;
         let settled = false;
 
-        const settle = () => {
+        const settle = (result: FreemiusCheckoutResult) => {
           if (settled) {
             return;
           }
 
           settled = true;
-          resolve();
+          resolve(result);
+        };
+
+        const trySettle = () => {
+          if (!overlayClosed) {
+            return;
+          }
+
+          if (!purchaseCompletedFired) {
+            settle({ purchaseCompleted: false });
+
+            return;
+          }
+
+          if (!purchaseSettled) {
+            return;
+          }
+
+          settle({ purchaseCompleted: true });
+        };
+
+        const finishPurchase = async () => {
+          purchaseSettled = true;
+          startBillingSync();
+
+          try {
+            await options.onComplete?.();
+          } finally {
+            trySettle();
+          }
         };
 
         void handler.open({
-          success: () => {
-            stopPollingRef.current = pollBillingAfterPurchase({
-              baseline,
-              onStart: () => {
-                toast.success(t("purchaseReturnTitle"), {
-                  description: t("purchaseReturnDescription"),
-                });
-              },
-              onCreditsUpdated: (currentBaseline) => syncBillingState(currentBaseline),
-            });
+          purchaseCompleted: (response: FreemiusCheckoutResponse | null) => {
+            purchaseCompletedFired = true;
+            options.onPurchaseStarted?.();
 
-            void options.onComplete?.();
+            const licenseId = response ? resolveLicenseId(response) : null;
+
+            if (!licenseId) {
+              void finishPurchase();
+
+              return;
+            }
+
+            void syncLicensePurchase(licenseId)
+              .catch((error) => {
+                reportUnexpectedError(error, { feature: "billing", surface: "client", action: "sync_purchase" });
+              })
+              .finally(() => {
+                void finishPurchase();
+              });
+          },
+          success: () => {
+            if (!purchaseCompletedFired) {
+              startBillingSync();
+            }
           },
           afterOpen: () => {
             overlayOpened = true;
+            options.onOverlayOpen?.();
           },
-          afterClose: settle,
+          afterClose: () => {
+            overlayClosed = true;
+            trySettle();
+          },
           cancel: () => {
             if (!overlayOpened) {
-              settle();
+              settle({ purchaseCompleted: false });
             }
           },
         });
       });
     },
-    [session, syncBillingState, t],
+    [getSessionSync, syncBillingState, syncLicensePurchase, t],
   );
 
   return { openFreemiusCheckout };

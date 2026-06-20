@@ -3,6 +3,7 @@ import * as usersRepo from "@/server/db/repositories/users";
 import { ConflictError } from "@/server/http/errors";
 import { FREE_SIGNUP_CREDITS } from "@/server/modules/billing/credits-config";
 import { API_ERROR } from "@/shared/lib/i18n/error-codes";
+import { pickRandomAvatarColor } from "@/shared/lib/user-avatar";
 
 import { normalizeEmail } from "./normalize-email";
 
@@ -66,6 +67,7 @@ export async function createUser(input: CreateUserInput): Promise<UserRow> {
     const row = await usersRepo.insert({
       id: normalized.id,
       email: normalized.email,
+      avatarColor: pickRandomAvatarColor(),
       displayName: normalized.displayName ?? null,
       credits: FREE_SIGNUP_CREDITS,
     });

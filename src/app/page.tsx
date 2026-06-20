@@ -8,6 +8,7 @@ import { useAuth } from "@/entities/user";
 import { createGuestProject, createProject, purchaseCheckout } from "@/shared/api";
 import { useFreemiusCheckout } from "@/shared/hooks/useFreemiusCheckout";
 import { resolveApiErrorDescription, resolveApiErrorMessage } from "@/shared/lib/api-errors";
+import { toSubscriptionTier, userHasPlusPlan } from "@/shared/lib/billing-tier";
 import {
   reportCheckoutFailure,
   resolveCheckoutFailureMessage,
@@ -20,6 +21,7 @@ import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import { SectionViewTracker } from "@/shared/ui/SectionViewTracker";
 import { useAuthModal } from "@/widgets/auth-modal";
+import { BuyCreditsModal } from "@/widgets/editor/ui/BuyCreditsModal";
 import { MARKETING_HEADER_SCROLL_PT } from "@/widgets/header/marketing-layout";
 import { CREAM } from "@/widgets/page-home/constants";
 import { AboutSection } from "@/widgets/page-home/sections/AboutSection";
@@ -33,17 +35,20 @@ import { ServicesSection } from "@/widgets/page-home/sections/ServicesSection";
 import { SiteFooter } from "@/widgets/page-home/sections/SiteFooter";
 import { SiteHeader } from "@/widgets/page-home/sections/SiteHeader";
 import { TestimonialsSection } from "@/widgets/page-home/sections/TestimonialsSection";
+import { PlusPlanAlreadyActiveDialog } from "@/widgets/page-home/ui/PlusPlanAlreadyActiveDialog";
 import { ResourceExampleLightbox } from "@/widgets/page-home/ui/ResourceExampleLightbox";
 
 export default function HomePage() {
   const { locale, t } = useLocale();
   const router = useRouter();
-  const { session, refreshProfile } = useAuth();
+  const { session, refreshProfile, getSessionSync, applyBillingSnapshot } = useAuth();
   const { openAuthModal } = useAuthModal();
   const { openFreemiusCheckout } = useFreemiusCheckout();
   const [isHeroCreatePending, setIsHeroCreatePending] = useState(false);
   const [resourceLightboxSrc, setResourceLightboxSrc] = useState<null | string>(null);
   const [plusPending, setPlusPending] = useState(false);
+  const [plusAlreadyActiveOpen, setPlusAlreadyActiveOpen] = useState(false);
+  const [buyCreditsOpen, setBuyCreditsOpen] = useState(false);
 
   const closeResourceLightbox = useCallback(() => {
     setResourceLightboxSrc(null);
@@ -132,6 +137,10 @@ export default function HomePage() {
       }
 
       trackUmamiEvent("checkout_complete", { kind: "plus_plan" });
+      applyBillingSnapshot({
+        credits: result.credits,
+        subscriptionTier: toSubscriptionTier(result.currentTier),
+      });
       toast.success(t("buyCreditsThanksTitle"), { description: t("buyCreditsThanksDescription") });
       await refreshProfile();
     } catch (err) {
@@ -144,17 +153,33 @@ export default function HomePage() {
     } finally {
       setPlusPending(false);
     }
-  }, [locale, openFreemiusCheckout, refreshProfile, t]);
+  }, [applyBillingSnapshot, locale, openFreemiusCheckout, refreshProfile, t]);
 
-  const handleChoosePlus = useCallback(async () => {
-    if (!session) {
-      openAuthModal({ onSuccess: runPlusCheckout });
+  const proceedPlusPurchase = useCallback(async () => {
+    const activeSession = getSessionSync();
+
+    if (userHasPlusPlan(activeSession?.user.subscriptionTier)) {
+      setPlusAlreadyActiveOpen(true);
 
       return;
     }
 
     await runPlusCheckout();
-  }, [openAuthModal, runPlusCheckout, session]);
+  }, [getSessionSync, runPlusCheckout]);
+
+  const handleChoosePlus = useCallback(async () => {
+    if (!session) {
+      openAuthModal({ onSuccess: proceedPlusPurchase });
+
+      return;
+    }
+
+    await proceedPlusPurchase();
+  }, [openAuthModal, proceedPlusPurchase, session]);
+
+  const handleOpenBuyCredits = useCallback(() => {
+    setBuyCreditsOpen(true);
+  }, []);
 
   const handleChoosePlusClick = useCallback(() => {
     trackUmamiEvent("pricing_plus_click");
@@ -227,6 +252,14 @@ export default function HomePage() {
         onClose={closeResourceLightbox}
         src={resourceLightboxSrc}
       />
+
+      <PlusPlanAlreadyActiveDialog
+        onBuyCredits={handleOpenBuyCredits}
+        onOpenChange={setPlusAlreadyActiveOpen}
+        open={plusAlreadyActiveOpen}
+      />
+
+      <BuyCreditsModal onOpenChange={setBuyCreditsOpen} open={buyCreditsOpen} />
     </div>
   );
 }

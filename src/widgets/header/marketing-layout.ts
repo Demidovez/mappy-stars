@@ -18,6 +18,25 @@ export function readMarketingHeaderCompactFromDocument(): boolean {
   return document.documentElement.dataset[MARKETING_HEADER_COMPACT_DATASET] === "true";
 }
 
+export function resolveMarketingHeaderCompactFromScroll(scrollY: number, isCompact: boolean): boolean {
+  if (isCompact) {
+    return scrollY > MARKETING_HEADER_SCROLL_COMPACT_EXIT;
+  }
+
+  return scrollY > MARKETING_HEADER_SCROLL_COMPACT_ENTER;
+}
+
+/** Matches bootstrap script + scroll hysteresis for the first React render (no layout-effect flash). */
+export function getInitialMarketingHeaderCompact(): boolean {
+  if (typeof window === "undefined") {
+    return readMarketingHeaderCompactFromDocument();
+  }
+
+  const fromDocument = readMarketingHeaderCompactFromDocument();
+
+  return resolveMarketingHeaderCompactFromScroll(window.scrollY, fromDocument);
+}
+
 export function writeMarketingHeaderCompactToDocument(isCompact: boolean): void {
   if (typeof document === "undefined") {
     return;

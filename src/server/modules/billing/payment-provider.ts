@@ -21,6 +21,8 @@ export interface CheckoutInput {
   kind: CheckoutKind;
   quantity: number;
   userId: string;
+  pricingId?: string;
+  topupCredits?: number;
 }
 
 export interface FreemiusClientConfig {

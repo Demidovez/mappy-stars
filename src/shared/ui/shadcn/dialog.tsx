@@ -39,14 +39,30 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
 function DialogContent({
   className,
   children,
+  onBackdropPointerDown,
+  overlayClassName,
+  persistentBackdrop = false,
   showCloseButton = true,
+  showOverlay = true,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
+  onBackdropPointerDown?: React.PointerEventHandler<HTMLDivElement>;
+  overlayClassName?: string;
+  persistentBackdrop?: boolean;
   showCloseButton?: boolean;
+  showOverlay?: boolean;
 }) {
+  const backdropClassName = cn(
+    "fixed inset-0 isolate z-50 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs",
+    overlayClassName,
+  );
+
   return (
     <DialogPortal>
-      <DialogOverlay />
+      {showOverlay ? <DialogOverlay className={overlayClassName} /> : null}
+      {!showOverlay && persistentBackdrop ? (
+        <div aria-hidden className={backdropClassName} onPointerDown={onBackdropPointerDown} />
+      ) : null}
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(

@@ -56,9 +56,6 @@ export const RESOURCES_CONSTELLATION_RIGHT_MASK =
 export const FAQ_CONSTELLATION_MASK =
   "block h-full w-full bg-[#00373e] [-webkit-mask-image:url(/constellation-6.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/constellation-6.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]";
 
-export const FOOTER_CONSTELLATION_8_MASK =
-  "block h-full w-full bg-[#efc01d] [-webkit-mask-image:url(/constellation-8.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/constellation-8.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]";
-
 export const CONTACT_STARS_MASK =
   "block h-full w-full bg-[#00373e] [-webkit-mask-image:url(/stars-1.svg)] [-webkit-mask-position:center] [-webkit-mask-repeat:no-repeat] [-webkit-mask-size:contain] [mask-image:url(/stars-1.svg)] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]";
 

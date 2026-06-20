@@ -25,6 +25,7 @@ export * from "./ThemeProvider";
 export * from "./ThemeToggle";
 export * from "./LocaleSwitcher";
 export * from "./UserAccountMenu";
+export * from "./UserAvatar";
 export * from "./ColorInput";
 export * from "./CmBackedPosterPxInput";
 export * from "./JsonLd";

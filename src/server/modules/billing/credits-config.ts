@@ -27,12 +27,20 @@ export const TOPUP_UNIT_PRICE_USD = DEFAULT_CREDITS_PRICING.topupUnitPriceUsd;
 /** Maximum top-up packs per checkout (UI and Freemius webhook). */
 export const MAX_TOPUP_QUANTITY = 100;
 
+/** One Freemius pricing tier for credit top-up (source of truth when PAYMENT_PROVIDER=freemius). */
+export interface TopupPricingOption {
+  credits: number;
+  priceUsd: number;
+  pricingId: string;
+}
+
 export interface CreditsPricing {
   exportCost: number;
   freeSignupCredits: number;
   plusCredits: number;
   plusPriceUsd: number;
   topupCredits: number;
+  topupOptions: TopupPricingOption[];
   topupUnitPriceUsd: number;
 }
 

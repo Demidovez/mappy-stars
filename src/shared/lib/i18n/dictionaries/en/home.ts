@@ -23,7 +23,7 @@ export const home = {
   homeServicesEyebrow: "Pricing",
   homeServicesTitle: "Pick the plan that fits you",
   homeServicesIntro:
-    "One-time pricing — no subscription. Credits are spent on downloads, and you can top up your balance anytime.",
+    "One-time pricing — no subscription. Credits are used for downloads and extended features — top up your balance anytime.",
   homeSvcFreeTitle: "Free Plan",
   homeSvcFreePrice: "$0",
   homeSvcFreeFeat1: "{{credits}} credits included",
@@ -38,6 +38,9 @@ export const home = {
   homeSvcPlusFeat3: "Everything in Free",
   homeSvcPlusFeat4: "Top up anytime — {{topupPrice}} for {{topupCredits}} credits",
   homeSvcPlusCta: "Get Plus Plan",
+  homeSvcPlusAlreadyTitle: "You already have Plus Plan",
+  homeSvcPlusAlreadyDescription:
+    "Plus is a one-time upgrade — you already have it on your account. Need more credits for downloads or extended features? Top up your balance anytime.",
   homeSvcMindTitle: "Free",
   homeSvcFreeList1: "1 project",
   homeSvcFreeList2: "Basic functionality",
@@ -66,7 +69,7 @@ export const home = {
   homeBtnLearnMore: "Learn more",
   homeBtnChoose: "Choose",
   homeBtnExplore: "Explore",
-  homeBtnUse: "Create like this",
+  homeBtnUse: "Create",
   homeBtnSend: "Send message",
   homeBtnStart: "Get started",
   homeBtnFindTherapist: "Find a therapist",
@@ -184,6 +187,8 @@ export const home = {
   homeFooterPrivacy: "Privacy policy",
   homeCopyright: "© {{year}} Mappy Stars. All rights reserved.",
   homeFooterCtaTitle: "Create your poster with your story",
+  homeFooterCtaBody:
+    "Pick a date, place, and style — then export a print-ready star map in minutes. Start for free and turn a special moment into art for your wall.",
   homeTariffWaitlistTitleDay: "Day pass isn’t available yet",
   homeTariffWaitlistTitlePlus: "Plus isn’t available yet",
   homeTariffWaitlistBody:
@@ -198,4 +203,6 @@ export const home = {
   homeTariffWaitlistMessageNoteKey: "Comment",
   homeAriaLoading: "Loading",
   homeAriaAccount: "Account",
+  accountMenuCopyEmail: "Copy email",
+  accountMenuEmailCopied: "Email copied",
 };

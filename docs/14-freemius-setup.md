@@ -23,6 +23,8 @@ Copy credentials from the product settings:
 | Price         | **$14**                 |
 | Licenses      | 1 (fixed)               |
 
+Add a plan **feature** whose title includes “Credits” (e.g. `Credits`) and value is the included amount (e.g. `5000`). The app reads this for the landing page and for post-purchase credit grants when Freemius `quota` on the license is the license count (`1`), not credits.
+
 Note the **plan id** for env `FREEMIUS_PLUS_PLAN_ID`.
 
 ### Mappy Stars Credits (top-up)
@@ -37,7 +39,7 @@ Each license = 1 pack × 2000 credits. Note the **plan id** for env `FREEMIUS_TO
 
 ### Coupons (optional)
 
-Create coupons in Freemius for either plan. The webhook accepts the **discounted** amount from the purchase while granting **full** credits (Plus + 5000, or `quantity × 2000` top-up). `payments.amountUsdCents` stores the discounted amount.
+Create coupons in Freemius for either plan. The webhook accepts the **discounted** amount from the purchase while granting **full** credits from the plan (Plus feature / pricing tier, or top-up `quota` / tier licenses). `payments.amountUsdCents` stores the discounted amount.
 
 ## 3. Webhooks
 

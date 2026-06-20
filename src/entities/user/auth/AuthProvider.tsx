@@ -15,9 +15,17 @@ import { type AuthHint, readAuthHint, writeAuthHint } from "@/shared/lib/auth-hi
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
 import { AuthContext } from "./auth-context";
-import { type AuthContextValue, type AuthSession, type BillingBaseline } from "./auth-types";
+import { type AuthContextValue, type AuthSession, type BillingBaseline, type BillingSnapshot } from "./auth-types";
 
-const PROFILE_SYNC_FIELDS = ["credits", "subscriptionTier", "displayName", "email", "promoCodeActivatedAt"] as const;
+const PROFILE_SYNC_FIELDS = [
+  "avatarColor",
+  "avatarUrl",
+  "credits",
+  "subscriptionTier",
+  "displayName",
+  "email",
+  "promoCodeActivatedAt",
+] as const;
 
 function syncAuthHint(hint: AuthHint, setAuthHint: (hint: AuthHint) => void): void {
   writeAuthHint(hint);
@@ -48,8 +56,35 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const updateSession = useCallback((nextSession: AuthSession | null) => {
+    sessionRef.current = nextSession;
     setSession(nextSession);
   }, []);
+
+  const getSessionSync = useCallback((): AuthSession | null => sessionRef.current, []);
+
+  const applyBillingSnapshot = useCallback(
+    (snapshot: BillingSnapshot) => {
+      const base = sessionRef.current;
+
+      if (!base) {
+        return;
+      }
+
+      if (base.user.credits === snapshot.credits && base.user.subscriptionTier === snapshot.subscriptionTier) {
+        return;
+      }
+
+      updateSession({
+        ...base,
+        user: {
+          ...base.user,
+          credits: snapshot.credits,
+          subscriptionTier: snapshot.subscriptionTier,
+        },
+      });
+    },
+    [updateSession],
+  );
 
   const toSession = useCallback((pack: AuthResponse): AuthSession => {
     return { accessToken: pack.accessToken, user: pack.user };
@@ -167,46 +202,37 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     updateSession(next);
   }, [toSession, updateSession]);
 
-  const syncBillingState = useCallback(async (baseline: BillingBaseline): Promise<boolean> => {
-    if (sessionRef.current?.user.id !== baseline.userId) {
-      return true;
-    }
-
-    const billing = await getBillingState();
-
-    if (sessionRef.current.user.id !== baseline.userId) {
-      return true;
-    }
-
-    const fulfilled = billing.credits !== baseline.credits || billing.currentTier !== baseline.currentTier;
-
-    setSession((prev) => {
-      if (prev?.user.id !== baseline.userId) {
-        return prev;
+  const syncBillingState = useCallback(
+    async (baseline: BillingBaseline): Promise<boolean> => {
+      if (sessionRef.current?.user.id !== baseline.userId) {
+        return true;
       }
 
-      if (billing.credits === prev.user.credits && billing.currentTier === prev.user.subscriptionTier) {
-        return prev;
+      const billing = await getBillingState();
+
+      if (sessionRef.current.user.id !== baseline.userId) {
+        return true;
       }
 
-      return {
-        ...prev,
-        user: {
-          ...prev.user,
-          credits: billing.credits,
-          subscriptionTier: billing.currentTier as ApiUser["subscriptionTier"],
-        },
-      };
-    });
+      const fulfilled = billing.credits !== baseline.credits || billing.currentTier !== baseline.currentTier;
 
-    return fulfilled;
-  }, []);
+      applyBillingSnapshot({
+        credits: billing.credits,
+        subscriptionTier: billing.currentTier as AuthSession["user"]["subscriptionTier"],
+      });
+
+      return fulfilled;
+    },
+    [applyBillingSnapshot],
+  );
 
   const value = useMemo<AuthContextValue>(
     () => ({
       authHint,
       isAuthHintReady,
       session,
+      getSessionSync,
+      applyBillingSnapshot,
       isLoading,
       isAuthenticated: Boolean(session),
       login,
@@ -215,7 +241,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       refreshProfile,
       syncBillingState,
     }),
-    [authHint, isAuthHintReady, session, isLoading, login, register, logout, refreshProfile, syncBillingState],
+    [
+      authHint,
+      isAuthHintReady,
+      session,
+      getSessionSync,
+      applyBillingSnapshot,
+      isLoading,
+      login,
+      register,
+      logout,
+      refreshProfile,
+      syncBillingState,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
