@@ -164,13 +164,10 @@ export const HeaderAccountMenu = ({ user, onLogout }: HeaderAccountMenuProps) =>
           sideOffset={8}
         >
           <DropdownMenuLabel className="flex flex-col gap-1.5 rounded-[8px] px-3 py-2 font-normal text-[#00373e]">
-            <span className="truncate text-sm font-medium">{displayName}</span>
+            <span className="truncate text-base font-medium">{displayName}</span>
             {secondaryEmail ? <span className="truncate text-xs text-[#00373e]/60">{secondaryEmail}</span> : null}
             <div className="flex flex-wrap items-center gap-2 pt-0.5">
-              <Badge
-                className="h-auto border-[#00373e]/20 bg-transparent px-1.5 py-0.5 text-[10px] font-normal leading-none text-[#00373e]/70"
-                variant="outline"
-              >
+              <Badge className="h-auto border-0 bg-[#00373e] px-1.5 py-[3px] text-[10px] font-normal leading-none text-white">
                 {t("plan")}: {user.subscriptionTier}
               </Badge>
               <span className="text-xs text-[#00373e]/60">
@@ -179,10 +176,6 @@ export const HeaderAccountMenu = ({ user, onLogout }: HeaderAccountMenuProps) =>
             </div>
           </DropdownMenuLabel>
           <DropdownMenuSeparator className={MARKETING_DROPDOWN_SEPARATOR_CLASS} />
-          <DropdownMenuItem className={accountMenuItemClass} onSelect={handleOpenProjects}>
-            <FolderOpen />
-            {t("accountMenuOpenProjects")}
-          </DropdownMenuItem>
           <DropdownMenuItem
             className={accountMenuItemClass}
             disabled={createPending}
@@ -190,6 +183,10 @@ export const HeaderAccountMenu = ({ user, onLogout }: HeaderAccountMenuProps) =>
           >
             {createPending ? <Loader2 className="animate-spin" /> : <Plus />}
             {t("accountMenuCreateProject")}
+          </DropdownMenuItem>
+          <DropdownMenuItem className={accountMenuItemClass} onSelect={handleOpenProjects}>
+            <FolderOpen />
+            {t("accountMenuOpenProjects")}
           </DropdownMenuItem>
           <DropdownMenuItem className={accountMenuItemClass} onSelect={handleOpenBuyCredits}>
             <Coins />
