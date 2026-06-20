@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { useAuth } from "@/entities/user";
 import { useLocale } from "@/shared/lib/i18n";
+import { cn } from "@/shared/lib/utils";
 import { HeaderAuthControl } from "@/widgets/header/HeaderAuthControl";
 import { HeaderLocaleMenu } from "@/widgets/header/HeaderLocaleMenu";
 import { marketingHeaderRowClass } from "@/widgets/header/marketing-layout";
@@ -20,10 +21,10 @@ const AuthBrandHeaderContent = () => {
 
   return (
     <div className={marketingHeaderRowClass()}>
-      <div className="relative z-10 hidden flex-1 items-center lg:flex">
+      <div className="relative z-10 hidden flex-1 items-center pointer-events-none lg:flex">
         <Link
           aria-label={t("workspaceRailHomeAriaLabel")}
-          className={mobileBackClass}
+          className={cn(mobileBackClass, "pointer-events-auto")}
           data-umami-event="nav_home"
           href="/"
         >
@@ -31,17 +32,17 @@ const AuthBrandHeaderContent = () => {
         </Link>
       </div>
 
-      <div className="relative z-10 hidden w-full min-w-0 self-stretch items-center justify-between max-lg:flex">
+      <div className="relative z-10 hidden w-full min-w-0 self-stretch items-center justify-between pointer-events-none max-lg:flex">
         <Link
           aria-label={t("workspaceRailHomeAriaLabel")}
-          className={mobileBackClass}
+          className={cn(mobileBackClass, "pointer-events-auto")}
           data-umami-event="nav_home"
           href="/"
         >
           <ArrowLeft className="size-5 shrink-0" strokeWidth={1.75} />
         </Link>
         <MarketingBrandTitle variant="auth-mobile" />
-        <div className="relative z-10 flex shrink-0 items-center gap-1">
+        <div className="pointer-events-auto relative z-10 flex shrink-0 items-center gap-1">
           <HeaderLocaleMenu variant="icon" />
           {showAccountControl ? <HeaderAuthControl variant="icon" /> : null}
         </div>
@@ -49,8 +50,8 @@ const AuthBrandHeaderContent = () => {
 
       <MarketingBrandTitle variant="auth-desktop" />
 
-      <div className="relative z-10 hidden flex-1 items-center justify-end lg:flex">
-        <div className="flex items-center gap-3">
+      <div className="relative z-10 hidden flex-1 items-center justify-end pointer-events-none lg:flex">
+        <div className="pointer-events-auto flex items-center gap-3">
           <HeaderLocaleMenu />
           {showAccountControl ? <HeaderAuthControl /> : null}
         </div>

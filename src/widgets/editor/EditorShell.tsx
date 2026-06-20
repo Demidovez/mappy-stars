@@ -86,6 +86,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     sessionRef,
     dispatchRaw,
     save,
+    locale,
     t,
     setFeedback,
   });

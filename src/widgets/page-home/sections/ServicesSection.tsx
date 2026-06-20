@@ -1,4 +1,3 @@
-import { Loader2Icon } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { usePublicPricing } from "@/shared/hooks/usePublicPricing";
@@ -111,8 +110,13 @@ export const ServicesSection = ({ freePending, plusPending, onChooseFree, onChoo
             <div className={SERVICE_CARD_FOOTER_CLASS}>
               <p className={`${SERVICE_CARD_PRICE_CLASS} ${SERVICE_CARD_PRICE_ROW_CLASS}`}>{t("homeSvcFreePrice")}</p>
               <div className={SERVICE_CARD_CTA_ROW_CLASS}>
-                <PrimaryButton className="text-[17px]!" disabled={freePending} onClick={onChooseFree}>
-                  {freePending ? <Loader2Icon aria-hidden className="size-5 animate-spin" /> : t("homeSvcFreeCta")}
+                <PrimaryButton
+                  className="text-[17px]!"
+                  disabled={freePending}
+                  loading={freePending}
+                  onClick={onChooseFree}
+                >
+                  {t("homeSvcFreeCta")}
                 </PrimaryButton>
               </div>
             </div>
@@ -150,8 +154,13 @@ export const ServicesSection = ({ freePending, plusPending, onChooseFree, onChoo
             <div className={SERVICE_CARD_FOOTER_CLASS}>
               <p className={`${SERVICE_CARD_PRICE_CLASS} ${SERVICE_CARD_PRICE_ROW_CLASS}`}>{plusPrice}</p>
               <div className={SERVICE_CARD_CTA_ROW_CLASS}>
-                <PrimaryButton className="text-[17px]!" disabled={plusPending} onClick={onChoosePlus}>
-                  {plusPending ? <Loader2Icon aria-hidden className="size-5 animate-spin" /> : t("homeSvcPlusCta")}
+                <PrimaryButton
+                  className="text-[17px]!"
+                  disabled={plusPending}
+                  loading={plusPending}
+                  onClick={onChoosePlus}
+                >
+                  {t("homeSvcPlusCta")}
                 </PrimaryButton>
               </div>
             </div>

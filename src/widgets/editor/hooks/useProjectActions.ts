@@ -2,6 +2,8 @@ import { type RefObject, useCallback } from "react";
 
 import { type EditorState } from "@/entities/project";
 import { ApiRequestError, duplicateEditorProject } from "@/shared/api";
+import { resolveApiErrorMessage } from "@/shared/lib/api-errors";
+import { type Locale } from "@/shared/lib/i18n/dictionaries";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
@@ -11,7 +13,7 @@ type EditorRouter = { push: (href: string) => void };
 
 type ProjectActionsParams = {
   flushSaveHolderRef: RefObject<{ fn: FlushSaveFn }>;
-  locale: string;
+  locale: Locale;
   router: EditorRouter;
   session: unknown;
   stateRef: RefObject<EditorState>;
@@ -61,7 +63,7 @@ export function useProjectActions({
     } catch (duplicateError) {
       reportUnexpectedError(duplicateError, { feature: "editor", surface: "client", action: "duplicate" });
 
-      const msg = duplicateError instanceof Error ? duplicateError.message : t("duplicateProjectFailed");
+      const msg = resolveApiErrorMessage(duplicateError, { locale, t }, "duplicateProjectFailed");
 
       setError(msg);
     }
@@ -100,14 +102,25 @@ export function useProjectActions({
           return;
         }
 
-        const msg = exportError instanceof Error ? exportError.message : "Export failed";
+        const msg = resolveApiErrorMessage(exportError, { locale, t }, "exportFailed");
 
         if (!stateRef.current.isDirty) {
           setError(msg);
         }
       }
     },
-    [stateRef, flushSaveHolderRef, exportPoster, router, session, onInsufficientCredits, setError, setFeedback],
+    [
+      stateRef,
+      flushSaveHolderRef,
+      exportPoster,
+      router,
+      session,
+      locale,
+      onInsufficientCredits,
+      setError,
+      setFeedback,
+      t,
+    ],
   );
 
   const handleExportPng = useCallback(() => {

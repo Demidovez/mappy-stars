@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { type EditorProject } from "@/entities/project";
 import { useAuth } from "@/entities/user";
+import { resolveApiErrorMessage } from "@/shared/lib/api-errors";
 import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
 import { Alert, AlertDescription, Skeleton } from "@/shared/ui";
@@ -16,7 +17,7 @@ type ProjectEditorLoadedProps = {
 };
 
 export const ProjectEditorLoaded = ({ projectId, guestAccessToken }: ProjectEditorLoadedProps) => {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const { session } = useAuth();
   const [project, setProject] = useState<EditorProject | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -38,7 +39,7 @@ export const ProjectEditorLoaded = ({ projectId, guestAccessToken }: ProjectEdit
       } catch (err) {
         if (!cancelled) {
           console.error("ProjectEditorPage: Failed to load project", err);
-          setError(err instanceof Error ? err.message : "Failed to load project");
+          setError(resolveApiErrorMessage(err, { locale, t }, "loadProjectFailed"));
         }
       } finally {
         if (!cancelled) {
@@ -52,7 +53,7 @@ export const ProjectEditorLoaded = ({ projectId, guestAccessToken }: ProjectEdit
     return () => {
       cancelled = true;
     };
-  }, [projectId, session, guestAccessToken]);
+  }, [projectId, session, guestAccessToken, locale, t]);
 
   useEffect(() => {
     if (!project) {

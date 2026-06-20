@@ -1,3 +1,5 @@
+import { PrimaryButtonContent } from "./PrimaryButtonContent";
+
 type PrimaryButtonProps = {
   children: React.ReactNode;
   /** Optional accessible name (e.g. when visible label is shortened on narrow viewports). */
@@ -8,6 +10,8 @@ type PrimaryButtonProps = {
   /** When `href` is set, open in a new tab with safe `rel`. */
   external?: boolean;
   href?: string;
+  /** Keeps button width while showing a centered spinner over invisible label text. */
+  loading?: boolean;
   onClick?: React.MouseEventHandler<HTMLButtonElement>;
   type?: "button" | "submit";
 };
@@ -16,6 +20,7 @@ export const PrimaryButton = ({
   children,
   className = "",
   disabled = false,
+  loading = false,
   onClick,
   href,
   external = false,
@@ -28,26 +33,28 @@ export const PrimaryButton = ({
   if (href) {
     return (
       <a
+        aria-busy={loading || undefined}
         className={classNameMerged}
         {...(dataUmamiEvent ? { "data-umami-event": dataUmamiEvent } : {})}
         href={href}
         {...(ariaLabel !== undefined ? { "aria-label": ariaLabel } : {})}
         {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       >
-        <span className="inline-flex items-center justify-center gap-2 -translate-y-px">{children}</span>
+        <PrimaryButtonContent loading={loading}>{children}</PrimaryButtonContent>
       </a>
     );
   }
 
   return (
     <button
+      aria-busy={loading || undefined}
       className={classNameMerged}
       disabled={disabled}
       onClick={onClick}
       type={type}
       {...(ariaLabel !== undefined ? { "aria-label": ariaLabel } : {})}
     >
-      <span className="inline-flex items-center justify-center gap-2 -translate-y-px">{children}</span>
+      <PrimaryButtonContent loading={loading}>{children}</PrimaryButtonContent>
     </button>
   );
 };

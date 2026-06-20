@@ -3,6 +3,7 @@ import { PDFDocument } from "pdf-lib";
 
 import { getEnvNumber } from "@/server/config/env";
 import { BadRequestError } from "@/server/http/errors";
+import { API_ERROR } from "@/shared/lib/i18n/error-codes";
 
 import { renderProjectSvg } from "./project-renderer";
 import { slugify } from "./svg-helpers";
@@ -15,7 +16,7 @@ export async function generateArtifact(project: ProjectWithElements, format: Exp
   const maxHeight = getEnvNumber("EXPORT_MAX_HEIGHT", 100000);
 
   if (project.posterWidth > maxWidth || project.posterHeight > maxHeight) {
-    throw new BadRequestError("Poster dimensions exceed export limits");
+    throw new BadRequestError(API_ERROR.EXPORT_DIMENSIONS_EXCEEDED);
   }
 
   const svg = await renderProjectSvg(project);

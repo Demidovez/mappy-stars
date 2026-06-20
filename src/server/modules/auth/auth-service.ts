@@ -8,6 +8,7 @@ import { BadRequestError, ConflictError, UnauthorizedError } from "@/server/http
 import { sendWelcomeEmail } from "@/server/modules/notifications/notifications-service";
 import { normalizeEmail } from "@/server/modules/users/normalize-email";
 import * as usersService from "@/server/modules/users/users-service";
+import { API_ERROR } from "@/shared/lib/i18n/error-codes";
 
 import type { LoginInput, RegisterInput } from "./schemas";
 
@@ -43,7 +44,7 @@ async function resolveAuthUserId(email: string): Promise<string> {
   const authUser = list.users[0];
 
   if (!authUser) {
-    throw new UnauthorizedError("Invalid email or password");
+    throw new UnauthorizedError(API_ERROR.AUTH_INVALID_CREDENTIALS);
   }
 
   return authUser.$id;
@@ -53,9 +54,9 @@ function assertSessionDuration(sessionExpiresAt: string): void {
   const secondsUntilExpire = Math.floor((Date.parse(sessionExpiresAt) - Date.now()) / 1000);
 
   if (secondsUntilExpire < AUTH_SESSION_MIN_AGE_SECONDS) {
-    throw new BadRequestError(
-      `Appwrite session length is shorter than ${AUTH_SESSION_MIN_AGE_SECONDS} seconds. Increase Session Length in Appwrite Auth settings.`,
-    );
+    throw new BadRequestError(API_ERROR.BAD_REQUEST, {
+      detail: `Appwrite session length is shorter than ${AUTH_SESSION_MIN_AGE_SECONDS} seconds. Increase Session Length in Appwrite Auth settings.`,
+    });
   }
 }
 
@@ -154,7 +155,7 @@ export async function register(dto: RegisterInput) {
   const existing = await usersService.findByEmail(email);
 
   if (existing) {
-    throw new ConflictError("User with this email already exists");
+    throw new ConflictError(API_ERROR.AUTH_EMAIL_EXISTS);
   }
 
   const userId = ID.unique();
@@ -170,10 +171,10 @@ export async function register(dto: RegisterInput) {
     const message = error instanceof Error ? error.message : "Registration failed";
 
     if (message.toLowerCase().includes("already exists")) {
-      throw new ConflictError("User with this email already exists");
+      throw new ConflictError(API_ERROR.AUTH_EMAIL_EXISTS);
     }
 
-    throw new BadRequestError(message);
+    throw new BadRequestError(API_ERROR.AUTH_REGISTRATION_FAILED, { detail: message });
   }
 
   const user = await usersService.ensureUser({
@@ -201,7 +202,7 @@ export async function login(dto: LoginInput) {
       throw error;
     }
 
-    throw new UnauthorizedError("Invalid email or password");
+    throw new UnauthorizedError(API_ERROR.AUTH_INVALID_CREDENTIALS);
   }
 
   const user = await usersService.ensureUser({

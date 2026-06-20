@@ -66,7 +66,7 @@ export const home = {
   homeBtnLearnMore: "Learn more",
   homeBtnChoose: "Choose",
   homeBtnExplore: "Explore",
-  homeBtnUse: "Use",
+  homeBtnUse: "Create like this",
   homeBtnSend: "Send message",
   homeBtnStart: "Get started",
   homeBtnFindTherapist: "Find a therapist",

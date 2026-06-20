@@ -5,9 +5,14 @@ import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/entities/user";
-import { ApiRequestError, createGuestProject, createProject, purchaseCheckout } from "@/shared/api";
+import { createGuestProject, createProject, purchaseCheckout } from "@/shared/api";
 import { useFreemiusCheckout } from "@/shared/hooks/useFreemiusCheckout";
-import { reportCheckoutFailure, resolveCheckoutFailureToast } from "@/shared/lib/checkout-errors";
+import { resolveApiErrorDescription, resolveApiErrorMessage } from "@/shared/lib/api-errors";
+import {
+  reportCheckoutFailure,
+  resolveCheckoutFailureMessage,
+  resolveCheckoutFailureToast,
+} from "@/shared/lib/checkout-errors";
 import { writeGuestProjectToken } from "@/shared/lib/guest-project-token";
 import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
@@ -30,7 +35,7 @@ import { TestimonialsSection } from "@/widgets/page-home/sections/TestimonialsSe
 import { ResourceExampleLightbox } from "@/widgets/page-home/ui/ResourceExampleLightbox";
 
 export default function HomePage() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const router = useRouter();
   const { session, refreshProfile } = useAuth();
   const { openFreemiusCheckout } = useFreemiusCheckout();
@@ -83,13 +88,13 @@ export default function HomePage() {
     } catch (err) {
       trackUmamiEvent("project_create_failed", { mode });
 
-      const description = err instanceof ApiRequestError ? err.message : undefined;
-
-      toast.error(t("createProjectFailed"), { description });
+      toast.error(resolveApiErrorMessage(err, { locale, t }, "createProjectFailed"), {
+        description: resolveApiErrorDescription(err, { locale, t }, "createProjectFailed"),
+      });
     } finally {
       setIsHeroCreatePending(false);
     }
-  }, [router, session, t]);
+  }, [locale, router, session, t]);
 
   const handleCreateProjectClick = useCallback(
     (source: string) => {
@@ -138,13 +143,13 @@ export default function HomePage() {
       trackUmamiEvent("checkout_failed", { kind: "plus_plan" });
       reportCheckoutFailure(err, { kind: "plus_plan" });
 
-      const { description } = resolveCheckoutFailureToast(err);
+      const description = resolveCheckoutFailureToast(err, { locale, t }).description;
 
-      toast.error(t("buyCreditsError"), { description });
+      toast.error(resolveCheckoutFailureMessage(err, { locale, t }), { description });
     } finally {
       setPlusPending(false);
     }
-  }, [openFreemiusCheckout, refreshProfile, router, session, t]);
+  }, [locale, openFreemiusCheckout, refreshProfile, router, session, t]);
 
   const handleChoosePlusClick = useCallback(() => {
     trackUmamiEvent("pricing_plus_click");

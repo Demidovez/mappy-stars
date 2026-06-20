@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 
 import { useLocale } from "@/shared/lib/i18n";
@@ -136,20 +137,12 @@ export const ResourcesSection = ({ createPending, onCreateProject, onOpenExample
               <ResourceExampleThumb onOpen={onOpenExample} openLabel={t("homeAriaOpenExamplePreview")} src={card.img} />
               <div className="mt-8 flex justify-center">
                 <AccentButton bg="#efc01d" onClick={handleNoOp}>
+                  <Plus aria-hidden className="size-5 shrink-0" strokeWidth={2.25} />
                   {t("homeBtnUse")}
                 </AccentButton>
               </div>
             </article>
           ))}
-        </div>
-        <div className="-mb-[35px] flex justify-center pt-4">
-          <button
-            className="inline-flex h-[54px] min-w-[180px] cursor-pointer items-center justify-center rounded-[100px] bg-white px-10 text-[20px] font-semibold tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:bg-[#00373e]/6"
-            onClick={handleNoOp}
-            type="button"
-          >
-            {t("homeResourcesMoreBtn")}
-          </button>
         </div>
       </div>
     </section>

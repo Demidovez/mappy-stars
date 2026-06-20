@@ -4,6 +4,13 @@ import { useCallback } from "react";
 
 import { type Locale, LOCALE_NATIVE_NAMES } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
+import { cn } from "@/shared/lib/utils";
+
+import {
+  MARKETING_DROPDOWN_ITEM_CLASS,
+  MARKETING_DROPDOWN_ITEM_INTERACTION_CLASS,
+  MARKETING_DROPDOWN_ITEM_SELECTED_CLASS,
+} from "./marketing-dropdown-styles";
 
 type LocaleOptionButtonProps = {
   code: Locale;
@@ -22,9 +29,11 @@ export const LocaleOptionButton = ({ code, isSelected, onSelect, onClose }: Loca
   return (
     <button
       aria-selected={isSelected}
-      className={`flex w-full cursor-pointer px-4 py-2.5 text-left text-[17px] font-normal tracking-[0.5px] text-[#00373e] transition-colors duration-150 ease-out ${
-        isSelected ? "bg-[#f9e6d0]/90 font-medium" : "hover:bg-[#f9e6d0]/50"
-      }`}
+      className={cn(
+        MARKETING_DROPDOWN_ITEM_CLASS,
+        "flex w-full cursor-pointer",
+        isSelected ? MARKETING_DROPDOWN_ITEM_SELECTED_CLASS : MARKETING_DROPDOWN_ITEM_INTERACTION_CLASS,
+      )}
       onClick={handleClick}
       role="option"
       type="button"

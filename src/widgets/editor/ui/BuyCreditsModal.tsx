@@ -1,11 +1,15 @@
-import * as Sentry from "@sentry/nextjs";
 import { Loader2Icon, MinusIcon, PlusIcon, SparklesIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/entities/user";
-import { ApiRequestError, type CreditsPricing, getBillingState, purchaseCheckout } from "@/shared/api";
+import { type CreditsPricing, getBillingState, purchaseCheckout } from "@/shared/api";
 import { useFreemiusCheckout } from "@/shared/hooks/useFreemiusCheckout";
+import {
+  reportCheckoutFailure,
+  resolveCheckoutFailureMessage,
+  resolveCheckoutFailureToast,
+} from "@/shared/lib/checkout-errors";
 import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui";
@@ -18,36 +22,9 @@ interface BuyCreditsModalProps {
 }
 
 const MAX_TOPUP_PACKS = 100;
-const USER_FACING_CHECKOUT_STATUSES = new Set([400, 402, 409]);
-
-function isCheckoutUnavailable(error: unknown): boolean {
-  return error instanceof Error && error.name === "CheckoutUnavailableError";
-}
-
-function getCheckoutFailureDescription(error: unknown): string | undefined {
-  if (error instanceof ApiRequestError && USER_FACING_CHECKOUT_STATUSES.has(error.status)) {
-    return error.message;
-  }
-
-  return undefined;
-}
-
-function reportUnexpectedCheckoutFailure(error: unknown, kind: "credits_topup" | "plus_plan"): void {
-  if (isCheckoutUnavailable(error)) {
-    return;
-  }
-
-  if (error instanceof ApiRequestError && USER_FACING_CHECKOUT_STATUSES.has(error.status)) {
-    return;
-  }
-
-  Sentry.captureException(error, {
-    tags: { feature: "billing", surface: "client", kind },
-  });
-}
 
 export const BuyCreditsModal = ({ open, onOpenChange, insufficient = false }: BuyCreditsModalProps) => {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const { refreshProfile } = useAuth();
   const { openFreemiusCheckout } = useFreemiusCheckout();
   const [pricing, setPricing] = useState<CreditsPricing | null>(null);
@@ -117,14 +94,16 @@ export const BuyCreditsModal = ({ open, onOpenChange, insufficient = false }: Bu
         onOpenChange(false);
       } catch (checkoutError: unknown) {
         trackUmamiEvent("checkout_failed", { kind });
-        reportUnexpectedCheckoutFailure(checkoutError, kind);
+        reportCheckoutFailure(checkoutError, { kind });
 
-        toast.error(t("buyCreditsError"), { description: getCheckoutFailureDescription(checkoutError) });
+        toast.error(resolveCheckoutFailureMessage(checkoutError, { locale, t }), {
+          description: resolveCheckoutFailureToast(checkoutError, { locale, t }).description,
+        });
       } finally {
         setPending(null);
       }
     },
-    [openFreemiusCheckout, packs, refreshProfile, onOpenChange, t],
+    [openFreemiusCheckout, packs, refreshProfile, onOpenChange, locale, t],
   );
 
   const handleBuyPlus = useCallback(() => void handleBuy("plus_plan"), [handleBuy]);

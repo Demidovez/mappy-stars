@@ -1,5 +1,7 @@
 "use client";
 
+import { cn } from "@/shared/lib/utils";
+
 import { marketingBrandTitleClass } from "./marketing-layout";
 import { useMarketingHeaderCompact } from "./MarketingStickyHeader";
 
@@ -15,6 +17,10 @@ const titleLayoutClass: Record<MarketingBrandTitleVariant, string> = {
   site: "max-w-[calc(100%-4rem)] truncate text-center lg:max-w-none lg:overflow-visible",
 };
 
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
 export const MarketingBrandTitle = ({ variant }: MarketingBrandTitleProps) => {
   const { isCompact } = useMarketingHeaderCompact();
 
@@ -26,9 +32,29 @@ export const MarketingBrandTitle = ({ variant }: MarketingBrandTitleProps) => {
     );
   }
 
+  if (variant === "auth-mobile") {
+    return (
+      <div className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center overflow-visible">
+        <p className={marketingBrandTitleClass(isCompact, titleLayoutClass[variant])}>Mappy Stars</p>
+      </div>
+    );
+  }
+
   return (
     <div className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center overflow-visible">
-      <p className={marketingBrandTitleClass(isCompact, titleLayoutClass[variant])}>Mappy Stars</p>
+      <button
+        aria-label="Mappy Stars"
+        className={cn(
+          marketingBrandTitleClass(isCompact, titleLayoutClass[variant]),
+          "pointer-events-auto inline-flex min-h-full cursor-pointer items-center border-0 bg-transparent px-2 py-1",
+        )}
+        data-umami-event="logo_click"
+        data-umami-event-placement="header"
+        onClick={scrollToTop}
+        type="button"
+      >
+        Mappy Stars
+      </button>
     </div>
   );
 };
