@@ -1,5 +1,4 @@
 export const projects = {
-  openProjects: "Открыть проекты",
   workspaceRailAriaLabel: "Навигация рабочей области",
   workspaceRailHomeAriaLabel: "Главная и сайт продукта",
   workspaceRailHomeTooltip: "Главная",

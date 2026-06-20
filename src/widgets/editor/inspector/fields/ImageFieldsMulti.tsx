@@ -4,12 +4,7 @@ import { useCallback, useState } from "react";
 
 import { UserImageGalleryDialog } from "@/features/user-image-gallery";
 import { useLocale } from "@/shared/lib/i18n";
-import {
-  POSTER_BACKGROUND_OBJECT_FITS,
-  POSTER_BACKGROUND_OBJECT_POSITIONS,
-  type PosterBackgroundObjectFit,
-  type PosterBackgroundObjectPosition,
-} from "@/shared/lib/poster-background";
+import { POSTER_BACKGROUND_OBJECT_FITS, POSTER_BACKGROUND_OBJECT_POSITIONS } from "@/shared/lib/poster-background";
 import { Button, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
 
 import { InspectorImageFieldRow } from "../user-image/InspectorImageFieldRow";
@@ -60,7 +55,7 @@ export const ImageFieldsMulti = ({ elements, user, onConfigChange }: ImageFields
   const handleObjectFitChange = useCallback(
     (v: string) => {
       patchAll({
-        objectFit: v as PosterBackgroundObjectFit,
+        objectFit: v,
       });
     },
     [patchAll],
@@ -69,7 +64,7 @@ export const ImageFieldsMulti = ({ elements, user, onConfigChange }: ImageFields
   const handleObjectPositionChange = useCallback(
     (v: string) => {
       patchAll({
-        objectPosition: v as PosterBackgroundObjectPosition,
+        objectPosition: v,
       });
     },
     [patchAll],

@@ -3,12 +3,7 @@ import { useCallback, useState } from "react";
 
 import { UserImageGalleryDialog } from "@/features/user-image-gallery";
 import { useLocale } from "@/shared/lib/i18n";
-import {
-  POSTER_BACKGROUND_OBJECT_FITS,
-  POSTER_BACKGROUND_OBJECT_POSITIONS,
-  type PosterBackgroundObjectFit,
-  type PosterBackgroundObjectPosition,
-} from "@/shared/lib/poster-background";
+import { POSTER_BACKGROUND_OBJECT_FITS, POSTER_BACKGROUND_OBJECT_POSITIONS } from "@/shared/lib/poster-background";
 import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
 
 import { Field } from "./ui/Field";
@@ -60,14 +55,14 @@ export const InspectorPosterBackgroundFields = ({
 
   const handleObjectFitChange = useCallback(
     (v: string) => {
-      onProjectFieldChange("posterBackgroundObjectFit", v as PosterBackgroundObjectFit);
+      onProjectFieldChange("posterBackgroundObjectFit", v);
     },
     [onProjectFieldChange],
   );
 
   const handleObjectPositionChange = useCallback(
     (v: string) => {
-      onProjectFieldChange("posterBackgroundObjectPosition", v as PosterBackgroundObjectPosition);
+      onProjectFieldChange("posterBackgroundObjectPosition", v);
     },
     [onProjectFieldChange],
   );

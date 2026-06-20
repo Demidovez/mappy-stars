@@ -6,6 +6,7 @@ import { resolveApiErrorMessage } from "@/shared/lib/api-errors";
 import { type Locale } from "@/shared/lib/i18n/dictionaries";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 import { trackUmamiEvent } from "@/shared/lib/umami";
+import { useAuthModal } from "@/widgets/auth-modal";
 
 import { type FlushSaveFn } from "./useProjectSave";
 
@@ -26,7 +27,7 @@ type ProjectActionsParams = {
 
 /**
  * Project-level async actions that flush pending edits first: duplicate (navigates to the copy)
- * and export to PNG/PDF (redirects to auth when signed out).
+ * and export to PNG/PDF (opens auth modal when signed out).
  */
 export function useProjectActions({
   stateRef,
@@ -40,6 +41,8 @@ export function useProjectActions({
   setFeedback,
   t,
 }: ProjectActionsParams) {
+  const { openAuthModal } = useAuthModal();
+
   const handleDuplicateProject = useCallback(async () => {
     if (!session) {
       return;
@@ -69,22 +72,8 @@ export function useProjectActions({
     }
   }, [stateRef, flushSaveHolderRef, locale, router, session, setError, setFeedback, t]);
 
-  const handleExport = useCallback(
+  const runExport = useCallback(
     async (format: "pdf" | "png") => {
-      setError(null);
-      setFeedback(null);
-      trackUmamiEvent("export_start", { format });
-
-      if (!session) {
-        trackUmamiEvent("export_auth_required", { format });
-
-        const path = `/projects/${stateRef.current.project.id}`;
-
-        router.push(`/auth?redirect=${encodeURIComponent(path)}`);
-
-        return;
-      }
-
       try {
         let activeProject = stateRef.current.project;
 
@@ -109,18 +98,25 @@ export function useProjectActions({
         }
       }
     },
-    [
-      stateRef,
-      flushSaveHolderRef,
-      exportPoster,
-      router,
-      session,
-      locale,
-      onInsufficientCredits,
-      setError,
-      setFeedback,
-      t,
-    ],
+    [stateRef, flushSaveHolderRef, exportPoster, locale, onInsufficientCredits, setError, t],
+  );
+
+  const handleExport = useCallback(
+    async (format: "pdf" | "png") => {
+      setError(null);
+      setFeedback(null);
+      trackUmamiEvent("export_start", { format });
+
+      if (!session) {
+        trackUmamiEvent("export_auth_required", { format });
+        openAuthModal({ onSuccess: () => runExport(format) });
+
+        return;
+      }
+
+      await runExport(format);
+    },
+    [session, openAuthModal, runExport, setError, setFeedback],
   );
 
   const handleExportPng = useCallback(() => {

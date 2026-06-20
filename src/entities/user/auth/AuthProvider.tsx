@@ -36,11 +36,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isAuthHintReady, setIsAuthHintReady] = useState(false);
   const sessionRef = useRef(session);
 
-  sessionRef.current = session;
+  useLayoutEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
 
   useLayoutEffect(() => {
-    setAuthHint(readAuthHint());
-    setIsAuthHintReady(true);
+    queueMicrotask(() => {
+      setAuthHint(readAuthHint());
+      setIsAuthHintReady(true);
+    });
   }, []);
 
   const updateSession = useCallback((nextSession: AuthSession | null) => {
@@ -76,8 +80,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     return ready;
   }, []);
-
-  getAuthReady();
 
   useLayoutEffect(() => {
     registerAuthSessionBridge({
@@ -172,7 +174,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const billing = await getBillingState();
 
-    if (sessionRef.current?.user.id !== baseline.userId) {
+    if (sessionRef.current.user.id !== baseline.userId) {
       return true;
     }
 

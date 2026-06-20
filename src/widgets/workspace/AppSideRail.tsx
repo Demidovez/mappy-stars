@@ -22,6 +22,7 @@ import {
   TooltipTrigger,
   UserAccountMenu,
 } from "@/shared/ui";
+import { useAuthModal } from "@/widgets/auth-modal";
 
 const RAIL_TOOLTIP_DELAY_MS = 1000;
 
@@ -44,6 +45,7 @@ export const AppSideRail = () => {
   const pathname = usePathname();
   const { resolvedTheme } = useTheme();
   const { session, logout, isLoading: authLoading } = useAuth();
+  const { openAuthModal } = useAuthModal();
   const { t, locale, setLocale } = useLocale();
   const homeLogoSrc = resolvedTheme === "light" ? "/logo-light.svg" : "/logo.svg";
 
@@ -83,6 +85,10 @@ export const AppSideRail = () => {
     trackUmamiEvent("gallery_open", { source: "side_rail" });
     setGalleryOpen(true);
   }, []);
+
+  const handleOpenAuth = useCallback(() => {
+    openAuthModal();
+  }, [openAuthModal]);
 
   const railIconButtonBase = "size-8 shrink-0 p-0 text-muted-foreground hover:text-foreground";
   const navIconClass = cn(railIconButtonBase, "rounded-md");
@@ -226,20 +232,16 @@ export const AppSideRail = () => {
           <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
             <TooltipTrigger asChild>
               <Button
-                asChild
+                aria-label={t("auth")}
                 className="size-9 shrink-0 rounded-full border border-border"
+                data-umami-event="auth_cta_click"
+                data-umami-event-placement="workspace"
+                onClick={handleOpenAuth}
                 size="icon"
                 type="button"
                 variant="secondary"
               >
-                <Link
-                  aria-label={t("auth")}
-                  data-umami-event="auth_cta_click"
-                  data-umami-event-placement="workspace"
-                  href="/auth"
-                >
-                  <LogIn aria-hidden className="size-4 shrink-0" />
-                </Link>
+                <LogIn aria-hidden className="size-4 shrink-0" />
               </Button>
             </TooltipTrigger>
             <TooltipContent side="right">{t("authHint")}</TooltipContent>

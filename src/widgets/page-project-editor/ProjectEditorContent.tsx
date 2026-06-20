@@ -1,4 +1,4 @@
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 
 import { useAuth } from "@/entities/user";
@@ -6,14 +6,15 @@ import { readGuestProjectToken } from "@/shared/lib/guest-project-token";
 import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEventOnce } from "@/shared/lib/umami";
 import { Button, Skeleton } from "@/shared/ui";
+import { useAuthModal } from "@/widgets/auth-modal";
 
 import { ProjectEditorLoaded } from "./ProjectEditorLoaded";
 
 export const ProjectEditorContent = () => {
   const params = useParams();
-  const router = useRouter();
   const projectId = typeof params.projectId === "string" ? params.projectId : undefined;
   const { session, isLoading: authLoading } = useAuth();
+  const { openAuthModal } = useAuthModal();
   const { t } = useLocale();
   const [guestTokenResolved, setGuestTokenResolved] = useState(false);
   const [guestToken, setGuestToken] = useState<null | string>(null);
@@ -47,10 +48,8 @@ export const ProjectEditorContent = () => {
   }, [authLoading, guestToken, guestTokenResolved, session]);
 
   const handleGoToAuth = useCallback(() => {
-    const target = `/projects/${projectId}`;
-
-    router.push(`/auth?redirect=${encodeURIComponent(target)}`);
-  }, [router, projectId]);
+    openAuthModal();
+  }, [openAuthModal]);
 
   if (!projectId) {
     return (

@@ -1,6 +1,6 @@
 import { defaultPosterBackgroundFields } from "@/shared/lib/poster-background";
 
-import { type DividerElement, type EditorElement, type EditorProject, type ElementType } from "../types";
+import { type EditorElement, type EditorProject, type ElementType } from "../types";
 
 import {
   coerceDividerElement,
@@ -94,7 +94,7 @@ function normalizeProjectForState(project: EditorProject): EditorProject {
       };
 
       if (next.type === "divider") {
-        return coerceDividerElement(next as DividerElement);
+        return coerceDividerElement(next);
       }
 
       if (next.type === "image") {
@@ -376,7 +376,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
               ...element,
               x: action.x,
               y: action.y,
-            } as EditorElement;
+            };
           }),
         },
       };
@@ -404,7 +404,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
               ...element,
               x: m.x,
               y: m.y,
-            } as EditorElement;
+            };
           }),
         },
       };

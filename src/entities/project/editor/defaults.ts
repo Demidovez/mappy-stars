@@ -142,7 +142,7 @@ export function syncElementsForPosterSizeChange(
         width: newPosterWidth,
         height: newPosterHeight,
         rotation: 0,
-      } as EditorElement;
+      };
     }
 
     const cx = el.x + el.width / 2;
@@ -154,7 +154,7 @@ export function syncElementsForPosterSizeChange(
       ...el,
       x: Math.round(newCx + dx - el.width / 2),
       y: Math.round(newCy + dy - el.height / 2),
-    } as EditorElement;
+    };
   });
 }
 

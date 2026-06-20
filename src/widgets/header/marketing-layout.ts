@@ -8,6 +8,24 @@ export const MARKETING_HEADER_SCROLL_COMPACT_ENTER = 100;
 /** Expand again only near the top — hysteresis prevents scroll/layout feedback loops. */
 export const MARKETING_HEADER_SCROLL_COMPACT_EXIT = 8;
 
+export const MARKETING_HEADER_COMPACT_DATASET = "marketingHeaderCompact";
+
+export function readMarketingHeaderCompactFromDocument(): boolean {
+  if (typeof document === "undefined") {
+    return false;
+  }
+
+  return document.documentElement.dataset[MARKETING_HEADER_COMPACT_DATASET] === "true";
+}
+
+export function writeMarketingHeaderCompactToDocument(isCompact: boolean): void {
+  if (typeof document === "undefined") {
+    return;
+  }
+
+  document.documentElement.dataset[MARKETING_HEADER_COMPACT_DATASET] = isCompact ? "true" : "false";
+}
+
 export const MARKETING_HEADER_SHELL_PADDING_EXPANDED = "pt-[max(1.5rem,env(safe-area-inset-top))]";
 export const MARKETING_HEADER_SHELL_PADDING_COMPACT = "pt-[env(safe-area-inset-top,0px)]";
 
