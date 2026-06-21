@@ -2,6 +2,7 @@ import * as creditTransactionsRepo from "@/server/db/repositories/credit-transac
 import * as usersRepo from "@/server/db/repositories/users";
 import { ConflictError } from "@/server/http/errors";
 import { FREE_SIGNUP_CREDITS } from "@/server/modules/billing/credits-config";
+import { resolveAvatarUrlFromGoogle } from "@/shared/lib/avatar-url";
 import { API_ERROR } from "@/shared/lib/i18n/error-codes";
 import { pickRandomAvatarColor } from "@/shared/lib/user-avatar";
 
@@ -13,6 +14,7 @@ import type { SubscriptionTier } from "@/server/modules/common/enums";
 interface CreateUserInput {
   email: string;
   id: string;
+  avatarUrl?: string;
   displayName?: string;
 }
 
@@ -68,6 +70,7 @@ export async function createUser(input: CreateUserInput): Promise<UserRow> {
       id: normalized.id,
       email: normalized.email,
       avatarColor: pickRandomAvatarColor(),
+      avatarUrl: normalized.avatarUrl ?? null,
       displayName: normalized.displayName ?? null,
       credits: FREE_SIGNUP_CREDITS,
     });
@@ -105,8 +108,23 @@ export async function ensureUser(input: CreateUserInput): Promise<UserRow> {
       throw new ConflictError(API_ERROR.ACCOUNT_EMAIL_LINKED);
     }
 
+    const patch: {
+      avatarUrl?: null | string;
+      displayName?: string;
+    } = {};
+
     if (normalized.displayName && normalized.displayName !== existing.displayName) {
-      return usersRepo.update(existing.id, { displayName: normalized.displayName });
+      patch.displayName = normalized.displayName;
+    }
+
+    const nextAvatarUrl = resolveAvatarUrlFromGoogle(existing.avatarUrl, normalized.avatarUrl);
+
+    if (nextAvatarUrl !== undefined && nextAvatarUrl !== existing.avatarUrl) {
+      patch.avatarUrl = nextAvatarUrl;
+    }
+
+    if (Object.keys(patch).length > 0) {
+      return usersRepo.update(existing.id, patch);
     }
 
     return existing;

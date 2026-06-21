@@ -1,6 +1,6 @@
 "use client";
 
-import { LogIn, User } from "lucide-react";
+import { LogIn } from "lucide-react";
 import { useCallback } from "react";
 
 import { useAuth } from "@/entities/user";
@@ -41,7 +41,7 @@ const HeaderAuthReveal = ({ children, variant }: { children: ReactNode; variant:
 
 /** Login button or account menu when session exists (or auth hint says authenticated). */
 export const HeaderAuthControl = ({ variant = "default" }: HeaderAuthControlProps = {}) => {
-  const { authHint, isAuthHintReady, session, logout } = useAuth();
+  const { authHint, isAuthHintReady, isLoading, session, logout } = useAuth();
   const { openAuthModal } = useAuthModal();
   const { t } = useLocale();
   const { isCompact } = useMarketingHeaderCompact();
@@ -50,19 +50,13 @@ export const HeaderAuthControl = ({ variant = "default" }: HeaderAuthControlProp
     openAuthModal();
   }, [openAuthModal]);
 
-  if (!isAuthHintReady) {
+  if (!isAuthHintReady || (isLoading && authHint === "authenticated")) {
     return <HeaderAuthPlaceholder isCompact={isCompact} variant={variant} />;
   }
 
   const content =
-    authHint === "authenticated" ? (
-      session ? (
-        <HeaderAccountMenu onLogout={logout} user={session.user} />
-      ) : (
-        <button aria-busy="true" aria-label={t("homeAriaLoading")} className={accountIconClass} type="button">
-          <User aria-hidden className={accountUserIconClass} strokeWidth={1.75} />
-        </button>
-      )
+    authHint === "authenticated" && session ? (
+      <HeaderAccountMenu onLogout={logout} user={session.user} />
     ) : variant === "icon" ? (
       <button
         aria-label={t("auth")}
@@ -89,7 +83,7 @@ export const HeaderAuthControl = ({ variant = "default" }: HeaderAuthControlProp
     );
 
   return (
-    <HeaderAuthReveal key={session?.user.id ?? authHint} variant={variant}>
+    <HeaderAuthReveal key={authHint} variant={variant}>
       {content}
     </HeaderAuthReveal>
   );

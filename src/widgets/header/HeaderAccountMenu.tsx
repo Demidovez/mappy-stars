@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Coins, Copy, FolderOpen, Loader2, LogOut, Plus, Settings, User } from "lucide-react";
+import { Check, Coins, Copy, FolderOpen, Loader2, LogOut, Plus, Settings } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -34,7 +34,7 @@ import { ThemeToggle } from "@/shared/ui/ThemeToggle";
 import { UserAvatar } from "@/shared/ui/UserAvatar";
 import { BuyCreditsModal } from "@/widgets/editor/ui/BuyCreditsModal";
 
-import { accountIconClass, accountUserIconClass } from "./header-auth-constants";
+import { accountIconClass } from "./header-auth-constants";
 import {
   MARKETING_DROPDOWN_ITEM_CLASS,
   MARKETING_DROPDOWN_ITEM_INTERACTION_CLASS,
@@ -194,7 +194,7 @@ export const HeaderAccountMenu = ({ user, onLogout }: HeaderAccountMenuProps) =>
             title={displayName}
             type="button"
           >
-            <User aria-hidden className={accountUserIconClass} strokeWidth={1.75} />
+            <UserAvatar className="size-10" size="md" user={user} />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
@@ -209,49 +209,46 @@ export const HeaderAccountMenu = ({ user, onLogout }: HeaderAccountMenuProps) =>
           sideOffset={8}
         >
           <DropdownMenuLabel className="rounded-[8px] px-3 py-2 font-normal text-[#00373e]">
-            <div className="flex items-start gap-2.5">
-              <UserAvatar className="mt-0.5" user={user} />
-              <div className="min-w-0 flex flex-1 flex-col gap-1.5">
-                <span className="truncate text-base font-medium" title={displayName}>
-                  {displayName}
-                </span>
-                {secondaryEmail ? (
-                  <button
-                    aria-label={t("accountMenuCopyEmail")}
-                    className="flex min-w-0 w-full cursor-default items-center gap-1.5 rounded-md text-left text-xs text-[#00373e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00373e]/25"
-                    onClick={handleCopyEmail}
-                    title={secondaryEmail}
-                    type="button"
-                  >
-                    <span className="min-w-0 flex-1 truncate select-none">{secondaryEmail}</span>
-                    <span className="relative inline-flex size-3.5 shrink-0 cursor-pointer items-center justify-center">
-                      <Copy
-                        aria-hidden
-                        className={cn(
-                          "absolute inset-0 size-3.5 text-[#00373e]/60 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none",
-                          emailCopied ? "scale-75 opacity-0" : "scale-100 opacity-100",
-                        )}
-                        strokeWidth={2}
-                      />
-                      <Check
-                        aria-hidden
-                        className={cn(
-                          "absolute inset-0 size-3.5 text-[#22c55e] transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none",
-                          emailCopied ? "scale-100 opacity-100" : "scale-75 opacity-0",
-                        )}
-                        strokeWidth={2}
-                      />
-                    </span>
-                  </button>
-                ) : null}
-                <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                  <Badge className="h-auto border-0 bg-[#00373e] px-1.5 py-[3px] text-[10px] font-normal leading-none text-white">
-                    {t("plan")}: {user.subscriptionTier}
-                  </Badge>
-                  <span className="text-xs text-[#00373e]/60">
-                    {t("accountMenuCredits").replace("{count}", user.credits.toLocaleString(locale))}
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <span className="truncate text-base font-medium" title={displayName}>
+                {displayName}
+              </span>
+              {secondaryEmail ? (
+                <button
+                  aria-label={t("accountMenuCopyEmail")}
+                  className="flex min-w-0 w-full cursor-default items-center gap-1.5 rounded-md text-left text-xs text-[#00373e] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00373e]/25"
+                  onClick={handleCopyEmail}
+                  title={secondaryEmail}
+                  type="button"
+                >
+                  <span className="min-w-0 flex-1 truncate select-none">{secondaryEmail}</span>
+                  <span className="relative inline-flex size-3.5 shrink-0 cursor-pointer items-center justify-center">
+                    <Copy
+                      aria-hidden
+                      className={cn(
+                        "absolute inset-0 size-3.5 text-[#00373e]/60 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none",
+                        emailCopied ? "scale-75 opacity-0" : "scale-100 opacity-100",
+                      )}
+                      strokeWidth={2}
+                    />
+                    <Check
+                      aria-hidden
+                      className={cn(
+                        "absolute inset-0 size-3.5 text-[#22c55e] transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none",
+                        emailCopied ? "scale-100 opacity-100" : "scale-75 opacity-0",
+                      )}
+                      strokeWidth={2}
+                    />
                   </span>
-                </div>
+                </button>
+              ) : null}
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                <Badge className="h-auto border-0 bg-[#00373e] px-1.5 py-[3px] text-[10px] font-normal leading-none text-white">
+                  {t("plan")}: {user.subscriptionTier}
+                </Badge>
+                <span className="text-xs text-[#00373e]/60">
+                  {t("accountMenuCredits").replace("{count}", user.credits.toLocaleString(locale))}
+                </span>
               </div>
             </div>
           </DropdownMenuLabel>

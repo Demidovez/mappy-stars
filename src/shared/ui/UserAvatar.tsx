@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
 import { getUserInitials, resolveUserAvatarColor } from "@/shared/lib/user-avatar";
 import { cn } from "@/shared/lib/utils";
 
@@ -15,16 +19,54 @@ const sizeClass: Record<NonNullable<UserAvatarProps["size"]>, string> = {
 };
 
 export const UserAvatar = ({ className, size = "sm", user }: UserAvatarProps) => {
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<null | string>(null);
+  const [loadedAvatarUrl, setLoadedAvatarUrl] = useState<null | string>(null);
   const initials = getUserInitials(user.displayName, user.email);
   const backgroundColor = resolveUserAvatarColor(user.avatarColor);
+  const avatarUrl = user.avatarUrl;
 
-  if (user.avatarUrl) {
+  useEffect(() => {
+    if (!avatarUrl || failedAvatarUrl === avatarUrl) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const image = new Image();
+
+    image.referrerPolicy = "no-referrer";
+
+    image.onload = () => {
+      if (!cancelled) {
+        setLoadedAvatarUrl(avatarUrl);
+      }
+    };
+
+    image.onerror = () => {
+      if (!cancelled) {
+        setFailedAvatarUrl(avatarUrl);
+      }
+    };
+
+    image.src = avatarUrl;
+
+    return () => {
+      cancelled = true;
+      image.onload = null;
+      image.onerror = null;
+    };
+  }, [avatarUrl, failedAvatarUrl]);
+
+  const showImage = Boolean(avatarUrl && loadedAvatarUrl === avatarUrl);
+
+  if (showImage && avatarUrl) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
         alt=""
         className={cn("shrink-0 rounded-full object-cover", sizeClass[size], className)}
-        src={user.avatarUrl}
+        referrerPolicy="no-referrer"
+        src={avatarUrl}
       />
     );
   }

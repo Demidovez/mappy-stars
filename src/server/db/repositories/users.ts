@@ -58,6 +58,7 @@ export async function insert(input: {
   email: string;
   id: string;
   avatarColor?: null | string;
+  avatarUrl?: null | string;
   credits?: number;
   displayName?: null | string;
   subscriptionTier?: SubscriptionTier;
@@ -70,7 +71,7 @@ export async function insert(input: {
     rowId: input.id,
     data: toRowData({
       avatarColor: input.avatarColor ?? null,
-      avatarUrl: null,
+      avatarUrl: input.avatarUrl ?? null,
       email: input.email.toLowerCase(),
       displayName: input.displayName ?? null,
       subscriptionTier: input.subscriptionTier ?? "FREE",

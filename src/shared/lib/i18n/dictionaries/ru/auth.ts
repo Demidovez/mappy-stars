@@ -38,4 +38,7 @@ export const auth = {
   authExistingAccountTitle: "С возвращением",
   authExistingAccountBody: "Аккаунт с этим email уже был. Мы вошли и обновили имя на {{name}}.",
   authExistingAccountContinue: "Продолжить",
+  authContinueWithGoogle: "Продолжить с Google",
+  authOrDivider: "или",
+  authOAuthFailed: "Не удалось войти через Google. Попробуйте снова.",
 };

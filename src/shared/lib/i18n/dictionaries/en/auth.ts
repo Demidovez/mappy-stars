@@ -38,4 +38,7 @@ export const auth = {
   authExistingAccountTitle: "Welcome back",
   authExistingAccountBody: "This email already had an account. We signed you in and updated your name to {{name}}.",
   authExistingAccountContinue: "Continue",
+  authContinueWithGoogle: "Continue with Google",
+  authOrDivider: "or",
+  authOAuthFailed: "Google sign-in failed. Please try again.",
 };
