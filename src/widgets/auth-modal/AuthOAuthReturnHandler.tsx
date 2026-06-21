@@ -66,6 +66,28 @@ function resolveAuthErrorKey(authError?: string): string | undefined {
   return undefined;
 }
 
+type OAuthReturnParams = NonNullable<ReturnType<typeof readOAuthReturnParams>>;
+
+export type OAuthReturnAction =
+  | { type: "show-error"; authErrorKey?: string }
+  | { type: "show-success"; initialStep?: AuthStep }
+  | { type: "wait-for-session" };
+
+export function resolveOAuthReturnAction(
+  params: OAuthReturnParams,
+  context: { hasSession: boolean; isAuthenticated: boolean },
+): OAuthReturnAction {
+  if (params.authError) {
+    return { type: "show-error", authErrorKey: resolveAuthErrorKey(params.authError) };
+  }
+
+  if (!context.isAuthenticated || !context.hasSession) {
+    return { type: "wait-for-session" };
+  }
+
+  return { type: "show-success", initialStep: resolveInitialStep(params.authOutcome) };
+}
+
 export const AuthOAuthReturnHandler = () => {
   const { isAuthenticated, isLoading, session } = useAuth();
   const { openAuthModal } = useAuthModal();
@@ -83,30 +105,32 @@ export const AuthOAuthReturnHandler = () => {
       return;
     }
 
+    const action = resolveOAuthReturnAction(params, {
+      isAuthenticated,
+      hasSession: Boolean(session),
+    });
+
+    if (action.type === "wait-for-session") {
+      return;
+    }
+
     handledRef.current = true;
     clearOAuthReturnParams();
 
-    const initialStep = resolveInitialStep(params.authOutcome);
-    const authErrorKey = resolveAuthErrorKey(params.authError);
-
-    if (params.authError) {
+    if (action.type === "show-error") {
       trackUmamiEvent("auth_oauth_failed");
       openAuthModal({
-        initialError: authErrorKey ? t(authErrorKey) : t("authOAuthFailed"),
+        initialError: action.authErrorKey ? t(action.authErrorKey) : t("authOAuthFailed"),
         initialStep: "credentials",
       });
 
       return;
     }
 
-    if (!isAuthenticated || !session) {
-      return;
-    }
-
     trackUmamiEvent("auth_oauth_success");
 
-    if (initialStep) {
-      openAuthModal({ initialStep });
+    if (action.initialStep) {
+      openAuthModal({ initialStep: action.initialStep });
     }
   }, [isAuthenticated, isLoading, openAuthModal, session, t]);
 
