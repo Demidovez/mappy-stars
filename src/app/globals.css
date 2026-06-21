@@ -384,6 +384,26 @@
   }
 }
 
+@keyframes footer-starfield-drift-nav {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(22px, -32px, 0);
+  }
+}
+
+@keyframes footer-starfield-drift-cta {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(-20px, 36px, 0);
+  }
+}
+
 @keyframes resource-lightbox-backdrop-in {
   from {
     opacity: 0;
@@ -489,6 +509,15 @@
     animation-delay: 0.72s;
   }
 
+  /** Footer starfields: slow diagonal drift on the whole SVG layer. */
+  .footer-starfield-drift-nav {
+    animation: footer-starfield-drift-nav 12s ease-in-out infinite alternate;
+  }
+
+  .footer-starfield-drift-cta {
+    animation: footer-starfield-drift-cta 14s ease-in-out infinite alternate;
+  }
+
   /** Static 90% scale until scroll/IO triggers `hero-poster-pop` (avoids full-size flash). */
   .hero-poster-pop-pending {
     transform: scale(0.9);
@@ -559,6 +588,11 @@
   }
 
   .faq-constellation-sway-x {
+    animation: none;
+  }
+
+  .footer-starfield-drift-nav,
+  .footer-starfield-drift-cta {
     animation: none;
   }
 

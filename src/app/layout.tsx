@@ -33,7 +33,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       className="font-sans motion-safe:scroll-smooth"
-      data-marketing-header-compact="true"
+      data-marketing-header-compact="false"
       lang={initialLocale}
       suppressHydrationWarning
     >

@@ -4,6 +4,7 @@ import { useLocale } from "@/shared/lib/i18n";
 import { HeaderLocaleMenu } from "@/widgets/header/HeaderLocaleMenu";
 
 import { FooterCtaStarfield } from "../ui/FooterCtaStarfield";
+import { FooterNavStarfield } from "../ui/FooterNavStarfield";
 
 type SiteFooterProps = {
   createPending: boolean;
@@ -15,8 +16,9 @@ export const SiteFooter = ({ createPending, onCreateProject }: SiteFooterProps) 
 
   return (
     <footer className="grid grid-cols-1 gap-8 overflow-x-clip lg:grid-cols-2 lg:items-stretch lg:gap-6">
-      <div className="flex h-full w-full min-w-0 flex-col rounded-[50px] bg-white p-8 sm:p-10 lg:max-w-[620px] lg:p-12">
-        <div className="flex min-h-0 flex-1 flex-col">
+      <div className="relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded-[50px] bg-white p-8 sm:p-10 lg:max-w-[620px] lg:p-12">
+        <FooterNavStarfield />
+        <div className="relative z-10 flex min-h-0 flex-1 flex-col">
           <p className="font-heading-latin text-[32px] font-bold capitalize tracking-[0.5px] text-[#00373e] sm:text-[36px] lg:text-[40px]">
             Mappy Stars
           </p>

@@ -1,17 +1,21 @@
-type StarNode = {
-  opacity: number;
-  r: number;
-  x: number;
-  y: number;
-};
-
-type ConstellationCluster = {
-  lineOpacity: number;
-  lines: Array<[number, number]>;
-  stars: StarNode[];
-};
+import { type ConstellationCluster, FooterStarfieldSvg, type StarNode } from "./FooterStarfieldSvg";
 
 const SCATTER_STARS: StarNode[] = [
+  { x: 38, y: 18, r: 0.9, opacity: 0.11 },
+  { x: 72, y: 32, r: 1.1, opacity: 0.12 },
+  { x: 108, y: 14, r: 1, opacity: 0.11 },
+  { x: 148, y: 42, r: 1.2, opacity: 0.13 },
+  { x: 188, y: 22, r: 0.8, opacity: 0.1 },
+  { x: 228, y: 36, r: 1.1, opacity: 0.12 },
+  { x: 268, y: 16, r: 1, opacity: 0.11 },
+  { x: 312, y: 28, r: 1.3, opacity: 0.14 },
+  { x: 352, y: 12, r: 0.9, opacity: 0.11 },
+  { x: 392, y: 38, r: 1.1, opacity: 0.12 },
+  { x: 432, y: 20, r: 1.2, opacity: 0.13 },
+  { x: 472, y: 34, r: 1, opacity: 0.11 },
+  { x: 512, y: 14, r: 1.1, opacity: 0.12 },
+  { x: 552, y: 26, r: 0.9, opacity: 0.11 },
+  { x: 588, y: 44, r: 1.2, opacity: 0.13 },
   { x: 52, y: 48, r: 1, opacity: 0.12 },
   { x: 88, y: 92, r: 1.2, opacity: 0.14 },
   { x: 118, y: 58, r: 0.9, opacity: 0.11 },
@@ -210,6 +214,21 @@ const CLUSTERS: ConstellationCluster[] = [
   {
     lineOpacity: 0.1,
     stars: [
+      { x: 118, y: 52, r: 1.5, opacity: 0.19 },
+      { x: 148, y: 34, r: 1.1, opacity: 0.15 },
+      { x: 172, y: 62, r: 1.3, opacity: 0.17 },
+      { x: 132, y: 78, r: 1, opacity: 0.14 },
+    ],
+    lines: [
+      [0, 1],
+      [1, 2],
+      [2, 3],
+      [3, 0],
+    ],
+  },
+  {
+    lineOpacity: 0.1,
+    stars: [
       { x: 328, y: 48, r: 1.7, opacity: 0.21 },
       { x: 362, y: 68, r: 1.2, opacity: 0.17 },
       { x: 388, y: 38, r: 1.5, opacity: 0.19 },
@@ -271,55 +290,10 @@ const CLUSTERS: ConstellationCluster[] = [
 ];
 
 export const FooterCtaStarfield = () => (
-  <svg
-    aria-hidden
-    className="pointer-events-none absolute inset-0 h-full w-full text-white"
-    preserveAspectRatio="xMidYMid slice"
-    viewBox="0 0 620 460"
-  >
-    {CLUSTERS.map((cluster, clusterIndex) => (
-      <g key={`cluster-${String(clusterIndex)}`}>
-        <g opacity={cluster.lineOpacity} stroke="currentColor" strokeLinecap="round" strokeWidth="1">
-          {cluster.lines.map(([from, to], lineIndex) => {
-            const start = cluster.stars[from];
-            const end = cluster.stars[to];
-
-            if (!start || !end) {
-              return null;
-            }
-
-            return (
-              <line
-                key={`line-${String(clusterIndex)}-${String(lineIndex)}`}
-                x1={start.x}
-                x2={end.x}
-                y1={start.y}
-                y2={end.y}
-              />
-            );
-          })}
-        </g>
-        {cluster.stars.map((star, starIndex) => (
-          <circle
-            cx={star.x}
-            cy={star.y}
-            fill="currentColor"
-            key={`star-${String(clusterIndex)}-${String(starIndex)}`}
-            opacity={star.opacity}
-            r={star.r}
-          />
-        ))}
-      </g>
-    ))}
-    {SCATTER_STARS.map((star, index) => (
-      <circle
-        cx={star.x}
-        cy={star.y}
-        fill="currentColor"
-        key={`scatter-${String(index)}`}
-        opacity={star.opacity}
-        r={star.r}
-      />
-    ))}
-  </svg>
+  <FooterStarfieldSvg
+    animationClassName="footer-starfield-drift-cta"
+    className="text-white"
+    clusters={CLUSTERS}
+    scatterStars={SCATTER_STARS}
+  />
 );

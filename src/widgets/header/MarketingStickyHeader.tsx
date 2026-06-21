@@ -1,21 +1,18 @@
 "use client";
 
-import { createContext, type ReactNode, useContext, useLayoutEffect, useRef, useState } from "react";
+import { createContext, type ReactNode, useContext, useLayoutEffect, useState } from "react";
 
 import { cn } from "@/shared/lib/utils";
 
 import {
-  getInitialMarketingHeaderCompact,
   MARKETING_HEADER_INNER_BASE_CLASS,
   MARKETING_HEADER_INNER_COMPACT_CLASS,
   MARKETING_HEADER_INNER_EXPANDED_CLASS,
   MARKETING_HEADER_LAYOUT_TRANSITION,
   MARKETING_HEADER_SHELL_PADDING_COMPACT,
   MARKETING_HEADER_SHELL_PADDING_EXPANDED,
-  MARKETING_HEADER_TRANSITION_MS,
-  resolveMarketingHeaderCompactFromScroll,
-  writeMarketingHeaderCompactToDocument,
 } from "./marketing-layout";
+import { useMarketingHeaderCompactFromScroll } from "./useMarketingHeaderCompactFromScroll";
 
 type MarketingHeaderCompactContextValue = {
   isCompact: boolean;
@@ -34,69 +31,22 @@ type MarketingStickyHeaderProps = {
 };
 
 export const MarketingStickyHeader = ({ children, compact = false, maxWidth }: MarketingStickyHeaderProps) => {
-  const [isCompact, setIsCompact] = useState(() => (compact ? getInitialMarketingHeaderCompact() : false));
+  const isCompact = useMarketingHeaderCompactFromScroll(compact);
   const [transitionEnabled, setTransitionEnabled] = useState(false);
-  const compactLockedRef = useRef(false);
-  const lockTimeoutRef = useRef<null | ReturnType<typeof setTimeout>>(null);
 
   useLayoutEffect(() => {
     if (!compact) {
       return;
     }
-
-    const lockCompactTransition = () => {
-      compactLockedRef.current = true;
-
-      if (lockTimeoutRef.current) {
-        clearTimeout(lockTimeoutRef.current);
-      }
-
-      lockTimeoutRef.current = setTimeout(() => {
-        compactLockedRef.current = false;
-      }, MARKETING_HEADER_TRANSITION_MS);
-    };
-
-    const onScroll = () => {
-      if (compactLockedRef.current) {
-        return;
-      }
-
-      setIsCompact((current) => {
-        const next = resolveMarketingHeaderCompactFromScroll(window.scrollY, current);
-
-        if (next === current) {
-          return current;
-        }
-
-        lockCompactTransition();
-
-        return next;
-      });
-    };
-
-    window.addEventListener("scroll", onScroll, { passive: true });
 
     const transitionFrameId = requestAnimationFrame(() => {
       setTransitionEnabled(true);
     });
 
     return () => {
-      window.removeEventListener("scroll", onScroll);
       cancelAnimationFrame(transitionFrameId);
-
-      if (lockTimeoutRef.current) {
-        clearTimeout(lockTimeoutRef.current);
-      }
     };
   }, [compact]);
-
-  useLayoutEffect(() => {
-    if (!compact) {
-      return;
-    }
-
-    writeMarketingHeaderCompactToDocument(isCompact);
-  }, [compact, isCompact]);
 
   const isCompactActive = compact && isCompact;
   const layoutTransition = compact && transitionEnabled && MARKETING_HEADER_LAYOUT_TRANSITION;
