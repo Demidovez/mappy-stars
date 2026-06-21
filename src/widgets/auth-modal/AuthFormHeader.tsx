@@ -1,5 +1,6 @@
 import { type AuthIntent } from "@/entities/user/auth/auth-types";
 import { cn } from "@/shared/lib/utils";
+import { DialogDescription, DialogTitle } from "@/shared/ui/shadcn/dialog";
 
 import { resolveAuthFormTitle } from "./auth-form-helpers";
 import { type AuthFormTranslate, type AuthStep } from "./auth-form-step";
@@ -27,16 +28,13 @@ export const AuthFormHeader = ({
 }: AuthFormHeaderProps) => {
   return (
     <div className="flex flex-col gap-2 text-center sm:text-left">
-      <h2
-        className="text-balance text-3xl font-bold leading-tight tracking-[0.5px] text-[#00373e] sm:text-4xl"
-        id="auth-form-title"
-      >
+      <DialogTitle className="text-balance text-3xl font-bold leading-tight tracking-[0.5px] text-[#00373e] sm:text-4xl">
         {resolveAuthFormTitle(step, mode, t)}
-      </h2>
+      </DialogTitle>
 
-      <p className="text-balance text-[17px] font-normal leading-snug tracking-[0.3px] text-[#00373e]/85">
+      <DialogDescription className="text-balance text-[17px] font-normal leading-snug tracking-[0.3px] text-[#00373e]/85">
         <AuthFormHints email={email} mode={mode} step={step} t={t} updatedAccountName={updatedAccountName} />
-      </p>
+      </DialogDescription>
 
       {step === "credentials" ? (
         <div className="mt-2 flex rounded-full bg-[#00373e]/8 p-1">

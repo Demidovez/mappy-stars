@@ -4,8 +4,12 @@ import { createContext, useContext } from "react";
 
 import { type AuthIntent } from "@/entities/user/auth/auth-types";
 
+import { type AuthStep } from "./auth-form-step";
+
 export type AuthModalOptions = {
+  initialError?: string;
   initialMode?: AuthIntent;
+  initialStep?: AuthStep;
   onSuccess?: () => Promise<void> | void;
 };
 

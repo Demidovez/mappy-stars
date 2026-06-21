@@ -123,7 +123,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       applySession: (nextSession) => {
         updateSession(nextSession);
       },
-      clearSession: () => updateSession(null),
+      clearSession: () => {
+        updateSession(null);
+        syncAuthHint("guest", setAuthHint);
+      },
       getSession: () => sessionRef.current,
       refreshSession: async () => toSession(await refreshAuth()),
       whenReady: () => getAuthReady().promise,
@@ -150,6 +153,35 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     void bootstrap();
   }, [getAuthReady, toSession]);
+
+  useEffect(() => {
+    if (isLoading || authHint !== "authenticated" || session) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const recoverSession = async () => {
+      try {
+        const nextSession = toSession(await refreshAuth());
+
+        if (!cancelled) {
+          updateSession(nextSession);
+        }
+      } catch {
+        if (!cancelled) {
+          syncAuthHint("guest", setAuthHint);
+          updateSession(null);
+        }
+      }
+    };
+
+    void recoverSession();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authHint, isLoading, session, toSession, updateSession]);
 
   const sendOtp = useCallback(async (payload: { email: string; userId?: string }) => {
     return sendOtpRequest(payload);
@@ -240,6 +272,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     updateSession(next);
   }, [toSession, updateSession]);
+
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted || !sessionRef.current) {
+        return;
+      }
+
+      void refreshProfile().catch(() => undefined);
+    };
+
+    window.addEventListener("pageshow", onPageShow);
+
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, [refreshProfile]);
 
   const syncBillingState = useCallback(
     async (baseline: BillingBaseline): Promise<boolean> => {

@@ -1,6 +1,11 @@
-import { ID, Query } from "node-appwrite";
+import { ID, OAuthProvider, Query } from "node-appwrite";
 
-import { getPublicAccount, getServerAccountWithSession, getServerUsers } from "@/server/appwrite/client";
+import {
+  getPublicAccount,
+  getServerAccount,
+  getServerAccountWithSession,
+  getServerUsers,
+} from "@/server/appwrite/client";
 import { type UserRow } from "@/server/db/types";
 import { type AuthenticatedUser, verifyAuthSession, verifyAuthToken } from "@/server/http/auth";
 import { AUTH_SESSION_MIN_AGE_SECONDS } from "@/server/http/auth-cookie";
@@ -8,11 +13,16 @@ import { BadRequestError, UnauthorizedError } from "@/server/http/errors";
 import { normalizeEmail } from "@/server/modules/users/normalize-email";
 import * as usersService from "@/server/modules/users/users-service";
 import { API_ERROR } from "@/shared/lib/i18n/error-codes";
+import { getSiteUrl } from "@/shared/lib/site-metadata";
 import { formatPersonName, normalizeComparableDisplayName } from "@/shared/lib/user-avatar";
+
+import { resolveGoogleAvatarUrlForUser } from "./google-avatar";
+import { buildOAuthFailureRedirect, buildOAuthSuccessRedirect, sanitizeOAuthReturnTo } from "./oauth-redirect";
 
 import type { OtpSendInput, OtpVerifyInput, ProfileNameInput } from "./schemas";
 
 const ACCESS_TOKEN_DURATION_SECONDS = 3600;
+const GOOGLE_OAUTH_SCOPES = ["openid", "email", "profile"];
 
 export interface AuthSessionPack {
   accessToken: string;
@@ -37,6 +47,28 @@ export interface AuthOutcome {
 export interface AuthSessionPackWithOutcome extends AuthSessionPack {
   user: ReturnType<typeof serializeUser>;
   authOutcome?: AuthOutcome;
+}
+
+export interface GoogleOAuthCompleteInput {
+  intent: "login" | "register";
+  secret: string;
+  userId: string;
+  displayName?: string;
+}
+
+interface AppwriteSession {
+  $id: string;
+  expire: string;
+  secret: string;
+}
+
+interface EstablishSessionInput {
+  intent: "login" | "register";
+  session: AppwriteSession;
+  userId: string;
+  avatarUrl?: string;
+  firstName?: string;
+  lastName?: string;
 }
 
 export function serializeUser(user: UserRow, emailVerified: boolean) {
@@ -141,6 +173,18 @@ function mapOtpVerifyError(error: unknown): never {
   throw new UnauthorizedError(API_ERROR.AUTH_OTP_INVALID);
 }
 
+function mapOAuthCompleteError(error: unknown): never {
+  const message = error instanceof Error ? error.message.toLowerCase() : "";
+
+  console.warn("[auth] oauth complete failed:", error instanceof Error ? error.message : error);
+
+  if (message.includes("invalid") || message.includes("expired") || message.includes("token")) {
+    throw new UnauthorizedError(API_ERROR.AUTH_UNAUTHORIZED);
+  }
+
+  throw new UnauthorizedError(API_ERROR.AUTH_UNAUTHORIZED);
+}
+
 function trimOrUndefined(value: null | string | undefined): string | undefined {
   const trimmed = value?.trim();
 
@@ -155,44 +199,33 @@ async function syncAppwriteDisplayName(userId: string, appwriteName: string, dis
   await getServerUsers().updateName({ name: displayName, userId });
 }
 
-async function establishSessionFromOtp(dto: OtpVerifyInput): Promise<AuthSessionPackWithOutcome> {
-  let session;
+async function establishSession(input: EstablishSessionInput): Promise<AuthSessionPackWithOutcome> {
+  assertSessionDuration(input.session.expire);
 
-  try {
-    session = await getPublicAccount().createSession({
-      secret: dto.otp,
-      userId: dto.userId,
-    });
-  } catch (error) {
-    mapOtpVerifyError(error);
-  }
-
-  assertSessionDuration(session.expire);
-
-  const appwriteUser = await getServerUsers().get({ userId: dto.userId });
+  const appwriteUser = await getServerUsers().get({ userId: input.userId });
 
   if (!appwriteUser.email) {
     throw new BadRequestError(API_ERROR.BAD_REQUEST);
   }
 
   const email = normalizeEmail(appwriteUser.email);
-  const existingUser = await usersService.findById(dto.userId);
-  const providedDisplayName = formatPersonName(dto.firstName, dto.lastName);
+  const existingUser = await usersService.findById(input.userId);
+  const providedDisplayName = formatPersonName(input.firstName, input.lastName);
+  const googleDisplayName = trimOrUndefined(appwriteUser.name);
 
   let resolvedDisplayName: string | undefined;
   let authOutcome: AuthOutcome | undefined;
 
-  if (dto.intent === "register") {
-    if (!providedDisplayName) {
+  if (input.intent === "register") {
+    resolvedDisplayName = providedDisplayName ?? googleDisplayName;
+
+    if (!resolvedDisplayName) {
       throw new BadRequestError(API_ERROR.BAD_REQUEST, { detail: "First and last name are required" });
     }
-
-    resolvedDisplayName = providedDisplayName;
 
     const previousDisplayName =
       trimOrUndefined(existingUser?.displayName) ?? trimOrUndefined(appwriteUser.name) ?? undefined;
 
-    // Appwrite creates a user on the first OTP send; treat "existing account" only after our DB row exists.
     const accountAlreadyExisted = existingUser !== null;
 
     if (accountAlreadyExisted) {
@@ -205,11 +238,14 @@ async function establishSessionFromOtp(dto: OtpVerifyInput): Promise<AuthSession
       };
     }
 
-    await syncAppwriteDisplayName(dto.userId, appwriteUser.name, resolvedDisplayName);
+    await syncAppwriteDisplayName(input.userId, appwriteUser.name, resolvedDisplayName);
   } else {
     if (existingUser) {
       resolvedDisplayName =
-        trimOrUndefined(existingUser.displayName) ?? trimOrUndefined(appwriteUser.name) ?? undefined;
+        trimOrUndefined(existingUser.displayName) ?? googleDisplayName ?? trimOrUndefined(appwriteUser.name);
+    } else if (googleDisplayName) {
+      resolvedDisplayName = googleDisplayName;
+      await syncAppwriteDisplayName(input.userId, appwriteUser.name, googleDisplayName);
     } else {
       resolvedDisplayName = undefined;
       authOutcome = { needsProfileName: true };
@@ -217,19 +253,105 @@ async function establishSessionFromOtp(dto: OtpVerifyInput): Promise<AuthSession
   }
 
   const user = await usersService.ensureUser({
+    avatarUrl: input.avatarUrl,
     displayName: resolvedDisplayName,
     email,
-    id: dto.userId,
+    id: input.userId,
   });
 
   return {
-    accessToken: await mintAccessToken(dto.userId, session.$id),
+    accessToken: await mintAccessToken(input.userId, input.session.$id),
     authOutcome,
-    sessionExpiresAt: session.expire,
-    sessionSecret: session.secret,
-    userId: dto.userId,
+    sessionExpiresAt: input.session.expire,
+    sessionSecret: input.session.secret,
+    userId: input.userId,
     user: serializeUser(user, true),
   };
+}
+
+async function establishSessionFromOtp(dto: OtpVerifyInput): Promise<AuthSessionPackWithOutcome> {
+  let session;
+
+  try {
+    session = await getPublicAccount().createSession({
+      secret: dto.otp,
+      userId: dto.userId,
+    });
+  } catch (error) {
+    mapOtpVerifyError(error);
+  }
+
+  return establishSession({
+    firstName: dto.firstName,
+    intent: dto.intent,
+    lastName: dto.lastName,
+    session,
+    userId: dto.userId,
+  });
+}
+
+export async function startGoogleOAuth(): Promise<string> {
+  const callbackUrl = `${getSiteUrl()}/api/auth/oauth/callback`;
+
+  return getServerAccount().createOAuth2Token({
+    failure: `${callbackUrl}?error=oauth_failed`,
+    provider: OAuthProvider.Google,
+    scopes: GOOGLE_OAUTH_SCOPES,
+    success: callbackUrl,
+  });
+}
+
+export async function completeGoogleOAuth(input: GoogleOAuthCompleteInput): Promise<AuthSessionPackWithOutcome> {
+  let session;
+
+  try {
+    session = await getPublicAccount().createSession({
+      secret: input.secret,
+      userId: input.userId,
+    });
+  } catch (error) {
+    mapOAuthCompleteError(error);
+  }
+
+  const avatarUrl = await resolveGoogleAvatarUrlForUser(input.userId, session);
+  const [firstName, lastName] = splitDisplayName(input.displayName);
+
+  return establishSession({
+    avatarUrl,
+    firstName,
+    intent: input.intent,
+    lastName,
+    session,
+    userId: input.userId,
+  });
+}
+
+export function resolveGoogleOAuthRedirect(returnTo: string, pack: AuthSessionPackWithOutcome): string {
+  return buildOAuthSuccessRedirect(returnTo, pack.authOutcome);
+}
+
+export function resolveGoogleOAuthFailureRedirect(returnTo: string, authError: string): string {
+  return buildOAuthFailureRedirect(returnTo, authError);
+}
+
+export function sanitizeGoogleOAuthReturnTo(returnTo?: string): string {
+  return sanitizeOAuthReturnTo(returnTo);
+}
+
+function splitDisplayName(displayName?: string): [string | undefined, string | undefined] {
+  const normalized = trimOrUndefined(displayName);
+
+  if (!normalized) {
+    return [undefined, undefined];
+  }
+
+  const parts = normalized.split(/\s+/);
+
+  if (parts.length === 1) {
+    return [parts[0], undefined];
+  }
+
+  return [parts[0], parts.slice(1).join(" ")];
 }
 
 export async function sendOtp(dto: OtpSendInput): Promise<OtpSendResponse> {
@@ -330,11 +452,23 @@ async function resolveAuthUser(input: {
 }
 
 export async function getProfile(authUser: AuthenticatedUser) {
-  const user = await usersService.ensureUser({
+  let user = await usersService.ensureUser({
     displayName: authUser.displayName,
     email: normalizeEmail(authUser.email),
     id: authUser.userId,
   });
+
+  if (!user.avatarUrl) {
+    const avatarUrl = await resolveGoogleAvatarUrlForUser(authUser.userId);
+
+    if (avatarUrl) {
+      user = await usersService.ensureUser({
+        email: normalizeEmail(authUser.email),
+        id: authUser.userId,
+        avatarUrl,
+      });
+    }
+  }
 
   return serializeUser(user, authUser.emailVerified);
 }

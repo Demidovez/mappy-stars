@@ -1,0 +1,103 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  formatHexColor,
+  isPosterBackgroundSimilarToEditorSelectionAccent,
+  normalizeColorString,
+  parseHexColor,
+} from "@/shared/lib/color";
+
+describe("parseHexColor", () => {
+  it("returns null for non-string input", () => {
+    expect(parseHexColor(undefined as unknown as string)).toBeNull();
+    expect(parseHexColor(null as unknown as string)).toBeNull();
+    expect(parseHexColor(123 as unknown as string)).toBeNull();
+  });
+
+  it("parses 3-digit hex without #", () => {
+    const result = parseHexColor("f00");
+
+    expect(result).toEqual({ r: 255, g: 0, b: 0, a: 1 });
+  });
+
+  it("parses 3-digit hex with #", () => {
+    const result = parseHexColor("#f00");
+
+    expect(result).toEqual({ r: 255, g: 0, b: 0, a: 1 });
+  });
+
+  it("parses 6-digit hex without #", () => {
+    const result = parseHexColor("ff0000");
+
+    expect(result).toEqual({ r: 255, g: 0, b: 0, a: 1 });
+  });
+
+  it("parses 6-digit hex with #", () => {
+    const result = parseHexColor("#ff0000");
+
+    expect(result).toEqual({ r: 255, g: 0, b: 0, a: 1 });
+  });
+
+  it("parses 8-digit hex with alpha", () => {
+    const result = parseHexColor("#ff000080");
+
+    expect(result).toEqual({ r: 255, g: 0, b: 0, a: 128 / 255 });
+  });
+
+  it("returns null for invalid hex", () => {
+    expect(parseHexColor("#xyz123")).toBeNull();
+    expect(parseHexColor("not-a-color")).toBeNull();
+    expect(parseHexColor("")).toBeNull();
+  });
+
+  it("is case-insensitive", () => {
+    const upper = parseHexColor("#FF00FF");
+    const lower = parseHexColor("#ff00ff");
+
+    expect(upper).toEqual(lower);
+  });
+});
+
+describe("formatHexColor", () => {
+  it("formats opaque color without alpha", () => {
+    expect(formatHexColor(255, 0, 0, 1)).toBe("#ff0000");
+  });
+
+  it("formats color with alpha < 1", () => {
+    expect(formatHexColor(255, 0, 0, 0.5)).toBe("#ff000080");
+  });
+
+  it("clamps values out of range", () => {
+    expect(formatHexColor(-1, 300, 0, 1.5)).toBe("#00ff00");
+  });
+
+  it("pads single-digit hex components", () => {
+    expect(formatHexColor(0, 0, 0, 1)).toBe("#000000");
+  });
+});
+
+describe("normalizeColorString", () => {
+  it("normalizes valid hex with fallback", () => {
+    expect(normalizeColorString("f00", "#000000")).toBe("#ff0000");
+  });
+
+  it("returns fallback for invalid input", () => {
+    expect(normalizeColorString("invalid", "#000000")).toBe("#000000");
+  });
+});
+
+describe("isPosterBackgroundSimilarToEditorSelectionAccent", () => {
+  it("returns true for colors close to editor blue (#2198ed)", () => {
+    expect(isPosterBackgroundSimilarToEditorSelectionAccent("#2198ed")).toBe(true);
+    expect(isPosterBackgroundSimilarToEditorSelectionAccent("#1a7fc4")).toBe(true);
+  });
+
+  it("returns false for unrelated colors", () => {
+    expect(isPosterBackgroundSimilarToEditorSelectionAccent("#ff0000")).toBe(false);
+    expect(isPosterBackgroundSimilarToEditorSelectionAccent("#000000")).toBe(false);
+  });
+
+  it("returns false for invalid input", () => {
+    expect(isPosterBackgroundSimilarToEditorSelectionAccent("not-a-color")).toBe(false);
+  });
+});

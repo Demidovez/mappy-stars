@@ -84,6 +84,7 @@ export const HomeMobileNav = () => {
       </Button>
       <Dialog onOpenChange={setOpen} open={open}>
         <DialogContent
+          aria-describedby={undefined}
           className={cn(
             "fixed inset-y-0 right-0 left-auto top-0 h-dvh max-h-dvh w-[min(100%,320px)] max-w-none translate-x-0 translate-y-0 gap-0 rounded-none rounded-l-[28px] border-0 border-l border-[#00373e]/12 bg-[#f7f6f4] p-0 ring-0 sm:max-w-none",
             "data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-right-4 data-open:zoom-in-100",
