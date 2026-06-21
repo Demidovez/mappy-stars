@@ -210,6 +210,7 @@ export interface ApiUser {
   credits: number;
   displayName: null | string;
   email: string;
+  emailVerified: boolean;
   id: string;
   promoCodeActivatedAt: null | string;
   subscriptionTier: "FREE" | "PLUS" | "PRO";
@@ -219,6 +220,12 @@ export interface ApiUser {
 export interface AuthResponse {
   accessToken: string;
   user: ApiUser;
+}
+
+export interface RegisterPendingResponse {
+  email: string;
+  pendingVerification: true;
+  verificationEmailSent: boolean;
 }
 
 /** Per-locale bullet lists in `changelog.json` (extend locales without schema change). */

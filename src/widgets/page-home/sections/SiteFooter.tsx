@@ -5,6 +5,7 @@ import { HeaderLocaleMenu } from "@/widgets/header/HeaderLocaleMenu";
 
 import { FooterCtaStarfield } from "../ui/FooterCtaStarfield";
 import { FooterNavStarfield } from "../ui/FooterNavStarfield";
+import { NavLink } from "../ui/NavLink";
 
 type SiteFooterProps = {
   createPending: boolean;
@@ -24,51 +25,21 @@ export const SiteFooter = ({ createPending, onCreateProject }: SiteFooterProps) 
           </p>
           <div className="mt-10 flex flex-col gap-y-8 sm:flex-row sm:items-start sm:gap-x-20 sm:gap-y-0 lg:gap-x-24">
             <div className="flex shrink-0 flex-col gap-3 text-lg tracking-[0.5px] text-[#00373e]">
-              <a
-                className="whitespace-nowrap hover:underline"
-                data-umami-event="nav_click"
-                data-umami-event-placement="footer"
-                data-umami-event-target="about"
-                href="#about"
-              >
+              <NavLink href="#about" umamiPlacement="footer" variant="footer">
                 {t("homeFooterAbout")}
-              </a>
-              <a
-                className="whitespace-nowrap hover:underline"
-                data-umami-event="nav_click"
-                data-umami-event-placement="footer"
-                data-umami-event-target="services"
-                href="#services"
-              >
+              </NavLink>
+              <NavLink href="#services" umamiPlacement="footer" variant="footer">
                 {t("homeFooterServices")}
-              </a>
-              <a
-                className="whitespace-nowrap hover:underline"
-                data-umami-event="nav_click"
-                data-umami-event-placement="footer"
-                data-umami-event-target="examples"
-                href="#examples"
-              >
+              </NavLink>
+              <NavLink href="#examples" umamiPlacement="footer" variant="footer">
                 {t("homeNavExamples")}
-              </a>
-              <a
-                className="whitespace-nowrap hover:underline"
-                data-umami-event="nav_click"
-                data-umami-event-placement="footer"
-                data-umami-event-target="faq"
-                href="#faq"
-              >
+              </NavLink>
+              <NavLink href="#faq" umamiPlacement="footer" variant="footer">
                 {t("homeFooterQuestions")}
-              </a>
-              <a
-                className="whitespace-nowrap hover:underline"
-                data-umami-event="nav_click"
-                data-umami-event-placement="footer"
-                data-umami-event-target="contact"
-                href="#contact"
-              >
+              </NavLink>
+              <NavLink href="#contact" umamiPlacement="footer" variant="footer">
                 {t("homeFooterContact")}
-              </a>
+              </NavLink>
             </div>
             <div className="flex shrink-0 flex-col gap-3 text-lg tracking-[0.5px] text-[#00373e]">
               <Link

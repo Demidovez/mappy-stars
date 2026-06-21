@@ -29,3 +29,14 @@ export const refreshSchema = z
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+
+export const verifyEmailSchema = z
+  .object({
+    secret: z.string().trim().min(1).max(256),
+    userId: z.string().trim().min(1).max(36),
+  })
+  .strict();
+
+export const resendVerificationSchema = loginSchema;
+
+export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>;

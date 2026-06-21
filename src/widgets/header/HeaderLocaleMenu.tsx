@@ -12,6 +12,8 @@ import { MARKETING_DROPDOWN_LIST_CLASS } from "./marketing-dropdown-styles";
 type HeaderLocaleMenuProps = {
   /** `up`: open list above the trigger (e.g. bottom of a drawer). */
   listPlacement?: "down" | "up";
+  /** Override dropdown horizontal alignment (defaults: footer → left, others → right). */
+  menuAlign?: "left" | "right";
   /** `icon`: compact trigger for narrow headers (dropdown unchanged). */
   variant?: LocaleMenuVariant;
 };
@@ -47,7 +49,7 @@ function localeMenuTriggerClassName(variant: LocaleMenuVariant, open: boolean) {
 }
 
 /** Custom locale dropdown; uses global locale from LocaleProvider. */
-export const HeaderLocaleMenu = ({ variant = "default", listPlacement = "down" }: HeaderLocaleMenuProps = {}) => {
+export const HeaderLocaleMenu = ({ variant = "default", listPlacement, menuAlign }: HeaderLocaleMenuProps = {}) => {
   const { locale, setLocale, t } = useLocale();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -55,8 +57,8 @@ export const HeaderLocaleMenu = ({ variant = "default", listPlacement = "down" }
   const selectedLabel = LOCALE_NATIVE_NAMES[locale];
   const close = useCallback(() => setOpen(false), []);
   const isFooter = variant === "footer";
-  const menuPlacement = isFooter ? "up" : listPlacement;
-  const menuAlign = isFooter ? "left" : "right";
+  const menuPlacement = listPlacement ?? (isFooter ? "up" : "down");
+  const resolvedMenuAlign = menuAlign ?? (isFooter ? "left" : "right");
 
   useEffect(() => {
     if (!open) {
@@ -107,7 +109,7 @@ export const HeaderLocaleMenu = ({ variant = "default", listPlacement = "down" }
           className={cn(
             MARKETING_DROPDOWN_LIST_CLASS,
             "absolute z-100 min-w-[168px]",
-            menuAlign === "left" ? "left-0" : "right-0",
+            resolvedMenuAlign === "left" ? "left-0" : "right-0",
             menuPlacement === "up" ? "bottom-full mb-2" : "top-full mt-2",
           )}
           id={`${listboxId}-listbox`}

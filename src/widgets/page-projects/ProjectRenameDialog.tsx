@@ -2,7 +2,17 @@ import { useCallback } from "react";
 
 import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
-import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Input, Label } from "@/shared/ui";
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Label,
+  PrimaryButtonContent,
+} from "@/shared/ui";
 
 type ProjectRenameDialogProps = {
   error: null | string;
@@ -47,8 +57,8 @@ export const ProjectRenameDialog = ({
           <Button disabled={saving} onClick={onCancel} type="button" variant="outline">
             {t("cancel")}
           </Button>
-          <Button disabled={!name.trim() || saving} onClick={handleSave} type="button">
-            {saving ? "…" : t("save")}
+          <Button aria-busy={saving || undefined} disabled={!name.trim() || saving} onClick={handleSave} type="button">
+            <PrimaryButtonContent loading={saving}>{t("save")}</PrimaryButtonContent>
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -31,12 +31,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const initialLocale: Locale = fromCookie ?? "en";
 
   return (
-    <html
-      className="font-sans motion-safe:scroll-smooth"
-      data-marketing-header-compact="false"
-      lang={initialLocale}
-      suppressHydrationWarning
-    >
+    <html className="font-sans" data-marketing-header-compact="false" lang={initialLocale} suppressHydrationWarning>
       <head>
         <MarketingHeaderCompactBootstrap />
       </head>

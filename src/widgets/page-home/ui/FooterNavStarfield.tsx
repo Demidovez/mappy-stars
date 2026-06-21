@@ -208,10 +208,5 @@ const CLUSTERS: ConstellationCluster[] = [
 ];
 
 export const FooterNavStarfield = () => (
-  <FooterStarfieldSvg
-    animationClassName="footer-starfield-drift-nav"
-    className="text-black"
-    clusters={CLUSTERS}
-    scatterStars={SCATTER_STARS}
-  />
+  <FooterStarfieldSvg className="text-black" clusters={CLUSTERS} scatterStars={SCATTER_STARS} variant="nav" />
 );

@@ -384,23 +384,13 @@
   }
 }
 
-@keyframes footer-starfield-drift-nav {
+@keyframes footer-starfield-drift {
   from {
     transform: translate3d(0, 0, 0);
   }
 
   to {
-    transform: translate3d(22px, -32px, 0);
-  }
-}
-
-@keyframes footer-starfield-drift-cta {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-
-  to {
-    transform: translate3d(-20px, 36px, 0);
+    transform: translate3d(var(--footer-drift-x, 12px), var(--footer-drift-y, -16px), 0);
   }
 }
 
@@ -509,13 +499,14 @@
     animation-delay: 0.72s;
   }
 
-  /** Footer starfields: slow diagonal drift on the whole SVG layer. */
-  .footer-starfield-drift-nav {
-    animation: footer-starfield-drift-nav 12s ease-in-out infinite alternate;
-  }
-
-  .footer-starfield-drift-cta {
-    animation: footer-starfield-drift-cta 14s ease-in-out infinite alternate;
+  /** Footer starfields: each star/cluster drifts on its own vector and timing. */
+  .footer-starfield-drift {
+    animation-name: footer-starfield-drift;
+    animation-duration: var(--footer-drift-duration, 12s);
+    animation-delay: var(--footer-drift-delay, 0s);
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
   }
 
   /** Static 90% scale until scroll/IO triggers `hero-poster-pop` (avoids full-size flash). */
@@ -591,8 +582,7 @@
     animation: none;
   }
 
-  .footer-starfield-drift-nav,
-  .footer-starfield-drift-cta {
+  .footer-starfield-drift {
     animation: none;
   }
 

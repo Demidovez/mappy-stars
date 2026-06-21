@@ -21,6 +21,7 @@ const PROFILE_SYNC_FIELDS = [
   "avatarColor",
   "avatarUrl",
   "credits",
+  "emailVerified",
   "subscriptionTier",
   "displayName",
   "email",
@@ -157,9 +158,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     [toSession, updateSession],
   );
 
-  const register = useCallback(
-    async (payload: { email: string; password: string; displayName?: string }) => {
-      updateSession(toSession(await registerRequest(payload)));
+  const register = useCallback(async (payload: { email: string; password: string; displayName?: string }) => {
+    return registerRequest(payload);
+  }, []);
+
+  const establishSession = useCallback(
+    (pack: AuthResponse) => {
+      updateSession(toSession(pack));
       syncAuthHint("authenticated", setAuthHint);
     },
     [toSession, updateSession],
@@ -235,6 +240,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       applyBillingSnapshot,
       isLoading,
       isAuthenticated: Boolean(session),
+      establishSession,
       login,
       register,
       logout,
@@ -248,6 +254,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       getSessionSync,
       applyBillingSnapshot,
       isLoading,
+      establishSession,
       login,
       register,
       logout,

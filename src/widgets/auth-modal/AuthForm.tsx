@@ -8,7 +8,8 @@ import { resolveApiErrorMessage } from "@/shared/lib/api-errors";
 import { useLocale } from "@/shared/lib/i18n";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 import { trackUmamiEvent } from "@/shared/lib/umami";
-import { Input } from "@/shared/ui";
+import { Input, PasswordInput, PrimaryButtonContent } from "@/shared/ui";
+import { EmailVerificationForm } from "@/widgets/email-verification";
 
 import { validateAuthInput } from "./auth-validation";
 import { inputLandingClass, primarySubmitClass } from "./constants";
@@ -22,11 +23,14 @@ export const AuthForm = ({ initialMode = "login", onSuccess }: AuthFormProps) =>
   const { register, login } = useAuth();
   const { locale, t } = useLocale();
   const [mode, setMode] = useState<"login" | "register">(initialMode);
+  const [step, setStep] = useState<"auth" | "verify">("auth");
+  const [registeredEmail, setRegisteredEmail] = useState<null | string>(null);
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
   const [error, setError] = useState<null | string>(null);
+  const [verificationEmailSent, setVerificationEmailSent] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
 
   const submit = useCallback(async () => {
@@ -49,16 +53,19 @@ export const AuthForm = ({ initialMode = "login", onSuccess }: AuthFormProps) =>
       if (mode === "login") {
         await login({ email: normalizedEmail, password });
         trackUmamiEvent("auth_login_success");
+        await onSuccess();
       } else {
-        await register({
+        const result = await register({
           email: normalizedEmail,
           password,
           displayName: normalizedDisplayName || undefined,
         });
-        trackUmamiEvent("auth_register_success");
-      }
 
-      await onSuccess();
+        trackUmamiEvent("auth_register_success");
+        setRegisteredEmail(result.email);
+        setVerificationEmailSent(result.verificationEmailSent);
+        setStep("verify");
+      }
     } catch (authError) {
       trackUmamiEvent(mode === "login" ? "auth_login_failed" : "auth_register_failed");
       reportUnexpectedError(authError, { feature: "auth", surface: "client", mode });
@@ -68,8 +75,15 @@ export const AuthForm = ({ initialMode = "login", onSuccess }: AuthFormProps) =>
     }
   }, [email, displayName, password, passwordConfirm, mode, locale, t, login, register, onSuccess]);
 
+  const handleGoToLogin = useCallback(() => {
+    setStep("auth");
+    setMode("login");
+    setError(null);
+  }, []);
+
   const handleSelectLogin = useCallback(() => {
     setMode("login");
+    setStep("auth");
     setPasswordConfirm("");
     setError(null);
     trackUmamiEvent("auth_tab_switch", { mode: "login" });
@@ -77,6 +91,7 @@ export const AuthForm = ({ initialMode = "login", onSuccess }: AuthFormProps) =>
 
   const handleSelectRegister = useCallback(() => {
     setMode("register");
+    setStep("auth");
     setPasswordConfirm("");
     setError(null);
     trackUmamiEvent("auth_tab_switch", { mode: "register" });
@@ -109,6 +124,17 @@ export const AuthForm = ({ initialMode = "login", onSuccess }: AuthFormProps) =>
     setPasswordConfirm(event.target.value);
     setError(null);
   }, []);
+
+  if (step === "verify" && registeredEmail) {
+    return (
+      <EmailVerificationForm
+        email={registeredEmail}
+        emailInitiallySent={verificationEmailSent}
+        onSignIn={handleGoToLogin}
+        password={password}
+      />
+    );
+  }
 
   return (
     <div className="text-[#00373e]">
@@ -185,26 +211,24 @@ export const AuthForm = ({ initialMode = "login", onSuccess }: AuthFormProps) =>
           value={email}
         />
 
-        <Input
+        <PasswordInput
           autoComplete={mode === "login" ? "current-password" : "new-password"}
           className={inputLandingClass}
           minLength={8}
           name="password"
           onChange={handlePasswordChange}
           placeholder={t("password")}
-          type="password"
           value={password}
         />
 
         {mode === "register" ? (
-          <Input
+          <PasswordInput
             autoComplete="new-password"
             className={inputLandingClass}
             minLength={8}
             name="passwordConfirm"
             onChange={handlePasswordConfirmChange}
             placeholder={t("authPasswordConfirm")}
-            type="password"
             value={passwordConfirm}
           />
         ) : null}
@@ -218,10 +242,10 @@ export const AuthForm = ({ initialMode = "login", onSuccess }: AuthFormProps) =>
           </div>
         ) : null}
 
-        <button className={primarySubmitClass} disabled={isLoading} type="submit">
-          <span className="inline-flex items-center justify-center gap-2 -translate-y-px">
-            {isLoading ? "…" : mode === "login" ? t("login") : t("register")}
-          </span>
+        <button aria-busy={isLoading || undefined} className={primarySubmitClass} disabled={isLoading} type="submit">
+          <PrimaryButtonContent loading={isLoading}>
+            {mode === "login" ? t("login") : t("register")}
+          </PrimaryButtonContent>
         </button>
       </form>
     </div>

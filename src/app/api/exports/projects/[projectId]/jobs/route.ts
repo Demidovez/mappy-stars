@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { getAuthUser } from "@/server/http/auth";
+import { assertEmailVerified } from "@/server/http/auth";
 import { withErrorHandling } from "@/server/http/errors";
 import { parseJson } from "@/server/http/validate";
 import { createJob } from "@/server/modules/export/export-service";
@@ -13,7 +13,7 @@ export const maxDuration = 120;
 type Ctx = { params: Promise<{ projectId: string }> };
 
 export const POST = withErrorHandling(async (req: Request, ctx: Ctx) => {
-  const user = await getAuthUser(req);
+  const user = await assertEmailVerified(req);
   const { projectId } = await ctx.params;
   const dto = await parseJson(req, createExportSchema);
 

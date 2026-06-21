@@ -8,6 +8,7 @@ import {
   type EditorProject,
   type ExportJob,
   type ProjectSummary,
+  type RegisterPendingResponse,
   type UserImageSummary,
 } from "./types";
 
@@ -116,8 +117,8 @@ export async function register(payload: {
   email: string;
   password: string;
   displayName?: string;
-}): Promise<AuthResponse> {
-  return publicJsonRequest<AuthResponse>("/auth/register", {
+}): Promise<RegisterPendingResponse> {
+  return publicJsonRequest<RegisterPendingResponse>("/auth/register", {
     method: "POST",
     body: JSON.stringify(payload),
   });
@@ -141,6 +142,26 @@ export async function refreshAuth(): Promise<AuthResponse> {
   return publicJsonRequest<AuthResponse>("/auth/refresh", {
     method: "POST",
     body: JSON.stringify({}),
+  });
+}
+
+export interface VerifyEmailResponse {
+  accessToken: string;
+  emailVerified: true;
+  user: ApiUser;
+}
+
+export async function verifyEmail(payload: { secret: string; userId: string }): Promise<VerifyEmailResponse> {
+  return publicJsonRequest<VerifyEmailResponse>("/auth/verify-email", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function resendVerificationEmail(payload: { email: string; password: string }): Promise<{ ok: true }> {
+  return publicJsonRequest<{ ok: true }>("/auth/verify-email/resend", {
+    method: "POST",
+    body: JSON.stringify(payload),
   });
 }
 

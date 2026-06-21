@@ -1,4 +1,4 @@
-import { PrimaryButtonContent } from "./PrimaryButtonContent";
+import { PrimaryButtonContent } from "@/shared/ui";
 
 type PrimaryButtonProps = {
   children: React.ReactNode;

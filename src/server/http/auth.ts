@@ -1,10 +1,12 @@
 import { getServerAccountWithJwt, getServerAccountWithSession } from "@/server/appwrite/client";
+import { API_ERROR } from "@/shared/lib/i18n/error-codes";
 
 import { getAuthTokenFromRequest } from "./auth-cookie";
-import { UnauthorizedError } from "./errors";
+import { ForbiddenError, UnauthorizedError } from "./errors";
 
 export interface AuthenticatedUser {
   email: string;
+  emailVerified: boolean;
   userId: string;
   displayName?: string;
 }
@@ -19,10 +21,31 @@ export async function getAuthUser(req: Request): Promise<AuthenticatedUser> {
     throw new UnauthorizedError();
   }
 
-  return verifyAuthToken(token);
+  const user = await verifyAuthToken(token);
+
+  if (!user.emailVerified) {
+    throw new ForbiddenError(API_ERROR.AUTH_EMAIL_NOT_VERIFIED);
+  }
+
+  return user;
 }
 
-function toAuthenticatedUser(authUser: { $id: string; email?: string; name?: string }): AuthenticatedUser {
+export async function assertEmailVerified(req: Request): Promise<AuthenticatedUser> {
+  const user = await getAuthUser(req);
+
+  if (!user.emailVerified) {
+    throw new ForbiddenError(API_ERROR.AUTH_EMAIL_NOT_VERIFIED);
+  }
+
+  return user;
+}
+
+function toAuthenticatedUser(authUser: {
+  $id: string;
+  email?: string;
+  emailVerification?: boolean;
+  name?: string;
+}): AuthenticatedUser {
   if (!authUser.email) {
     throw new UnauthorizedError();
   }
@@ -30,6 +53,7 @@ function toAuthenticatedUser(authUser: { $id: string; email?: string; name?: str
   return {
     userId: authUser.$id,
     email: authUser.email,
+    emailVerified: authUser.emailVerification ?? false,
     displayName: authUser.name || undefined,
   };
 }

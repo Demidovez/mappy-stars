@@ -3,7 +3,17 @@
 import { useCallback } from "react";
 
 import { trackUmamiEvent } from "@/shared/lib/umami";
-import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Label, Textarea } from "@/shared/ui";
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Label,
+  PrimaryButtonContent,
+  Textarea,
+} from "@/shared/ui";
 
 type ProjectDescriptionDialogProps = {
   draft: string;
@@ -55,8 +65,8 @@ export const ProjectDescriptionDialog = ({
           <Button disabled={saving} onClick={onCancel} type="button" variant="outline">
             {t("cancel")}
           </Button>
-          <Button disabled={saving} onClick={handleSave} type="button">
-            {saving ? "…" : t("save")}
+          <Button aria-busy={saving || undefined} disabled={saving} onClick={handleSave} type="button">
+            <PrimaryButtonContent loading={saving}>{t("save")}</PrimaryButtonContent>
           </Button>
         </DialogFooter>
       </DialogContent>

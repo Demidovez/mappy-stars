@@ -1,5 +1,7 @@
 import { cn } from "@/shared/lib/utils";
 
+import { type FooterStarfieldVariant, getFooterStarfieldDriftStyle } from "./footer-starfield-drift";
+
 export type StarNode = {
   opacity: number;
   r: number;
@@ -17,16 +19,11 @@ type FooterStarfieldSvgProps = {
   className: string;
   clusters: ConstellationCluster[];
   scatterStars: StarNode[];
-  animationClassName?: string;
+  variant: FooterStarfieldVariant;
 };
 
-export const FooterStarfieldSvg = ({
-  animationClassName,
-  className,
-  clusters,
-  scatterStars,
-}: FooterStarfieldSvgProps) => (
-  <div className={cn("pointer-events-none absolute inset-0 overflow-hidden", animationClassName)}>
+export const FooterStarfieldSvg = ({ className, clusters, scatterStars, variant }: FooterStarfieldSvgProps) => (
+  <div className="pointer-events-none absolute inset-0 overflow-hidden">
     <svg
       aria-hidden
       className={cn("absolute top-1/2 left-1/2 h-[120%] w-[120%] -translate-x-1/2 -translate-y-1/2", className)}
@@ -34,7 +31,11 @@ export const FooterStarfieldSvg = ({
       viewBox="0 0 620 460"
     >
       {clusters.map((cluster, clusterIndex) => (
-        <g key={`cluster-${String(clusterIndex)}`}>
+        <g
+          className="footer-starfield-drift"
+          key={`cluster-${String(clusterIndex)}`}
+          style={getFooterStarfieldDriftStyle(clusterIndex, variant)}
+        >
           <g opacity={cluster.lineOpacity} stroke="currentColor" strokeLinecap="round" strokeWidth="1">
             {cluster.lines.map(([from, to], lineIndex) => {
               const start = cluster.stars[from];
@@ -68,14 +69,13 @@ export const FooterStarfieldSvg = ({
         </g>
       ))}
       {scatterStars.map((star, index) => (
-        <circle
-          cx={star.x}
-          cy={star.y}
-          fill="currentColor"
+        <g
+          className="footer-starfield-drift"
           key={`scatter-${String(index)}`}
-          opacity={star.opacity}
-          r={star.r}
-        />
+          style={getFooterStarfieldDriftStyle(index + clusters.length, variant)}
+        >
+          <circle cx={star.x} cy={star.y} fill="currentColor" opacity={star.opacity} r={star.r} />
+        </g>
       ))}
     </svg>
   </div>

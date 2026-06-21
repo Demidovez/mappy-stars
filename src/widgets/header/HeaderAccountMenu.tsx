@@ -14,13 +14,12 @@ import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import {
   Badge,
-  Button,
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
+  SignOutConfirmDialog,
 } from "@/shared/ui";
 import {
   DropdownMenu,
@@ -135,12 +134,7 @@ export const HeaderAccountMenu = ({ user, onLogout }: HeaderAccountMenuProps) =>
     setLogoutOpen(true);
   }, []);
 
-  const handleCancelLogout = useCallback(() => {
-    setLogoutOpen(false);
-  }, []);
-
   const handleConfirmLogout = useCallback(() => {
-    setLogoutOpen(false);
     onLogout();
   }, [onLogout]);
 
@@ -310,22 +304,7 @@ export const HeaderAccountMenu = ({ user, onLogout }: HeaderAccountMenuProps) =>
         </DialogContent>
       </Dialog>
 
-      <Dialog onOpenChange={setLogoutOpen} open={logoutOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("signOutConfirmTitle")}</DialogTitle>
-            <DialogDescription>{t("signOutConfirmDescription")}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button onClick={handleCancelLogout} type="button" variant="outline">
-              {t("cancel")}
-            </Button>
-            <Button onClick={handleConfirmLogout} type="button" variant="destructive">
-              {t("signOut")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <SignOutConfirmDialog onConfirm={handleConfirmLogout} onOpenChange={setLogoutOpen} open={logoutOpen} />
     </>
   );
 };

@@ -2,7 +2,16 @@ import { useCallback } from "react";
 
 import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
-import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui";
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  PrimaryButtonContent,
+} from "@/shared/ui";
 
 type ProjectDeleteDialogProps = {
   open: boolean;
@@ -31,8 +40,14 @@ export const ProjectDeleteDialog = ({ open, saving, onOpenChange, onCancel, onCo
           <Button disabled={saving} onClick={onCancel} type="button" variant="outline">
             {t("cancel")}
           </Button>
-          <Button disabled={saving} onClick={handleConfirm} type="button" variant="destructive">
-            {saving ? "…" : t("delete")}
+          <Button
+            aria-busy={saving || undefined}
+            disabled={saving}
+            onClick={handleConfirm}
+            type="button"
+            variant="destructive"
+          >
+            <PrimaryButtonContent loading={saving}>{t("delete")}</PrimaryButtonContent>
           </Button>
         </DialogFooter>
       </DialogContent>
