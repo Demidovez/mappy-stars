@@ -6,7 +6,7 @@ import * as usersService from "@/server/modules/users/users-service";
 import { API_ERROR } from "@/shared/lib/i18n/error-codes";
 
 import { PLUS_PLAN_CREDITS, PLUS_PLAN_PRICE_USD, TOPUP_CREDITS_PER_UNIT, TOPUP_UNIT_PRICE_USD } from "./credits-config";
-import { findTopupOption, resolveCreditsPricing } from "./freemius-pricing";
+import { findTopupOption, resolveCreditsPricing, resolvePrimaryPlusPricingId } from "./freemius-pricing";
 import { type CheckoutKind, getPaymentProvider } from "./payment-provider";
 import { type CheckoutInputDto } from "./schemas";
 
@@ -246,6 +246,8 @@ export async function checkout(userId: string, dto: CheckoutInputDto) {
       quantity = dto.quantity ?? 1;
       topupCredits = quantity * TOPUP_CREDITS_PER_UNIT;
     }
+  } else {
+    pricingId = resolvePrimaryPlusPricingId();
   }
 
   const provider = getPaymentProvider();

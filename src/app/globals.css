@@ -384,6 +384,16 @@
   }
 }
 
+@keyframes footer-starfield-drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(var(--footer-drift-x, 12px), var(--footer-drift-y, -16px), 0);
+  }
+}
+
 @keyframes resource-lightbox-backdrop-in {
   from {
     opacity: 0;
@@ -489,6 +499,16 @@
     animation-delay: 0.72s;
   }
 
+  /** Footer starfields: each star/cluster drifts on its own vector and timing. */
+  .footer-starfield-drift {
+    animation-name: footer-starfield-drift;
+    animation-duration: var(--footer-drift-duration, 12s);
+    animation-delay: var(--footer-drift-delay, 0s);
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+  }
+
   /** Static 90% scale until scroll/IO triggers `hero-poster-pop` (avoids full-size flash). */
   .hero-poster-pop-pending {
     transform: scale(0.9);
@@ -559,6 +579,10 @@
   }
 
   .faq-constellation-sway-x {
+    animation: none;
+  }
+
+  .footer-starfield-drift {
     animation: none;
   }
 

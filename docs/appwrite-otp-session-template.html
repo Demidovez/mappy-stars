@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign-in code</title>
+  </head>
+  <body style="margin: 0; padding: 0; background-color: #f7f6f4; -webkit-text-size-adjust: 100%">
+    <!-- Preheader (hidden in most clients) -->
+    <div style="display: none; max-height: 0; overflow: hidden; opacity: 0; color: transparent">
+      Your Mappy Stars sign-in code is {{otp}}
+    </div>
+
+    <table
+      role="presentation"
+      cellpadding="0"
+      cellspacing="0"
+      border="0"
+      width="100%"
+      style="background-color: #f7f6f4"
+    >
+      <tr>
+        <td align="center" style="padding: 40px 16px">
+          <table
+            role="presentation"
+            cellpadding="0"
+            cellspacing="0"
+            border="0"
+            width="100%"
+            style="
+              max-width: 520px;
+              background-color: #ffffff;
+              border-radius: 24px;
+              border: 1px solid rgba(0, 55, 62, 0.08);
+              box-shadow: 0 24px 60px -28px rgba(0, 55, 62, 0.18);
+            "
+          >
+            <tr>
+              <td
+                style="
+                  padding: 40px 32px 12px;
+                  font-family: Georgia, &quot;Times New Roman&quot;, serif;
+                  font-size: 32px;
+                  font-weight: 700;
+                  line-height: 1.1;
+                  letter-spacing: 0.5px;
+                  color: #00373e;
+                  text-align: center;
+                "
+              >
+                Mappy Stars
+              </td>
+            </tr>
+            <tr>
+              <td
+                style="
+                  padding: 8px 32px 0;
+                  font-family: Arial, Helvetica, sans-serif;
+                  font-size: 14px;
+                  line-height: 1.5;
+                  color: rgba(0, 55, 62, 0.55);
+                  text-align: center;
+                "
+              >
+                {{project}}
+              </td>
+            </tr>
+            <tr>
+              <td
+                style="
+                  padding: 28px 32px 0;
+                  font-family: Arial, Helvetica, sans-serif;
+                  font-size: 17px;
+                  line-height: 1.55;
+                  letter-spacing: 0.2px;
+                  color: #00373e;
+                  text-align: center;
+                "
+              >
+                Use this code to sign in to <strong style="font-weight: 600">{{user}}</strong>
+              </td>
+            </tr>
+            <tr>
+              <td align="center" style="padding: 28px 32px 8px">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td
+                      align="center"
+                      style="
+                        background-color: rgba(0, 55, 62, 0.06);
+                        border: 1px solid rgba(0, 55, 62, 0.18);
+                        border-radius: 20px;
+                        padding: 18px 36px;
+                        font-family: &quot;Courier New&quot;, Courier, monospace;
+                        font-size: 32px;
+                        font-weight: 700;
+                        letter-spacing: 0.35em;
+                        color: #000000;
+                      "
+                    >
+                      {{otp}}
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td
+                style="
+                  padding: 8px 32px 0;
+                  font-family: Arial, Helvetica, sans-serif;
+                  font-size: 15px;
+                  line-height: 1.55;
+                  color: rgba(0, 55, 62, 0.75);
+                  text-align: center;
+                "
+              >
+                This code expires soon.<br />
+                Enter it in the sign-in window on the website.
+              </td>
+            </tr>
+            <tr>
+              <td
+                style="
+                  padding: 24px 32px 0;
+                  font-family: Arial, Helvetica, sans-serif;
+                  font-size: 14px;
+                  line-height: 1.55;
+                  color: rgba(0, 55, 62, 0.6);
+                  text-align: center;
+                "
+              >
+                If you did not request this code, you can safely ignore this email.
+              </td>
+            </tr>
+            <tr>
+              <td
+                style="
+                  padding: 32px 32px 40px;
+                  font-family: Arial, Helvetica, sans-serif;
+                  font-size: 13px;
+                  line-height: 1.5;
+                  color: rgba(0, 55, 62, 0.45);
+                  text-align: center;
+                  border-top: 1px solid rgba(0, 55, 62, 0.08);
+                "
+              >
+                <a
+                  href="https://mappy-stars.shoomit.com"
+                  style="color: #00373e; text-decoration: none; font-weight: 600"
+                  >mappy-stars.shoomit.com</a
+                >
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
+
+<!--
+Appwrite Console → Auth → Templates → OTP session
+
+Subject: Your sign-in code for Mappy Stars
+
+Variables used: {{project}}, {{user}}, {{otp}}
+-->

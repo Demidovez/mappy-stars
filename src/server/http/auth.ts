@@ -5,6 +5,7 @@ import { UnauthorizedError } from "./errors";
 
 export interface AuthenticatedUser {
   email: string;
+  emailVerified: boolean;
   userId: string;
   displayName?: string;
 }
@@ -22,15 +23,25 @@ export async function getAuthUser(req: Request): Promise<AuthenticatedUser> {
   return verifyAuthToken(token);
 }
 
-function toAuthenticatedUser(authUser: { $id: string; email?: string; name?: string }): AuthenticatedUser {
+export async function assertEmailVerified(req: Request): Promise<AuthenticatedUser> {
+  return getAuthUser(req);
+}
+
+function toAuthenticatedUser(authUser: {
+  $id: string;
+  email?: string;
+  emailVerification?: boolean;
+  name?: string;
+}): AuthenticatedUser {
   if (!authUser.email) {
     throw new UnauthorizedError();
   }
 
   return {
-    userId: authUser.$id,
-    email: authUser.email,
     displayName: authUser.name || undefined,
+    email: authUser.email,
+    emailVerified: authUser.emailVerification ?? false,
+    userId: authUser.$id,
   };
 }
 

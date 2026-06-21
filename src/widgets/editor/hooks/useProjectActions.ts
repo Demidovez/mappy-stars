@@ -1,6 +1,7 @@
 import { type RefObject, useCallback } from "react";
 
 import { type EditorState } from "@/entities/project";
+import { type AuthSession } from "@/entities/user/auth/auth-types";
 import { ApiRequestError, duplicateEditorProject } from "@/shared/api";
 import { resolveApiErrorMessage } from "@/shared/lib/api-errors";
 import { type Locale } from "@/shared/lib/i18n/dictionaries";
@@ -16,7 +17,7 @@ type ProjectActionsParams = {
   flushSaveHolderRef: RefObject<{ fn: FlushSaveFn }>;
   locale: Locale;
   router: EditorRouter;
-  session: unknown;
+  session: AuthSession | null;
   stateRef: RefObject<EditorState>;
   exportPoster: (projectId: string, format: "pdf" | "png") => Promise<void>;
   onInsufficientCredits: () => void;

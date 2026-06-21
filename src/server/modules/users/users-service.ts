@@ -92,6 +92,10 @@ export async function createUser(input: CreateUserInput): Promise<UserRow> {
   }
 }
 
+export async function updateDisplayName(userId: string, displayName: string): Promise<UserRow> {
+  return usersRepo.update(userId, { displayName });
+}
+
 export async function ensureUser(input: CreateUserInput): Promise<UserRow> {
   const normalized = normalizeInput(input);
   const existing = await findExistingUser(normalized);

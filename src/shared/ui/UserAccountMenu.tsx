@@ -7,7 +7,7 @@ import { useLocale } from "../lib/i18n";
 import { cn } from "../lib/utils";
 
 import { Button } from "./shadcn/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./shadcn/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./shadcn/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "./shadcn/dropdown-menu";
 import { Label } from "./shadcn/label";
+import { SignOutConfirmDialog } from "./SignOutConfirmDialog";
 import { ThemeToggle } from "./ThemeToggle";
 
 import type { ApiUser } from "../api/types";
@@ -35,10 +36,8 @@ export const UserAccountMenu = ({ user, onLogout, menuSide = "bottom", menuAlign
   const handleOpenProfile = useCallback(() => setProfileOpen(true), []);
   const handleOpenSettings = useCallback(() => setSettingsOpen(true), []);
   const handleOpenLogout = useCallback(() => setLogoutOpen(true), []);
-  const handleCancelLogout = useCallback(() => setLogoutOpen(false), []);
 
   const handleConfirmLogout = useCallback(() => {
-    setLogoutOpen(false);
     onLogout();
   }, [onLogout]);
 
@@ -105,22 +104,7 @@ export const UserAccountMenu = ({ user, onLogout, menuSide = "bottom", menuAlign
         </DialogContent>
       </Dialog>
 
-      <Dialog onOpenChange={setLogoutOpen} open={logoutOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("signOutConfirmTitle")}</DialogTitle>
-            <DialogDescription>{t("signOutConfirmDescription")}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button onClick={handleCancelLogout} type="button" variant="outline">
-              {t("cancel")}
-            </Button>
-            <Button onClick={handleConfirmLogout} type="button" variant="destructive">
-              {t("signOut")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <SignOutConfirmDialog onConfirm={handleConfirmLogout} onOpenChange={setLogoutOpen} open={logoutOpen} />
     </>
   );
 };

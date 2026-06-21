@@ -197,7 +197,12 @@ export const ContactSection = () => {
                 <p className="mt-2 text-sm tracking-[0.5px] text-[#00373e]/60">{t("homeFormMessageHint")}</p>
               </div>
               <div className="pt-2">
-                <PrimaryButton className="w-full max-w-none lg:w-full" disabled={contactSubmitPending} type="submit">
+                <PrimaryButton
+                  className="w-full max-w-none lg:w-full"
+                  disabled={contactSubmitPending}
+                  loading={contactSubmitPending}
+                  type="submit"
+                >
                   {t("homeBtnSend")}
                 </PrimaryButton>
               </div>

@@ -4,6 +4,8 @@ import { useLocale } from "@/shared/lib/i18n";
 import { HeaderLocaleMenu } from "@/widgets/header/HeaderLocaleMenu";
 
 import { FooterCtaStarfield } from "../ui/FooterCtaStarfield";
+import { FooterNavStarfield } from "../ui/FooterNavStarfield";
+import { NavLink } from "../ui/NavLink";
 
 type SiteFooterProps = {
   createPending: boolean;
@@ -15,58 +17,29 @@ export const SiteFooter = ({ createPending, onCreateProject }: SiteFooterProps) 
 
   return (
     <footer className="grid grid-cols-1 gap-8 overflow-x-clip lg:grid-cols-2 lg:items-stretch lg:gap-6">
-      <div className="flex h-full w-full min-w-0 flex-col rounded-[50px] bg-white p-8 sm:p-10 lg:max-w-[620px] lg:p-12">
-        <div className="flex min-h-0 flex-1 flex-col">
+      <div className="relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded-[50px] bg-white p-8 sm:p-10 lg:max-w-[620px] lg:p-12">
+        <FooterNavStarfield />
+        <div className="relative z-10 flex min-h-0 flex-1 flex-col">
           <p className="font-heading-latin text-[32px] font-bold capitalize tracking-[0.5px] text-[#00373e] sm:text-[36px] lg:text-[40px]">
             Mappy Stars
           </p>
           <div className="mt-10 flex flex-col gap-y-8 sm:flex-row sm:items-start sm:gap-x-20 sm:gap-y-0 lg:gap-x-24">
             <div className="flex shrink-0 flex-col gap-3 text-lg tracking-[0.5px] text-[#00373e]">
-              <a
-                className="whitespace-nowrap hover:underline"
-                data-umami-event="nav_click"
-                data-umami-event-placement="footer"
-                data-umami-event-target="about"
-                href="#about"
-              >
+              <NavLink href="#about" umamiPlacement="footer" variant="footer">
                 {t("homeFooterAbout")}
-              </a>
-              <a
-                className="whitespace-nowrap hover:underline"
-                data-umami-event="nav_click"
-                data-umami-event-placement="footer"
-                data-umami-event-target="services"
-                href="#services"
-              >
+              </NavLink>
+              <NavLink href="#services" umamiPlacement="footer" variant="footer">
                 {t("homeFooterServices")}
-              </a>
-              <a
-                className="whitespace-nowrap hover:underline"
-                data-umami-event="nav_click"
-                data-umami-event-placement="footer"
-                data-umami-event-target="examples"
-                href="#examples"
-              >
+              </NavLink>
+              <NavLink href="#examples" umamiPlacement="footer" variant="footer">
                 {t("homeNavExamples")}
-              </a>
-              <a
-                className="whitespace-nowrap hover:underline"
-                data-umami-event="nav_click"
-                data-umami-event-placement="footer"
-                data-umami-event-target="faq"
-                href="#faq"
-              >
+              </NavLink>
+              <NavLink href="#faq" umamiPlacement="footer" variant="footer">
                 {t("homeFooterQuestions")}
-              </a>
-              <a
-                className="whitespace-nowrap hover:underline"
-                data-umami-event="nav_click"
-                data-umami-event-placement="footer"
-                data-umami-event-target="contact"
-                href="#contact"
-              >
+              </NavLink>
+              <NavLink href="#contact" umamiPlacement="footer" variant="footer">
                 {t("homeFooterContact")}
-              </a>
+              </NavLink>
             </div>
             <div className="flex shrink-0 flex-col gap-3 text-lg tracking-[0.5px] text-[#00373e]">
               <Link

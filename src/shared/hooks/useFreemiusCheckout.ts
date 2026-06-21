@@ -51,6 +51,8 @@ function resolveLicenseId(response: FreemiusCheckoutResponse): null | string {
   return response.purchase?.license_id ?? response.trial?.license_id ?? null;
 }
 
+const CHECKOUT_OVERLAY_OPEN_TIMEOUT_MS = 30_000;
+
 export function useFreemiusCheckout() {
   const { t } = useLocale();
   const { getSessionSync, syncBillingState, applyBillingSnapshot } = useAuth();
@@ -107,7 +109,7 @@ export function useFreemiusCheckout() {
         });
       };
 
-      return await new Promise<FreemiusCheckoutResult>((resolve) => {
+      return await new Promise<FreemiusCheckoutResult>((resolve, reject) => {
         let overlayOpened = false;
         let purchaseCompletedFired = false;
         let purchaseSettled = false;
@@ -120,8 +122,33 @@ export function useFreemiusCheckout() {
           }
 
           settled = true;
+          window.clearTimeout(openTimeoutId);
           resolve(result);
         };
+
+        const fail = (error: unknown) => {
+          if (settled) {
+            return;
+          }
+
+          settled = true;
+          window.clearTimeout(openTimeoutId);
+          handler.destroy();
+
+          if (error instanceof CheckoutUnavailableError) {
+            reject(error);
+
+            return;
+          }
+
+          reject(error instanceof Error ? error : new CheckoutUnavailableError());
+        };
+
+        const openTimeoutId = window.setTimeout(() => {
+          if (!overlayOpened) {
+            fail(new CheckoutUnavailableError("checkout overlay open timeout"));
+          }
+        }, CHECKOUT_OVERLAY_OPEN_TIMEOUT_MS);
 
         const trySettle = () => {
           if (!overlayClosed) {
@@ -152,46 +179,55 @@ export function useFreemiusCheckout() {
           }
         };
 
-        void handler.open({
-          purchaseCompleted: (response: FreemiusCheckoutResponse | null) => {
-            purchaseCompletedFired = true;
-            options.onPurchaseStarted?.();
+        const markOverlayOpened = () => {
+          if (overlayOpened) {
+            return;
+          }
 
-            const licenseId = response ? resolveLicenseId(response) : null;
+          overlayOpened = true;
+          window.clearTimeout(openTimeoutId);
+          options.onOverlayOpen?.();
+        };
 
-            if (!licenseId) {
-              void finishPurchase();
+        void handler
+          .open({
+            purchaseCompleted: (response: FreemiusCheckoutResponse | null) => {
+              purchaseCompletedFired = true;
+              options.onPurchaseStarted?.();
 
-              return;
-            }
+              const licenseId = response ? resolveLicenseId(response) : null;
 
-            void syncLicensePurchase(licenseId)
-              .catch((error) => {
-                reportUnexpectedError(error, { feature: "billing", surface: "client", action: "sync_purchase" });
-              })
-              .finally(() => {
+              if (!licenseId) {
                 void finishPurchase();
-              });
-          },
-          success: () => {
-            if (!purchaseCompletedFired) {
-              startBillingSync();
-            }
-          },
-          afterOpen: () => {
-            overlayOpened = true;
-            options.onOverlayOpen?.();
-          },
-          afterClose: () => {
-            overlayClosed = true;
-            trySettle();
-          },
-          cancel: () => {
-            if (!overlayOpened) {
-              settle({ purchaseCompleted: false });
-            }
-          },
-        });
+
+                return;
+              }
+
+              void syncLicensePurchase(licenseId)
+                .catch((error) => {
+                  reportUnexpectedError(error, { feature: "billing", surface: "client", action: "sync_purchase" });
+                })
+                .finally(() => {
+                  void finishPurchase();
+                });
+            },
+            success: () => {
+              if (!purchaseCompletedFired) {
+                startBillingSync();
+              }
+            },
+            afterOpen: markOverlayOpened,
+            afterClose: () => {
+              overlayClosed = true;
+              trySettle();
+            },
+            cancel: () => {
+              if (!overlayOpened) {
+                settle({ purchaseCompleted: false });
+              }
+            },
+          })
+          .catch(fail);
       });
     },
     [getSessionSync, syncBillingState, syncLicensePurchase, t],

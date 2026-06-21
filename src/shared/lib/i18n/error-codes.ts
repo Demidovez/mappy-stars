@@ -3,6 +3,8 @@ export const API_ERROR = {
   ACCOUNT_EMAIL_LINKED: "apiErrorAccountEmailLinked",
   AUTH_EMAIL_EXISTS: "apiErrorAuthEmailExists",
   AUTH_INVALID_CREDENTIALS: "apiErrorAuthInvalidCredentials",
+  AUTH_OTP_INVALID: "apiErrorAuthOtpInvalid",
+  AUTH_OTP_SEND_FAILED: "apiErrorAuthOtpSendFailed",
   AUTH_REGISTRATION_FAILED: "apiErrorAuthRegistrationFailed",
   AUTH_UNAUTHORIZED: "apiErrorAuthUnauthorized",
   BAD_REQUEST: "apiErrorBadRequest",

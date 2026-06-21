@@ -4,6 +4,7 @@ import { Menu } from "lucide-react";
 import * as React from "react";
 
 import { useLocale } from "@/shared/lib/i18n";
+import { scrollToPageHash } from "@/shared/lib/scroll-to-page-hash";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/shadcn/button";
@@ -12,6 +13,35 @@ import { HeaderAuthControl } from "@/widgets/header/HeaderAuthControl";
 
 const MOBILE_NAV_LINK_CLASS =
   "block cursor-pointer border-b-2 border-transparent py-3.5 text-[18px] font-normal tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:border-[#00373e] focus-visible:outline-none focus-visible:border-[#00373e]";
+
+type MobileNavLinkProps = {
+  children: React.ReactNode;
+  href: string;
+  umamiTarget: string;
+  onNavigate: (event: React.MouseEvent<HTMLAnchorElement>, href: string) => void;
+};
+
+const MobileNavLink = ({ children, href, onNavigate, umamiTarget }: MobileNavLinkProps) => {
+  const handleClick = React.useCallback(
+    (event: React.MouseEvent<HTMLAnchorElement>) => {
+      onNavigate(event, href);
+    },
+    [href, onNavigate],
+  );
+
+  return (
+    <a
+      className={MOBILE_NAV_LINK_CLASS}
+      data-umami-event="nav_click"
+      data-umami-event-placement="mobile"
+      data-umami-event-target={umamiTarget}
+      href={href}
+      onClick={handleClick}
+    >
+      {children}
+    </a>
+  );
+};
 
 export const HomeMobileNav = () => {
   const { t } = useLocale();
@@ -26,6 +56,17 @@ export const HomeMobileNav = () => {
     trackUmamiEvent("mobile_nav_toggle", { action: "open" });
     setOpen(true);
   }, []);
+
+  const handleSectionNavClick = React.useCallback(
+    (event: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+      if (scrollToPageHash(href)) {
+        event.preventDefault();
+      }
+
+      close();
+    },
+    [close],
+  );
 
   return (
     <div className="lg:hidden">
@@ -54,56 +95,21 @@ export const HomeMobileNav = () => {
           <DialogTitle className="sr-only">{t("homeAriaMainNavTitle")}</DialogTitle>
           <div className="flex h-full max-h-dvh flex-col pt-[max(3.5rem,env(safe-area-inset-top))] pr-2 pb-[max(1rem,env(safe-area-inset-bottom))] pl-6">
             <nav className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-              <a
-                className={MOBILE_NAV_LINK_CLASS}
-                data-umami-event="nav_click"
-                data-umami-event-placement="mobile"
-                data-umami-event-target="about"
-                href="#about"
-                onClick={close}
-              >
+              <MobileNavLink href="#about" onNavigate={handleSectionNavClick} umamiTarget="about">
                 {t("homeNavAbout")}
-              </a>
-              <a
-                className={MOBILE_NAV_LINK_CLASS}
-                data-umami-event="nav_click"
-                data-umami-event-placement="mobile"
-                data-umami-event-target="services"
-                href="#services"
-                onClick={close}
-              >
+              </MobileNavLink>
+              <MobileNavLink href="#services" onNavigate={handleSectionNavClick} umamiTarget="services">
                 {t("homeNavServices")}
-              </a>
-              <a
-                className={MOBILE_NAV_LINK_CLASS}
-                data-umami-event="nav_click"
-                data-umami-event-placement="mobile"
-                data-umami-event-target="examples"
-                href="#examples"
-                onClick={close}
-              >
+              </MobileNavLink>
+              <MobileNavLink href="#examples" onNavigate={handleSectionNavClick} umamiTarget="examples">
                 {t("homeNavExamples")}
-              </a>
-              <a
-                className={MOBILE_NAV_LINK_CLASS}
-                data-umami-event="nav_click"
-                data-umami-event-placement="mobile"
-                data-umami-event-target="faq"
-                href="#faq"
-                onClick={close}
-              >
+              </MobileNavLink>
+              <MobileNavLink href="#faq" onNavigate={handleSectionNavClick} umamiTarget="faq">
                 {t("homeFooterQuestions")}
-              </a>
-              <a
-                className={MOBILE_NAV_LINK_CLASS}
-                data-umami-event="nav_click"
-                data-umami-event-placement="mobile"
-                data-umami-event-target="contact"
-                href="#contact"
-                onClick={close}
-              >
+              </MobileNavLink>
+              <MobileNavLink href="#contact" onNavigate={handleSectionNavClick} umamiTarget="contact">
                 {t("homeFooterContact")}
-              </a>
+              </MobileNavLink>
             </nav>
             <div className="mt-6 flex shrink-0 flex-wrap items-center gap-4 border-t border-[#00373e]/10 pt-6">
               <HeaderAuthControl variant="icon" />

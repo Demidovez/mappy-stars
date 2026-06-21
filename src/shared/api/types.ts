@@ -210,15 +210,30 @@ export interface ApiUser {
   credits: number;
   displayName: null | string;
   email: string;
+  emailVerified: boolean;
   id: string;
   promoCodeActivatedAt: null | string;
   subscriptionTier: "FREE" | "PLUS" | "PRO";
+}
+
+export interface OtpSendResponse {
+  accountExists: boolean;
+  email: string;
+  otpSent: true;
+  userId: string;
+}
+
+export interface AuthOutcome {
+  existingAccount?: boolean;
+  nameUpdated?: boolean;
+  needsProfileName?: boolean;
 }
 
 /** Refresh token is set only in an HttpOnly cookie; not present in JSON. */
 export interface AuthResponse {
   accessToken: string;
   user: ApiUser;
+  authOutcome?: AuthOutcome;
 }
 
 /** Per-locale bullet lists in `changelog.json` (extend locales without schema change). */

@@ -14,13 +14,12 @@ import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import {
   Badge,
-  Button,
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
+  SignOutConfirmDialog,
 } from "@/shared/ui";
 import {
   DropdownMenu,
@@ -124,7 +123,10 @@ export const HeaderAccountMenu = ({ user, onLogout }: HeaderAccountMenuProps) =>
   }, [createPending, locale, router, t]);
 
   const handleOpenBuyCredits = useCallback(() => {
-    setBuyCreditsOpen(true);
+    // Defer until the dropdown menu finishes its close pointer sequence.
+    window.setTimeout(() => {
+      setBuyCreditsOpen(true);
+    }, 0);
   }, []);
 
   const handleOpenSettings = useCallback(() => {
@@ -135,12 +137,7 @@ export const HeaderAccountMenu = ({ user, onLogout }: HeaderAccountMenuProps) =>
     setLogoutOpen(true);
   }, []);
 
-  const handleCancelLogout = useCallback(() => {
-    setLogoutOpen(false);
-  }, []);
-
   const handleConfirmLogout = useCallback(() => {
-    setLogoutOpen(false);
     onLogout();
   }, [onLogout]);
 
@@ -215,7 +212,9 @@ export const HeaderAccountMenu = ({ user, onLogout }: HeaderAccountMenuProps) =>
             <div className="flex items-start gap-2.5">
               <UserAvatar className="mt-0.5" user={user} />
               <div className="min-w-0 flex flex-1 flex-col gap-1.5">
-                <span className="truncate text-base font-medium">{displayName}</span>
+                <span className="truncate text-base font-medium" title={displayName}>
+                  {displayName}
+                </span>
                 {secondaryEmail ? (
                   <button
                     aria-label={t("accountMenuCopyEmail")}
@@ -310,22 +309,7 @@ export const HeaderAccountMenu = ({ user, onLogout }: HeaderAccountMenuProps) =>
         </DialogContent>
       </Dialog>
 
-      <Dialog onOpenChange={setLogoutOpen} open={logoutOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("signOutConfirmTitle")}</DialogTitle>
-            <DialogDescription>{t("signOutConfirmDescription")}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button onClick={handleCancelLogout} type="button" variant="outline">
-              {t("cancel")}
-            </Button>
-            <Button onClick={handleConfirmLogout} type="button" variant="destructive">
-              {t("signOut")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <SignOutConfirmDialog onConfirm={handleConfirmLogout} onOpenChange={setLogoutOpen} open={logoutOpen} />
     </>
   );
 };

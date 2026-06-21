@@ -1,5 +1,6 @@
 "use client";
 
+import { scrollToPageTop } from "@/shared/lib/scroll-to-page-hash";
 import { cn } from "@/shared/lib/utils";
 
 import { marketingBrandTitleClass } from "./marketing-layout";
@@ -16,10 +17,6 @@ const titleLayoutClass: Record<MarketingBrandTitleVariant, string> = {
   "auth-mobile": "max-w-[calc(100%-5rem)] truncate text-center lg:max-w-none lg:overflow-visible",
   site: "max-w-[calc(100%-12rem)] truncate text-center lg:max-w-none lg:overflow-visible",
 };
-
-function scrollToTop() {
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
 
 export const MarketingBrandTitle = ({ variant }: MarketingBrandTitleProps) => {
   const { isCompact } = useMarketingHeaderCompact();
@@ -55,7 +52,7 @@ export const MarketingBrandTitle = ({ variant }: MarketingBrandTitleProps) => {
         data-marketing-brand-title=""
         data-umami-event="logo_click"
         data-umami-event-placement="header"
-        onClick={scrollToTop}
+        onClick={scrollToPageTop}
         type="button"
       >
         Mappy Stars
