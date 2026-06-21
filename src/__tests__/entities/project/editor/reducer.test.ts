@@ -1,0 +1,267 @@
+import { describe, expect, it, vi } from "vitest";
+
+import {
+  createInitialEditorState,
+  editorReducer,
+  getSelectedElement,
+  getSelectedElements,
+} from "@/entities/project/editor/reducer";
+
+import type { EditorProject, TextElement } from "@/entities/project/types";
+
+vi.mock("@/shared/lib/poster-background", () => ({
+  defaultPosterBackgroundFields: () => ({
+    posterBackgroundUserImageId: null,
+    posterBackgroundObjectFit: "cover",
+    posterBackgroundObjectPosition: "center",
+    posterBackgroundImageVisible: true,
+  }),
+}));
+
+const mockElement = (overrides: Partial<TextElement> = {}): TextElement => ({
+  id: "elem-1",
+  type: "text",
+  name: "Text Layer",
+  layerOrder: 0,
+  x: 100,
+  y: 200,
+  width: 300,
+  height: 50,
+  rotation: 0,
+  locked: false,
+  visible: true,
+  config: {
+    text: "Hello",
+    color: "#ffffff",
+    fontFamily: "Inter",
+    fontSize: 24,
+    align: "center",
+  },
+  ...overrides,
+});
+
+const mockProject = (overrides: Partial<EditorProject> = {}): EditorProject => ({
+  id: "project-1",
+  name: "Test Project",
+  description: null,
+  backgroundColor: "#000000",
+  posterWidth: 2480,
+  posterHeight: 3508,
+  posterBackgroundImageVisible: true,
+  posterBackgroundObjectFit: "cover",
+  posterBackgroundObjectPosition: "center",
+  posterBackgroundUserImageId: null,
+  elements: [],
+  ...overrides,
+});
+
+describe("createInitialEditorState", () => {
+  it("creates state with normalized project", () => {
+    const project = mockProject({ elements: [mockElement()] });
+    const state = createInitialEditorState(project);
+
+    expect(state.project.id).toBe("project-1");
+    expect(state.isDirty).toBe(false);
+    expect(state.selectedElementIds).toEqual([]);
+    expect(state.lastSavedAt).toBeNull();
+  });
+});
+
+describe("editorReducer", () => {
+  describe("load action", () => {
+    it("loads a project and resets state", () => {
+      const initial = createInitialEditorState(mockProject());
+      const newProject = mockProject({ id: "project-2", name: "New Project" });
+      const state = editorReducer(initial, { type: "load", project: newProject });
+
+      expect(state.project.id).toBe("project-2");
+      expect(state.isDirty).toBe(false);
+      expect(state.selectedElementIds).toEqual([]);
+    });
+  });
+
+  describe("setSelection action", () => {
+    it("sets selected element IDs", () => {
+      const state = createInitialEditorState(mockProject());
+      const next = editorReducer(state, { type: "setSelection", elementIds: ["elem-1"] });
+
+      expect(next.selectedElementIds).toEqual(["elem-1"]);
+    });
+  });
+
+  describe("setProjectField action", () => {
+    it("updates a project field", () => {
+      const state = createInitialEditorState(mockProject());
+
+      const next = editorReducer(state, {
+        type: "setProjectField",
+        field: "backgroundColor",
+        value: "#ff0000",
+      });
+
+      expect(next.project.backgroundColor).toBe("#ff0000");
+      expect(next.isDirty).toBe(true);
+    });
+  });
+
+  describe("setPosterCanvasSize action", () => {
+    it("validates positive dimensions", () => {
+      const state = createInitialEditorState(mockProject());
+
+      const next = editorReducer(state, {
+        type: "setPosterCanvasSize",
+        posterHeight: 0,
+        posterWidth: 0,
+      });
+
+      expect(next).toBe(state);
+    });
+
+    it("updates poster dimensions", () => {
+      const state = createInitialEditorState(mockProject());
+
+      const next = editorReducer(state, {
+        type: "setPosterCanvasSize",
+        posterHeight: 4000,
+        posterWidth: 3000,
+      });
+
+      expect(next.project.posterWidth).toBe(3000);
+      expect(next.project.posterHeight).toBe(4000);
+      expect(next.isDirty).toBe(true);
+    });
+  });
+
+  describe("updateElement action", () => {
+    it("updates an element by id", () => {
+      const project = mockProject({ elements: [mockElement({ id: "e1" })] });
+      const state = createInitialEditorState(project);
+
+      const next = editorReducer(state, {
+        type: "updateElement",
+        elementId: "e1",
+        patch: { name: "Updated Layer" },
+      });
+
+      const el = next.project.elements.find((e) => e.id === "e1");
+
+      expect(el?.name).toBe("Updated Layer");
+      expect(next.isDirty).toBe(true);
+    });
+  });
+
+  describe("removeElement action", () => {
+    it("removes element by id", () => {
+      const project = mockProject({ elements: [mockElement({ id: "e1" }), mockElement({ id: "e2" })] });
+      const state = createInitialEditorState(project);
+
+      const next = editorReducer(state, {
+        type: "removeElement",
+        elementId: "e1",
+      });
+
+      expect(next.project.elements).toHaveLength(1);
+      expect(next.project.elements[0]?.id).toBe("e2");
+    });
+  });
+
+  describe("removeElements action", () => {
+    it("removes multiple elements", () => {
+      const project = mockProject({
+        elements: [mockElement({ id: "e1" }), mockElement({ id: "e2" }), mockElement({ id: "e3" })],
+      });
+
+      const state = createInitialEditorState(project);
+
+      const next = editorReducer(state, {
+        type: "removeElements",
+        elementIds: ["e1", "e3"],
+      });
+
+      expect(next.project.elements).toHaveLength(1);
+      expect(next.project.elements[0]?.id).toBe("e2");
+    });
+
+    it("clears selected IDs that belong to removed elements", () => {
+      const project = mockProject({ elements: [mockElement({ id: "e1" }), mockElement({ id: "e2" })] });
+      const state = { ...createInitialEditorState(project), selectedElementIds: ["e1", "e2"] };
+
+      const next = editorReducer(state, {
+        type: "removeElements",
+        elementIds: ["e1"],
+      });
+
+      expect(next.selectedElementIds).toEqual(["e2"]);
+    });
+  });
+
+  describe("markSaved action", () => {
+    it("marks state as clean", () => {
+      const state = { ...createInitialEditorState(mockProject()), isDirty: true };
+      const next = editorReducer(state, { type: "markSaved" });
+
+      expect(next.isDirty).toBe(false);
+      expect(next.lastSavedAt).toBeTruthy();
+    });
+  });
+
+  describe("patchProjectMeta action", () => {
+    it("patches project metadata", () => {
+      const state = createInitialEditorState(mockProject());
+
+      const next = editorReducer(state, {
+        type: "patchProjectMeta",
+        patch: { name: "New Name", description: "New desc" },
+      });
+
+      expect(next.project.name).toBe("New Name");
+      expect(next.project.description).toBe("New desc");
+      expect(next.isDirty).toBe(true);
+    });
+  });
+});
+
+describe("getSelectedElement", () => {
+  it("returns the first selected element", () => {
+    const state = {
+      ...createInitialEditorState(mockProject({ elements: [mockElement({ id: "e1" }), mockElement({ id: "e2" })] })),
+      selectedElementIds: ["e2"],
+    };
+
+    expect(getSelectedElement(state)?.id).toBe("e2");
+  });
+
+  it("returns null when nothing is selected", () => {
+    const state = createInitialEditorState(mockProject());
+
+    expect(getSelectedElement(state)).toBeNull();
+  });
+});
+
+describe("getSelectedElements", () => {
+  it("returns all selected elements in order", () => {
+    const elements = [mockElement({ id: "e1" }), mockElement({ id: "e2" })];
+
+    const state = {
+      ...createInitialEditorState(mockProject({ elements })),
+      selectedElementIds: ["e1", "e2"],
+    };
+
+    const selected = getSelectedElements(state);
+
+    expect(selected).toHaveLength(2);
+    expect(selected[0]?.id).toBe("e1");
+    expect(selected[1]?.id).toBe("e2");
+  });
+
+  it("filters out non-existent IDs", () => {
+    const elements = [mockElement({ id: "e1" })];
+
+    const state = {
+      ...createInitialEditorState(mockProject({ elements })),
+      selectedElementIds: ["e1", "nonexistent"],
+    };
+
+    expect(getSelectedElements(state)).toHaveLength(1);
+  });
+});
