@@ -21,6 +21,32 @@ export function resolveUserAvatarColor(color: null | string | undefined): string
   return color ?? DEFAULT_AVATAR_COLOR;
 }
 
+export function displayNameFromEmailLocalPart(email: string): string {
+  const localPart = email.split("@")[0]?.trim() ?? "";
+
+  if (!localPart) {
+    return "";
+  }
+
+  return localPart.charAt(0).toUpperCase() + localPart.slice(1);
+}
+
+export function formatPersonName(firstName?: string, lastName?: string): string | undefined {
+  const first = firstName?.trim();
+  const last = lastName?.trim();
+  const parts = [first, last].filter((part): part is string => Boolean(part));
+
+  if (parts.length === 0) {
+    return undefined;
+  }
+
+  return parts.join(" ");
+}
+
+export function normalizeComparableDisplayName(name?: null | string): string {
+  return (name ?? "").trim().replace(/\s+/g, " ");
+}
+
 export function getUserInitials(displayName: null | string | undefined, email: string): string {
   const name = displayName?.trim();
 

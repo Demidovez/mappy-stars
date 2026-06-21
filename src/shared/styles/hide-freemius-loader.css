@@ -1,4 +1,4 @@
-/* Freemius overlay injects #fs-loader-{guid} with a full-screen dimmed backdrop while the iframe loads. */
+/* Hide Freemius spinner image only; keep the dimmed backdrop while the iframe loads. */
 [id^="fs-loader-"] {
   display: none !important;
 }
@@ -18,7 +18,9 @@ div[id^="fs-checkout-page-"][id$="-wrapper"]:has(iframe:not(.show)) {
   pointer-events: none !important;
 }
 
-/* Above our dialog backdrop/content (z-50) so checkout stays clickable with modal={false}. */
-div[id^="fs-checkout-page-"][id$="-wrapper"] {
-  z-index: 60 !important;
+/* Keep Freemius overlay above app UI (header z-50, dialogs z-50). Do not lower SDK z-index. */
+[id^="fs-loader-"],
+div[id^="fs-checkout-page-"][id$="-wrapper"],
+iframe[id^="fs-checkout-page-"] {
+  z-index: 2147483646 !important;
 }

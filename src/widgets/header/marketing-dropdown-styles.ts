@@ -1,7 +1,6 @@
 import { cn } from "@/shared/lib/utils";
 
-export const MARKETING_DROPDOWN_PANEL_CLASS =
-  "rounded-[12px] border border-[#00373e]/12 bg-white p-1.5 shadow-[0_12px_40px_rgba(0,55,62,0.12)]";
+export const MARKETING_DROPDOWN_PANEL_CLASS = "rounded-[12px] bg-white p-1.5 shadow-[0_12px_40px_rgba(0,55,62,0.12)]";
 
 export const MARKETING_DROPDOWN_LIST_CLASS = cn(MARKETING_DROPDOWN_PANEL_CLASS, "flex flex-col gap-0.5");
 

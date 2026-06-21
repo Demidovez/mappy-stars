@@ -47,6 +47,8 @@ export default function HomePage() {
   const [isHeroCreatePending, setIsHeroCreatePending] = useState(false);
   const [resourceLightboxSrc, setResourceLightboxSrc] = useState<null | string>(null);
   const [plusPending, setPlusPending] = useState(false);
+  const [plusConfirmingPurchase, setPlusConfirmingPurchase] = useState(false);
+  const plusCheckoutInProgress = plusPending || plusConfirmingPurchase;
   const [plusAlreadyActiveOpen, setPlusAlreadyActiveOpen] = useState(false);
   const [buyCreditsOpen, setBuyCreditsOpen] = useState(false);
 
@@ -112,6 +114,12 @@ export default function HomePage() {
   );
 
   const runPlusCheckout = useCallback(async () => {
+    if (!getSessionSync()) {
+      toast.error(t("buyCreditsError"));
+
+      return;
+    }
+
     setPlusPending(true);
     trackUmamiEvent("checkout_start", { kind: "plus_plan" });
 
@@ -120,18 +128,30 @@ export default function HomePage() {
 
       if (result.status === "overlay") {
         trackUmamiEvent("checkout_overlay", { kind: "plus_plan" });
-        await openFreemiusCheckout(
+
+        const checkoutResult = await openFreemiusCheckout(
           {
             checkoutOptions: result.checkoutOptions,
             freemiusClient: result.freemiusClient,
           },
           {
+            showReturnToast: false,
+            onOverlayOpen: () => {
+              setPlusPending(false);
+            },
+            onPurchaseStarted: () => {
+              setPlusConfirmingPurchase(true);
+            },
             onComplete: async () => {
               trackUmamiEvent("checkout_complete", { kind: "plus_plan" });
               await refreshProfile();
             },
           },
         );
+
+        if (checkoutResult.purchaseCompleted) {
+          toast.success(t("buyCreditsThanksTitle"), { description: t("buyCreditsThanksDescription") });
+        }
 
         return;
       }
@@ -152,8 +172,9 @@ export default function HomePage() {
       toast.error(resolveCheckoutFailureMessage(err, { locale, t }), { description });
     } finally {
       setPlusPending(false);
+      setPlusConfirmingPurchase(false);
     }
-  }, [applyBillingSnapshot, locale, openFreemiusCheckout, refreshProfile, t]);
+  }, [applyBillingSnapshot, getSessionSync, locale, openFreemiusCheckout, refreshProfile, t]);
 
   const proceedPlusPurchase = useCallback(async () => {
     const activeSession = getSessionSync();
@@ -168,14 +189,20 @@ export default function HomePage() {
   }, [getSessionSync, runPlusCheckout]);
 
   const handleChoosePlus = useCallback(async () => {
-    if (!session) {
-      openAuthModal({ onSuccess: proceedPlusPurchase });
+    if (!getSessionSync()) {
+      openAuthModal({
+        onSuccess: () => {
+          window.setTimeout(() => {
+            void proceedPlusPurchase();
+          }, 0);
+        },
+      });
 
       return;
     }
 
     await proceedPlusPurchase();
-  }, [openAuthModal, proceedPlusPurchase, session]);
+  }, [getSessionSync, openAuthModal, proceedPlusPurchase]);
 
   const handleOpenBuyCredits = useCallback(() => {
     setBuyCreditsOpen(true);
@@ -231,7 +258,7 @@ export default function HomePage() {
             freePending={isHeroCreatePending}
             onChooseFree={onCreateFromPricingFree}
             onChoosePlus={handleChoosePlusClick}
-            plusPending={plusPending}
+            plusPending={plusCheckoutInProgress}
           />
         </SectionViewTracker>
         <SectionViewTracker section="faq">

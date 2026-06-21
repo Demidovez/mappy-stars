@@ -1,44 +1,104 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/entities/user";
-import { cn } from "@/shared/lib";
+import { type AuthIntent } from "@/entities/user/auth/auth-types";
 import { resolveApiErrorMessage } from "@/shared/lib/api-errors";
 import { useLocale } from "@/shared/lib/i18n";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 import { trackUmamiEvent } from "@/shared/lib/umami";
-import { Input, PasswordInput, PrimaryButtonContent } from "@/shared/ui";
-import { EmailVerificationForm } from "@/widgets/email-verification";
+import { formatPersonName } from "@/shared/lib/user-avatar";
+import { PrimaryButtonContent } from "@/shared/ui";
 
-import { validateAuthInput } from "./auth-validation";
-import { inputLandingClass, primarySubmitClass } from "./constants";
+import { resolveAuthFormSubmitLabel } from "./auth-form-helpers";
+import { type AuthStep } from "./auth-form-step";
+import { validateOtpCode, validateOtpEmail, validatePersonNamePart } from "./auth-validation";
+import { AuthFormFields } from "./AuthFormFields";
+import { AuthFormHeader } from "./AuthFormHeader";
+import { primarySubmitClass } from "./constants";
+
+const RESEND_COOLDOWN_SECONDS = 60;
+
+function formatAuthErrorMessage(message: string): string {
+  const splitIndex = message.indexOf(". ");
+
+  if (splitIndex === -1) {
+    return message;
+  }
+
+  return `${message.slice(0, splitIndex + 1)}\n${message.slice(splitIndex + 2)}`;
+}
 
 type AuthFormProps = {
-  initialMode?: "login" | "register";
+  initialMode: AuthIntent;
   onSuccess: () => Promise<void> | void;
 };
 
-export const AuthForm = ({ initialMode = "login", onSuccess }: AuthFormProps) => {
-  const { register, login } = useAuth();
+export const AuthForm = ({ initialMode, onSuccess }: AuthFormProps) => {
+  const { completeProfileName, sendOtp, verifyOtp } = useAuth();
   const { locale, t } = useLocale();
-  const [mode, setMode] = useState<"login" | "register">(initialMode);
-  const [step, setStep] = useState<"auth" | "verify">("auth");
-  const [registeredEmail, setRegisteredEmail] = useState<null | string>(null);
-  const [displayName, setDisplayName] = useState("");
+  const [mode, setMode] = useState<AuthIntent>(initialMode);
+  const [step, setStep] = useState<AuthStep>("credentials");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [passwordConfirm, setPasswordConfirm] = useState("");
+  const [otp, setOtp] = useState("");
+  const [otpUserId, setOtpUserId] = useState<null | string>(null);
+  const [accountExistedAtSend, setAccountExistedAtSend] = useState(false);
+  const [updatedAccountName, setUpdatedAccountName] = useState("");
   const [error, setError] = useState<null | string>(null);
-  const [verificationEmailSent, setVerificationEmailSent] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
+  const [isResending, setIsResending] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const verifyInFlightRef = useRef(false);
+  const otpValueRef = useRef("");
 
-  const submit = useCallback(async () => {
+  useEffect(() => {
+    otpValueRef.current = otp;
+  }, [otp]);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setResendCooldown((value) => value - 1);
+    }, 1000);
+
+    return () => window.clearTimeout(timer);
+  }, [resendCooldown]);
+
+  const validateRegisterNames = useCallback((): boolean => {
+    const firstNameError = validatePersonNamePart(firstName);
+
+    if (firstNameError) {
+      setError(t(firstNameError));
+
+      return false;
+    }
+
+    const lastNameError = validatePersonNamePart(lastName);
+
+    if (lastNameError) {
+      setError(t(lastNameError));
+
+      return false;
+    }
+
+    return true;
+  }, [firstName, lastName, t]);
+
+  const finishAuthFlow = useCallback(async () => {
+    await onSuccess();
+  }, [onSuccess]);
+
+  const handleSendOtp = useCallback(async () => {
     setError(null);
 
     const normalizedEmail = email.trim();
-    const normalizedDisplayName = displayName.trim();
-    const validationKey = validateAuthInput(mode, normalizedEmail, password, passwordConfirm);
+    const validationKey = validateOtpEmail(normalizedEmail);
 
     if (validationKey) {
       setError(t(validationKey));
@@ -46,67 +106,203 @@ export const AuthForm = ({ initialMode = "login", onSuccess }: AuthFormProps) =>
       return;
     }
 
+    if (mode === "register" && !validateRegisterNames()) {
+      return;
+    }
+
     setIsLoading(true);
-    trackUmamiEvent(mode === "login" ? "auth_login_submit" : "auth_register_submit");
+    trackUmamiEvent(mode === "register" ? "auth_register_otp_send" : "auth_login_otp_send");
 
     try {
-      if (mode === "login") {
-        await login({ email: normalizedEmail, password });
-        trackUmamiEvent("auth_login_success");
-        await onSuccess();
-      } else {
-        const result = await register({
-          email: normalizedEmail,
-          password,
-          displayName: normalizedDisplayName || undefined,
-        });
+      const result = await sendOtp({ email: normalizedEmail });
 
-        trackUmamiEvent("auth_register_success");
-        setRegisteredEmail(result.email);
-        setVerificationEmailSent(result.verificationEmailSent);
-        setStep("verify");
-      }
+      setOtpUserId(result.userId);
+      setAccountExistedAtSend(result.accountExists);
+      setStep("otp");
+      setOtp("");
+      setResendCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (authError) {
-      trackUmamiEvent(mode === "login" ? "auth_login_failed" : "auth_register_failed");
-      reportUnexpectedError(authError, { feature: "auth", surface: "client", mode });
+      trackUmamiEvent("auth_otp_send_failed");
+      reportUnexpectedError(authError, { action: "otp-send", feature: "auth", surface: "client" });
       setError(resolveApiErrorMessage(authError, { locale, t }, "authFailed"));
     } finally {
       setIsLoading(false);
     }
-  }, [email, displayName, password, passwordConfirm, mode, locale, t, login, register, onSuccess]);
+  }, [email, locale, mode, sendOtp, t, validateRegisterNames]);
 
-  const handleGoToLogin = useCallback(() => {
-    setStep("auth");
-    setMode("login");
+  const handleVerifyOtp = useCallback(
+    async (codeOverride?: string) => {
+      if (!otpUserId || isLoading || verifyInFlightRef.current) {
+        return;
+      }
+
+      setError(null);
+
+      const normalizedOtp = (codeOverride ?? otpValueRef.current).trim();
+      const validationKey = validateOtpCode(normalizedOtp);
+
+      if (validationKey) {
+        setError(t(validationKey));
+
+        return;
+      }
+
+      verifyInFlightRef.current = true;
+      setIsLoading(true);
+      trackUmamiEvent("auth_otp_verify");
+
+      try {
+        const normalizedFirstName = firstName.trim();
+        const normalizedLastName = lastName.trim();
+
+        const pack = await verifyOtp({
+          accountExistedAtSend,
+          firstName: mode === "register" ? normalizedFirstName : undefined,
+          intent: mode,
+          lastName: mode === "register" ? normalizedLastName : undefined,
+          otp: normalizedOtp,
+          userId: otpUserId,
+        });
+
+        trackUmamiEvent("auth_otp_verify_success");
+
+        if (pack.authOutcome?.needsProfileName) {
+          setStep("profileName");
+
+          return;
+        }
+
+        if (pack.authOutcome?.existingAccount && pack.authOutcome.nameUpdated) {
+          setUpdatedAccountName(formatPersonName(normalizedFirstName, normalizedLastName) ?? "");
+          setStep("existingAccountNotice");
+
+          return;
+        }
+
+        await finishAuthFlow();
+      } catch (authError) {
+        trackUmamiEvent("auth_otp_verify_failed");
+        reportUnexpectedError(authError, { action: "otp-verify", feature: "auth", surface: "client" });
+        setError(resolveApiErrorMessage(authError, { locale, t }, "authFailed"));
+      } finally {
+        verifyInFlightRef.current = false;
+        setIsLoading(false);
+      }
+    },
+    [accountExistedAtSend, finishAuthFlow, firstName, isLoading, lastName, locale, mode, otpUserId, t, verifyOtp],
+  );
+
+  const handleSaveProfileName = useCallback(async () => {
+    setError(null);
+
+    if (!validateRegisterNames()) {
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      await completeProfileName({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+      });
+      await finishAuthFlow();
+    } catch (authError) {
+      reportUnexpectedError(authError, { action: "profile-name", feature: "auth", surface: "client" });
+      setError(resolveApiErrorMessage(authError, { locale, t }, "authFailed"));
+    } finally {
+      setIsLoading(false);
+    }
+  }, [completeProfileName, finishAuthFlow, firstName, lastName, locale, t, validateRegisterNames]);
+
+  const handleResend = useCallback(async () => {
+    if (resendCooldown > 0 || isResending) {
+      return;
+    }
+
+    setError(null);
+    setIsResending(true);
+    trackUmamiEvent("auth_otp_resend");
+
+    try {
+      const result = await sendOtp({
+        email: email.trim(),
+        userId: otpUserId ?? undefined,
+      });
+
+      setOtpUserId(result.userId);
+      setAccountExistedAtSend(result.accountExists);
+      setOtp("");
+      setResendCooldown(RESEND_COOLDOWN_SECONDS);
+    } catch (resendError) {
+      reportUnexpectedError(resendError, { action: "otp-resend", feature: "auth", surface: "client" });
+      setError(resolveApiErrorMessage(resendError, { locale, t }, "authFailed"));
+    } finally {
+      verifyInFlightRef.current = false;
+      setIsResending(false);
+    }
+  }, [email, isResending, locale, otpUserId, resendCooldown, sendOtp, t]);
+
+  const handleResendClick = useCallback(() => {
+    void handleResend();
+  }, [handleResend]);
+
+  const handleBackToCredentials = useCallback(() => {
+    setStep("credentials");
+    setOtp("");
+    setOtpUserId(null);
+    setAccountExistedAtSend(false);
+    verifyInFlightRef.current = false;
     setError(null);
   }, []);
 
-  const handleSelectLogin = useCallback(() => {
-    setMode("login");
-    setStep("auth");
-    setPasswordConfirm("");
+  const handleModeChange = useCallback((nextMode: AuthIntent) => {
+    setMode(nextMode);
     setError(null);
-    trackUmamiEvent("auth_tab_switch", { mode: "login" });
   }, []);
 
-  const handleSelectRegister = useCallback(() => {
-    setMode("register");
-    setStep("auth");
-    setPasswordConfirm("");
-    setError(null);
-    trackUmamiEvent("auth_tab_switch", { mode: "register" });
-  }, []);
+  const handleLoginTabClick = useCallback(() => {
+    handleModeChange("login");
+  }, [handleModeChange]);
+
+  const handleRegisterTabClick = useCallback(() => {
+    handleModeChange("register");
+  }, [handleModeChange]);
 
   const handleFormSubmit = useCallback(
     (event: React.SyntheticEvent<HTMLFormElement>) => {
       event.preventDefault();
-      void submit();
+
+      if (step === "credentials") {
+        void handleSendOtp();
+
+        return;
+      }
+
+      if (step === "otp") {
+        void handleVerifyOtp();
+
+        return;
+      }
+
+      if (step === "profileName") {
+        void handleSaveProfileName();
+
+        return;
+      }
+
+      void finishAuthFlow();
     },
-    [submit],
+    [finishAuthFlow, handleSaveProfileName, handleSendOtp, handleVerifyOtp, step],
   );
 
-  const handleDisplayNameChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    setDisplayName(event.target.value);
+  const handleFirstNameChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    setFirstName(event.target.value);
+    setError(null);
+  }, []);
+
+  const handleLastNameChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    setLastName(event.target.value);
     setError(null);
   }, []);
 
@@ -115,137 +311,61 @@ export const AuthForm = ({ initialMode = "login", onSuccess }: AuthFormProps) =>
     setError(null);
   }, []);
 
-  const handlePasswordChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    setPassword(event.target.value);
+  const handleOtpChange = useCallback((nextOtp: string) => {
+    setOtp(nextOtp);
     setError(null);
   }, []);
 
-  const handlePasswordConfirmChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    setPasswordConfirm(event.target.value);
-    setError(null);
-  }, []);
-
-  if (step === "verify" && registeredEmail) {
-    return (
-      <EmailVerificationForm
-        email={registeredEmail}
-        emailInitiallySent={verificationEmailSent}
-        onSignIn={handleGoToLogin}
-        password={password}
-      />
-    );
-  }
+  const handleOtpComplete = useCallback(
+    (code: string) => {
+      void handleVerifyOtp(code);
+    },
+    [handleVerifyOtp],
+  );
 
   return (
     <div className="text-[#00373e]">
-      <div className="flex flex-col gap-2 text-center sm:text-left">
-        <h2
-          className="text-balance text-3xl font-bold leading-tight tracking-[0.5px] text-[#00373e] sm:text-4xl"
-          id="auth-form-title"
-        >
-          {mode === "login" ? t("login") : t("register")}
-        </h2>
-        <p className="text-balance text-[17px] font-normal leading-snug tracking-[0.3px] text-[#00373e]/85">
-          {mode === "login" ? (
-            <>
-              <span className="block">{t("authLoginHintLine1")}</span>
-              <span className="block">{t("authLoginHintLine2")}</span>
-            </>
-          ) : (
-            <>
-              <span className="block">{t("authRegisterHintLine1")}</span>
-              <span className="block">{t("authRegisterHintLine2")}</span>
-            </>
-          )}
-        </p>
-      </div>
+      <AuthFormHeader
+        email={email}
+        mode={mode}
+        onLoginTabClick={handleLoginTabClick}
+        onRegisterTabClick={handleRegisterTabClick}
+        step={step}
+        t={t}
+        updatedAccountName={updatedAccountName}
+      />
 
-      <div
-        aria-label={`${t("login")} / ${t("register")}`}
-        className="mt-8 flex rounded-full bg-[#f4f4f2] p-1.5 ring-1 ring-[#00373e]/10"
-        role="tablist"
-      >
-        <button
-          aria-selected={mode === "login"}
-          className={cn(
-            "relative flex-1 rounded-full py-3 text-center text-[17px] font-semibold tracking-[0.4px] transition-colors duration-200 ease-out",
-            mode === "login" ? "bg-[#00373e] text-white shadow-sm" : "text-[#00373e]/75 hover:text-[#00373e]",
-          )}
-          onClick={handleSelectLogin}
-          role="tab"
-          type="button"
-        >
-          {t("login")}
-        </button>
-        <button
-          aria-selected={mode === "register"}
-          className={cn(
-            "relative flex-1 rounded-full py-3 text-center text-[17px] font-semibold tracking-[0.4px] transition-colors duration-200 ease-out",
-            mode === "register" ? "bg-[#00373e] text-white shadow-sm" : "text-[#00373e]/75 hover:text-[#00373e]",
-          )}
-          onClick={handleSelectRegister}
-          role="tab"
-          type="button"
-        >
-          {t("register")}
-        </button>
-      </div>
-
-      <form className="mt-8 flex flex-col gap-4" onSubmit={handleFormSubmit}>
-        {mode === "register" ? (
-          <Input
-            autoComplete="name"
-            className={inputLandingClass}
-            onChange={handleDisplayNameChange}
-            placeholder={t("displayName")}
-            value={displayName}
-          />
-        ) : null}
-
-        <Input
-          autoComplete="email"
-          className={inputLandingClass}
-          onChange={handleEmailChange}
-          placeholder={t("email")}
-          type="email"
-          value={email}
+      <form className="mt-4 flex flex-col gap-4" onSubmit={handleFormSubmit}>
+        <AuthFormFields
+          email={email}
+          firstName={firstName}
+          isResending={isResending}
+          lastName={lastName}
+          mode={mode}
+          onBackToCredentials={handleBackToCredentials}
+          onEmailChange={handleEmailChange}
+          onFirstNameChange={handleFirstNameChange}
+          onLastNameChange={handleLastNameChange}
+          onOtpChange={handleOtpChange}
+          onOtpComplete={handleOtpComplete}
+          onResendClick={handleResendClick}
+          otp={otp}
+          resendCooldown={resendCooldown}
+          step={step}
+          t={t}
         />
-
-        <PasswordInput
-          autoComplete={mode === "login" ? "current-password" : "new-password"}
-          className={inputLandingClass}
-          minLength={8}
-          name="password"
-          onChange={handlePasswordChange}
-          placeholder={t("password")}
-          value={password}
-        />
-
-        {mode === "register" ? (
-          <PasswordInput
-            autoComplete="new-password"
-            className={inputLandingClass}
-            minLength={8}
-            name="passwordConfirm"
-            onChange={handlePasswordConfirmChange}
-            placeholder={t("authPasswordConfirm")}
-            value={passwordConfirm}
-          />
-        ) : null}
 
         {error ? (
           <div
             className="rounded-[20px] border border-red-500/25 bg-red-500/10 px-4 py-3 text-[15px] leading-snug tracking-[0.2px] text-red-950/90"
             role="alert"
           >
-            <span className="whitespace-pre-wrap">{error}</span>
+            <span className="whitespace-pre-wrap">{formatAuthErrorMessage(error)}</span>
           </div>
         ) : null}
 
         <button aria-busy={isLoading || undefined} className={primarySubmitClass} disabled={isLoading} type="submit">
-          <PrimaryButtonContent loading={isLoading}>
-            {mode === "login" ? t("login") : t("register")}
-          </PrimaryButtonContent>
+          <PrimaryButtonContent loading={isLoading}>{resolveAuthFormSubmitLabel(step, t)}</PrimaryButtonContent>
         </button>
       </form>
     </div>

@@ -61,7 +61,7 @@ export const LocaleProvider = ({ children, cookiePresent, initialLocale }: Local
 
         setLocaleState(nextLocale);
       },
-      t: (key) => translateKey(locale, key),
+      t: (key, params) => translateKey(locale, key, params),
     }),
     [locale],
   );

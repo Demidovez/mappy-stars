@@ -123,7 +123,10 @@ export const HeaderAccountMenu = ({ user, onLogout }: HeaderAccountMenuProps) =>
   }, [createPending, locale, router, t]);
 
   const handleOpenBuyCredits = useCallback(() => {
-    setBuyCreditsOpen(true);
+    // Defer until the dropdown menu finishes its close pointer sequence.
+    window.setTimeout(() => {
+      setBuyCreditsOpen(true);
+    }, 0);
   }, []);
 
   const handleOpenSettings = useCallback(() => {
@@ -209,7 +212,9 @@ export const HeaderAccountMenu = ({ user, onLogout }: HeaderAccountMenuProps) =>
             <div className="flex items-start gap-2.5">
               <UserAvatar className="mt-0.5" user={user} />
               <div className="min-w-0 flex flex-1 flex-col gap-1.5">
-                <span className="truncate text-base font-medium">{displayName}</span>
+                <span className="truncate text-base font-medium" title={displayName}>
+                  {displayName}
+                </span>
                 {secondaryEmail ? (
                   <button
                     aria-label={t("accountMenuCopyEmail")}

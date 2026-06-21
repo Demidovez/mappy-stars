@@ -26,6 +26,10 @@ export const freemiusProvider: PaymentProvider = {
 
     if (input.kind === "plus_plan") {
       checkout.setPlan(config.plusPlanId).setBillingCycle("lifetime").setQuota(1);
+
+      if (input.pricingId) {
+        checkout.setPricing(input.pricingId);
+      }
     } else if (input.pricingId) {
       checkout.setPlan(config.topupPlanId).setBillingCycle("lifetime").setPricing(input.pricingId);
     } else {

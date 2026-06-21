@@ -24,7 +24,6 @@ export * from "./UmamiAnalytics";
 export * from "./ThemeProvider";
 export * from "./ThemeToggle";
 export * from "./LocaleSwitcher";
-export * from "./PasswordInput";
 export * from "./PrimaryButtonContent";
 export * from "./SignOutConfirmDialog";
 export * from "./UserAccountMenu";

@@ -2,8 +2,10 @@
 
 import { createContext, useContext } from "react";
 
+import { type AuthIntent } from "@/entities/user/auth/auth-types";
+
 export type AuthModalOptions = {
-  initialMode?: "login" | "register";
+  initialMode?: AuthIntent;
   onSuccess?: () => Promise<void> | void;
 };
 

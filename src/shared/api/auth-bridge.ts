@@ -72,9 +72,12 @@ export async function authorizedFetch(input: string, init: RequestInit = {}): Pr
     return { ...init, headers, credentials: "include" };
   };
 
-  await h.whenReady();
-
   let session = h.getSession();
+
+  if (!session) {
+    await h.whenReady();
+    session = h.getSession();
+  }
 
   if (!session) {
     try {

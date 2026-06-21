@@ -23,7 +23,7 @@ export const ContactSupportDialog = ({
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent
-        className="max-h-[90dvh] max-w-[480px] overflow-y-auto rounded-[36px] border-[#00373e]/10 bg-white px-5 py-10 text-[#00373e] shadow-[0_24px_60px_-28px_rgba(0,55,62,0.18)] sm:rounded-[50px] sm:px-8 sm:py-12"
+        className="max-h-[90dvh] max-w-[480px] overflow-y-auto rounded-[36px] bg-white px-5 py-10 text-[#00373e] shadow-[0_24px_60px_-28px_rgba(0,55,62,0.18)] sm:rounded-[50px] sm:px-8 sm:py-12"
         showCloseButton
       >
         <div className="flex flex-col gap-2 text-center sm:text-left">

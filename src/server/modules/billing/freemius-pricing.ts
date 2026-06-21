@@ -256,6 +256,15 @@ export function findPlusTierByPricingId(pricingId: string): null | PlusPricingTi
   return findCachedTierByPricingId(cachedPlusTiersByPricingId, pricingId);
 }
 
+/** Active USD lifetime pricing tier for Plus checkout (required after Freemius price changes). */
+export function resolvePrimaryPlusPricingId(): string | undefined {
+  const tier =
+    cachedPlusTiersSnapshot.find((entry) => entry.currency === TOPUP_DISPLAY_CURRENCY && entry.pricingId) ??
+    cachedPlusTiersSnapshot[0];
+
+  return tier?.pricingId || undefined;
+}
+
 /** Credits to grant from the license Freemius created after checkout (actual purchase, not modal preselection). */
 export function resolveTopupCreditsFromPurchase(purchase: PurchaseInfo): number {
   const tier = findTopupTierByPricingId(purchase.pricingId);

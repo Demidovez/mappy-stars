@@ -4,11 +4,12 @@ import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 
 import { registerAuthSessionBridge, unregisterAuthSessionBridge } from "@/shared/api/auth-bridge";
 import {
+  completeProfileName as completeProfileNameRequest,
   getBillingState,
-  login as loginRequest,
   logout as logoutRequest,
   refreshAuth,
-  register as registerRequest,
+  sendOtp as sendOtpRequest,
+  verifyOtp as verifyOtpRequest,
 } from "@/shared/api/client";
 import { type ApiUser, type AuthResponse } from "@/shared/api/types";
 import { type AuthHint, readAuthHint, writeAuthHint } from "@/shared/lib/auth-hint";
@@ -119,11 +120,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useLayoutEffect(() => {
     registerAuthSessionBridge({
-      getSession: () => sessionRef.current,
       applySession: (nextSession) => {
         updateSession(nextSession);
       },
       clearSession: () => updateSession(null),
+      getSession: () => sessionRef.current,
       refreshSession: async () => toSession(await refreshAuth()),
       whenReady: () => getAuthReady().promise,
     });
@@ -150,24 +151,57 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     void bootstrap();
   }, [getAuthReady, toSession]);
 
-  const login = useCallback(
-    async (payload: { email: string; password: string }) => {
-      updateSession(toSession(await loginRequest(payload)));
+  const sendOtp = useCallback(async (payload: { email: string; userId?: string }) => {
+    return sendOtpRequest(payload);
+  }, []);
+
+  const verifyOtp = useCallback(
+    async (payload: {
+      intent: "login" | "register";
+      otp: string;
+      userId: string;
+      accountExistedAtSend?: boolean;
+      firstName?: string;
+      lastName?: string;
+    }) => {
+      const pack = await verifyOtpRequest(payload);
+
+      updateSession(toSession(pack));
       syncAuthHint("authenticated", setAuthHint);
+      getAuthReady().resolve();
+
+      return pack;
     },
-    [toSession, updateSession],
+    [getAuthReady, toSession, updateSession],
   );
 
-  const register = useCallback(async (payload: { email: string; password: string; displayName?: string }) => {
-    return registerRequest(payload);
-  }, []);
+  const completeProfileName = useCallback(
+    async (payload: { firstName: string; lastName: string }) => {
+      const response: { user: ApiUser } = await completeProfileNameRequest(payload);
+      const base = sessionRef.current;
+
+      if (!base) {
+        return;
+      }
+
+      updateSession({
+        ...base,
+        user: {
+          ...base.user,
+          displayName: response.user.displayName,
+        },
+      });
+    },
+    [updateSession],
+  );
 
   const establishSession = useCallback(
     (pack: AuthResponse) => {
       updateSession(toSession(pack));
       syncAuthHint("authenticated", setAuthHint);
+      getAuthReady().resolve();
     },
-    [toSession, updateSession],
+    [getAuthReady, toSession, updateSession],
   );
 
   const logout = useCallback(() => {
@@ -233,33 +267,35 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const value = useMemo<AuthContextValue>(
     () => ({
-      authHint,
-      isAuthHintReady,
-      session,
-      getSessionSync,
       applyBillingSnapshot,
-      isLoading,
-      isAuthenticated: Boolean(session),
+      authHint,
+      completeProfileName,
       establishSession,
-      login,
-      register,
+      getSessionSync,
+      isAuthenticated: Boolean(session),
+      isAuthHintReady,
+      isLoading,
       logout,
       refreshProfile,
+      sendOtp,
+      session,
       syncBillingState,
+      verifyOtp,
     }),
     [
-      authHint,
-      isAuthHintReady,
-      session,
-      getSessionSync,
       applyBillingSnapshot,
-      isLoading,
+      authHint,
+      completeProfileName,
       establishSession,
-      login,
-      register,
+      getSessionSync,
+      isAuthHintReady,
+      isLoading,
       logout,
       refreshProfile,
+      sendOtp,
+      session,
       syncBillingState,
+      verifyOtp,
     ],
   );
 

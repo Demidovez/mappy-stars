@@ -7,8 +7,8 @@ import {
   type ChangelogResponse,
   type EditorProject,
   type ExportJob,
+  type OtpSendResponse,
   type ProjectSummary,
-  type RegisterPendingResponse,
   type UserImageSummary,
 } from "./types";
 
@@ -113,21 +113,34 @@ async function authorizedJsonRequest<T>(path: string, init: RequestInit = {}): P
 
 export { ApiRequestError } from "./http-error";
 
-export async function register(payload: {
-  email: string;
-  password: string;
-  displayName?: string;
-}): Promise<RegisterPendingResponse> {
-  return publicJsonRequest<RegisterPendingResponse>("/auth/register", {
-    method: "POST",
+export async function sendOtp(payload: { email: string; userId?: string }): Promise<OtpSendResponse> {
+  return publicJsonRequest<OtpSendResponse>("/auth/otp/send", {
     body: JSON.stringify(payload),
+    method: "POST",
   });
 }
 
-export async function login(payload: { email: string; password: string }): Promise<AuthResponse> {
-  return publicJsonRequest<AuthResponse>("/auth/login", {
-    method: "POST",
+export async function verifyOtp(payload: {
+  intent: "login" | "register";
+  otp: string;
+  userId: string;
+  accountExistedAtSend?: boolean;
+  firstName?: string;
+  lastName?: string;
+}): Promise<AuthResponse> {
+  return publicJsonRequest<AuthResponse>("/auth/otp/verify", {
     body: JSON.stringify(payload),
+    method: "POST",
+  });
+}
+
+export async function completeProfileName(payload: {
+  firstName: string;
+  lastName: string;
+}): Promise<{ user: ApiUser }> {
+  return authorizedJsonRequest<{ user: ApiUser }>("/auth/profile", {
+    body: JSON.stringify(payload),
+    method: "PATCH",
   });
 }
 
@@ -140,28 +153,8 @@ export async function logout() {
 
 export async function refreshAuth(): Promise<AuthResponse> {
   return publicJsonRequest<AuthResponse>("/auth/refresh", {
-    method: "POST",
     body: JSON.stringify({}),
-  });
-}
-
-export interface VerifyEmailResponse {
-  accessToken: string;
-  emailVerified: true;
-  user: ApiUser;
-}
-
-export async function verifyEmail(payload: { secret: string; userId: string }): Promise<VerifyEmailResponse> {
-  return publicJsonRequest<VerifyEmailResponse>("/auth/verify-email", {
     method: "POST",
-    body: JSON.stringify(payload),
-  });
-}
-
-export async function resendVerificationEmail(payload: { email: string; password: string }): Promise<{ ok: true }> {
-  return publicJsonRequest<{ ok: true }>("/auth/verify-email/resend", {
-    method: "POST",
-    body: JSON.stringify(payload),
   });
 }
 

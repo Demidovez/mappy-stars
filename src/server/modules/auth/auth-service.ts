@@ -1,22 +1,16 @@
 import { ID, Query } from "node-appwrite";
 
-import {
-  getPublicAccount,
-  getServerAccount,
-  getServerAccountWithSession,
-  getServerUsers,
-} from "@/server/appwrite/client";
+import { getPublicAccount, getServerAccountWithSession, getServerUsers } from "@/server/appwrite/client";
 import { type UserRow } from "@/server/db/types";
 import { type AuthenticatedUser, verifyAuthSession, verifyAuthToken } from "@/server/http/auth";
 import { AUTH_SESSION_MIN_AGE_SECONDS } from "@/server/http/auth-cookie";
-import { BadRequestError, ConflictError, ForbiddenError, UnauthorizedError } from "@/server/http/errors";
+import { BadRequestError, UnauthorizedError } from "@/server/http/errors";
 import { normalizeEmail } from "@/server/modules/users/normalize-email";
 import * as usersService from "@/server/modules/users/users-service";
 import { API_ERROR } from "@/shared/lib/i18n/error-codes";
+import { formatPersonName, normalizeComparableDisplayName } from "@/shared/lib/user-avatar";
 
-import { getEmailVerificationRedirectUrl } from "./verification-url";
-
-import type { LoginInput, RegisterInput } from "./schemas";
+import type { OtpSendInput, OtpVerifyInput, ProfileNameInput } from "./schemas";
 
 const ACCESS_TOKEN_DURATION_SECONDS = 3600;
 
@@ -27,10 +21,22 @@ export interface AuthSessionPack {
   userId: string;
 }
 
-export interface RegisterPendingResponse {
+export interface OtpSendResponse {
+  accountExists: boolean;
   email: string;
-  pendingVerification: true;
-  verificationEmailSent: boolean;
+  otpSent: true;
+  userId: string;
+}
+
+export interface AuthOutcome {
+  existingAccount?: boolean;
+  nameUpdated?: boolean;
+  needsProfileName?: boolean;
+}
+
+export interface AuthSessionPackWithOutcome extends AuthSessionPack {
+  user: ReturnType<typeof serializeUser>;
+  authOutcome?: AuthOutcome;
 }
 
 export function serializeUser(user: UserRow, emailVerified: boolean) {
@@ -57,14 +63,33 @@ async function findAppwriteUserByEmail(email: string) {
   return list.users[0] ?? null;
 }
 
-async function resolveAuthUserId(email: string): Promise<string> {
-  const authUser = await findAppwriteUserByEmail(email);
-
-  if (!authUser) {
-    throw new UnauthorizedError(API_ERROR.AUTH_INVALID_CREDENTIALS);
+async function resolveOtpSendUserId(
+  email: string,
+  existingUserId: null | string,
+  requestedUserId?: string,
+): Promise<string> {
+  if (existingUserId) {
+    return existingUserId;
   }
 
-  return authUser.$id;
+  const normalizedRequestedUserId = trimOrUndefined(requestedUserId);
+
+  if (!normalizedRequestedUserId) {
+    return ID.unique();
+  }
+
+  try {
+    const userById = await getServerUsers().get({ userId: normalizedRequestedUserId });
+    const userEmail = userById.email ? normalizeEmail(userById.email) : null;
+
+    if (userEmail && userEmail !== email) {
+      return ID.unique();
+    }
+
+    return normalizedRequestedUserId;
+  } catch {
+    return normalizedRequestedUserId;
+  }
 }
 
 function assertSessionDuration(sessionExpiresAt: string): void {
@@ -87,133 +112,166 @@ async function mintAccessToken(userId: string, sessionId: string): Promise<strin
   return jwt.jwt;
 }
 
-async function establishSessionForCredentials(
-  email: string,
-  password: string,
-  userId?: string,
-): Promise<AuthSessionPack> {
-  const normalizedEmail = normalizeEmail(email);
-  const account = getServerAccount();
-
-  const session = await account.createEmailPasswordSession({
-    email: normalizedEmail,
-    password,
-  });
-
-  assertSessionDuration(session.expire);
-
-  const resolvedUserId = userId ?? (await resolveAuthUserId(normalizedEmail));
-
-  return {
-    accessToken: await mintAccessToken(resolvedUserId, session.$id),
-    sessionSecret: session.secret,
-    sessionExpiresAt: session.expire,
-    userId: resolvedUserId,
-  };
-}
-
-async function readEmailVerified(sessionSecret: string): Promise<boolean> {
-  const account = await getServerAccountWithSession(sessionSecret).get();
-
-  return account.emailVerification;
-}
-
-function mapVerificationError(error: unknown): never {
+function mapOtpSendError(error: unknown): never {
   const message = error instanceof Error ? error.message.toLowerCase() : "";
 
-  if (message.includes("invalid") || message.includes("expired") || message.includes("verification")) {
-    throw new BadRequestError(API_ERROR.AUTH_VERIFICATION_INVALID);
+  if (message.includes("smtp") || message.includes("mail") || message.includes("email")) {
+    throw new BadRequestError(API_ERROR.AUTH_OTP_SEND_FAILED);
   }
 
-  throw new BadRequestError(API_ERROR.AUTH_VERIFICATION_FAILED, {
+  throw new BadRequestError(API_ERROR.AUTH_OTP_SEND_FAILED, {
     detail: error instanceof Error ? error.message : undefined,
   });
 }
 
-async function createVerificationEmail(sessionSecret: string): Promise<void> {
-  await getServerAccountWithSession(sessionSecret).createVerification({
-    url: getEmailVerificationRedirectUrl(),
-  });
-}
+function mapOtpVerifyError(error: unknown): never {
+  const message = error instanceof Error ? error.message.toLowerCase() : "";
 
-export async function trySendVerificationEmail(sessionSecret: string): Promise<boolean> {
-  try {
-    await createVerificationEmail(sessionSecret);
+  console.warn("[auth] otp verify failed:", error instanceof Error ? error.message : error);
 
-    return true;
-  } catch {
-    return false;
+  if (
+    message.includes("invalid") ||
+    message.includes("expired") ||
+    message.includes("token") ||
+    message.includes("otp")
+  ) {
+    throw new UnauthorizedError(API_ERROR.AUTH_OTP_INVALID);
   }
+
+  throw new UnauthorizedError(API_ERROR.AUTH_OTP_INVALID);
 }
 
-export async function sendVerificationEmail(sessionSecret: string): Promise<void> {
+function trimOrUndefined(value: null | string | undefined): string | undefined {
+  const trimmed = value?.trim();
+
+  return trimmed || undefined;
+}
+
+async function syncAppwriteDisplayName(userId: string, appwriteName: string, displayName: string): Promise<void> {
+  if (normalizeComparableDisplayName(appwriteName) === normalizeComparableDisplayName(displayName)) {
+    return;
+  }
+
+  await getServerUsers().updateName({ name: displayName, userId });
+}
+
+async function establishSessionFromOtp(dto: OtpVerifyInput): Promise<AuthSessionPackWithOutcome> {
+  let session;
+
   try {
-    await createVerificationEmail(sessionSecret);
+    session = await getPublicAccount().createSession({
+      secret: dto.otp,
+      userId: dto.userId,
+    });
   } catch (error) {
-    mapVerificationError(error);
+    mapOtpVerifyError(error);
   }
-}
-
-async function sendVerificationWithEphemeralSession(
-  email: string,
-  password: string,
-  userId?: string,
-): Promise<boolean> {
-  const sessionPack = await establishSessionForCredentials(email, password, userId);
-  const sent = await trySendVerificationEmail(sessionPack.sessionSecret);
-
-  await logout(sessionPack.sessionSecret);
-
-  return sent;
-}
-
-async function finalizeVerifiedUser(
-  userId: string,
-): Promise<AuthSessionPack & { user: ReturnType<typeof serializeUser> }> {
-  const appwriteUser = await getServerUsers().get({ userId });
-
-  if (!appwriteUser.email) {
-    throw new BadRequestError(API_ERROR.AUTH_REGISTRATION_FAILED);
-  }
-
-  const user = await usersService.ensureUser({
-    id: userId,
-    email: normalizeEmail(appwriteUser.email),
-    displayName: appwriteUser.name || undefined,
-  });
-
-  const session = await getServerUsers().createSession({ userId });
 
   assertSessionDuration(session.expire);
 
+  const appwriteUser = await getServerUsers().get({ userId: dto.userId });
+
+  if (!appwriteUser.email) {
+    throw new BadRequestError(API_ERROR.BAD_REQUEST);
+  }
+
+  const email = normalizeEmail(appwriteUser.email);
+  const existingUser = await usersService.findById(dto.userId);
+  const providedDisplayName = formatPersonName(dto.firstName, dto.lastName);
+
+  let resolvedDisplayName: string | undefined;
+  let authOutcome: AuthOutcome | undefined;
+
+  if (dto.intent === "register") {
+    if (!providedDisplayName) {
+      throw new BadRequestError(API_ERROR.BAD_REQUEST, { detail: "First and last name are required" });
+    }
+
+    resolvedDisplayName = providedDisplayName;
+
+    const previousDisplayName =
+      trimOrUndefined(existingUser?.displayName) ?? trimOrUndefined(appwriteUser.name) ?? undefined;
+
+    // Appwrite creates a user on the first OTP send; treat "existing account" only after our DB row exists.
+    const accountAlreadyExisted = existingUser !== null;
+
+    if (accountAlreadyExisted) {
+      const nameUpdated =
+        normalizeComparableDisplayName(previousDisplayName) !== normalizeComparableDisplayName(resolvedDisplayName);
+
+      authOutcome = {
+        existingAccount: true,
+        nameUpdated,
+      };
+    }
+
+    await syncAppwriteDisplayName(dto.userId, appwriteUser.name, resolvedDisplayName);
+  } else {
+    if (existingUser) {
+      resolvedDisplayName =
+        trimOrUndefined(existingUser.displayName) ?? trimOrUndefined(appwriteUser.name) ?? undefined;
+    } else {
+      resolvedDisplayName = undefined;
+      authOutcome = { needsProfileName: true };
+    }
+  }
+
+  const user = await usersService.ensureUser({
+    displayName: resolvedDisplayName,
+    email,
+    id: dto.userId,
+  });
+
   return {
-    accessToken: await mintAccessToken(userId, session.$id),
-    sessionSecret: session.secret,
+    accessToken: await mintAccessToken(dto.userId, session.$id),
+    authOutcome,
     sessionExpiresAt: session.expire,
-    userId,
+    sessionSecret: session.secret,
+    userId: dto.userId,
     user: serializeUser(user, true),
   };
 }
 
-export async function confirmEmailVerification(input: {
-  secret: string;
-  userId: string;
-}): Promise<AuthSessionPack & { emailVerified: true; user: ReturnType<typeof serializeUser> }> {
+export async function sendOtp(dto: OtpSendInput): Promise<OtpSendResponse> {
+  const email = normalizeEmail(dto.email);
+  const existing = await findAppwriteUserByEmail(email);
+  const userId = await resolveOtpSendUserId(email, existing?.$id ?? null, dto.userId);
+
   try {
-    await getPublicAccount().updateVerification({
-      userId: input.userId,
-      secret: input.secret,
+    await getPublicAccount().createEmailToken({
+      email,
+      userId,
     });
   } catch (error) {
-    mapVerificationError(error);
+    mapOtpSendError(error);
   }
 
-  const sessionPack = await finalizeVerifiedUser(input.userId);
-
   return {
-    ...sessionPack,
-    emailVerified: true,
+    accountExists: existing !== null,
+    email,
+    otpSent: true,
+    userId,
   };
+}
+
+export async function verifyOtp(dto: OtpVerifyInput) {
+  return establishSessionFromOtp(dto);
+}
+
+export async function updateProfileName(userId: string, dto: ProfileNameInput) {
+  const displayName = formatPersonName(dto.firstName, dto.lastName);
+
+  if (!displayName) {
+    throw new BadRequestError(API_ERROR.BAD_REQUEST, { detail: "First and last name are required" });
+  }
+
+  const appwriteUser = await getServerUsers().get({ userId });
+
+  await syncAppwriteDisplayName(userId, appwriteUser.name, displayName);
+
+  const user = await usersService.updateDisplayName(userId, displayName);
+
+  return serializeUser(user, true);
 }
 
 async function tryExtendAppwriteSession(
@@ -268,139 +326,17 @@ async function resolveAuthUser(input: {
     throw new UnauthorizedError();
   }
 
-  if (!authUser.emailVerified) {
-    throw new ForbiddenError(API_ERROR.AUTH_EMAIL_NOT_VERIFIED);
-  }
-
   return { authUser, session };
 }
 
-export async function register(dto: RegisterInput): Promise<RegisterPendingResponse> {
-  const email = normalizeEmail(dto.email);
-
-  if (await usersService.findByEmail(email)) {
-    throw new ConflictError(API_ERROR.AUTH_EMAIL_EXISTS);
-  }
-
-  const existingAuthUser = await findAppwriteUserByEmail(email);
-
-  if (existingAuthUser?.emailVerification) {
-    throw new ConflictError(API_ERROR.AUTH_EMAIL_EXISTS);
-  }
-
-  let userId = existingAuthUser?.$id;
-
-  if (!userId) {
-    userId = ID.unique();
-
-    try {
-      await getServerUsers().create({
-        userId,
-        email,
-        password: dto.password,
-        name: dto.displayName ?? undefined,
-      });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Registration failed";
-
-      if (message.toLowerCase().includes("already exists")) {
-        throw new ConflictError(API_ERROR.AUTH_EMAIL_EXISTS);
-      }
-
-      throw new BadRequestError(API_ERROR.AUTH_REGISTRATION_FAILED, { detail: message });
-    }
-  } else {
-    await getServerUsers().updatePassword({ userId, password: dto.password });
-
-    if (dto.displayName) {
-      await getServerUsers().updateName({ userId, name: dto.displayName });
-    }
-  }
-
-  const verificationEmailSent = await sendVerificationWithEphemeralSession(email, dto.password, userId);
-
-  return {
-    pendingVerification: true,
-    email,
-    verificationEmailSent,
-  };
-}
-
-export async function resendVerificationEmail(dto: LoginInput): Promise<void> {
-  const email = normalizeEmail(dto.email);
-  const authUser = await findAppwriteUserByEmail(email);
-
-  if (!authUser) {
-    throw new UnauthorizedError(API_ERROR.AUTH_INVALID_CREDENTIALS);
-  }
-
-  if (authUser.emailVerification) {
-    throw new BadRequestError(API_ERROR.BAD_REQUEST);
-  }
-
-  try {
-    const sent = await sendVerificationWithEphemeralSession(email, dto.password, authUser.$id);
-
-    if (!sent) {
-      throw new BadRequestError(API_ERROR.AUTH_VERIFICATION_FAILED);
-    }
-  } catch (error) {
-    if (error instanceof BadRequestError || error instanceof ForbiddenError) {
-      throw error;
-    }
-
-    throw new UnauthorizedError(API_ERROR.AUTH_INVALID_CREDENTIALS);
-  }
-}
-
-export async function login(dto: LoginInput) {
-  const email = normalizeEmail(dto.email);
-
-  let sessionPack: AuthSessionPack;
-
-  try {
-    sessionPack = await establishSessionForCredentials(email, dto.password);
-  } catch (error) {
-    if (error instanceof BadRequestError) {
-      throw error;
-    }
-
-    throw new UnauthorizedError(API_ERROR.AUTH_INVALID_CREDENTIALS);
-  }
-
-  const emailVerified = await readEmailVerified(sessionPack.sessionSecret);
-
-  if (!emailVerified) {
-    await trySendVerificationEmail(sessionPack.sessionSecret);
-    await logout(sessionPack.sessionSecret);
-
-    throw new ForbiddenError(API_ERROR.AUTH_EMAIL_NOT_VERIFIED);
-  }
-
-  const user = await usersService.ensureUser({
-    id: sessionPack.userId,
-    email,
-    displayName: undefined,
-  });
-
-  return {
-    ...sessionPack,
-    user: serializeUser(user, true),
-  };
-}
-
 export async function getProfile(authUser: AuthenticatedUser) {
-  if (!authUser.emailVerified) {
-    throw new ForbiddenError(API_ERROR.AUTH_EMAIL_NOT_VERIFIED);
-  }
-
   const user = await usersService.ensureUser({
-    id: authUser.userId,
-    email: normalizeEmail(authUser.email),
     displayName: authUser.displayName,
+    email: normalizeEmail(authUser.email),
+    id: authUser.userId,
   });
 
-  return serializeUser(user, true);
+  return serializeUser(user, authUser.emailVerified);
 }
 
 export async function refreshSession(input: { accessToken?: null | string; sessionSecret?: null | string }) {

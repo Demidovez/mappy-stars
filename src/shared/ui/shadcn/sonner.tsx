@@ -26,9 +26,13 @@ export function Toaster({ ...props }: ToasterProps) {
             "inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border bg-transparent px-3 text-xs font-medium text-muted-foreground hover:bg-muted",
           success:
             "!border-emerald-600 !bg-emerald-600 !text-white dark:!border-emerald-500/30 dark:!bg-popover dark:!text-popover-foreground [&_[data-icon]]:!text-white dark:[&_[data-icon]]:!text-emerald-500 [&_[data-title]]:!text-white dark:[&_[data-title]]:!text-emerald-600 [&_[data-description]]:!text-white/90 dark:[&_[data-description]]:!text-muted-foreground",
-          error: "[&_[data-icon]]:text-destructive",
-          warning: "border-amber-500/30",
-          info: "border-sky-500/30",
+          error:
+            "!border-destructive !bg-destructive !text-white [&_[data-icon]]:!text-white [&_[data-title]]:!text-white [&_[data-description]]:!text-white/90",
+          warning:
+            "!border-amber-600 !bg-amber-600 !text-white dark:!border-amber-500/30 dark:!bg-popover dark:!text-popover-foreground [&_[data-icon]]:!text-white dark:[&_[data-icon]]:!text-amber-500 [&_[data-title]]:!text-white dark:[&_[data-title]]:!text-amber-600 [&_[data-description]]:!text-white/90 dark:[&_[data-description]]:!text-muted-foreground",
+          info: "!border-sky-600 !bg-sky-600 !text-white dark:!border-sky-500/30 dark:!bg-popover dark:!text-popover-foreground [&_[data-icon]]:!text-white dark:[&_[data-icon]]:!text-sky-500 [&_[data-title]]:!text-white dark:[&_[data-title]]:!text-sky-600 [&_[data-description]]:!text-white/90 dark:[&_[data-description]]:!text-muted-foreground",
+          loading:
+            "!border-primary/30 !bg-popover !text-popover-foreground [&_[data-loader]]:!text-primary [&_[data-title]]:!text-popover-foreground [&_[data-description]]:!text-muted-foreground",
         },
       }}
       {...props}

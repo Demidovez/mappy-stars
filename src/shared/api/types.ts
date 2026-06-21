@@ -216,16 +216,24 @@ export interface ApiUser {
   subscriptionTier: "FREE" | "PLUS" | "PRO";
 }
 
+export interface OtpSendResponse {
+  accountExists: boolean;
+  email: string;
+  otpSent: true;
+  userId: string;
+}
+
+export interface AuthOutcome {
+  existingAccount?: boolean;
+  nameUpdated?: boolean;
+  needsProfileName?: boolean;
+}
+
 /** Refresh token is set only in an HttpOnly cookie; not present in JSON. */
 export interface AuthResponse {
   accessToken: string;
   user: ApiUser;
-}
-
-export interface RegisterPendingResponse {
-  email: string;
-  pendingVerification: true;
-  verificationEmailSent: boolean;
+  authOutcome?: AuthOutcome;
 }
 
 /** Per-locale bullet lists in `changelog.json` (extend locales without schema change). */
