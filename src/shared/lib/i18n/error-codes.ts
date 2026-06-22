@@ -10,6 +10,7 @@ export const API_ERROR = {
   BAD_REQUEST: "apiErrorBadRequest",
   BILLING_NOT_CONFIGURED: "apiErrorBillingNotConfigured",
   BILLING_PLUS_ALREADY_ACTIVE: "apiErrorBillingPlusAlreadyActive",
+  BILLING_TOPUP_REQUIRES_PLUS: "apiErrorBillingTopupRequiresPlus",
   BILLING_SALE_WRONG_USER: "apiErrorBillingSaleWrongUser",
   BILLING_USER_NOT_FOUND: "apiErrorBillingUserNotFound",
   CONFLICT: "apiErrorConflict",

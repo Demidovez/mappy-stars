@@ -1,13 +1,15 @@
 "use client";
 
-import { Check, Coins, Copy, FolderOpen, Loader2, LogOut, Plus, Settings } from "lucide-react";
+import { Check, Coins, Copy, FolderOpen, Loader2, LogOut, Plus, Settings, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/entities/user";
 import { createProject } from "@/shared/api";
+import { usePlusCheckout } from "@/shared/hooks/usePlusCheckout";
 import { resolveApiErrorDescription, resolveApiErrorMessage } from "@/shared/lib/api-errors";
+import { userHasPlusPlan } from "@/shared/lib/billing-tier";
 import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
 import { trackUmamiEvent } from "@/shared/lib/umami";
@@ -33,6 +35,7 @@ import { Label } from "@/shared/ui/shadcn/label";
 import { ThemeToggle } from "@/shared/ui/ThemeToggle";
 import { UserAvatar } from "@/shared/ui/UserAvatar";
 import { BuyCreditsModal } from "@/widgets/editor/ui/BuyCreditsModal";
+import { PlusPlanAlreadyActiveDialog } from "@/widgets/page-home/ui/PlusPlanAlreadyActiveDialog";
 
 import { accountIconClass } from "./header-auth-constants";
 import {
@@ -55,8 +58,21 @@ export const HeaderAccountMenu = ({ user, onLogout }: HeaderAccountMenuProps) =>
   const { refreshProfile } = useAuth();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [buyCreditsOpen, setBuyCreditsOpen] = useState(false);
+  const [plusAlreadyActiveOpen, setPlusAlreadyActiveOpen] = useState(false);
   const [createPending, setCreatePending] = useState(false);
+  const hasPlusPlan = userHasPlusPlan(user.subscriptionTier);
+
+  const closeAccountMenu = useCallback(() => {
+    setMenuOpen(false);
+  }, []);
+
+  const { startPlusCheckout, plusCheckoutInProgress } = usePlusCheckout({
+    source: "header_account_menu",
+    onCheckoutUiReady: closeAccountMenu,
+  });
+
   const [emailCopied, setEmailCopied] = useState(false);
   const emailCopiedTimeoutRef = useRef<null | ReturnType<typeof setTimeout>>(null);
   const displayName = user.displayName?.trim() || user.email;
@@ -64,6 +80,12 @@ export const HeaderAccountMenu = ({ user, onLogout }: HeaderAccountMenuProps) =>
 
   const handleMenuOpenChange = useCallback(
     (open: boolean) => {
+      if (!open && plusCheckoutInProgress) {
+        return;
+      }
+
+      setMenuOpen(open);
+
       if (!open) {
         setEmailCopied(false);
 
@@ -77,7 +99,7 @@ export const HeaderAccountMenu = ({ user, onLogout }: HeaderAccountMenuProps) =>
         void refreshProfile();
       }
     },
-    [refreshProfile],
+    [plusCheckoutInProgress, refreshProfile],
   );
 
   useEffect(() => {
@@ -122,8 +144,39 @@ export const HeaderAccountMenu = ({ user, onLogout }: HeaderAccountMenuProps) =>
     }
   }, [createPending, locale, router, t]);
 
+  const handleGetPlusPlanCheckout = useCallback(async () => {
+    const outcome = await startPlusCheckout();
+
+    if (outcome === "already_active") {
+      closeAccountMenu();
+      setPlusAlreadyActiveOpen(true);
+    }
+  }, [closeAccountMenu, startPlusCheckout]);
+
+  const handleBillingMenuSelect = useCallback(
+    (event: Event) => {
+      if (hasPlusPlan) {
+        closeAccountMenu();
+        window.setTimeout(() => {
+          setBuyCreditsOpen(true);
+        }, 0);
+
+        return;
+      }
+
+      event.preventDefault();
+
+      if (plusCheckoutInProgress) {
+        return;
+      }
+
+      trackUmamiEvent("pricing_plus_click", { source: "header_account_menu" });
+      void handleGetPlusPlanCheckout();
+    },
+    [closeAccountMenu, handleGetPlusPlanCheckout, hasPlusPlan, plusCheckoutInProgress],
+  );
+
   const handleOpenBuyCredits = useCallback(() => {
-    // Defer until the dropdown menu finishes its close pointer sequence.
     window.setTimeout(() => {
       setBuyCreditsOpen(true);
     }, 0);
@@ -185,7 +238,7 @@ export const HeaderAccountMenu = ({ user, onLogout }: HeaderAccountMenuProps) =>
 
   return (
     <>
-      <DropdownMenu onOpenChange={handleMenuOpenChange}>
+      <DropdownMenu onOpenChange={handleMenuOpenChange} open={menuOpen}>
         <DropdownMenuTrigger asChild>
           <button
             aria-label={`${t("homeAriaAccount")}: ${displayName}`}
@@ -265,9 +318,19 @@ export const HeaderAccountMenu = ({ user, onLogout }: HeaderAccountMenuProps) =>
             <FolderOpen />
             {t("accountMenuOpenProjects")}
           </DropdownMenuItem>
-          <DropdownMenuItem className={accountMenuItemClass} onSelect={handleOpenBuyCredits}>
-            <Coins />
-            {t("accountMenuBuyCredits")}
+          <DropdownMenuItem
+            className={accountMenuItemClass}
+            disabled={createPending || (!hasPlusPlan && plusCheckoutInProgress)}
+            onSelect={handleBillingMenuSelect}
+          >
+            {!hasPlusPlan && plusCheckoutInProgress ? (
+              <Loader2 className="animate-spin" />
+            ) : hasPlusPlan ? (
+              <Coins />
+            ) : (
+              <Sparkles />
+            )}
+            {hasPlusPlan ? t("accountMenuBuyCredits") : t("accountMenuGetPlusPlan")}
           </DropdownMenuItem>
           <DropdownMenuItem className={accountMenuItemClass} onSelect={handleOpenSettings}>
             <Settings />
@@ -288,7 +351,13 @@ export const HeaderAccountMenu = ({ user, onLogout }: HeaderAccountMenuProps) =>
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <BuyCreditsModal onOpenChange={setBuyCreditsOpen} open={buyCreditsOpen} />
+      {hasPlusPlan ? <BuyCreditsModal onOpenChange={setBuyCreditsOpen} open={buyCreditsOpen} /> : null}
+
+      <PlusPlanAlreadyActiveDialog
+        onBuyCredits={handleOpenBuyCredits}
+        onOpenChange={setPlusAlreadyActiveOpen}
+        open={plusAlreadyActiveOpen}
+      />
 
       <Dialog onOpenChange={setSettingsOpen} open={settingsOpen}>
         <DialogContent>

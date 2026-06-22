@@ -15,7 +15,7 @@ const SERVICE_CARD_HEADING_BAND_CLASS = "flex min-h-12 shrink-0 items-start sm:m
 const SERVICE_CARD_FEATURE_LIST_CLASS =
   "mt-[26px] -ml-[5px] w-full list-none space-y-[calc(0.375rem*1.15*1.15)] pl-0 text-[15px] leading-[20px] tracking-[0.5px] text-[#00373e] sm:space-y-[calc(0.5rem*1.15*1.15)] sm:text-[17px] sm:leading-[22px] [&>li]:relative [&>li]:pl-[18px] [&>li]:before:absolute [&>li]:before:left-0 [&>li]:before:top-[0.42em] [&>li]:before:size-[8px] [&>li]:before:rounded-[3px] [&>li]:before:bg-[#055c65] [&>li]:before:content-['']";
 
-/** Plus has 4 bullets (Free has 3); fixed height keeps prices aligned across cards. */
+/** Both pricing cards have 4 bullets; fixed height keeps prices aligned across cards. */
 const SERVICE_CARD_FEATURE_LIST_MIN_HEIGHT_CLASS =
   "min-h-[calc(4*20px+3*0.375rem*1.15*1.15)] sm:min-h-[calc(5*22px+4*0.5rem*1.15*1.15)]";
 
@@ -106,6 +106,7 @@ export const ServicesSection = ({ freePending, plusPending, onChooseFree, onChoo
               <li>{freeFeat1}</li>
               <li>{freeFeat2}</li>
               <li>{t("homeSvcFreeFeat3")}</li>
+              <li>{t("homeSvcFreeFeat4")}</li>
             </ul>
             <div className={SERVICE_CARD_FOOTER_CLASS}>
               <p className={`${SERVICE_CARD_PRICE_CLASS} ${SERVICE_CARD_PRICE_ROW_CLASS}`}>{t("homeSvcFreePrice")}</p>

@@ -5,15 +5,10 @@ import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/entities/user";
-import { createGuestProject, createProject, purchaseCheckout } from "@/shared/api";
-import { useFreemiusCheckout } from "@/shared/hooks/useFreemiusCheckout";
+import { createGuestProject, createProject } from "@/shared/api";
+import { usePlusCheckout } from "@/shared/hooks/usePlusCheckout";
 import { resolveApiErrorDescription, resolveApiErrorMessage } from "@/shared/lib/api-errors";
-import { toSubscriptionTier, userHasPlusPlan } from "@/shared/lib/billing-tier";
-import {
-  reportCheckoutFailure,
-  resolveCheckoutFailureMessage,
-  resolveCheckoutFailureToast,
-} from "@/shared/lib/checkout-errors";
+import { userHasPlusPlan } from "@/shared/lib/billing-tier";
 import { writeGuestProjectToken } from "@/shared/lib/guest-project-token";
 import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
@@ -41,16 +36,14 @@ import { ResourceExampleLightbox } from "@/widgets/page-home/ui/ResourceExampleL
 export default function HomePage() {
   const { locale, t } = useLocale();
   const router = useRouter();
-  const { session, refreshProfile, getSessionSync, applyBillingSnapshot } = useAuth();
+  const { session, getSessionSync } = useAuth();
   const { openAuthModal } = useAuthModal();
-  const { openFreemiusCheckout } = useFreemiusCheckout();
+  const { startPlusCheckout, plusCheckoutInProgress } = usePlusCheckout({ source: "pricing" });
   const [isHeroCreatePending, setIsHeroCreatePending] = useState(false);
   const [resourceLightboxSrc, setResourceLightboxSrc] = useState<null | string>(null);
-  const [plusPending, setPlusPending] = useState(false);
-  const [plusConfirmingPurchase, setPlusConfirmingPurchase] = useState(false);
-  const plusCheckoutInProgress = plusPending || plusConfirmingPurchase;
   const [plusAlreadyActiveOpen, setPlusAlreadyActiveOpen] = useState(false);
   const [buyCreditsOpen, setBuyCreditsOpen] = useState(false);
+  const hasPlusPlan = userHasPlusPlan(session?.user.subscriptionTier);
 
   const closeResourceLightbox = useCallback(() => {
     setResourceLightboxSrc(null);
@@ -113,80 +106,13 @@ export default function HomePage() {
     [handleHeroCreateProject],
   );
 
-  const runPlusCheckout = useCallback(async () => {
-    if (!getSessionSync()) {
-      toast.error(t("buyCreditsError"));
-
-      return;
-    }
-
-    setPlusPending(true);
-    trackUmamiEvent("checkout_start", { kind: "plus_plan" });
-
-    try {
-      const result = await purchaseCheckout({ kind: "plus_plan" });
-
-      if (result.status === "overlay") {
-        trackUmamiEvent("checkout_overlay", { kind: "plus_plan" });
-
-        const checkoutResult = await openFreemiusCheckout(
-          {
-            checkoutOptions: result.checkoutOptions,
-            freemiusClient: result.freemiusClient,
-          },
-          {
-            showReturnToast: false,
-            onOverlayOpen: () => {
-              setPlusPending(false);
-            },
-            onPurchaseStarted: () => {
-              setPlusConfirmingPurchase(true);
-            },
-            onComplete: async () => {
-              trackUmamiEvent("checkout_complete", { kind: "plus_plan" });
-              await refreshProfile();
-            },
-          },
-        );
-
-        if (checkoutResult.purchaseCompleted) {
-          toast.success(t("buyCreditsThanksTitle"), { description: t("buyCreditsThanksDescription") });
-        }
-
-        return;
-      }
-
-      trackUmamiEvent("checkout_complete", { kind: "plus_plan" });
-      applyBillingSnapshot({
-        credits: result.credits,
-        subscriptionTier: toSubscriptionTier(result.currentTier),
-      });
-      toast.success(t("buyCreditsThanksTitle"), { description: t("buyCreditsThanksDescription") });
-      await refreshProfile();
-    } catch (err) {
-      trackUmamiEvent("checkout_failed", { kind: "plus_plan" });
-      reportCheckoutFailure(err, { kind: "plus_plan" });
-
-      const description = resolveCheckoutFailureToast(err, { locale, t }).description;
-
-      toast.error(resolveCheckoutFailureMessage(err, { locale, t }), { description });
-    } finally {
-      setPlusPending(false);
-      setPlusConfirmingPurchase(false);
-    }
-  }, [applyBillingSnapshot, getSessionSync, locale, openFreemiusCheckout, refreshProfile, t]);
-
   const proceedPlusPurchase = useCallback(async () => {
-    const activeSession = getSessionSync();
+    const outcome = await startPlusCheckout();
 
-    if (userHasPlusPlan(activeSession?.user.subscriptionTier)) {
+    if (outcome === "already_active") {
       setPlusAlreadyActiveOpen(true);
-
-      return;
     }
-
-    await runPlusCheckout();
-  }, [getSessionSync, runPlusCheckout]);
+  }, [startPlusCheckout]);
 
   const handleChoosePlus = useCallback(async () => {
     if (!getSessionSync()) {
@@ -205,8 +131,12 @@ export default function HomePage() {
   }, [getSessionSync, openAuthModal, proceedPlusPurchase]);
 
   const handleOpenBuyCredits = useCallback(() => {
+    if (!userHasPlusPlan(getSessionSync()?.user.subscriptionTier)) {
+      return;
+    }
+
     setBuyCreditsOpen(true);
-  }, []);
+  }, [getSessionSync]);
 
   const handleChoosePlusClick = useCallback(() => {
     trackUmamiEvent("pricing_plus_click");
@@ -286,7 +216,7 @@ export default function HomePage() {
         open={plusAlreadyActiveOpen}
       />
 
-      <BuyCreditsModal onOpenChange={setBuyCreditsOpen} open={buyCreditsOpen} />
+      {hasPlusPlan ? <BuyCreditsModal onOpenChange={setBuyCreditsOpen} open={buyCreditsOpen} /> : null}
     </div>
   );
 }

@@ -9,6 +9,7 @@ export const errors = {
   apiErrorBadRequest: "Invalid request",
   apiErrorBillingNotConfigured: "Billing is not configured",
   apiErrorBillingPlusAlreadyActive: "PLUS plan is already active",
+  apiErrorBillingTopupRequiresPlus: "Upgrade to Plus before buying credits",
   apiErrorBillingSaleWrongUser: "This purchase is linked to another account",
   apiErrorBillingUserNotFound: "User not found",
   apiErrorConflict: "Conflict — please refresh and try again",

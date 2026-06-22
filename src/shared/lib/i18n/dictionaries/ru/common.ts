@@ -20,6 +20,7 @@ export const common = {
   accountMenuOpenProjects: "Открыть проекты",
   accountMenuCreateProject: "Создать проект",
   accountMenuBuyCredits: "Купить кредиты",
+  accountMenuGetPlusPlan: "Получить Plus Plan",
   accountMenuCredits: "{count} кред.",
   localeSwitcherAriaLabel: "Выбор языка интерфейса",
   dialogPlaceholderBody: "Раздел появится позже.",

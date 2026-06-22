@@ -13,6 +13,10 @@ import { type CheckoutInputDto } from "./schemas";
 
 const FREEMIUS_PROVIDER = "freemius";
 
+function userCanTopupCredits(tier: SubscriptionTier): boolean {
+  return tier !== SubscriptionTier.Free;
+}
+
 export async function getCurrentPlan(userId: string) {
   const user = await usersService.findById(userId);
 
@@ -129,6 +133,10 @@ async function fulfillTopup(
 
   if (!user) {
     throw new BadRequestError(API_ERROR.BILLING_USER_NOT_FOUND);
+  }
+
+  if (!userCanTopupCredits(user.subscriptionTier)) {
+    throw new BadRequestError(API_ERROR.BILLING_TOPUP_REQUIRES_PLUS);
   }
 
   const newBalance = await creditsService.grantCredits(userId, creditsGranted, "topup_purchase", {
@@ -257,6 +265,18 @@ export async function revokePurchaseFromWebhook(saleId: string): Promise<void> {
 
 export async function checkout(userId: string, dto: CheckoutInputDto) {
   const pricing = await resolveCreditsPricing();
+
+  if (dto.kind === "credits_topup") {
+    const user = await usersService.findById(userId);
+
+    if (!user) {
+      throw new BadRequestError(API_ERROR.BILLING_USER_NOT_FOUND);
+    }
+
+    if (!userCanTopupCredits(user.subscriptionTier)) {
+      throw new BadRequestError(API_ERROR.BILLING_TOPUP_REQUIRES_PLUS);
+    }
+  }
 
   let quantity = 1;
   let pricingId: string | undefined;

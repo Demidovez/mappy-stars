@@ -9,6 +9,7 @@ export const errors = {
   apiErrorBadRequest: "Некорректный запрос",
   apiErrorBillingNotConfigured: "Оплата не настроена",
   apiErrorBillingPlusAlreadyActive: "Тариф PLUS уже активен",
+  apiErrorBillingTopupRequiresPlus: "Сначала оформите Plus, чтобы покупать кредиты",
   apiErrorBillingSaleWrongUser: "Эта покупка привязана к другому аккаунту",
   apiErrorBillingUserNotFound: "Пользователь не найден",
   apiErrorConflict: "Конфликт — обновите страницу и попробуйте снова",
