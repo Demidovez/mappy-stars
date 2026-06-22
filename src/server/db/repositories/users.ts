@@ -143,3 +143,44 @@ export async function decrementCreditsIfEnough(id: string, amount: number): Prom
     return null;
   }
 }
+
+/**
+ * Atomically debits at most `maxAmount` credits, clamping at zero. Returns the
+ * amount actually debited and the resulting balance, or null if the user is
+ * missing. Uses an atomic decrement plus a compensating re-increment (never a
+ * read-modify-write), so concurrent debits cannot lose updates.
+ */
+export async function decrementCreditsClamped(
+  id: string,
+  maxAmount: number,
+): Promise<null | { balanceAfter: number; debited: number }> {
+  if (!Number.isFinite(maxAmount) || maxAmount <= 0) {
+    return null;
+  }
+
+  let row;
+
+  try {
+    row = await getServerTablesDb().decrementRowColumn({
+      databaseId: databaseId(),
+      tableId: TableId.users,
+      rowId: id,
+      column: "credits",
+      value: maxAmount,
+    });
+  } catch {
+    return null;
+  }
+
+  const afterFullDebit = Number(row.credits ?? 0);
+
+  if (afterFullDebit >= 0) {
+    return { balanceAfter: afterFullDebit, debited: maxAmount };
+  }
+
+  // Overshot below zero — restore the overdraft so the balance lands at zero.
+  const overdraft = -afterFullDebit;
+  const balanceAfter = await incrementCredits(id, overdraft);
+
+  return { balanceAfter, debited: maxAmount - overdraft };
+}

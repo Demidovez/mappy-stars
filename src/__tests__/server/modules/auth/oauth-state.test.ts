@@ -1,10 +1,16 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { createOAuthStateCookieValue, parseOAuthStateCookieValue } from "@/server/modules/auth/oauth-state";
+import {
+  createOAuthStateCookieValue,
+  generateOAuthNonce,
+  oauthNoncesMatch,
+  parseOAuthStateCookieValue,
+} from "@/server/modules/auth/oauth-state";
 
 describe("oauth-state", () => {
   beforeEach(() => {
     process.env.APPWRITE_API_KEY = "test-api-key";
+    delete process.env.OAUTH_STATE_SECRET;
   });
 
   it("round-trips oauth state payload", () => {
@@ -17,6 +23,39 @@ describe("oauth-state", () => {
     const cookieValue = createOAuthStateCookieValue(payload);
 
     expect(parseOAuthStateCookieValue(cookieValue)).toEqual(payload);
+  });
+
+  it("round-trips the anti-csrf nonce", () => {
+    const payload = {
+      intent: "login" as const,
+      nonce: generateOAuthNonce(),
+      returnTo: "/",
+    };
+
+    const cookieValue = createOAuthStateCookieValue(payload);
+
+    expect(parseOAuthStateCookieValue(cookieValue)).toEqual(payload);
+  });
+
+  it("matches nonces only when both are present and equal", () => {
+    const nonce = generateOAuthNonce();
+
+    expect(oauthNoncesMatch(nonce, nonce)).toBe(true);
+    expect(oauthNoncesMatch(nonce, generateOAuthNonce())).toBe(false);
+    expect(oauthNoncesMatch(nonce, undefined)).toBe(false);
+    expect(oauthNoncesMatch(undefined, nonce)).toBe(false);
+    expect(oauthNoncesMatch("", "")).toBe(false);
+  });
+
+  it("signs with a dedicated secret when OAUTH_STATE_SECRET is set", () => {
+    process.env.OAUTH_STATE_SECRET = "dedicated-secret";
+
+    const cookieValue = createOAuthStateCookieValue({ intent: "login", returnTo: "/" });
+
+    delete process.env.OAUTH_STATE_SECRET;
+
+    // Signed with the dedicated secret; the API-key fallback must reject it.
+    expect(parseOAuthStateCookieValue(cookieValue)).toBeNull();
   });
 
   it("rejects tampered oauth state cookie", () => {

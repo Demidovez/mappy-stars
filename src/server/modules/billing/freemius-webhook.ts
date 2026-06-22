@@ -1,14 +1,32 @@
+import { AppError } from "@/server/http/errors";
 import { getFreemius } from "@/server/lib/freemius";
 import { revokePurchaseFromWebhook } from "@/server/modules/billing/billing-service";
 import { fulfillFreemiusLicense } from "@/server/modules/billing/freemius-fulfillment";
+
+/**
+ * Re-throw transient failures (5xx / unexpected) so the SDK responds 500 and
+ * Freemius retries delivery. Swallow deliberate 4xx app errors (unknown plan,
+ * email not matched, etc.) — retrying those never succeeds and only adds noise.
+ */
+function rethrowIfRetryable(error: unknown, context: Record<string, string>): void {
+  const message = error instanceof Error ? error.message : String(error);
+
+  if (error instanceof AppError && error.status < 500) {
+    console.error("[freemius-webhook] permanent failure (not retried)", { ...context, message });
+
+    return;
+  }
+
+  console.error("[freemius-webhook] transient failure (will retry)", { ...context, message });
+
+  throw error;
+}
 
 async function handleLicenseCreated(licenseId: string): Promise<void> {
   try {
     await fulfillFreemiusLicense(licenseId);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-
-    console.error("[freemius-webhook] fulfillment failed", { licenseId, message });
+    rethrowIfRetryable(error, { licenseId, op: "fulfillment" });
   }
 }
 
@@ -16,9 +34,7 @@ async function handleLicenseDeleted(licenseId: string): Promise<void> {
   try {
     await revokePurchaseFromWebhook(licenseId);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-
-    console.error("[freemius-webhook] revoke failed", { licenseId, message });
+    rethrowIfRetryable(error, { licenseId, op: "revoke" });
   }
 }
 

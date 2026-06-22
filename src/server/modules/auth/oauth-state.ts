@@ -1,6 +1,7 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 import { getAppwriteApiKey } from "@/server/appwrite/config";
+import { getEnv } from "@/server/config/env";
 
 export const OAUTH_STATE_COOKIE_NAME = "ms_oauth_state";
 
@@ -10,10 +11,37 @@ export interface OAuthStatePayload {
   intent: "login" | "register";
   returnTo: string;
   displayName?: string;
+  /** Random anti-CSRF nonce, echoed back via Appwrite's success URL `state` param. */
+  nonce?: string;
+}
+
+/** Random URL-safe nonce that binds an OAuth callback to the browser that started it. */
+export function generateOAuthNonce(): string {
+  return randomBytes(24).toString("base64url");
+}
+
+/**
+ * Timing-safe compare for the OAuth nonce. Returns false unless both values are
+ * present and identical.
+ */
+export function oauthNoncesMatch(left: null | string | undefined, right: null | string | undefined): boolean {
+  if (!left || !right) {
+    return false;
+  }
+
+  const a = Buffer.from(left);
+  const b = Buffer.from(right);
+
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** Dedicated signing key; falls back to the Appwrite API key for compatibility. */
+function getStateSigningKey(): string {
+  return getEnv("OAUTH_STATE_SECRET")?.trim() || getAppwriteApiKey();
 }
 
 function signPayload(encodedPayload: string): string {
-  return createHmac("sha256", getAppwriteApiKey()).update(encodedPayload).digest("base64url");
+  return createHmac("sha256", getStateSigningKey()).update(encodedPayload).digest("base64url");
 }
 
 function encodePayload(payload: OAuthStatePayload): string {
@@ -42,10 +70,15 @@ function decodePayload(encodedPayload: string): null | OAuthStatePayload {
       return null;
     }
 
+    if (record.nonce !== undefined && typeof record.nonce !== "string") {
+      return null;
+    }
+
     return {
       intent: record.intent,
       returnTo: record.returnTo,
       ...(record.displayName !== undefined ? { displayName: record.displayName } : {}),
+      ...(record.nonce !== undefined ? { nonce: record.nonce } : {}),
     };
   } catch {
     return null;

@@ -11,6 +11,7 @@ import {
 import {
   clearOAuthStateCookieOptions,
   OAUTH_STATE_COOKIE_NAME,
+  oauthNoncesMatch,
   parseOAuthStateCookieValue,
 } from "@/server/modules/auth/oauth-state";
 import { API_ERROR } from "@/shared/lib/i18n/error-codes";
@@ -62,6 +63,16 @@ export const GET = withErrorHandling(async (req: Request) => {
     return redirectWithClearedState(resolveGoogleOAuthFailureRedirect(returnTo, "oauth_failed"));
   }
 
+  // Require the signed state cookie set when this browser began the flow and
+  // verify its nonce against Appwrite's echoed `state` param. Without this an
+  // attacker could feed a victim a callback URL carrying the attacker's
+  // userId+secret and log them into the attacker's account (login CSRF).
+  const returnedNonce = url.searchParams.get("state")?.trim();
+
+  if (!oauthState || !oauthNoncesMatch(returnedNonce, oauthState.nonce)) {
+    return redirectWithClearedState(resolveGoogleOAuthFailureRedirect(returnTo, "oauth_failed"));
+  }
+
   const userId = url.searchParams.get("userId")?.trim();
   const secret = url.searchParams.get("secret")?.trim();
 
@@ -69,11 +80,11 @@ export const GET = withErrorHandling(async (req: Request) => {
     return redirectWithClearedState(resolveGoogleOAuthFailureRedirect(returnTo, "oauth_failed"));
   }
 
-  const intent = oauthState?.intent ?? "login";
+  const intent = oauthState.intent;
 
   try {
     const pack = await completeGoogleOAuth({
-      displayName: oauthState?.displayName,
+      displayName: oauthState.displayName,
       intent,
       secret,
       userId,

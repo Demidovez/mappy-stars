@@ -29,6 +29,7 @@ export const POST = withErrorHandling(async (req: Request) => {
 
     console.error("[freemius-webhook] processing failed", { message });
 
-    return NextResponse.json({ ok: true, error: "webhook_failed" });
+    // 5xx so Freemius retries delivery instead of dropping the event.
+    return NextResponse.json({ ok: false, error: "webhook_failed" }, { status: 500 });
   }
 });

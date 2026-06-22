@@ -9,7 +9,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { Client, Storage, TablesDB } from "node-appwrite";
+import { Client, Storage, TablesDB, TablesDBIndexType } from "node-appwrite";
 
 const DATABASE_IDS = ["mappy_stars_dev", "mappy_stars_prod"];
 
@@ -77,7 +77,14 @@ async function ignoreConflict(fn) {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
 
-    if (message.includes("already exists") || message.includes("Attribute already exists")) {
+    // Tolerate re-runs: a same-name attribute/table conflict, or an equivalent
+    // index that already exists under a different name (Appwrite rejects a
+    // duplicate set of indexed attributes/orders).
+    if (
+      message.includes("already exists") ||
+      message.includes("Attribute already exists") ||
+      message.includes("already an index with the same attributes")
+    ) {
       return;
     }
 
@@ -138,17 +145,24 @@ async function ensureEnum(databaseId, tableId, key, elements, required = false, 
   await ignoreConflict(() => tablesDb.createEnumColumn({ databaseId, tableId, key, elements, required, xdefault }));
 }
 
+async function ensureIndex(databaseId, tableId, key, type, columns) {
+  await ignoreConflict(() => tablesDb.createIndex({ databaseId, tableId, key, type, columns }));
+}
+
 async function bootstrapUsers(databaseId) {
   const tableId = "users";
 
   await ensureTable(databaseId, tableId, "Users");
   await ensureVarchar(databaseId, tableId, "email", 320, true);
   await ensureVarchar(databaseId, tableId, "displayName", 255, false);
+  await ensureVarchar(databaseId, tableId, "avatarColor", 32, false);
+  await ensureVarchar(databaseId, tableId, "avatarUrl", 2048, false);
   await ensureEnum(databaseId, tableId, "subscriptionTier", ["FREE", "PLUS", "PRO"], true);
   await ensureInteger(databaseId, tableId, "credits", true);
   await ensureDatetime(databaseId, tableId, "promoCodeActivatedAt", false);
   await ensureDatetime(databaseId, tableId, "createdAt", true);
   await ensureDatetime(databaseId, tableId, "updatedAt", true);
+  await ensureIndex(databaseId, tableId, "idx_email", TablesDBIndexType.Key, ["email"]);
 }
 
 async function bootstrapProjects(databaseId) {
@@ -169,6 +183,8 @@ async function bootstrapProjects(databaseId) {
   await ensureDatetime(databaseId, tableId, "guestTokenExpiresAt", false);
   await ensureDatetime(databaseId, tableId, "createdAt", true);
   await ensureDatetime(databaseId, tableId, "updatedAt", true);
+  await ensureIndex(databaseId, tableId, "idx_ownerId", TablesDBIndexType.Key, ["ownerId"]);
+  await ensureIndex(databaseId, tableId, "idx_poster_bg_image", TablesDBIndexType.Key, ["posterBackgroundUserImageId"]);
 }
 
 async function bootstrapProjectElements(databaseId) {
@@ -193,6 +209,7 @@ async function bootstrapProjectElements(databaseId) {
   await ensureBoolean(databaseId, tableId, "locked", true);
   await ensureBoolean(databaseId, tableId, "visible", true);
   await ensureLongtext(databaseId, tableId, "config", true);
+  await ensureIndex(databaseId, tableId, "idx_projectId", TablesDBIndexType.Key, ["projectId"]);
 }
 
 async function bootstrapUserImages(databaseId) {
@@ -208,6 +225,7 @@ async function bootstrapUserImages(databaseId) {
   await ensureInteger(databaseId, tableId, "heightPx", false);
   await ensureDatetime(databaseId, tableId, "createdAt", true);
   await ensureDatetime(databaseId, tableId, "updatedAt", true);
+  await ensureIndex(databaseId, tableId, "idx_userId", TablesDBIndexType.Key, ["userId"]);
 }
 
 async function bootstrapExportJobs(databaseId) {
@@ -225,6 +243,8 @@ async function bootstrapExportJobs(databaseId) {
   await ensureText(databaseId, tableId, "errorMessage", false);
   await ensureDatetime(databaseId, tableId, "createdAt", true);
   await ensureDatetime(databaseId, tableId, "updatedAt", true);
+  await ensureIndex(databaseId, tableId, "idx_userId", TablesDBIndexType.Key, ["userId"]);
+  await ensureIndex(databaseId, tableId, "idx_projectId", TablesDBIndexType.Key, ["projectId"]);
 }
 
 async function bootstrapSubscriptions(databaseId) {
@@ -239,6 +259,7 @@ async function bootstrapSubscriptions(databaseId) {
   await ensureDatetime(databaseId, tableId, "startedAt", true);
   await ensureDatetime(databaseId, tableId, "endedAt", false);
   await ensureDatetime(databaseId, tableId, "createdAt", true);
+  await ensureIndex(databaseId, tableId, "idx_user_status", TablesDBIndexType.Key, ["userId", "status"]);
 }
 
 async function bootstrapCreditTransactions(databaseId) {
@@ -251,6 +272,8 @@ async function bootstrapCreditTransactions(databaseId) {
   await ensureInteger(databaseId, tableId, "balanceAfter", true);
   await ensureLongtext(databaseId, tableId, "metadata", true);
   await ensureDatetime(databaseId, tableId, "createdAt", true);
+  await ensureIndex(databaseId, tableId, "idx_userId", TablesDBIndexType.Key, ["userId"]);
+  await ensureIndex(databaseId, tableId, "idx_user_reason", TablesDBIndexType.Key, ["userId", "reason"]);
 }
 
 async function bootstrapPayments(databaseId) {
@@ -266,6 +289,10 @@ async function bootstrapPayments(databaseId) {
   await ensureVarchar(databaseId, tableId, "providerRef", 128, false);
   await ensureVarchar(databaseId, tableId, "status", 32, true);
   await ensureDatetime(databaseId, tableId, "createdAt", true);
+  // Idempotency backstop for fulfillment (webhook + client sync): a license can
+  // be recorded at most once. NULL providerRef (mock) rows are exempt.
+  await ensureIndex(databaseId, tableId, "uniq_provider_ref", TablesDBIndexType.Unique, ["provider", "providerRef"]);
+  await ensureIndex(databaseId, tableId, "idx_user_kind_status", TablesDBIndexType.Key, ["userId", "kind", "status"]);
 }
 
 async function ensureStorageBucket(bucketId, name) {

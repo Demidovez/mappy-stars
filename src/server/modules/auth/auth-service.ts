@@ -290,14 +290,17 @@ async function establishSessionFromOtp(dto: OtpVerifyInput): Promise<AuthSession
   });
 }
 
-export async function startGoogleOAuth(): Promise<string> {
+export async function startGoogleOAuth(nonce: string): Promise<string> {
   const callbackUrl = `${getSiteUrl()}/api/auth/oauth/callback`;
+  // Appwrite appends `userId` and `secret`; the `state` nonce survives and is
+  // verified against the signed state cookie on the callback (anti-login-CSRF).
+  const successUrl = `${callbackUrl}?state=${encodeURIComponent(nonce)}`;
 
   return getServerAccount().createOAuth2Token({
     failure: `${callbackUrl}?error=oauth_failed`,
     provider: OAuthProvider.Google,
     scopes: GOOGLE_OAUTH_SCOPES,
-    success: callbackUrl,
+    success: successUrl,
   });
 }
 

@@ -1,5 +1,6 @@
 import * as billingRepo from "@/server/db/repositories/billing";
 import { BadRequestError } from "@/server/http/errors";
+import { withKeyedLock } from "@/server/lib/keyed-lock";
 import { SubscriptionTier } from "@/server/modules/common/enums";
 import * as creditsService from "@/server/modules/credits/credits-service";
 import * as usersService from "@/server/modules/users/users-service";
@@ -171,55 +172,87 @@ export async function fulfillPurchaseFromWebhook(
   offerCode: null | string = null,
   credits?: number,
 ): Promise<FulfillResult> {
-  const existing = await billingRepo.findPaymentByProviderRef(FREEMIUS_PROVIDER, providerRef);
+  // Serialize the check-then-grant per license so the Freemius webhook and the
+  // client-side `/billing/sync` never both fulfill the same purchase (double
+  // credits). The unique index on payments(provider, providerRef) is the
+  // cross-instance backstop.
+  return withKeyedLock(`fulfill:${FREEMIUS_PROVIDER}:${providerRef}`, async () => {
+    const existing = await billingRepo.findPaymentByProviderRef(FREEMIUS_PROVIDER, providerRef);
 
-  if (existing) {
-    if (existing.userId !== userId) {
-      throw new BadRequestError(API_ERROR.BILLING_SALE_WRONG_USER);
+    if (existing) {
+      if (existing.userId !== userId) {
+        throw new BadRequestError(API_ERROR.BILLING_SALE_WRONG_USER);
+      }
+
+      const newBalance = await creditsService.getBalance(userId);
+
+      return { creditsGranted: existing.creditsGranted, newBalance };
     }
 
-    const newBalance = await creditsService.getBalance(userId);
-
-    return { creditsGranted: existing.creditsGranted, newBalance };
-  }
-
-  return fulfillPurchase(userId, kind, quantity, {
-    provider: FREEMIUS_PROVIDER,
-    providerRef,
-    amountUsdCents,
-    offerCode,
-    credits,
+    return fulfillPurchase(userId, kind, quantity, {
+      provider: FREEMIUS_PROVIDER,
+      providerRef,
+      amountUsdCents,
+      offerCode,
+      credits,
+    });
   });
 }
 
 export async function revokePurchaseFromWebhook(saleId: string): Promise<void> {
-  const payment = await billingRepo.findPaymentByProviderRef(FREEMIUS_PROVIDER, saleId);
+  // Same lock key as fulfillment: serialize the status-check → clawback →
+  // mark-refunded so concurrent/retried `license.deleted` deliveries can never
+  // claw back the same purchase twice.
+  await withKeyedLock(`fulfill:${FREEMIUS_PROVIDER}:${saleId}`, async () => {
+    const payment = await billingRepo.findPaymentByProviderRef(FREEMIUS_PROVIDER, saleId);
 
-  if (!payment || payment.status === "refunded") {
-    return;
-  }
+    if (!payment || payment.status === "refunded") {
+      return;
+    }
 
-  const clawback = await creditsService.debitCreditsUpTo(payment.userId, payment.creditsGranted, "purchase_refund", {
-    saleId,
-    kind: payment.kind,
-  });
+    // Claim the refund first so a retried delivery early-returns above instead of
+    // clawing back the credits a second time (which would over-debit the user).
+    await billingRepo.updatePaymentStatus(payment.id, "refunded");
 
-  if (clawback.deficit > 0) {
-    console.warn("[freemius-webhook] partial refund clawback", {
+    const clawback = await creditsService.debitCreditsUpTo(payment.userId, payment.creditsGranted, "purchase_refund", {
       saleId,
-      userId: payment.userId,
-      requested: payment.creditsGranted,
-      debited: clawback.debited,
-      deficit: clawback.deficit,
+      kind: payment.kind,
     });
-  }
 
-  if (payment.kind === "plus_plan") {
-    await usersService.updateSubscriptionTier(payment.userId, SubscriptionTier.Free);
-    await billingRepo.endActiveSubscriptions(payment.userId);
-  }
+    if (clawback.deficit > 0) {
+      console.warn("[freemius-webhook] partial refund clawback", {
+        saleId,
+        userId: payment.userId,
+        requested: payment.creditsGranted,
+        debited: clawback.debited,
+        deficit: clawback.deficit,
+      });
+    }
 
-  await billingRepo.updatePaymentStatus(payment.id, "refunded");
+    if (payment.kind !== "plus_plan") {
+      return;
+    }
+
+    // Only drop to Free when no other Plus purchase is still active — a user who
+    // bought Plus more than once should keep the tier after one refund. Fall
+    // back to downgrading if that lookup fails, never leaving a refunded user on
+    // Plus by accident.
+    let hasOtherActivePlus = false;
+
+    try {
+      hasOtherActivePlus = await billingRepo.hasCompletedPaymentOfKind(payment.userId, "plus_plan");
+    } catch (error) {
+      console.warn("[freemius-webhook] plus retention check failed; downgrading", {
+        saleId,
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+
+    if (!hasOtherActivePlus) {
+      await usersService.updateSubscriptionTier(payment.userId, SubscriptionTier.Free);
+      await billingRepo.endActiveSubscriptions(payment.userId);
+    }
+  });
 }
 
 export async function checkout(userId: string, dto: CheckoutInputDto) {

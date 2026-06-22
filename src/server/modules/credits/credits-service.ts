@@ -95,19 +95,14 @@ export async function debitCreditsUpTo(
 ): Promise<DebitUpToResult> {
   assertPositiveAmount(maxAmount);
 
-  const user = await usersRepo.findById(userId);
+  const result = await usersRepo.decrementCreditsClamped(userId, maxAmount);
 
-  if (!user) {
+  if (result === null) {
     throw new NotFoundError(API_ERROR.USER_NOT_FOUND);
   }
 
-  const debited = Math.min(user.credits, maxAmount);
+  const { balanceAfter, debited } = result;
   const deficit = maxAmount - debited;
-  const balanceAfter = user.credits - debited;
-
-  if (debited > 0) {
-    await usersRepo.update(userId, { credits: balanceAfter });
-  }
 
   if (debited > 0) {
     await creditTransactionsRepo.insert({
