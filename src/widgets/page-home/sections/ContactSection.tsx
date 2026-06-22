@@ -1,3 +1,4 @@
+import { Mail } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -134,8 +135,7 @@ export const ContactSection = () => {
                   data-umami-event-type="email"
                   href={`mailto:${t("homeContactEmailValue")}`}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img alt="" className="h-[25px] w-[25px]" height={25} src="/gmail.svg" width={25} />
+                  <Mail aria-hidden className="h-[25px] w-[25px] text-[#00373e]" strokeWidth={2} />
                 </a>
                 <span>
                   <span className="font-bold">{t("homeLabelEmail")}</span>

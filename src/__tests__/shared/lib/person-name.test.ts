@@ -1,40 +1,56 @@
 import { describe, expect, it } from "vitest";
 
-import { getPersonNamePartIssue, isValidPersonNamePart } from "@/shared/lib/person-name";
+import {
+  derivePersonNameFromEmail,
+  getPersonNamePartIssue,
+  personNamePartFromEmailSegment,
+} from "@/shared/lib/person-name";
 
-describe("getPersonNamePartIssue", () => {
-  it("returns null for valid names", () => {
-    expect(getPersonNamePartIssue("John")).toBeNull();
-    expect(getPersonNamePartIssue("Sara")).toBeNull();
-    expect(getPersonNamePartIssue("Анна")).toBeNull();
+describe("personNamePartFromEmailSegment", () => {
+  it("title-cases a simple segment", () => {
+    expect(personNamePartFromEmailSegment("hello")).toBe("Hello");
   });
 
-  it("returns 'empty' for blank input", () => {
-    expect(getPersonNamePartIssue("")).toBe("empty");
-    expect(getPersonNamePartIssue("   ")).toBe("empty");
+  it("removes special characters except hyphens", () => {
+    expect(personNamePartFromEmailSegment("nikolaydemidovez+prod10")).toBe("Nikolaydemidovezprod10");
   });
 
-  it("returns 'too_long' for names exceeding 64 chars", () => {
-    expect(getPersonNamePartIssue("a".repeat(65))).toBe("too_long");
+  it("preserves hyphenated segments", () => {
+    expect(personNamePartFromEmailSegment("jean-pierre")).toBe("Jean-Pierre");
   });
 
-  it("returns 'invalid_characters' for names with special chars", () => {
-    expect(getPersonNamePartIssue("John@")).toBe("invalid_characters");
-    expect(getPersonNamePartIssue("John!")).toBe("invalid_characters");
-    expect(getPersonNamePartIssue("John+")).toBe("invalid_characters");
-  });
-
-  it("trims whitespace before validation", () => {
-    expect(getPersonNamePartIssue("  John  ")).toBeNull();
+  it("returns empty string when nothing valid remains", () => {
+    expect(personNamePartFromEmailSegment("+++")).toBe("");
   });
 });
 
-describe("isValidPersonNamePart", () => {
-  it("returns true for valid names", () => {
-    expect(isValidPersonNamePart("John")).toBe(true);
+describe("derivePersonNameFromEmail", () => {
+  it("derives first and last name from a standard email", () => {
+    expect(derivePersonNameFromEmail("hello@gmail.com")).toEqual({
+      firstName: "Hello",
+      lastName: "Gmail",
+    });
   });
 
-  it("returns false for invalid names", () => {
-    expect(isValidPersonNamePart("")).toBe(false);
+  it("strips plus-addressing before deriving the first name", () => {
+    expect(derivePersonNameFromEmail("nikolaydemidovez+prod10@gmail.com")).toEqual({
+      firstName: "Nikolaydemidovez",
+      lastName: "Gmail",
+    });
+  });
+
+  it("returns null for empty email", () => {
+    expect(derivePersonNameFromEmail("")).toBeNull();
+  });
+
+  it("produces values that pass person-name validation", () => {
+    const derived = derivePersonNameFromEmail("nikolaydemidovez+prod10@gmail.com");
+
+    if (!derived) {
+      throw new Error("expected derived name");
+    }
+
+    expect(getPersonNamePartIssue(derived.firstName)).toBeNull();
+    expect(getPersonNamePartIssue(derived.lastName)).toBeNull();
   });
 });

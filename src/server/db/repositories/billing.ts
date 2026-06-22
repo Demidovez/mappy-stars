@@ -121,6 +121,21 @@ export async function findPaymentByProviderRef(provider: string, providerRef: st
   return row ? parsePayment(row) : null;
 }
 
+export async function hasCompletedPaymentOfKind(userId: string, kind: string): Promise<boolean> {
+  const result = await getServerTablesDb().listRows({
+    databaseId: databaseId(),
+    tableId: TableId.payments,
+    queries: [
+      Query.equal("userId", userId),
+      Query.equal("kind", kind),
+      Query.equal("status", "completed"),
+      Query.limit(1),
+    ],
+  });
+
+  return result.rows.length > 0;
+}
+
 export async function insertPayment(input: {
   amountUsdCents: number;
   creditsGranted: number;

@@ -13,6 +13,7 @@ import { BadRequestError, UnauthorizedError } from "@/server/http/errors";
 import { normalizeEmail } from "@/server/modules/users/normalize-email";
 import * as usersService from "@/server/modules/users/users-service";
 import { API_ERROR } from "@/shared/lib/i18n/error-codes";
+import { derivePersonNameFromEmail } from "@/shared/lib/person-name";
 import { getSiteUrl } from "@/shared/lib/site-metadata";
 import { formatPersonName, normalizeComparableDisplayName } from "@/shared/lib/user-avatar";
 
@@ -199,6 +200,91 @@ async function syncAppwriteDisplayName(userId: string, appwriteName: string, dis
   await getServerUsers().updateName({ name: displayName, userId });
 }
 
+function displayNameFromEmailFallback(email: string): string | undefined {
+  const derived = derivePersonNameFromEmail(email);
+
+  return derived ? formatPersonName(derived.firstName, derived.lastName) : undefined;
+}
+
+type ResolveSessionIdentityContext = {
+  appwriteUserName: string;
+  email: string;
+  existingUser: null | UserRow;
+  userId: string;
+  googleDisplayName?: string;
+  providedDisplayName?: string;
+};
+
+type ResolvedSessionIdentity = {
+  displayName: string | undefined;
+  authOutcome?: AuthOutcome;
+};
+
+async function resolveRegisterSessionIdentity(
+  context: ResolveSessionIdentityContext,
+): Promise<ResolvedSessionIdentity> {
+  const resolvedDisplayName =
+    context.providedDisplayName ?? context.googleDisplayName ?? displayNameFromEmailFallback(context.email);
+
+  if (!resolvedDisplayName) {
+    throw new BadRequestError(API_ERROR.BAD_REQUEST, { detail: "First and last name are required" });
+  }
+
+  const previousDisplayName =
+    trimOrUndefined(context.existingUser?.displayName) ??
+    context.googleDisplayName ??
+    trimOrUndefined(context.appwriteUserName);
+
+  let authOutcome: AuthOutcome | undefined;
+
+  if (context.existingUser !== null) {
+    const nameUpdated =
+      normalizeComparableDisplayName(previousDisplayName) !== normalizeComparableDisplayName(resolvedDisplayName);
+
+    authOutcome = {
+      existingAccount: true,
+      nameUpdated,
+    };
+  }
+
+  await syncAppwriteDisplayName(context.userId, context.appwriteUserName, resolvedDisplayName);
+
+  return { authOutcome, displayName: resolvedDisplayName };
+}
+
+async function applyEmailFallbackDisplayName(context: ResolveSessionIdentityContext): Promise<ResolvedSessionIdentity> {
+  const displayName = displayNameFromEmailFallback(context.email);
+
+  if (displayName) {
+    await syncAppwriteDisplayName(context.userId, context.appwriteUserName, displayName);
+  }
+
+  return { authOutcome: { needsProfileName: true }, displayName };
+}
+
+async function resolveLoginSessionIdentity(context: ResolveSessionIdentityContext): Promise<ResolvedSessionIdentity> {
+  if (context.existingUser) {
+    const existingDisplayName =
+      trimOrUndefined(context.existingUser.displayName) ??
+      context.googleDisplayName ??
+      trimOrUndefined(context.appwriteUserName);
+
+    if (existingDisplayName) {
+      return { displayName: existingDisplayName };
+    }
+
+    return applyEmailFallbackDisplayName(context);
+  }
+
+  if (context.googleDisplayName) {
+    await syncAppwriteDisplayName(context.userId, context.appwriteUserName, context.googleDisplayName);
+
+    return { displayName: context.googleDisplayName };
+  }
+
+  return applyEmailFallbackDisplayName(context);
+}
+
 async function establishSession(input: EstablishSessionInput): Promise<AuthSessionPackWithOutcome> {
   assertSessionDuration(input.session.expire);
 
@@ -210,47 +296,20 @@ async function establishSession(input: EstablishSessionInput): Promise<AuthSessi
 
   const email = normalizeEmail(appwriteUser.email);
   const existingUser = await usersService.findById(input.userId);
-  const providedDisplayName = formatPersonName(input.firstName, input.lastName);
-  const googleDisplayName = trimOrUndefined(appwriteUser.name);
 
-  let resolvedDisplayName: string | undefined;
-  let authOutcome: AuthOutcome | undefined;
+  const identityContext: ResolveSessionIdentityContext = {
+    appwriteUserName: appwriteUser.name,
+    email,
+    existingUser,
+    googleDisplayName: trimOrUndefined(appwriteUser.name),
+    providedDisplayName: formatPersonName(input.firstName, input.lastName),
+    userId: input.userId,
+  };
 
-  if (input.intent === "register") {
-    resolvedDisplayName = providedDisplayName ?? googleDisplayName;
-
-    if (!resolvedDisplayName) {
-      throw new BadRequestError(API_ERROR.BAD_REQUEST, { detail: "First and last name are required" });
-    }
-
-    const previousDisplayName =
-      trimOrUndefined(existingUser?.displayName) ?? trimOrUndefined(appwriteUser.name) ?? undefined;
-
-    const accountAlreadyExisted = existingUser !== null;
-
-    if (accountAlreadyExisted) {
-      const nameUpdated =
-        normalizeComparableDisplayName(previousDisplayName) !== normalizeComparableDisplayName(resolvedDisplayName);
-
-      authOutcome = {
-        existingAccount: true,
-        nameUpdated,
-      };
-    }
-
-    await syncAppwriteDisplayName(input.userId, appwriteUser.name, resolvedDisplayName);
-  } else {
-    if (existingUser) {
-      resolvedDisplayName =
-        trimOrUndefined(existingUser.displayName) ?? googleDisplayName ?? trimOrUndefined(appwriteUser.name);
-    } else if (googleDisplayName) {
-      resolvedDisplayName = googleDisplayName;
-      await syncAppwriteDisplayName(input.userId, appwriteUser.name, googleDisplayName);
-    } else {
-      resolvedDisplayName = undefined;
-      authOutcome = { needsProfileName: true };
-    }
-  }
+  const { authOutcome, displayName: resolvedDisplayName } =
+    input.intent === "register"
+      ? await resolveRegisterSessionIdentity(identityContext)
+      : await resolveLoginSessionIdentity(identityContext);
 
   const user = await usersService.ensureUser({
     avatarUrl: input.avatarUrl,
@@ -290,14 +349,17 @@ async function establishSessionFromOtp(dto: OtpVerifyInput): Promise<AuthSession
   });
 }
 
-export async function startGoogleOAuth(): Promise<string> {
+export async function startGoogleOAuth(nonce: string): Promise<string> {
   const callbackUrl = `${getSiteUrl()}/api/auth/oauth/callback`;
+  // Appwrite appends `userId` and `secret`; the `state` nonce survives and is
+  // verified against the signed state cookie on the callback (anti-login-CSRF).
+  const successUrl = `${callbackUrl}?state=${encodeURIComponent(nonce)}`;
 
   return getServerAccount().createOAuth2Token({
     failure: `${callbackUrl}?error=oauth_failed`,
     provider: OAuthProvider.Google,
     scopes: GOOGLE_OAUTH_SCOPES,
-    success: callbackUrl,
+    success: successUrl,
   });
 }
 

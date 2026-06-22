@@ -10,6 +10,8 @@ import {
 } from "@/entities/project";
 import { useAuth } from "@/entities/user";
 import { useExportPoster, useSaveProject } from "@/features/save-project";
+import { usePlusCheckout } from "@/shared/hooks/usePlusCheckout";
+import { userHasPlusPlan } from "@/shared/lib/billing-tier";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
@@ -37,6 +39,8 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
   const router = useRouter();
   const { session, refreshProfile } = useAuth();
   const sessionRef = useRef(session);
+  const hasPlusPlan = userHasPlusPlan(session?.user.subscriptionTier);
+  const { startPlusCheckout } = usePlusCheckout({ source: "editor" });
 
   useLayoutEffect(() => {
     sessionRef.current = session;
@@ -50,14 +54,26 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
   const [buyCreditsInsufficient, setBuyCreditsInsufficient] = useState(false);
 
   const openBuyCredits = useCallback(() => {
+    if (!hasPlusPlan) {
+      void startPlusCheckout();
+
+      return;
+    }
+
     setBuyCreditsInsufficient(false);
     setBuyCreditsOpen(true);
-  }, []);
+  }, [hasPlusPlan, startPlusCheckout]);
 
   const openBuyCreditsInsufficient = useCallback(() => {
+    if (!hasPlusPlan) {
+      void startPlusCheckout();
+
+      return;
+    }
+
     setBuyCreditsInsufficient(true);
     setBuyCreditsOpen(true);
-  }, []);
+  }, [hasPlusPlan, startPlusCheckout]);
 
   const [state, dispatchRaw] = useReducer(editorReducer, createInitialEditorState(initialProject));
   const stateRef = useRef(state);
@@ -230,7 +246,9 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
         </div>
       </div>
 
-      <BuyCreditsModal insufficient={buyCreditsInsufficient} onOpenChange={setBuyCreditsOpen} open={buyCreditsOpen} />
+      {hasPlusPlan ? (
+        <BuyCreditsModal insufficient={buyCreditsInsufficient} onOpenChange={setBuyCreditsOpen} open={buyCreditsOpen} />
+      ) : null}
     </div>
   );
 };

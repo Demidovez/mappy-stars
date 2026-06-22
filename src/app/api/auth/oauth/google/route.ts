@@ -5,6 +5,7 @@ import { rateLimit } from "@/server/http/rate-limit";
 import { sanitizeGoogleOAuthReturnTo, startGoogleOAuth } from "@/server/modules/auth/auth-service";
 import {
   createOAuthStateCookieValue,
+  generateOAuthNonce,
   getOAuthStateCookieOptions,
   OAUTH_STATE_COOKIE_NAME,
 } from "@/server/modules/auth/oauth-state";
@@ -29,7 +30,8 @@ export const GET = withErrorHandling(async (req: Request) => {
     url.searchParams.get("lastName") ?? undefined,
   );
 
-  const redirectUrl = await startGoogleOAuth();
+  const nonce = generateOAuthNonce();
+  const redirectUrl = await startGoogleOAuth(nonce);
   const response = NextResponse.redirect(redirectUrl);
 
   response.cookies.set({
@@ -37,6 +39,7 @@ export const GET = withErrorHandling(async (req: Request) => {
     value: createOAuthStateCookieValue({
       displayName,
       intent,
+      nonce,
       returnTo,
     }),
     ...getOAuthStateCookieOptions(),
