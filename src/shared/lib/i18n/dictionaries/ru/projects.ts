@@ -14,7 +14,7 @@ export const projects = {
   createProjectFailed: "Не удалось создать проект",
   guestProjectAuthRequired:
     "Войдите, чтобы открыть этот проект, или нажмите «Создать» на главной, чтобы начать новый черновик.",
-  emptyProjects: "У вас пока нет проектов.",
+  emptyProjects: "У вас пока нет проектов",
   createFirstProject: "Создать первый проект",
   projectMenuAriaLabel: "Меню проекта",
   duplicateProject: "Дублировать проект",

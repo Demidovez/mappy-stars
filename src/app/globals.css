@@ -646,12 +646,6 @@
   color: #00373e;
 }
 
-[data-workspace-layout] *::selection,
-[data-workspace-layout] *::-moz-selection {
-  background-color: Highlight;
-  color: HighlightText;
-}
-
 /* Compact marketing header before React hydrates (see MarketingHeaderCompactBootstrap). */
 html[data-marketing-header-compact="true"] [data-marketing-sticky-header] {
   padding-top: env(safe-area-inset-top, 0px);
