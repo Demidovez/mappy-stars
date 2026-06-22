@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { getPersonNamePartIssue } from "@/shared/lib/person-name";
+import { getPersonNamePartIssue, PERSON_NAME_PART_MAX_LENGTH } from "@/shared/lib/person-name";
 
 function refinePersonNamePart(value: string, ctx: z.RefinementCtx, path: Array<number | string>) {
   const issue = getPersonNamePartIssue(value);
@@ -9,10 +9,6 @@ function refinePersonNamePart(value: string, ctx: z.RefinementCtx, path: Array<n
     ctx.addIssue({ code: "custom", message: issue, path });
   }
 }
-
-const personNamePartSchema = z.string().superRefine((value, ctx) => {
-  refinePersonNamePart(value, ctx, []);
-});
 
 export const refreshSchema = z
   .object({
@@ -54,10 +50,14 @@ export const otpVerifySchema = z
 
 export const profileNameSchema = z
   .object({
-    firstName: personNamePartSchema,
-    lastName: personNamePartSchema,
+    firstName: z.string().trim().max(PERSON_NAME_PART_MAX_LENGTH),
+    lastName: z.string().trim().max(PERSON_NAME_PART_MAX_LENGTH),
   })
-  .strict();
+  .strict()
+  .superRefine((data, ctx) => {
+    refinePersonNamePart(data.firstName, ctx, ["firstName"]);
+    refinePersonNamePart(data.lastName, ctx, ["lastName"]);
+  });
 
 export type OtpSendInput = z.infer<typeof otpSendSchema>;
 export type OtpVerifyInput = z.infer<typeof otpVerifySchema>;
