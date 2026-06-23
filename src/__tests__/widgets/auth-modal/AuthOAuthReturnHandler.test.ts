@@ -21,6 +21,15 @@ describe("resolveOAuthReturnAction", () => {
     expect(action).toEqual({ type: "show-success", initialStep: "profileName" });
   });
 
+  it("treats authenticated OAuth outcome as immediate success", () => {
+    const action = resolveOAuthReturnAction(
+      { authOutcome: "authenticated" },
+      { isAuthenticated: true, hasSession: true },
+    );
+
+    expect(action).toEqual({ type: "show-success", initialStep: undefined });
+  });
+
   it("handles OAuth errors without waiting for session", () => {
     const action = resolveOAuthReturnAction(
       { authError: "oauth_failed" },

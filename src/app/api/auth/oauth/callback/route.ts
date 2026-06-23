@@ -90,7 +90,7 @@ export const GET = withErrorHandling(async (req: Request) => {
       userId,
     });
 
-    const response = redirectWithClearedState(resolveGoogleOAuthRedirect(returnTo, pack));
+    const response = redirectWithClearedState(resolveGoogleOAuthRedirect(returnTo, pack, oauthState.pendingAction));
 
     setAuthCookies(response, {
       accessToken: pack.accessToken,

@@ -1,8 +1,13 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 import { useAuth } from "@/entities/user";
+import {
+  consumeAndRunAuthPendingAction,
+  isAuthPendingActionId,
+  restoreAuthPendingAction,
+} from "@/shared/lib/auth-pending-action";
 import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
@@ -13,6 +18,7 @@ function readOAuthReturnParams(): null | {
   authError?: string;
   authOutcome?: string;
   nameUpdated?: boolean;
+  pendingAction?: string;
 } {
   if (typeof window === "undefined") {
     return null;
@@ -21,8 +27,9 @@ function readOAuthReturnParams(): null | {
   const params = new URLSearchParams(window.location.search);
   const authError = params.get("authError") ?? undefined;
   const authOutcome = params.get("authOutcome") ?? undefined;
+  const pendingAction = params.get("pendingAction") ?? undefined;
 
-  if (!authError && !authOutcome) {
+  if (!authError && !authOutcome && !pendingAction) {
     return null;
   }
 
@@ -30,6 +37,7 @@ function readOAuthReturnParams(): null | {
     authError,
     authOutcome,
     nameUpdated: params.get("nameUpdated") === "1",
+    pendingAction,
   };
 }
 
@@ -39,6 +47,7 @@ function clearOAuthReturnParams(): void {
   url.searchParams.delete("authError");
   url.searchParams.delete("authOutcome");
   url.searchParams.delete("nameUpdated");
+  url.searchParams.delete("pendingAction");
   window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
 }
 
@@ -93,17 +102,20 @@ export const AuthOAuthReturnHandler = () => {
   const { openAuthModal } = useAuthModal();
   const { t } = useLocale();
   const handledRef = useRef(false);
+  const oauthParamsRef = useRef<null | OAuthReturnParams>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (isLoading || handledRef.current) {
       return;
     }
 
-    const params = readOAuthReturnParams();
+    const params = oauthParamsRef.current ?? readOAuthReturnParams();
 
     if (!params) {
       return;
     }
+
+    oauthParamsRef.current = params;
 
     const action = resolveOAuthReturnAction(params, {
       isAuthenticated,
@@ -130,8 +142,18 @@ export const AuthOAuthReturnHandler = () => {
     trackUmamiEvent("auth_oauth_success");
 
     if (action.initialStep) {
-      openAuthModal({ initialStep: action.initialStep });
+      openAuthModal({
+        initialStep: action.initialStep,
+        ...(params.pendingAction && isAuthPendingActionId(params.pendingAction)
+          ? { pendingAction: params.pendingAction }
+          : {}),
+      });
+
+      return;
     }
+
+    restoreAuthPendingAction(params.pendingAction);
+    void consumeAndRunAuthPendingAction();
   }, [isAuthenticated, isLoading, openAuthModal, session, t]);
 
   return null;

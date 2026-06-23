@@ -17,8 +17,7 @@ import { resolveApiErrorDescription, resolveApiErrorMessage } from "@/shared/lib
 import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
 import { trackUmamiEvent } from "@/shared/lib/umami";
-import { Button, Card, CardContent } from "@/shared/ui";
-import { useAuthModal } from "@/widgets/auth-modal";
+import { Card, CardContent } from "@/shared/ui";
 import { PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
 
 import { EmptyProjectsIllustration } from "./EmptyProjectsIllustration";
@@ -29,8 +28,7 @@ import { ProjectRenameDialog } from "./ProjectRenameDialog";
 
 export const ProjectsListContent = () => {
   const router = useRouter();
-  const { openAuthModal } = useAuthModal();
-  const { session, isLoading: authLoading } = useAuth();
+  const { session } = useAuth();
   const { t, locale } = useLocale();
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [loadedForUserId, setLoadedForUserId] = useState<null | string>(null);
@@ -71,11 +69,6 @@ export const ProjectsListContent = () => {
       cancelled = true;
     };
   }, [sessionUserId]);
-
-  const handleNavigateToAuth = useCallback(() => {
-    trackUmamiEvent("auth_cta_click");
-    openAuthModal();
-  }, [openAuthModal]);
 
   const handleCreateProject = useCallback(async () => {
     if (createPending) {
@@ -263,7 +256,7 @@ export const ProjectsListContent = () => {
     setDeleteTarget(project);
   }, []);
 
-  if (authLoading || isLoadingProjects) {
+  if (isLoadingProjects) {
     return (
       <div
         aria-label={t("loading")}
@@ -271,17 +264,6 @@ export const ProjectsListContent = () => {
         role="status"
       >
         <Loader2Icon aria-hidden className="size-8 animate-spin text-muted-foreground motion-reduce:animate-none" />
-      </div>
-    );
-  }
-
-  if (!session) {
-    return (
-      <div className="h-full min-h-0 flex-1 overflow-y-auto scrollbar-thin">
-        <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-24 text-center">
-          <p className="text-muted-foreground">{t("authHint")}</p>
-          <Button onClick={handleNavigateToAuth}>{t("auth")}</Button>
-        </div>
       </div>
     );
   }

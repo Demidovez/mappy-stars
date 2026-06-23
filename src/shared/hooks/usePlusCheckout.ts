@@ -1,9 +1,11 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/entities/user";
 import { purchaseCheckout } from "@/shared/api";
+import { whenAuthReady } from "@/shared/api/auth-bridge";
 import { useFreemiusCheckout } from "@/shared/hooks/useFreemiusCheckout";
+import { registerAuthPendingActionHandler } from "@/shared/lib/auth-pending-action";
 import { toSubscriptionTier, userHasPlusPlan } from "@/shared/lib/billing-tier";
 import {
   reportCheckoutFailure,
@@ -16,13 +18,16 @@ import { trackUmamiEvent } from "@/shared/lib/umami";
 export type PlusCheckoutOutcome = "already_active" | "completed" | "failed" | "unauthenticated";
 
 type UsePlusCheckoutOptions = {
+  /** Resume Plus checkout after auth (e.g. Google OAuth redirect). */
+  registerPendingAction?: boolean;
   source?: string;
+  onAlreadyActive?: () => void;
   /** Fires when Freemius overlay opens or mock checkout UI is ready to dismiss surrounding chrome. */
   onCheckoutUiReady?: () => void;
 };
 
 export function usePlusCheckout(options: UsePlusCheckoutOptions = {}) {
-  const { source, onCheckoutUiReady } = options;
+  const { onAlreadyActive, onCheckoutUiReady, registerPendingAction = false, source } = options;
   const { locale, t } = useLocale();
   const { refreshProfile, getSessionSync, applyBillingSnapshot } = useAuth();
   const { openFreemiusCheckout } = useFreemiusCheckout();
@@ -124,8 +129,35 @@ export function usePlusCheckout(options: UsePlusCheckoutOptions = {}) {
     return runPlusCheckout();
   }, [getSessionSync, runPlusCheckout, t]);
 
+  const proceedPlusPurchase = useCallback(async () => {
+    const outcome = await startPlusCheckout();
+
+    if (outcome === "already_active") {
+      onAlreadyActive?.();
+    }
+  }, [onAlreadyActive, startPlusCheckout]);
+
+  useEffect(() => {
+    if (!registerPendingAction) {
+      return;
+    }
+
+    return registerAuthPendingActionHandler("plus_checkout", async () => {
+      await whenAuthReady();
+
+      if (!getSessionSync()) {
+        return false;
+      }
+
+      await proceedPlusPurchase();
+
+      return true;
+    });
+  }, [getSessionSync, proceedPlusPurchase, registerPendingAction]);
+
   return {
     plusCheckoutInProgress,
+    proceedPlusPurchase,
     startPlusCheckout,
   };
 }

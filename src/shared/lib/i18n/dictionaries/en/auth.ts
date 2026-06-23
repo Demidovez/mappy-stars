@@ -1,5 +1,7 @@
 export const auth = {
   auth: "Sign in",
+  authHint: "Sign in to access your projects",
+  authRequired: "You need to sign in to access this page",
   signOut: "Sign out",
   email: "Email",
   firstName: "First name",

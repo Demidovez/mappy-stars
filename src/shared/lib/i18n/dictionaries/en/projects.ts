@@ -11,7 +11,6 @@ export const projects = {
   backToProjects: "Back to projects",
   createProject: "New project",
   createProjectFailed: "Could not create the project",
-  guestProjectAuthRequired: "Sign in to open this project, or use Create on the home page to start a new draft.",
   emptyProjects: "You have no projects yet",
   createFirstProject: "Create your first project",
   projectMenuAriaLabel: "Project menu",

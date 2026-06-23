@@ -388,8 +388,12 @@ export async function completeGoogleOAuth(input: GoogleOAuthCompleteInput): Prom
   });
 }
 
-export function resolveGoogleOAuthRedirect(returnTo: string, pack: AuthSessionPackWithOutcome): string {
-  return buildOAuthSuccessRedirect(returnTo, pack.authOutcome);
+export function resolveGoogleOAuthRedirect(
+  returnTo: string,
+  pack: AuthSessionPackWithOutcome,
+  pendingAction?: string,
+): string {
+  return buildOAuthSuccessRedirect(returnTo, pack.authOutcome, pendingAction);
 }
 
 export function resolveGoogleOAuthFailureRedirect(returnTo: string, authError: string): string {

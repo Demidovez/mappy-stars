@@ -37,12 +37,14 @@ type AuthFormProps = {
   initialError?: null | string;
   initialStep?: AuthStep;
   onSuccess: () => Promise<void> | void;
+  onStepChange?: (step: AuthStep) => void;
 };
 
 export const AuthForm = ({
   initialError = null,
   initialMode,
   initialStep = "credentials",
+  onStepChange,
   onSuccess,
 }: AuthFormProps) => {
   const { completeProfileName, sendOtp, session, verifyOtp } = useAuth();
@@ -66,6 +68,10 @@ export const AuthForm = ({
   useEffect(() => {
     otpValueRef.current = otp;
   }, [otp]);
+
+  useEffect(() => {
+    onStepChange?.(step);
+  }, [onStepChange, step]);
 
   useEffect(() => {
     if (resendCooldown <= 0) {
