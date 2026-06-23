@@ -12,6 +12,7 @@ import { userHasPlusPlan } from "@/shared/lib/billing-tier";
 import { writeGuestProjectToken } from "@/shared/lib/guest-project-token";
 import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
+import { useSyncProjectsBackToEditorNavigation } from "@/shared/lib/projects-back-to-editor.hooks";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import { SectionViewTracker } from "@/shared/ui/SectionViewTracker";
@@ -36,6 +37,9 @@ import { ResourceExampleLightbox } from "@/widgets/page-home/ui/ResourceExampleL
 export default function HomePage() {
   const { locale, t } = useLocale();
   const router = useRouter();
+
+  useSyncProjectsBackToEditorNavigation();
+
   const { session, getSessionSync } = useAuth();
   const { openAuthModal } = useAuthModal();
   const [isHeroCreatePending, setIsHeroCreatePending] = useState(false);

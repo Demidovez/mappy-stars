@@ -1,6 +1,6 @@
-import { Loader2Icon, Plus } from "lucide-react";
+import { ArrowLeft, Loader2Icon, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/entities/user";
@@ -16,8 +16,18 @@ import {
 import { resolveApiErrorDescription, resolveApiErrorMessage } from "@/shared/lib/api-errors";
 import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
+import {
+  useProjectsBackToEditorProjectId,
+  useSyncProjectsBackToEditorNavigation,
+} from "@/shared/lib/projects-back-to-editor.hooks";
+import { readCachedProjectsList, writeCachedProjectsList } from "@/shared/lib/projects-list-cache";
+import {
+  DEFAULT_PROJECTS_LIST_SORT,
+  prepareProjectsList,
+  type ProjectsListSortOption,
+} from "@/shared/lib/projects-list-view";
 import { trackUmamiEvent } from "@/shared/lib/umami";
-import { Card, CardContent } from "@/shared/ui";
+import { Button, Card, CardContent } from "@/shared/ui";
 import { PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
 
 import { EmptyProjectsIllustration } from "./EmptyProjectsIllustration";
@@ -25,13 +35,24 @@ import { ProjectCard } from "./ProjectCard";
 import { ProjectDeleteDialog } from "./ProjectDeleteDialog";
 import { ProjectDescriptionDialog } from "./ProjectDescriptionDialog";
 import { ProjectRenameDialog } from "./ProjectRenameDialog";
+import { ProjectsListToolbar } from "./ProjectsListToolbar";
 
 export const ProjectsListContent = () => {
   const router = useRouter();
   const { session } = useAuth();
   const { t, locale } = useLocale();
-  const [projects, setProjects] = useState<ProjectSummary[]>([]);
-  const [loadedForUserId, setLoadedForUserId] = useState<null | string>(null);
+
+  useSyncProjectsBackToEditorNavigation();
+
+  const backToEditorProjectId = useProjectsBackToEditorProjectId();
+  const sessionUserId = session?.user.id;
+  const cachedProjects = sessionUserId ? readCachedProjectsList(sessionUserId) : null;
+  const [projects, setProjects] = useState<ProjectSummary[]>(() => cachedProjects ?? []);
+
+  const [loadedForUserId, setLoadedForUserId] = useState<null | string>(() =>
+    cachedProjects && sessionUserId ? sessionUserId : null,
+  );
+
   const [renameTarget, setRenameTarget] = useState<null | ProjectSummary>(null);
   const [renameName, setRenameName] = useState("");
   const [renameSaving, setRenameSaving] = useState(false);
@@ -43,8 +64,21 @@ export const ProjectsListContent = () => {
   const [deleteTarget, setDeleteTarget] = useState<null | ProjectSummary>(null);
   const [deleteSaving, setDeleteSaving] = useState(false);
   const [createPending, setCreatePending] = useState(false);
-  const sessionUserId = session?.user.id;
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortOption, setSortOption] = useState<ProjectsListSortOption>(DEFAULT_PROJECTS_LIST_SORT);
   const isLoadingProjects = sessionUserId !== undefined && loadedForUserId !== sessionUserId;
+
+  const showBackToEditor =
+    backToEditorProjectId !== null &&
+    (isLoadingProjects || projects.some((project) => project.id === backToEditorProjectId));
+
+  useEffect(() => {
+    if (!sessionUserId || loadedForUserId !== sessionUserId) {
+      return;
+    }
+
+    writeCachedProjectsList(sessionUserId, projects);
+  }, [loadedForUserId, projects, sessionUserId]);
 
   useEffect(() => {
     if (!sessionUserId) {
@@ -69,6 +103,33 @@ export const ProjectsListContent = () => {
       cancelled = true;
     };
   }, [sessionUserId]);
+
+  const sortOptions = useMemo(
+    () => [
+      { value: "updated-desc" as const, label: t("projectsSortUpdatedDesc") },
+      { value: "updated-asc" as const, label: t("projectsSortUpdatedAsc") },
+      { value: "name-asc" as const, label: t("projectsSortNameAsc") },
+      { value: "name-desc" as const, label: t("projectsSortNameDesc") },
+      { value: "created-desc" as const, label: t("projectsSortCreatedDesc") },
+    ],
+    [t],
+  );
+
+  const visibleProjects = useMemo(
+    () => prepareProjectsList(projects, searchQuery, sortOption),
+    [projects, searchQuery, sortOption],
+  );
+
+  const showProjectsToolbar = projects.length > 0;
+  const showSearchNoResults = showProjectsToolbar && visibleProjects.length === 0;
+
+  const handleSearchQueryChange = useCallback((query: string) => {
+    setSearchQuery(query);
+  }, []);
+
+  const handleSortOptionChange = useCallback((sort: ProjectsListSortOption) => {
+    setSortOption(sort);
+  }, []);
 
   const handleCreateProject = useCallback(async () => {
     if (createPending) {
@@ -99,6 +160,15 @@ export const ProjectsListContent = () => {
       setCreatePending(false);
     }
   }, [createPending, locale, router, t]);
+
+  const handleBackToEditor = useCallback(() => {
+    if (!backToEditorProjectId) {
+      return;
+    }
+
+    trackUmamiEvent("nav_editor", { source: "projects_list_back" });
+    router.push(`/projects/${backToEditorProjectId}`);
+  }, [backToEditorProjectId, router]);
 
   const handleCreateProjectHeaderClick = useCallback(() => {
     void handleCreateProject();
@@ -256,23 +326,25 @@ export const ProjectsListContent = () => {
     setDeleteTarget(project);
   }, []);
 
-  if (isLoadingProjects) {
-    return (
-      <div
-        aria-label={t("loading")}
-        className="flex h-full min-h-0 flex-1 items-center justify-center overflow-y-auto scrollbar-thin"
-        role="status"
-      >
-        <Loader2Icon aria-hidden className="size-8 animate-spin text-muted-foreground motion-reduce:animate-none" />
-      </div>
-    );
-  }
-
   return (
     <div className="h-full min-h-0 flex-1 overflow-y-auto scrollbar-thin">
-      <div className="mx-auto max-w-4xl space-y-8 p-6">
+      <div className="mx-auto max-w-6xl space-y-6 p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-3xl font-bold tracking-tight">{t("projects")}</h1>
+          <div className="flex min-w-0 items-center gap-3">
+            {showBackToEditor ? (
+              <Button
+                aria-label={t("backToEditor")}
+                className="size-9 shrink-0 text-[#00373e] hover:bg-[#00373e]/10"
+                onClick={handleBackToEditor}
+                size="icon"
+                type="button"
+                variant="ghost"
+              >
+                <ArrowLeft aria-hidden className="size-5 shrink-0" strokeWidth={2.5} />
+              </Button>
+            ) : null}
+            <h1 className="text-3xl font-bold tracking-tight">{t("projects")}</h1>
+          </div>
           <PrimaryButton
             className="h-10! min-w-0! px-6! text-base! font-medium!"
             disabled={createPending}
@@ -284,36 +356,56 @@ export const ProjectsListContent = () => {
           </PrimaryButton>
         </div>
 
-        {projects.length === 0 ? (
-          <Card className="rounded-[50px] border-0 shadow-none ring-0">
-            <CardContent className="flex flex-col items-center gap-6 py-12 text-center">
-              <p className="text-lg text-muted-foreground">{t("emptyProjects")}</p>
-              <EmptyProjectsIllustration className="h-auto w-40 text-muted-foreground/35" />
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="grid gap-4">
-            {projects.map((project) => (
-              <ProjectCard
-                deleteLabel={t("deleteProject")}
-                deleteSaving={deleteSaving}
-                duplicateLabel={t("duplicateProject")}
-                duplicatingProjectId={duplicatingProjectId}
-                editDescriptionLabel={t("editProjectDescription")}
-                editorLabel={t("editor")}
-                key={project.id}
-                lastSavedLabel={t("lastSaved")}
-                layerCountUnit={t("layerCountUnit")}
-                menuAriaLabel={t("projectMenuAriaLabel")}
-                onDelete={handleCardDelete}
-                onDuplicate={handleCardDuplicate}
-                onEditDescription={handleCardEditDescription}
-                onRename={handleCardRename}
-                project={project}
-                renameLabel={t("renameProject")}
-              />
-            ))}
+        {isLoadingProjects ? (
+          <div aria-label={t("loading")} className="flex min-h-[40vh] items-center justify-center" role="status">
+            <Loader2Icon aria-hidden className="size-8 animate-spin text-muted-foreground motion-reduce:animate-none" />
           </div>
+        ) : (
+          <>
+            {showProjectsToolbar ? (
+              <ProjectsListToolbar
+                noResultsLabel={t("projectsSearchNoResults")}
+                onSearchQueryChange={handleSearchQueryChange}
+                onSortOptionChange={handleSortOptionChange}
+                searchPlaceholder={t("projectsSearchPlaceholder")}
+                searchQuery={searchQuery}
+                showNoResults={showSearchNoResults}
+                sortLabel={t("projectsSortLabel")}
+                sortOption={sortOption}
+                sortOptions={sortOptions}
+              />
+            ) : null}
+
+            {projects.length === 0 ? (
+              <Card className="rounded-[50px] border-0 shadow-none ring-0">
+                <CardContent className="flex flex-col items-center gap-6 py-12 text-center">
+                  <p className="text-lg text-muted-foreground">{t("emptyProjects")}</p>
+                  <EmptyProjectsIllustration className="h-auto w-40 text-muted-foreground/35" />
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
+                {visibleProjects.map((project) => (
+                  <ProjectCard
+                    deleteLabel={t("deleteProject")}
+                    deleteSaving={deleteSaving}
+                    duplicateLabel={t("duplicateProject")}
+                    duplicatingProjectId={duplicatingProjectId}
+                    editDescriptionLabel={t("editProjectDescription")}
+                    key={project.id}
+                    lastSavedLabel={t("lastSaved")}
+                    menuAriaLabel={t("projectMenuAriaLabel")}
+                    onDelete={handleCardDelete}
+                    onDuplicate={handleCardDuplicate}
+                    onEditDescription={handleCardEditDescription}
+                    onRename={handleCardRename}
+                    project={project}
+                    renameLabel={t("renameProject")}
+                  />
+                ))}
+              </div>
+            )}
+          </>
         )}
 
         <ProjectRenameDialog

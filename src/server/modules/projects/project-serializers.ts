@@ -1,4 +1,7 @@
+import { normalizeStarMapConfig } from "@/shared/api/utils";
+
 import type { ProjectWithElements } from "./types";
+import type { ProjectElementRow } from "@/server/db/types";
 import type { NormalizedCanvasSettings } from "@/server/modules/editor/editor-service";
 
 export function sortElements<T extends { layerOrder: number }>(elements: T[]): T[] {
@@ -17,6 +20,26 @@ export function canvasColumns(canvas: NormalizedCanvasSettings) {
   };
 }
 
+export function readStarMapSummaryFromElements(elements: ProjectElementRow[]) {
+  const starMap = elements.find((element) => element.type === "star-map");
+
+  if (!starMap) {
+    return {
+      starMapDate: null,
+      starMapLat: null,
+      starMapLon: null,
+    };
+  }
+
+  const config = normalizeStarMapConfig(starMap.config);
+
+  return {
+    starMapDate: config.date,
+    starMapLat: config.lat,
+    starMapLon: config.lon,
+  };
+}
+
 export function toProjectSummary(project: ProjectWithElements) {
   return {
     id: project.id,
@@ -28,6 +51,7 @@ export function toProjectSummary(project: ProjectWithElements) {
     elementCount: project.elements.length,
     createdAt: project.createdAt,
     updatedAt: project.updatedAt,
+    ...readStarMapSummaryFromElements(project.elements),
   };
 }
 

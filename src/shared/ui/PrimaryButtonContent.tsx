@@ -6,15 +6,15 @@ type PrimaryButtonContentProps = {
 };
 
 export const PrimaryButtonContent = ({ children, loading }: PrimaryButtonContentProps) => {
-  const rootClassName = "relative inline-flex items-center justify-center gap-2 -translate-y-px";
+  const contentClassName = "inline-flex items-center justify-center gap-2 -translate-y-px";
 
   if (!loading) {
-    return <span className={rootClassName}>{children}</span>;
+    return <span className={contentClassName}>{children}</span>;
   }
 
   return (
-    <span className={rootClassName}>
-      <span aria-hidden className="invisible">
+    <span className={`relative ${contentClassName}`}>
+      <span aria-hidden className={`invisible ${contentClassName}`}>
         {children}
       </span>
       <span className="absolute inset-0 flex items-center justify-center">

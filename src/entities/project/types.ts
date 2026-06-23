@@ -192,6 +192,9 @@ export interface ProjectSummary {
   name: string;
   posterHeight: number;
   posterWidth: number;
+  starMapDate: null | string;
+  starMapLat: null | number;
+  starMapLon: null | number;
   updatedAt: string;
 }
 

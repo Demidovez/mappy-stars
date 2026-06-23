@@ -19,6 +19,7 @@ import { formatPersonName, normalizeComparableDisplayName } from "@/shared/lib/u
 
 import { resolveGoogleAvatarUrlForUser } from "./google-avatar";
 import { buildOAuthFailureRedirect, buildOAuthSuccessRedirect, sanitizeOAuthReturnTo } from "./oauth-redirect";
+import { assertSessionSecret } from "./session-guards";
 
 import type { OtpSendInput, OtpVerifyInput, ProfileNameInput } from "./schemas";
 
@@ -60,7 +61,7 @@ export interface GoogleOAuthCompleteInput {
 interface AppwriteSession {
   $id: string;
   expire: string;
-  secret: string;
+  secret?: string;
 }
 
 interface EstablishSessionInput {
@@ -286,6 +287,9 @@ async function resolveLoginSessionIdentity(context: ResolveSessionIdentityContex
 }
 
 async function establishSession(input: EstablishSessionInput): Promise<AuthSessionPackWithOutcome> {
+  const { secret: sessionSecret } = input.session;
+
+  assertSessionSecret(sessionSecret);
   assertSessionDuration(input.session.expire);
 
   const appwriteUser = await getServerUsers().get({ userId: input.userId });
@@ -322,7 +326,7 @@ async function establishSession(input: EstablishSessionInput): Promise<AuthSessi
     accessToken: await mintAccessToken(input.userId, input.session.$id),
     authOutcome,
     sessionExpiresAt: input.session.expire,
-    sessionSecret: input.session.secret,
+    sessionSecret,
     userId: input.userId,
     user: serializeUser(user, true),
   };
@@ -332,7 +336,7 @@ async function establishSessionFromOtp(dto: OtpVerifyInput): Promise<AuthSession
   let session;
 
   try {
-    session = await getPublicAccount().createSession({
+    session = await getServerAccount().createSession({
       secret: dto.otp,
       userId: dto.userId,
     });
@@ -367,7 +371,7 @@ export async function completeGoogleOAuth(input: GoogleOAuthCompleteInput): Prom
   let session;
 
   try {
-    session = await getPublicAccount().createSession({
+    session = await getServerAccount().createSession({
       secret: input.secret,
       userId: input.userId,
     });
