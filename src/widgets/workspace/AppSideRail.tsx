@@ -1,50 +1,34 @@
 "use client";
 
 import { Images, LayoutGrid, LogIn, PencilLine } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "@/entities/user";
 import { UserImageGalleryDialog } from "@/features/user-image-gallery";
 import { useLocale } from "@/shared/lib/i18n";
-import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
+import { readLastEditorProjectId } from "@/shared/lib/last-editor-project-id";
+import { clearProjectsBackToEditorProjectId, markProjectsBackToEditor } from "@/shared/lib/projects-back-to-editor";
+import { useSyncProjectsBackToEditorNavigation } from "@/shared/lib/projects-back-to-editor.hooks";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
-import {
-  Button,
-  LocaleSwitcher,
-  ThemeToggle,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-  UserAccountMenu,
-} from "@/shared/ui";
+import { Button, LocaleSwitcher, ThemeToggle, Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui";
 import { useAuthModal } from "@/widgets/auth-modal";
+import { HeaderAccountMenu } from "@/widgets/header/HeaderAccountMenu";
+
+import { WorkspaceRailLogo } from "./WorkspaceRailLogo";
 
 const RAIL_TOOLTIP_DELAY_MS = 1000;
 
-function readStoredLastProjectId(): null | string {
-  if (typeof window === "undefined") {
-    return null;
-  }
-
-  try {
-    const raw = window.sessionStorage.getItem(LAST_EDITOR_PROJECT_ID_KEY);
-    const id = typeof raw === "string" ? raw.trim() : "";
-
-    return id.length > 0 ? id : null;
-  } catch {
-    return null;
-  }
-}
-
 export const AppSideRail = () => {
   const pathname = usePathname();
+  const router = useRouter();
   const { session, logout, isLoading: authLoading } = useAuth();
   const { openAuthModal } = useAuthModal();
   const { t, locale, setLocale } = useLocale();
+
+  useSyncProjectsBackToEditorNavigation();
 
   const editorProjectIdFromPath = useMemo(() => {
     if (!pathname.startsWith("/projects/")) {
@@ -62,7 +46,7 @@ export const AppSideRail = () => {
 
   useEffect(() => {
     queueMicrotask(() => {
-      setLastEditorProjectIdFromStorage(readStoredLastProjectId());
+      setLastEditorProjectIdFromStorage(readLastEditorProjectId());
     });
   }, []);
 
@@ -87,44 +71,50 @@ export const AppSideRail = () => {
     openAuthModal();
   }, [openAuthModal]);
 
+  const handleHomeNavClick = useCallback(() => {
+    clearProjectsBackToEditorProjectId();
+  }, []);
+
+  const handleProjectsNavClick = useCallback(() => {
+    if (editorProjectIdFromPath) {
+      markProjectsBackToEditor(editorProjectIdFromPath);
+      router.push("/projects");
+
+      return;
+    }
+
+    if (projectsActive) {
+      clearProjectsBackToEditorProjectId();
+
+      return;
+    }
+
+    clearProjectsBackToEditorProjectId();
+    router.push("/projects");
+  }, [editorProjectIdFromPath, projectsActive, router]);
+
+  const railIconGlyphClass = "size-5 shrink-0";
   const railIconButtonBase = "size-8 shrink-0 p-0 text-muted-foreground hover:text-foreground";
   const navIconClass = cn(railIconButtonBase, "rounded-md");
-
-  const homeLogoButtonClass = cn(
-    railIconButtonBase,
-    "overflow-hidden rounded-full border border-zinc-800 bg-black hover:bg-zinc-950 dark:border-zinc-300/70 dark:bg-white dark:hover:bg-zinc-100",
-  );
+  const railFooterIconClass = cn(railIconButtonBase, "rounded-md");
+  const homeLogoButtonClass = cn(railIconButtonBase, "rounded-full p-0 hover:opacity-90");
 
   return (
     <aside
       aria-label={t("workspaceRailAriaLabel")}
-      className={cn("flex w-[52px] shrink-0 flex-col border-r border-border bg-card text-card-foreground")}
+      className={cn("flex w-[52px] shrink-0 flex-col bg-card text-card-foreground")}
     >
       <div className="flex flex-col items-center gap-1.5 px-1 pt-2">
         <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
           <TooltipTrigger asChild>
             <Button asChild className={homeLogoButtonClass} size="icon" type="button" variant="ghost">
-              <Link aria-label={t("workspaceRailHomeAriaLabel")} data-umami-event="nav_home" href="/">
-                <Image
-                  alt=""
-                  aria-hidden
-                  className="size-5 shrink-0 object-contain dark:hidden"
-                  height={32}
-                  priority
-                  src="/logo-light.svg"
-                  unoptimized
-                  width={32}
-                />
-                <Image
-                  alt=""
-                  aria-hidden
-                  className="hidden size-5 shrink-0 object-contain dark:block"
-                  height={32}
-                  priority
-                  src="/logo.svg"
-                  unoptimized
-                  width={32}
-                />
+              <Link
+                aria-label={t("workspaceRailHomeAriaLabel")}
+                data-umami-event="nav_home"
+                href="/"
+                onClick={handleHomeNavClick}
+              >
+                <WorkspaceRailLogo />
               </Link>
             </Button>
           </TooltipTrigger>
@@ -134,20 +124,16 @@ export const AppSideRail = () => {
         <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
           <TooltipTrigger asChild>
             <Button
-              asChild
+              aria-current={projectsActive ? "page" : undefined}
+              aria-label={t("workspaceRailProjectsAriaLabel")}
               className={cn(navIconClass, projectsActive && "bg-muted text-foreground")}
+              data-umami-event="nav_projects"
+              onClick={handleProjectsNavClick}
               size="icon"
               type="button"
               variant="ghost"
             >
-              <Link
-                aria-current={projectsActive ? "page" : undefined}
-                aria-label={t("workspaceRailProjectsAriaLabel")}
-                data-umami-event="nav_projects"
-                href="/projects"
-              >
-                <LayoutGrid aria-hidden className="size-4 shrink-0" />
-              </Link>
+              <LayoutGrid aria-hidden className={railIconGlyphClass} />
             </Button>
           </TooltipTrigger>
           <TooltipContent side="right">{t("projects")}</TooltipContent>
@@ -169,7 +155,7 @@ export const AppSideRail = () => {
                   data-umami-event="nav_editor"
                   href={editorHref}
                 >
-                  <PencilLine aria-hidden className="size-4 shrink-0" />
+                  <PencilLine aria-hidden className={railIconGlyphClass} />
                 </Link>
               </Button>
             </TooltipTrigger>
@@ -187,7 +173,7 @@ export const AppSideRail = () => {
                   type="button"
                   variant="ghost"
                 >
-                  <PencilLine aria-hidden className="size-4 shrink-0" />
+                  <PencilLine aria-hidden className={railIconGlyphClass} />
                 </Button>
               </span>
             </TooltipTrigger>
@@ -204,13 +190,13 @@ export const AppSideRail = () => {
             <TooltipTrigger asChild>
               <Button
                 aria-label={t("workspaceRailGalleryAriaLabel")}
-                className="size-8 shrink-0 p-0"
+                className={railFooterIconClass}
                 onClick={handleOpenGallery}
                 size="icon"
                 type="button"
-                variant="outline"
+                variant="ghost"
               >
-                <Images aria-hidden className="size-3.5 shrink-0" />
+                <Images aria-hidden className={railIconGlyphClass} />
               </Button>
             </TooltipTrigger>
             <TooltipContent side="right">{t("workspaceRailGalleryTooltip")}</TooltipContent>
@@ -221,6 +207,7 @@ export const AppSideRail = () => {
 
         <LocaleSwitcher
           currentLocale={locale}
+          iconClassName={railIconGlyphClass}
           menuAlign="start"
           menuSide="right"
           onLocaleChange={setLocale}
@@ -228,28 +215,31 @@ export const AppSideRail = () => {
         />
 
         <ThemeToggle
+          className={railFooterIconClass}
+          iconClassName={railIconGlyphClass}
           switchToDarkThemeLabel={t("switchToDarkTheme")}
           switchToLightThemeLabel={t("switchToLightTheme")}
+          variant="ghost"
         />
 
         {authLoading ? (
-          <div className="size-9 shrink-0 rounded-full border border-border bg-muted/40" />
+          <div className="size-9 shrink-0 rounded-full bg-muted/40" />
         ) : session?.user ? (
-          <UserAccountMenu menuAlign="start" menuSide="right" onLogout={logout} user={session.user} />
+          <HeaderAccountMenu onLogout={logout} placement="workspace-rail" user={session.user} />
         ) : (
           <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
             <TooltipTrigger asChild>
               <Button
                 aria-label={t("auth")}
-                className="size-9 shrink-0 rounded-full border border-border"
+                className={cn(railFooterIconClass, "size-9 rounded-full")}
                 data-umami-event="auth_cta_click"
                 data-umami-event-placement="workspace"
                 onClick={handleOpenAuth}
                 size="icon"
                 type="button"
-                variant="secondary"
+                variant="ghost"
               >
-                <LogIn aria-hidden className="size-4 shrink-0" />
+                <LogIn aria-hidden className={railIconGlyphClass} />
               </Button>
             </TooltipTrigger>
             <TooltipContent side="right">{t("authHint")}</TooltipContent>

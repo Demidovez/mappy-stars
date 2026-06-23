@@ -1,20 +1,26 @@
-import { useParams } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import { useLayoutEffect, useState } from "react";
 
 import { useAuth } from "@/entities/user";
 import { readGuestProjectToken } from "@/shared/lib/guest-project-token";
 import { useLocale } from "@/shared/lib/i18n";
+import { syncProjectsBackToEditorPath } from "@/shared/lib/projects-back-to-editor";
 import { Skeleton } from "@/shared/ui";
 
 import { ProjectEditorLoaded } from "./ProjectEditorLoaded";
 
 export const ProjectEditorContent = () => {
   const params = useParams();
+  const pathname = usePathname();
   const projectId = typeof params.projectId === "string" ? params.projectId : undefined;
   const { session } = useAuth();
   const { t } = useLocale();
   const [guestTokenResolved, setGuestTokenResolved] = useState(false);
   const [guestToken, setGuestToken] = useState<null | string>(null);
+
+  useLayoutEffect(() => {
+    syncProjectsBackToEditorPath(pathname);
+  }, [pathname]);
 
   useLayoutEffect(() => {
     if (!projectId) {

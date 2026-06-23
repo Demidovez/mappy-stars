@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatCoordinatesLabel } from "@/shared/lib/format-coordinates";
+import { formatCoordinatesInline, formatCoordinatesLabel } from "@/shared/lib/format-coordinates";
 
 describe("formatCoordinatesLabel", () => {
   it("formats northern hemisphere coordinates", () => {
@@ -34,5 +34,11 @@ describe("formatCoordinatesLabel", () => {
     const result = formatCoordinatesLabel(40.7128, -74.006);
 
     expect(result).toContain("W");
+  });
+});
+
+describe("formatCoordinatesInline", () => {
+  it("formats coordinates on one line", () => {
+    expect(formatCoordinatesInline(55.7558, 37.6173)).toBe("55.7558° N, 37.6173° E");
   });
 });

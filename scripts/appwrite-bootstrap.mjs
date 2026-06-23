@@ -9,7 +9,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { suppressAppwriteSdkVersionWarnings } from "../src/server/appwrite/suppress-sdk-version-warnings.mjs";
 import { Client, Storage, TablesDB, TablesDBIndexType } from "node-appwrite";
+
+suppressAppwriteSdkVersionWarnings();
 
 const DATABASE_IDS = ["mappy_stars_dev", "mappy_stars_prod"];
 

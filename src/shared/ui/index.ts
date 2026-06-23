@@ -26,7 +26,6 @@ export * from "./ThemeToggle";
 export * from "./LocaleSwitcher";
 export * from "./PrimaryButtonContent";
 export * from "./SignOutConfirmDialog";
-export * from "./UserAccountMenu";
 export * from "./UserAvatar";
 export * from "./ColorInput";
 export * from "./CmBackedPosterPxInput";

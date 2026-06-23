@@ -5,13 +5,16 @@ import { useTheme } from "next-themes";
 import { useCallback, useSyncExternalStore } from "react";
 
 import { trackUmamiEvent } from "@/shared/lib/umami";
+import { cn } from "@/shared/lib/utils";
 
 import { Button } from "./shadcn/button";
 
 interface ThemeToggleProps {
   className?: string;
+  iconClassName?: string;
   switchToDarkThemeLabel?: string;
   switchToLightThemeLabel?: string;
+  variant?: React.ComponentProps<typeof Button>["variant"];
   onClick?: () => void;
 }
 
@@ -20,6 +23,8 @@ export const ThemeToggle = ({
   switchToLightThemeLabel = "Light",
   switchToDarkThemeLabel = "Dark",
   className,
+  iconClassName = "size-3.5",
+  variant = "outline",
 }: ThemeToggleProps) => {
   const { resolvedTheme, setTheme } = useTheme();
 
@@ -50,9 +55,9 @@ export const ThemeToggle = ({
         disabled
         size="icon"
         type="button"
-        variant="outline"
+        variant={variant}
       >
-        <Moon aria-hidden className="size-3.5 opacity-40" />
+        <Moon aria-hidden className={cn(iconClassName, "opacity-40")} />
       </Button>
     );
   }
@@ -64,9 +69,9 @@ export const ThemeToggle = ({
       onClick={handleClick}
       size="icon"
       type="button"
-      variant="outline"
+      variant={variant}
     >
-      {isDark ? <Sun aria-hidden className="size-3.5" /> : <Moon aria-hidden className="size-3.5" />}
+      {isDark ? <Sun aria-hidden className={iconClassName} /> : <Moon aria-hidden className={iconClassName} />}
     </Button>
   );
 };
