@@ -30,6 +30,8 @@ export const GET = withErrorHandling(async (req: Request) => {
     url.searchParams.get("lastName") ?? undefined,
   );
 
+  const pendingActionRaw = url.searchParams.get("pendingAction");
+  const pendingAction = pendingActionRaw === "plus_checkout" ? pendingActionRaw : undefined;
   const nonce = generateOAuthNonce();
   const redirectUrl = await startGoogleOAuth(nonce);
   const response = NextResponse.redirect(redirectUrl);
@@ -40,6 +42,7 @@ export const GET = withErrorHandling(async (req: Request) => {
       displayName,
       intent,
       nonce,
+      pendingAction,
       returnTo,
     }),
     ...getOAuthStateCookieOptions(),

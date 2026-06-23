@@ -24,6 +24,10 @@ describe("oauth-redirect", () => {
     expect(buildOAuthSuccessRedirect("/editor", { needsProfileName: true })).toBe(
       "https://mappy-stars.shoomit.com/editor?authOutcome=needsProfileName",
     );
+    expect(buildOAuthSuccessRedirect("/")).toBe("https://mappy-stars.shoomit.com/?authOutcome=authenticated");
+    expect(buildOAuthSuccessRedirect("/", undefined, "plus_checkout")).toBe(
+      "https://mappy-stars.shoomit.com/?authOutcome=authenticated&pendingAction=plus_checkout",
+    );
   });
 
   it("builds failure redirect with auth error", () => {

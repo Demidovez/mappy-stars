@@ -4,7 +4,6 @@ import { Images, LayoutGrid, LogIn, PencilLine } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useTheme } from "next-themes";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "@/entities/user";
@@ -43,11 +42,9 @@ function readStoredLastProjectId(): null | string {
 
 export const AppSideRail = () => {
   const pathname = usePathname();
-  const { resolvedTheme } = useTheme();
   const { session, logout, isLoading: authLoading } = useAuth();
   const { openAuthModal } = useAuthModal();
   const { t, locale, setLocale } = useLocale();
-  const homeLogoSrc = resolvedTheme === "light" ? "/logo-light.svg" : "/logo.svg";
 
   const editorProjectIdFromPath = useMemo(() => {
     if (!pathname.startsWith("/projects/")) {
@@ -111,9 +108,20 @@ export const AppSideRail = () => {
                 <Image
                   alt=""
                   aria-hidden
-                  className="size-5 shrink-0 object-contain"
+                  className="size-5 shrink-0 object-contain dark:hidden"
                   height={32}
-                  src={homeLogoSrc}
+                  priority
+                  src="/logo-light.svg"
+                  unoptimized
+                  width={32}
+                />
+                <Image
+                  alt=""
+                  aria-hidden
+                  className="hidden size-5 shrink-0 object-contain dark:block"
+                  height={32}
+                  priority
+                  src="/logo.svg"
                   unoptimized
                   width={32}
                 />

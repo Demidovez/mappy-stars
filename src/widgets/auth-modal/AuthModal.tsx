@@ -12,6 +12,7 @@ type AuthModalProps = {
   initialStep: AuthStep;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onStepChange: (step: AuthStep) => void;
   onSuccess: () => Promise<void> | void;
 };
 
@@ -20,6 +21,7 @@ export const AuthModal = ({
   initialMode,
   initialStep,
   onOpenChange,
+  onStepChange,
   onSuccess,
   open,
 }: AuthModalProps) => {
@@ -33,6 +35,7 @@ export const AuthModal = ({
           initialError={initialError}
           initialMode={initialMode}
           initialStep={initialStep}
+          onStepChange={onStepChange}
           onSuccess={onSuccess}
         />
       </DialogContent>

@@ -1,20 +1,17 @@
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 
 import { useAuth } from "@/entities/user";
 import { readGuestProjectToken } from "@/shared/lib/guest-project-token";
 import { useLocale } from "@/shared/lib/i18n";
-import { trackUmamiEventOnce } from "@/shared/lib/umami";
-import { Button, Skeleton } from "@/shared/ui";
-import { useAuthModal } from "@/widgets/auth-modal";
+import { Skeleton } from "@/shared/ui";
 
 import { ProjectEditorLoaded } from "./ProjectEditorLoaded";
 
 export const ProjectEditorContent = () => {
   const params = useParams();
   const projectId = typeof params.projectId === "string" ? params.projectId : undefined;
-  const { session, isLoading: authLoading } = useAuth();
-  const { openAuthModal } = useAuthModal();
+  const { session } = useAuth();
   const { t } = useLocale();
   const [guestTokenResolved, setGuestTokenResolved] = useState(false);
   const [guestToken, setGuestToken] = useState<null | string>(null);
@@ -39,18 +36,6 @@ export const ProjectEditorContent = () => {
     });
   }, [projectId, session]);
 
-  useEffect(() => {
-    if (!guestTokenResolved || authLoading || session || guestToken) {
-      return;
-    }
-
-    trackUmamiEventOnce("guest_auth_required");
-  }, [authLoading, guestToken, guestTokenResolved, session]);
-
-  const handleGoToAuth = useCallback(() => {
-    openAuthModal();
-  }, [openAuthModal]);
-
   if (!projectId) {
     return (
       <div className="flex h-full min-h-0 flex-1 items-center justify-center p-8">
@@ -59,20 +44,11 @@ export const ProjectEditorContent = () => {
     );
   }
 
-  if (authLoading || !guestTokenResolved) {
+  if (!guestTokenResolved) {
     return (
       <div className="flex h-full min-h-0 flex-1 flex-col items-center justify-center gap-4 p-8">
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-4 w-64 max-w-full" />
-      </div>
-    );
-  }
-
-  if (!session && !guestToken) {
-    return (
-      <div className="flex h-full min-h-0 flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-        <p className="max-w-md text-muted-foreground">{t("guestProjectAuthRequired")}</p>
-        <Button onClick={handleGoToAuth}>{t("auth")}</Button>
       </div>
     );
   }

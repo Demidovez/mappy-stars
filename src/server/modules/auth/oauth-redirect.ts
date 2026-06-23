@@ -41,19 +41,32 @@ export function buildOAuthRedirectUrl(returnTo: string, params: Record<string, s
   return url.toString();
 }
 
-export function buildOAuthSuccessRedirect(returnTo: string, authOutcome?: OAuthRedirectOutcome): string {
+export function buildOAuthSuccessRedirect(
+  returnTo: string,
+  authOutcome?: OAuthRedirectOutcome,
+  pendingAction?: string,
+): string {
+  const pendingActionParam = pendingAction === "plus_checkout" ? pendingAction : undefined;
+
   if (authOutcome?.needsProfileName) {
-    return buildOAuthRedirectUrl(returnTo, { authOutcome: "needsProfileName" });
+    return buildOAuthRedirectUrl(returnTo, {
+      authOutcome: "needsProfileName",
+      pendingAction: pendingActionParam,
+    });
   }
 
   if (authOutcome?.existingAccount) {
     return buildOAuthRedirectUrl(returnTo, {
       authOutcome: "existingAccount",
       nameUpdated: authOutcome.nameUpdated ? "1" : undefined,
+      pendingAction: pendingActionParam,
     });
   }
 
-  return new URL(returnTo, getSiteUrl()).toString();
+  return buildOAuthRedirectUrl(returnTo, {
+    authOutcome: "authenticated",
+    pendingAction: pendingActionParam,
+  });
 }
 
 export function buildOAuthFailureRedirect(returnTo: string, authError: string): string {

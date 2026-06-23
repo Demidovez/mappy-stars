@@ -1,9 +1,11 @@
+import { Loader2Icon, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/entities/user";
 import {
+  createProject,
   deleteProject,
   duplicateEditorProject,
   getEditorState,
@@ -13,10 +15,12 @@ import {
 } from "@/shared/api";
 import { resolveApiErrorDescription, resolveApiErrorMessage } from "@/shared/lib/api-errors";
 import { useLocale } from "@/shared/lib/i18n";
+import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
 import { trackUmamiEvent } from "@/shared/lib/umami";
-import { Button, Card, CardContent, Skeleton } from "@/shared/ui";
-import { useAuthModal } from "@/widgets/auth-modal";
+import { Card, CardContent } from "@/shared/ui";
+import { PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
 
+import { EmptyProjectsIllustration } from "./EmptyProjectsIllustration";
 import { ProjectCard } from "./ProjectCard";
 import { ProjectDeleteDialog } from "./ProjectDeleteDialog";
 import { ProjectDescriptionDialog } from "./ProjectDescriptionDialog";
@@ -24,8 +28,7 @@ import { ProjectRenameDialog } from "./ProjectRenameDialog";
 
 export const ProjectsListContent = () => {
   const router = useRouter();
-  const { openAuthModal } = useAuthModal();
-  const { session, isLoading: authLoading } = useAuth();
+  const { session } = useAuth();
   const { t, locale } = useLocale();
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [loadedForUserId, setLoadedForUserId] = useState<null | string>(null);
@@ -39,6 +42,7 @@ export const ProjectsListContent = () => {
   const [duplicatingProjectId, setDuplicatingProjectId] = useState<null | string>(null);
   const [deleteTarget, setDeleteTarget] = useState<null | ProjectSummary>(null);
   const [deleteSaving, setDeleteSaving] = useState(false);
+  const [createPending, setCreatePending] = useState(false);
   const sessionUserId = session?.user.id;
   const isLoadingProjects = sessionUserId !== undefined && loadedForUserId !== sessionUserId;
 
@@ -66,10 +70,39 @@ export const ProjectsListContent = () => {
     };
   }, [sessionUserId]);
 
-  const handleNavigateToAuth = useCallback(() => {
-    trackUmamiEvent("auth_cta_click");
-    openAuthModal();
-  }, [openAuthModal]);
+  const handleCreateProject = useCallback(async () => {
+    if (createPending) {
+      return;
+    }
+
+    trackUmamiEvent("create_project_click", { source: "projects_list_header" });
+    setCreatePending(true);
+
+    try {
+      const project = await createProject();
+
+      try {
+        window.sessionStorage.setItem(LAST_EDITOR_PROJECT_ID_KEY, project.id);
+      } catch {
+        // ignore quota / private mode
+      }
+
+      trackUmamiEvent("project_created", { mode: "auth" });
+      router.push(`/projects/${project.id}`);
+    } catch (err) {
+      trackUmamiEvent("project_create_failed", { mode: "auth" });
+
+      toast.error(resolveApiErrorMessage(err, { locale, t }, "createProjectFailed"), {
+        description: resolveApiErrorDescription(err, { locale, t }, "createProjectFailed"),
+      });
+    } finally {
+      setCreatePending(false);
+    }
+  }, [createPending, locale, router, t]);
+
+  const handleCreateProjectHeaderClick = useCallback(() => {
+    void handleCreateProject();
+  }, [handleCreateProject]);
 
   const handleRenameDialogOpenChange = useCallback((open: boolean) => {
     if (!open) {
@@ -223,31 +256,14 @@ export const ProjectsListContent = () => {
     setDeleteTarget(project);
   }, []);
 
-  if (authLoading || isLoadingProjects) {
+  if (isLoadingProjects) {
     return (
-      <div className="h-full min-h-0 flex-1 overflow-y-auto scrollbar-thin">
-        <div className="mx-auto max-w-4xl space-y-8 p-6">
-          <div className="flex items-center justify-between gap-4">
-            <Skeleton className="h-10 w-48" />
-            <Skeleton className="h-10 w-36" />
-          </div>
-          <div className="space-y-4">
-            <Skeleton className="h-28 w-full rounded-lg" />
-            <Skeleton className="h-28 w-full rounded-lg" />
-            <Skeleton className="h-28 w-full rounded-lg" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!session) {
-    return (
-      <div className="h-full min-h-0 flex-1 overflow-y-auto scrollbar-thin">
-        <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-24 text-center">
-          <p className="text-muted-foreground">{t("authHint")}</p>
-          <Button onClick={handleNavigateToAuth}>{t("auth")}</Button>
-        </div>
+      <div
+        aria-label={t("loading")}
+        className="flex h-full min-h-0 flex-1 items-center justify-center overflow-y-auto scrollbar-thin"
+        role="status"
+      >
+        <Loader2Icon aria-hidden className="size-8 animate-spin text-muted-foreground motion-reduce:animate-none" />
       </div>
     );
   }
@@ -257,14 +273,22 @@ export const ProjectsListContent = () => {
       <div className="mx-auto max-w-4xl space-y-8 p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h1 className="text-3xl font-bold tracking-tight">{t("projects")}</h1>
-          <Button>{t("createProject")}</Button>
+          <PrimaryButton
+            className="h-10! min-w-0! px-6! text-base! font-medium!"
+            disabled={createPending}
+            loading={createPending}
+            onClick={handleCreateProjectHeaderClick}
+          >
+            <Plus aria-hidden className="size-4 shrink-0" />
+            {t("createProject")}
+          </PrimaryButton>
         </div>
 
         {projects.length === 0 ? (
-          <Card className="border-dashed">
-            <CardContent className="flex flex-col items-center gap-4 py-12 text-center">
-              <p className="text-muted-foreground">{t("emptyProjects")}</p>
-              <Button variant="outline">{t("createFirstProject")}</Button>
+          <Card className="rounded-[50px] border-0 shadow-none ring-0">
+            <CardContent className="flex flex-col items-center gap-6 py-12 text-center">
+              <p className="text-lg text-muted-foreground">{t("emptyProjects")}</p>
+              <EmptyProjectsIllustration className="h-auto w-40 text-muted-foreground/35" />
             </CardContent>
           </Card>
         ) : (

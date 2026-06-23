@@ -13,6 +13,8 @@ export interface OAuthStatePayload {
   displayName?: string;
   /** Random anti-CSRF nonce, echoed back via Appwrite's success URL `state` param. */
   nonce?: string;
+  /** Resume client flow after OAuth, e.g. Plus checkout. */
+  pendingAction?: "plus_checkout";
 }
 
 /** Random URL-safe nonce that binds an OAuth callback to the browser that started it. */
@@ -74,11 +76,16 @@ function decodePayload(encodedPayload: string): null | OAuthStatePayload {
       return null;
     }
 
+    if (record.pendingAction !== undefined && record.pendingAction !== "plus_checkout") {
+      return null;
+    }
+
     return {
       intent: record.intent,
       returnTo: record.returnTo,
       ...(record.displayName !== undefined ? { displayName: record.displayName } : {}),
       ...(record.nonce !== undefined ? { nonce: record.nonce } : {}),
+      ...(record.pendingAction !== undefined ? { pendingAction: record.pendingAction } : {}),
     };
   } catch {
     return null;

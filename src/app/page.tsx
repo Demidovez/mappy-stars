@@ -38,11 +38,17 @@ export default function HomePage() {
   const router = useRouter();
   const { session, getSessionSync } = useAuth();
   const { openAuthModal } = useAuthModal();
-  const { startPlusCheckout, plusCheckoutInProgress } = usePlusCheckout({ source: "pricing" });
   const [isHeroCreatePending, setIsHeroCreatePending] = useState(false);
   const [resourceLightboxSrc, setResourceLightboxSrc] = useState<null | string>(null);
   const [plusAlreadyActiveOpen, setPlusAlreadyActiveOpen] = useState(false);
   const [buyCreditsOpen, setBuyCreditsOpen] = useState(false);
+
+  const { proceedPlusPurchase, plusCheckoutInProgress } = usePlusCheckout({
+    onAlreadyActive: () => setPlusAlreadyActiveOpen(true),
+    registerPendingAction: true,
+    source: "pricing",
+  });
+
   const hasPlusPlan = userHasPlusPlan(session?.user.subscriptionTier);
 
   const closeResourceLightbox = useCallback(() => {
@@ -106,22 +112,10 @@ export default function HomePage() {
     [handleHeroCreateProject],
   );
 
-  const proceedPlusPurchase = useCallback(async () => {
-    const outcome = await startPlusCheckout();
-
-    if (outcome === "already_active") {
-      setPlusAlreadyActiveOpen(true);
-    }
-  }, [startPlusCheckout]);
-
   const handleChoosePlus = useCallback(async () => {
     if (!getSessionSync()) {
       openAuthModal({
-        onSuccess: () => {
-          window.setTimeout(() => {
-            void proceedPlusPurchase();
-          }, 0);
-        },
+        pendingAction: "plus_checkout",
       });
 
       return;

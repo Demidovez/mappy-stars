@@ -25,6 +25,10 @@ export function unregisterAuthSessionBridge(): void {
   refreshInFlight = null;
 }
 
+export async function whenAuthReady(): Promise<void> {
+  await getHandlers().whenReady();
+}
+
 function getHandlers(): AuthBridgeHandlers {
   if (!handlers) {
     throw new Error("Auth bridge is not registered");
