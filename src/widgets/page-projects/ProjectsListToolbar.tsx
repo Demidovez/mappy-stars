@@ -5,9 +5,9 @@ import { useLocale } from "@/shared/lib/i18n";
 import { type ProjectsListSortOption } from "@/shared/lib/projects-list-view";
 import { Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
 import {
-  MARKETING_DROPDOWN_SELECT_CONTENT_CLASS,
-  MARKETING_DROPDOWN_SELECT_ITEM_CLASS,
-} from "@/widgets/header/marketing-dropdown-styles";
+  APP_DROPDOWN_SELECT_CONTENT_CLASS,
+  APP_DROPDOWN_SELECT_ITEM_CLASS,
+} from "@/widgets/header/app-dropdown-styles";
 
 type ProjectsListToolbarProps = {
   noResultsLabel: string;
@@ -50,15 +50,15 @@ export const ProjectsListToolbar = ({
   return (
     <div className="space-y-3">
       <div className="rounded-2xl bg-card px-4 py-2">
-        <div className="flex items-center gap-3">
-          <div className="relative min-w-0 flex-1">
+        <div className="projects-list-toolbar__layout">
+          <div className="projects-list-toolbar__search">
             <Search
               aria-hidden
               className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
             />
             <Input
               aria-label={searchPlaceholder}
-              className="border-0 bg-transparent pr-10 pl-8 shadow-none focus-visible:border-transparent focus-visible:ring-0 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+              className="border-0 bg-transparent pr-10 pl-8 shadow-none focus-visible:border-transparent focus-visible:ring-0 dark:bg-transparent [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
               onChange={handleSearchChange}
               placeholder={searchPlaceholder}
               role="searchbox"
@@ -68,7 +68,7 @@ export const ProjectsListToolbar = ({
             {showClearSearch ? (
               <button
                 aria-label={t("projectsSearchClear")}
-                className="absolute top-1/2 right-1 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-[#00373e] transition-colors hover:bg-[#00373e]/10"
+                className="absolute top-1/2 right-1 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-foreground transition-colors hover:bg-foreground/10"
                 onClick={handleClearSearch}
                 type="button"
               >
@@ -77,27 +77,29 @@ export const ProjectsListToolbar = ({
             ) : null}
           </div>
 
-          <Select onValueChange={onSortOptionChange} value={sortOption}>
-            <SelectTrigger
-              aria-label={sortLabel}
-              className="h-auto w-auto min-w-0 shrink-0 justify-start gap-1 border-0 bg-transparent px-0 py-0 pl-0 pr-0 text-[15px] tracking-[0.5px] text-[#00373e] shadow-none focus-visible:border-transparent focus-visible:ring-0 [&_svg]:text-[#00373e]"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent
-              align="end"
-              className={MARKETING_DROPDOWN_SELECT_CONTENT_CLASS}
-              position="popper"
-              side="bottom"
-              sideOffset={8}
-            >
-              {sortOptions.map((option) => (
-                <SelectItem className={MARKETING_DROPDOWN_SELECT_ITEM_CLASS} key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="projects-list-toolbar__sort">
+            <Select onValueChange={onSortOptionChange} value={sortOption}>
+              <SelectTrigger
+                aria-label={sortLabel}
+                className="h-auto w-auto min-w-0 shrink-0 justify-start gap-1 border-0 bg-transparent px-0 py-0 pl-0 pr-0 text-[15px] tracking-[0.5px] text-foreground shadow-none focus-visible:border-transparent focus-visible:ring-0 dark:bg-transparent dark:hover:bg-transparent [&_svg]:text-foreground"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent
+                align="end"
+                className={APP_DROPDOWN_SELECT_CONTENT_CLASS}
+                position="popper"
+                side="bottom"
+                sideOffset={8}
+              >
+                {sortOptions.map((option) => (
+                  <SelectItem className={APP_DROPDOWN_SELECT_ITEM_CLASS} key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
       </div>
 

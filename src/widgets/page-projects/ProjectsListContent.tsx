@@ -1,4 +1,3 @@
-import { ArrowLeft, Loader2Icon, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -25,17 +24,19 @@ import {
   DEFAULT_PROJECTS_LIST_SORT,
   prepareProjectsList,
   type ProjectsListSortOption,
+  projectSummaryFromEditorDuplicate,
 } from "@/shared/lib/projects-list-view";
 import { trackUmamiEvent } from "@/shared/lib/umami";
-import { Button, Card, CardContent } from "@/shared/ui";
-import { PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
+import { Card, CardContent } from "@/shared/ui";
 
 import { EmptyProjectsIllustration } from "./EmptyProjectsIllustration";
 import { ProjectCard } from "./ProjectCard";
+import { ProjectCardSkeleton } from "./ProjectCardSkeleton";
 import { ProjectDeleteDialog } from "./ProjectDeleteDialog";
-import { ProjectDescriptionDialog } from "./ProjectDescriptionDialog";
 import { ProjectRenameDialog } from "./ProjectRenameDialog";
+import { ProjectsListHeader } from "./ProjectsListHeader";
 import { ProjectsListToolbar } from "./ProjectsListToolbar";
+import { ProjectsListToolbarSkeleton } from "./ProjectsListToolbarSkeleton";
 
 export const ProjectsListContent = () => {
   const router = useRouter();
@@ -56,9 +57,6 @@ export const ProjectsListContent = () => {
   const [renameTarget, setRenameTarget] = useState<null | ProjectSummary>(null);
   const [renameName, setRenameName] = useState("");
   const [renameSaving, setRenameSaving] = useState(false);
-  const [descriptionTarget, setDescriptionTarget] = useState<null | ProjectSummary>(null);
-  const [descriptionDraft, setDescriptionDraft] = useState("");
-  const [descriptionSaving, setDescriptionSaving] = useState(false);
   const [projectDialogError, setProjectDialogError] = useState<null | string>(null);
   const [duplicatingProjectId, setDuplicatingProjectId] = useState<null | string>(null);
   const [deleteTarget, setDeleteTarget] = useState<null | ProjectSummary>(null);
@@ -181,13 +179,6 @@ export const ProjectsListContent = () => {
     }
   }, []);
 
-  const handleDescriptionDialogOpenChange = useCallback((open: boolean) => {
-    if (!open) {
-      setDescriptionTarget(null);
-      setProjectDialogError(null);
-    }
-  }, []);
-
   const handleDeleteDialogOpenChange = useCallback((open: boolean) => {
     if (!open) {
       setDeleteTarget(null);
@@ -196,10 +187,6 @@ export const ProjectsListContent = () => {
 
   const handleRenameNameChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     setRenameName(event.target.value);
-  }, []);
-
-  const handleDescriptionDraftChange = useCallback((event: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setDescriptionDraft(event.target.value);
   }, []);
 
   const handleRenameCancelClick = useCallback(() => {
@@ -232,33 +219,6 @@ export const ProjectsListContent = () => {
       setRenameSaving(false);
     }
   }, [renameTarget, renameName, session, locale, t]);
-
-  const handleDescriptionCancelClick = useCallback(() => {
-    setDescriptionTarget(null);
-  }, []);
-
-  const handleDescriptionSaveClick = useCallback(async () => {
-    if (!session || !descriptionTarget) {
-      return;
-    }
-
-    setDescriptionSaving(true);
-    setProjectDialogError(null);
-
-    try {
-      const updated = await updateProject(descriptionTarget.id, {
-        description: descriptionDraft.trim() || "",
-      });
-
-      setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
-      trackUmamiEvent("project_description_save", { source: "projects_list" });
-      setDescriptionTarget(null);
-    } catch (err) {
-      setProjectDialogError(resolveApiErrorMessage(err, { locale, t }, "projectUpdateFailed"));
-    } finally {
-      setDescriptionSaving(false);
-    }
-  }, [descriptionTarget, descriptionDraft, session, locale, t]);
 
   const handleDeleteCancelClick = useCallback(() => {
     setDeleteTarget(null);
@@ -297,8 +257,8 @@ export const ProjectsListContent = () => {
         const copyLabel = locale === "ru" ? `Копия: ${source.name}` : `Copy of ${source.name}`;
         const duplicated = await duplicateEditorProject(source, copyLabel);
 
+        setProjects((prev) => [...prev, projectSummaryFromEditorDuplicate(duplicated, project)]);
         trackUmamiEvent("project_duplicate", { source: "list" });
-        router.push(`/projects/${duplicated.id}`);
       } catch (err) {
         toast.error(resolveApiErrorMessage(err, { locale, t }, "duplicateProjectFailed"), {
           description: resolveApiErrorDescription(err, { locale, t }, "duplicateProjectFailed"),
@@ -307,18 +267,12 @@ export const ProjectsListContent = () => {
         setDuplicatingProjectId(null);
       }
     },
-    [locale, router, t],
+    [locale, t],
   );
 
   const handleCardRename = useCallback((project: ProjectSummary) => {
     setRenameTarget(project);
     setRenameName(project.name);
-    setProjectDialogError(null);
-  }, []);
-
-  const handleCardEditDescription = useCallback((project: ProjectSummary) => {
-    setDescriptionTarget(project);
-    setDescriptionDraft(project.description ?? "");
     setProjectDialogError(null);
   }, []);
 
@@ -329,37 +283,23 @@ export const ProjectsListContent = () => {
   return (
     <div className="h-full min-h-0 flex-1 overflow-y-auto scrollbar-thin">
       <div className="mx-auto max-w-6xl space-y-6 p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3">
-            {showBackToEditor ? (
-              <Button
-                aria-label={t("backToEditor")}
-                className="size-9 shrink-0 text-[#00373e] hover:bg-[#00373e]/10"
-                onClick={handleBackToEditor}
-                size="icon"
-                type="button"
-                variant="ghost"
-              >
-                <ArrowLeft aria-hidden className="size-5 shrink-0" strokeWidth={2.5} />
-              </Button>
-            ) : null}
-            <h1 className="text-3xl font-bold tracking-tight">{t("projects")}</h1>
-          </div>
-          <PrimaryButton
-            className="h-10! min-w-0! px-6! text-base! font-medium!"
-            disabled={createPending}
-            loading={createPending}
-            onClick={handleCreateProjectHeaderClick}
-          >
-            <Plus aria-hidden className="size-4 shrink-0" />
-            {t("createProject")}
-          </PrimaryButton>
-        </div>
+        <ProjectsListHeader
+          createDisabled={isLoadingProjects}
+          createPending={createPending}
+          onBackToEditor={handleBackToEditor}
+          onCreateClick={handleCreateProjectHeaderClick}
+          showBackToEditor={showBackToEditor}
+        />
 
         {isLoadingProjects ? (
-          <div aria-label={t("loading")} className="flex min-h-[40vh] items-center justify-center" role="status">
-            <Loader2Icon aria-hidden className="size-8 animate-spin text-muted-foreground motion-reduce:animate-none" />
-          </div>
+          <>
+            <ProjectsListToolbarSkeleton />
+            <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: 6 }, (_, index) => (
+                <ProjectCardSkeleton key={index} />
+              ))}
+            </div>
+          </>
         ) : (
           <>
             {showProjectsToolbar ? (
@@ -385,20 +325,19 @@ export const ProjectsListContent = () => {
               </Card>
             ) : (
               <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
-                {visibleProjects.map((project) => (
+                {visibleProjects.map((project, index) => (
                   <ProjectCard
                     deleteLabel={t("deleteProject")}
                     deleteSaving={deleteSaving}
                     duplicateLabel={t("duplicateProject")}
                     duplicatingProjectId={duplicatingProjectId}
-                    editDescriptionLabel={t("editProjectDescription")}
                     key={project.id}
                     lastSavedLabel={t("lastSaved")}
                     menuAriaLabel={t("projectMenuAriaLabel")}
                     onDelete={handleCardDelete}
                     onDuplicate={handleCardDuplicate}
-                    onEditDescription={handleCardEditDescription}
                     onRename={handleCardRename}
+                    priority={index < 3}
                     project={project}
                     renameLabel={t("renameProject")}
                   />
@@ -417,17 +356,6 @@ export const ProjectsListContent = () => {
           onSave={handleRenameSaveClick}
           open={renameTarget !== null}
           saving={renameSaving}
-        />
-
-        <ProjectDescriptionDialog
-          draft={descriptionDraft}
-          error={projectDialogError}
-          onCancel={handleDescriptionCancelClick}
-          onDraftChange={handleDescriptionDraftChange}
-          onOpenChange={handleDescriptionDialogOpenChange}
-          onSave={handleDescriptionSaveClick}
-          open={descriptionTarget !== null}
-          saving={descriptionSaving}
         />
 
         <ProjectDeleteDialog

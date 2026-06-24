@@ -10,6 +10,7 @@ import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/shadcn/button";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/ui/shadcn/dialog";
 import { HeaderAuthControl } from "@/widgets/header/HeaderAuthControl";
+import { MARKETING_LIGHT_CLASS } from "@/widgets/header/marketing-light-class";
 
 const MOBILE_NAV_LINK_CLASS =
   "block cursor-pointer border-b-2 border-transparent py-3.5 text-[18px] font-normal tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:border-[#00373e] focus-visible:outline-none focus-visible:border-[#00373e]";
@@ -86,7 +87,8 @@ export const HomeMobileNav = () => {
         <DialogContent
           aria-describedby={undefined}
           className={cn(
-            "fixed inset-y-0 right-0 left-auto top-0 h-dvh max-h-dvh w-[min(100%,320px)] max-w-none translate-x-0 translate-y-0 gap-0 rounded-none rounded-l-[28px] border-0 border-l border-[#00373e]/12 bg-[#f7f6f4] p-0 ring-0 sm:max-w-none",
+            MARKETING_LIGHT_CLASS,
+            "fixed inset-y-0 right-0 left-auto top-0 h-dvh max-h-dvh w-[min(100%,320px)] max-w-none translate-x-0 translate-y-0 gap-0 rounded-none rounded-l-[28px] border-0 border-l border-[#00373e]/12 bg-[#f7f6f4] p-0 ring-0 sm:max-w-none dark:bg-[#f7f6f4]",
             "data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-right-4 data-open:zoom-in-100",
             "data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-right-4 data-closed:zoom-out-100",
           )}

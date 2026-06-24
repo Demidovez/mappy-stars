@@ -19,6 +19,7 @@ import { SectionViewTracker } from "@/shared/ui/SectionViewTracker";
 import { useAuthModal } from "@/widgets/auth-modal";
 import { BuyCreditsModal } from "@/widgets/editor/ui/BuyCreditsModal";
 import { MARKETING_HEADER_SCROLL_PT } from "@/widgets/header/marketing-layout";
+import { MARKETING_LIGHT_CLASS } from "@/widgets/header/marketing-light-class";
 import { CREAM } from "@/widgets/page-home/constants";
 import { AboutSection } from "@/widgets/page-home/sections/AboutSection";
 import { CommunitySection } from "@/widgets/page-home/sections/CommunitySection";
@@ -159,7 +160,12 @@ export default function HomePage() {
 
   return (
     <div
-      className={cn("min-h-screen overflow-x-clip text-[#00373e] antialiased", MARKETING_HEADER_SCROLL_PT)}
+      className={cn(
+        MARKETING_LIGHT_CLASS,
+        "min-h-screen overflow-x-clip text-[#00373e] antialiased",
+        MARKETING_HEADER_SCROLL_PT,
+      )}
+      data-marketing-light-page=""
       style={{ backgroundColor: CREAM }}
     >
       <SiteHeader />

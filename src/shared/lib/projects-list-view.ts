@@ -1,8 +1,27 @@
-import { type ProjectSummary } from "@/shared/api";
+import { type EditorProject, type ProjectSummary } from "@/shared/api";
 
 export type ProjectsListSortOption = "created-desc" | "name-asc" | "name-desc" | "updated-asc" | "updated-desc";
 
 export const DEFAULT_PROJECTS_LIST_SORT: ProjectsListSortOption = "updated-desc";
+
+export function projectSummaryFromEditorDuplicate(duplicated: EditorProject, source: ProjectSummary): ProjectSummary {
+  const timestamp = duplicated.updatedAt ?? duplicated.createdAt ?? new Date().toISOString();
+
+  return {
+    id: duplicated.id,
+    name: duplicated.name,
+    description: duplicated.description,
+    posterWidth: duplicated.posterWidth,
+    posterHeight: duplicated.posterHeight,
+    backgroundColor: duplicated.backgroundColor,
+    elementCount: duplicated.elements.length,
+    createdAt: duplicated.createdAt ?? timestamp,
+    updatedAt: duplicated.updatedAt ?? timestamp,
+    starMapDate: source.starMapDate,
+    starMapLat: source.starMapLat,
+    starMapLon: source.starMapLon,
+  };
+}
 
 export function filterProjectsByQuery(projects: ProjectSummary[], query: string): ProjectSummary[] {
   const normalizedQuery = query.trim().toLowerCase();
