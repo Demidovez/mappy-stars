@@ -68,7 +68,7 @@ async function guestJsonRequest<T>(path: string, guestToken: string, init: Reque
 function serializeEditorStateBody(project: EditorProject) {
   return {
     name: project.name,
-    description: project.description,
+    description: project.description ?? undefined,
     posterWidth: project.posterWidth,
     posterHeight: project.posterHeight,
     backgroundColor: project.backgroundColor,

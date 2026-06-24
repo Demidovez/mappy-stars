@@ -1,0 +1,22 @@
+export const APP_DIALOG_SHELL_CLASS =
+  "max-w-[480px] gap-8 rounded-[36px] border-0 bg-popover px-6 py-10 text-popover-foreground shadow-lg ring-0 sm:rounded-[50px] sm:px-8 sm:py-12";
+
+export const APP_DIALOG_TITLE_CLASS =
+  "text-balance text-3xl font-bold leading-tight tracking-[0.5px] text-foreground sm:text-4xl";
+
+export const APP_DIALOG_DESCRIPTION_CLASS =
+  "text-balance text-[17px] font-normal leading-snug tracking-[0.3px] text-muted-foreground";
+
+export const APP_DIALOG_LABEL_CLASS = "text-[15px] font-medium tracking-[0.2px] text-foreground";
+
+export const APP_DIALOG_INPUT_CLASS =
+  "h-[52px] rounded-[20px] border-border bg-background px-4 text-[17px] font-normal tracking-[0.3px] text-foreground shadow-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 md:text-[17px] dark:bg-input/30";
+
+export const APP_DIALOG_CANCEL_BUTTON_CLASS =
+  "inline-flex h-[54px] w-full min-w-0 cursor-pointer items-center justify-center rounded-[100px] bg-muted px-8 text-[17px] font-semibold tracking-[0.5px] text-foreground transition-colors duration-200 ease-out hover:bg-muted/80 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-60";
+
+export const APP_DIALOG_PRIMARY_BUTTON_CLASS =
+  "inline-flex h-[54px] w-full min-w-0 cursor-pointer items-center justify-center rounded-[100px] bg-primary px-8 text-[17px] font-semibold tracking-[0.5px] text-primary-foreground transition-colors duration-200 ease-out hover:bg-primary/90 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-60";
+
+export const APP_DIALOG_DESTRUCTIVE_BUTTON_CLASS =
+  "inline-flex h-[54px] w-full min-w-0 cursor-pointer items-center justify-center rounded-[100px] bg-destructive/10 px-8 text-[17px] font-semibold tracking-[0.5px] text-destructive transition-colors duration-200 ease-out hover:bg-destructive/15 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-60";

@@ -20,9 +20,10 @@ import { UserAvatar } from "@/shared/ui/UserAvatar";
 import { AccountBillingMenuItem } from "./AccountBillingMenuItem";
 import { AccountMenuDialogs } from "./AccountMenuDialogs";
 import { AccountMenuUserLabel } from "./AccountMenuUserLabel";
+import { APP_DROPDOWN_PANEL_CLASS, APP_DROPDOWN_SEPARATOR_CLASS } from "./app-dropdown-styles";
 import {
-  accountMenuItemClass,
   getAccountMenuContentOffset,
+  getAccountMenuItemClass,
   getAccountMenuPlacementStyles,
   useAccountMenuOpenChangeHandler,
 } from "./header-account-menu-placement";
@@ -52,6 +53,10 @@ export const HeaderAccountMenu = ({
   const hasPlusPlan = userHasPlusPlan(user.subscriptionTier);
   const { avatarClassName, avatarSize, triggerClassName } = getAccountMenuPlacementStyles(placement);
   const { collisionPadding, sideOffset } = getAccountMenuContentOffset(menuSide);
+  const isMarketingMenu = placement === "header";
+  const menuPanelClass = isMarketingMenu ? MARKETING_DROPDOWN_PANEL_CLASS : APP_DROPDOWN_PANEL_CLASS;
+  const menuSeparatorClass = isMarketingMenu ? MARKETING_DROPDOWN_SEPARATOR_CLASS : APP_DROPDOWN_SEPARATOR_CLASS;
+  const menuItemClass = getAccountMenuItemClass(placement);
 
   const closeAccountMenu = useCallback(() => {
     setMenuOpen(false);
@@ -111,10 +116,7 @@ export const HeaderAccountMenu = ({
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align={menuAlign}
-          className={cn(
-            MARKETING_DROPDOWN_PANEL_CLASS,
-            "flex w-64 min-w-[240px] flex-col gap-0.5 text-[#00373e] ring-0",
-          )}
+          className={cn(menuPanelClass, "flex w-64 min-w-[240px] flex-col gap-0.5 ring-0")}
           collisionPadding={collisionPadding}
           onCloseAutoFocus={handleCloseAutoFocus}
           side={menuSide}
@@ -128,37 +130,34 @@ export const HeaderAccountMenu = ({
             planLabel={t("plan")}
             secondaryEmail={secondaryEmail}
             subscriptionTier={user.subscriptionTier}
+            variant={isMarketingMenu ? "marketing" : "app"}
           />
-          <DropdownMenuSeparator className={MARKETING_DROPDOWN_SEPARATOR_CLASS} />
-          <DropdownMenuItem
-            className={accountMenuItemClass}
-            disabled={createPending}
-            onSelect={handleCreateProjectSelect}
-          >
+          <DropdownMenuSeparator className={menuSeparatorClass} />
+          <DropdownMenuItem className={menuItemClass} disabled={createPending} onSelect={handleCreateProjectSelect}>
             {createPending ? <Loader2 className="animate-spin" /> : <Plus />}
             {t("accountMenuCreateProject")}
           </DropdownMenuItem>
-          <DropdownMenuItem className={accountMenuItemClass} onSelect={handleOpenProjects}>
+          <DropdownMenuItem className={menuItemClass} onSelect={handleOpenProjects}>
             <FolderOpen />
             {t("accountMenuOpenProjects")}
           </DropdownMenuItem>
           <AccountBillingMenuItem
             buyCreditsLabel={t("accountMenuBuyCredits")}
-            className={accountMenuItemClass}
+            className={menuItemClass}
             disabled={createPending || (!hasPlusPlan && plusCheckoutInProgress)}
             getPlusPlanLabel={t("accountMenuGetPlusPlan")}
             hasPlusPlan={hasPlusPlan}
             onSelect={handleBillingMenuSelect}
             plusCheckoutInProgress={plusCheckoutInProgress}
           />
-          <DropdownMenuItem className={accountMenuItemClass} onSelect={handleOpenSettings}>
+          <DropdownMenuItem className={menuItemClass} onSelect={handleOpenSettings}>
             <Settings />
             {t("userSettings")}
           </DropdownMenuItem>
-          <DropdownMenuSeparator className={MARKETING_DROPDOWN_SEPARATOR_CLASS} />
+          <DropdownMenuSeparator className={menuSeparatorClass} />
           <DropdownMenuItem
             className={cn(
-              accountMenuItemClass,
+              menuItemClass,
               "text-destructive focus:bg-destructive/10 focus:text-destructive data-highlighted:bg-destructive/10 data-highlighted:text-destructive hover:bg-destructive/10 [&_svg]:text-destructive",
             )}
             onSelect={handleOpenLogout}

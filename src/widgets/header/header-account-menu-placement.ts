@@ -4,16 +4,29 @@ import { useCallback } from "react";
 
 import { cn } from "@/shared/lib/utils";
 
+import { APP_DROPDOWN_ITEM_CLASS, APP_DROPDOWN_ITEM_INTERACTION_CLASS } from "./app-dropdown-styles";
 import { accountIconClass, workspaceRailAccountIconClass } from "./header-auth-constants";
 import { MARKETING_DROPDOWN_ITEM_CLASS, MARKETING_DROPDOWN_ITEM_INTERACTION_CLASS } from "./marketing-dropdown-styles";
 
 import type { AccountMenuPlacement, HeaderAccountMenuProps } from "./header-account-menu-types";
 
-export const accountMenuItemClass = cn(
+const marketingAccountMenuItemClass = cn(
   MARKETING_DROPDOWN_ITEM_CLASS,
   "flex cursor-pointer items-center gap-2 outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   MARKETING_DROPDOWN_ITEM_INTERACTION_CLASS,
 );
+
+const appAccountMenuItemClass = cn(
+  APP_DROPDOWN_ITEM_CLASS,
+  "flex cursor-pointer items-center gap-2 outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  APP_DROPDOWN_ITEM_INTERACTION_CLASS,
+);
+
+export const accountMenuItemClass = marketingAccountMenuItemClass;
+
+export function getAccountMenuItemClass(placement: AccountMenuPlacement) {
+  return placement === "header" ? marketingAccountMenuItemClass : appAccountMenuItemClass;
+}
 
 export function getAccountMenuPlacementStyles(placement: AccountMenuPlacement) {
   const isWorkspaceRail = placement === "workspace-rail";

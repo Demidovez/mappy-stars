@@ -3,16 +3,22 @@ import { useCallback } from "react";
 import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import {
-  Button,
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
   Input,
-  Label,
   PrimaryButtonContent,
 } from "@/shared/ui";
+import {
+  APP_DIALOG_CANCEL_BUTTON_CLASS,
+  APP_DIALOG_INPUT_CLASS,
+  APP_DIALOG_LABEL_CLASS,
+  APP_DIALOG_PRIMARY_BUTTON_CLASS,
+  APP_DIALOG_SHELL_CLASS,
+  APP_DIALOG_TITLE_CLASS,
+} from "@/widgets/header/app-dialog-styles";
 
 type ProjectRenameDialogProps = {
   error: null | string;
@@ -44,22 +50,45 @@ export const ProjectRenameDialog = ({
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent showCloseButton={!saving}>
-        <DialogHeader>
-          <DialogTitle>{t("renameProject")}</DialogTitle>
+      <DialogContent className={APP_DIALOG_SHELL_CLASS} showCloseButton={false}>
+        <DialogHeader className="gap-4 text-center sm:text-left">
+          <DialogTitle className={APP_DIALOG_TITLE_CLASS}>{t("renameProject")}</DialogTitle>
         </DialogHeader>
-        <div className="grid gap-2">
-          <Label htmlFor="project-rename-input">{t("projectName")}</Label>
-          <Input disabled={saving} id="project-rename-input" maxLength={120} onChange={onNameChange} value={name} />
+
+        <div className="flex flex-col gap-2 text-left">
+          <label className={APP_DIALOG_LABEL_CLASS} htmlFor="project-rename-input">
+            {t("projectName")}
+          </label>
+          <Input
+            className={APP_DIALOG_INPUT_CLASS}
+            disabled={saving}
+            id="project-rename-input"
+            maxLength={120}
+            onChange={onNameChange}
+            value={name}
+          />
         </div>
+
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
-        <DialogFooter>
-          <Button disabled={saving} onClick={onCancel} type="button" variant="outline">
+
+        <DialogFooter className="mx-auto flex w-full max-w-[420px] flex-col gap-3 sm:flex-row sm:justify-center">
+          <button
+            className={`${APP_DIALOG_CANCEL_BUTTON_CLASS} flex-1`}
+            disabled={saving}
+            onClick={onCancel}
+            type="button"
+          >
             {t("cancel")}
-          </Button>
-          <Button aria-busy={saving || undefined} disabled={!name.trim() || saving} onClick={handleSave} type="button">
+          </button>
+          <button
+            aria-busy={saving || undefined}
+            className={`${APP_DIALOG_PRIMARY_BUTTON_CLASS} flex-1`}
+            disabled={!name.trim() || saving}
+            onClick={handleSave}
+            type="button"
+          >
             <PrimaryButtonContent loading={saving}>{t("save")}</PrimaryButtonContent>
-          </Button>
+          </button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

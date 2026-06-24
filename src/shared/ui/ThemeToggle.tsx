@@ -51,13 +51,14 @@ export const ThemeToggle = ({
     return (
       <Button
         aria-hidden
-        className={className ?? "size-8 shrink-0 p-0"}
+        className={cn(className ?? "size-8 shrink-0 p-0", "disabled:opacity-100")}
         disabled
         size="icon"
+        tabIndex={-1}
         type="button"
         variant={variant}
       >
-        <Moon aria-hidden className={cn(iconClassName, "opacity-40")} />
+        <Moon aria-hidden className={iconClassName} />
       </Button>
     );
   }

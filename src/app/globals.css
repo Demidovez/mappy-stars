@@ -109,6 +109,8 @@
 
   --foreground: #00373e;
 
+  --skeleton: #7e7e7e;
+
   --card: #ffffff;
 
   --card-foreground: #00373e;
@@ -170,10 +172,95 @@
   --sidebar-ring: color-mix(in oklch, #00373e 28%, #f7f6f4);
 }
 
+/**
+ * Marketing surfaces stay on light tokens when `html.dark` is set (home page, portaled menus).
+ * Apply on the page shell and on dropdown/context-menu panels rendered in a portal.
+ */
+.marketing-light {
+  color-scheme: light;
+
+  --background: #f7f6f4;
+
+  --foreground: #00373e;
+
+  --skeleton: #7e7e7e;
+
+  --card: #ffffff;
+
+  --card-foreground: #00373e;
+
+  --popover: #ffffff;
+
+  --popover-foreground: #00373e;
+
+  --primary: #00373e;
+
+  --primary-foreground: #ffffff;
+
+  --secondary: #f4f4f2;
+
+  --secondary-foreground: #00373e;
+
+  --muted: #f4f4f2;
+
+  --muted-foreground: color-mix(in oklch, #00373e 68%, #f7f6f4);
+
+  --accent: #f4f4f2;
+
+  --accent-foreground: #00373e;
+
+  --destructive: oklch(0.577 0.245 27.325);
+
+  --border: color-mix(in oklch, #00373e 14%, #f7f6f4);
+
+  --input: color-mix(in oklch, #00373e 18%, #f7f6f4);
+
+  --ring: color-mix(in oklch, #00373e 30%, #f7f6f4);
+
+  --chart-1: oklch(0.87 0 0);
+
+  --chart-2: oklch(0.556 0 0);
+
+  --chart-3: oklch(0.439 0 0);
+
+  --chart-4: oklch(0.371 0 0);
+
+  --chart-5: oklch(0.269 0 0);
+
+  --radius: 0.625rem;
+
+  --sidebar: #ffffff;
+
+  --sidebar-foreground: #00373e;
+
+  --sidebar-primary: #00373e;
+
+  --sidebar-primary-foreground: #ffffff;
+
+  --sidebar-accent: #f4f4f2;
+
+  --sidebar-accent-foreground: #00373e;
+
+  --sidebar-border: color-mix(in oklch, #00373e 12%, #ffffff);
+
+  --sidebar-ring: color-mix(in oklch, #00373e 28%, #f7f6f4);
+}
+
+html.dark:has([data-marketing-light-page]) {
+  background-color: #f7f6f4;
+}
+
+html.dark:has([data-marketing-light-page]) body {
+  background-color: #f7f6f4;
+  color: #00373e;
+}
+
 .dark {
   --background: oklch(0.145 0 0);
 
   --foreground: oklch(0.985 0 0);
+
+  --skeleton: oklch(0.5 0 0);
 
   --card: oklch(0.205 0 0);
 
@@ -619,6 +706,79 @@
  */
 :lang(ru) .font-heading {
   font-family: "Orelega One", var(--font-sans);
+}
+
+.projects-list-toolbar__layout {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.projects-list-toolbar__search {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+}
+
+.projects-list-toolbar__sort {
+  flex-shrink: 0;
+  align-self: flex-end;
+}
+
+@media (min-width: 600px) {
+  .projects-list-toolbar__layout {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .projects-list-toolbar__search {
+    flex: 1;
+    width: auto;
+  }
+
+  .projects-list-toolbar__sort {
+    align-self: auto;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(100%);
+  }
+}
+
+[data-slot="skeleton"] {
+  overflow: hidden;
+  background-color: color-mix(in oklch, var(--skeleton) 7%, var(--card));
+  contain: paint;
+}
+
+[data-slot="skeleton"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in oklch, var(--skeleton) 2.5%, transparent) 45%,
+    color-mix(in oklch, var(--skeleton) 5%, transparent) 55%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: skeleton-shimmer 1.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="skeleton"]::after {
+    animation: none;
+    content: none;
+  }
 }
 
 /**

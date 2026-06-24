@@ -1,19 +1,18 @@
 "use client";
 
-import { Images, LayoutGrid, LogIn, PencilLine } from "lucide-react";
+import { Images, LayoutGrid, LogIn } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { useAuth } from "@/entities/user";
 import { UserImageGalleryDialog } from "@/features/user-image-gallery";
 import { useLocale } from "@/shared/lib/i18n";
-import { readLastEditorProjectId } from "@/shared/lib/last-editor-project-id";
 import { clearProjectsBackToEditorProjectId, markProjectsBackToEditor } from "@/shared/lib/projects-back-to-editor";
 import { useSyncProjectsBackToEditorNavigation } from "@/shared/lib/projects-back-to-editor.hooks";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
-import { Button, LocaleSwitcher, ThemeToggle, Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui";
+import { Button, LocaleSwitcher, Skeleton, ThemeToggle, Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui";
 import { useAuthModal } from "@/widgets/auth-modal";
 import { HeaderAccountMenu } from "@/widgets/header/HeaderAccountMenu";
 
@@ -24,7 +23,7 @@ const RAIL_TOOLTIP_DELAY_MS = 1000;
 export const AppSideRail = () => {
   const pathname = usePathname();
   const router = useRouter();
-  const { session, logout, isLoading: authLoading } = useAuth();
+  const { session, logout, isLoading: authLoading, authHint, isAuthHintReady } = useAuth();
   const { openAuthModal } = useAuthModal();
   const { t, locale, setLocale } = useLocale();
 
@@ -41,26 +40,11 @@ export const AppSideRail = () => {
     return segment.length > 0 && segment !== "projects" ? segment : null;
   }, [pathname]);
 
-  /** Session storage is unavailable on the server; reading it on first paint causes SSR/client markup mismatch. */
-  const [lastEditorProjectIdFromStorage, setLastEditorProjectIdFromStorage] = useState<null | string>(null);
-
-  useEffect(() => {
-    queueMicrotask(() => {
-      setLastEditorProjectIdFromStorage(readLastEditorProjectId());
-    });
-  }, []);
-
-  const editorHref = useMemo(() => {
-    if (editorProjectIdFromPath) {
-      return `/projects/${editorProjectIdFromPath}`;
-    }
-
-    return lastEditorProjectIdFromStorage ? `/projects/${lastEditorProjectIdFromStorage}` : null;
-  }, [editorProjectIdFromPath, lastEditorProjectIdFromStorage]);
-
   const projectsActive = pathname === "/projects";
-  const editorActive = Boolean(editorProjectIdFromPath);
   const [galleryOpen, setGalleryOpen] = useState(false);
+  const expectsAuthenticatedUser = authHint === "authenticated";
+  const galleryDisabled = authLoading || !session?.user;
+  const showAccountSkeleton = !isAuthHintReady || (authLoading && expectsAuthenticatedUser);
 
   const handleOpenGallery = useCallback(() => {
     trackUmamiEvent("gallery_open", { source: "side_rail" });
@@ -138,70 +122,29 @@ export const AppSideRail = () => {
           </TooltipTrigger>
           <TooltipContent side="right">{t("projects")}</TooltipContent>
         </Tooltip>
-
-        {editorHref ? (
-          <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
-            <TooltipTrigger asChild>
-              <Button
-                asChild
-                className={cn(navIconClass, editorActive && "bg-muted text-foreground")}
-                size="icon"
-                type="button"
-                variant="ghost"
-              >
-                <Link
-                  aria-current={editorActive ? "page" : undefined}
-                  aria-label={t("workspaceRailEditorAriaLabel")}
-                  data-umami-event="nav_editor"
-                  href={editorHref}
-                >
-                  <PencilLine aria-hidden className={railIconGlyphClass} />
-                </Link>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="right">{t("editor")}</TooltipContent>
-          </Tooltip>
-        ) : (
-          <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
-            <TooltipTrigger asChild>
-              <span className="inline-flex">
-                <Button
-                  aria-label={t("workspaceRailEditorDisabledAriaLabel")}
-                  className={cn(navIconClass, "pointer-events-none opacity-40")}
-                  disabled
-                  size="icon"
-                  type="button"
-                  variant="ghost"
-                >
-                  <PencilLine aria-hidden className={railIconGlyphClass} />
-                </Button>
-              </span>
-            </TooltipTrigger>
-            <TooltipContent side="right">{t("workspaceRailEditorDisabledTooltip")}</TooltipContent>
-          </Tooltip>
-        )}
       </div>
 
       <div className="min-h-0 flex-1" />
 
       <div className="flex flex-col items-center gap-2 px-1 py-2">
-        {session?.user ? (
-          <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
-            <TooltipTrigger asChild>
+        <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
+          <TooltipTrigger asChild>
+            <span className="inline-flex">
               <Button
+                aria-disabled={galleryDisabled}
                 aria-label={t("workspaceRailGalleryAriaLabel")}
-                className={railFooterIconClass}
-                onClick={handleOpenGallery}
+                className={cn(railFooterIconClass, galleryDisabled && "pointer-events-none")}
+                onClick={galleryDisabled ? undefined : handleOpenGallery}
                 size="icon"
                 type="button"
                 variant="ghost"
               >
                 <Images aria-hidden className={railIconGlyphClass} />
               </Button>
-            </TooltipTrigger>
-            <TooltipContent side="right">{t("workspaceRailGalleryTooltip")}</TooltipContent>
-          </Tooltip>
-        ) : null}
+            </span>
+          </TooltipTrigger>
+          <TooltipContent side="right">{t("workspaceRailGalleryTooltip")}</TooltipContent>
+        </Tooltip>
 
         <UserImageGalleryDialog onOpenChange={setGalleryOpen} open={Boolean(session?.user) && galleryOpen} />
 
@@ -222,8 +165,8 @@ export const AppSideRail = () => {
           variant="ghost"
         />
 
-        {authLoading ? (
-          <div className="size-9 shrink-0 rounded-full bg-muted/40" />
+        {showAccountSkeleton ? (
+          <Skeleton aria-hidden className="size-9 shrink-0 rounded-full" />
         ) : session?.user ? (
           <HeaderAccountMenu onLogout={logout} placement="workspace-rail" user={session.user} />
         ) : (

@@ -1,3 +1,4 @@
+import { cn } from "@/shared/lib/utils";
 import { PrimaryButtonContent } from "@/shared/ui";
 
 type PrimaryButtonProps = {
@@ -28,7 +29,10 @@ export const PrimaryButton = ({
   type = "button",
   ariaLabel,
 }: PrimaryButtonProps) => {
-  const classNameMerged = `relative inline-flex h-[54px] min-w-[160px] cursor-pointer items-center justify-center rounded-[100px] bg-[#00373e] px-10 text-[20px] font-semibold tracking-[0.5px] text-white transition-colors duration-200 ease-out hover:bg-[#0a4f58] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-60 ${className}`;
+  const classNameMerged = cn(
+    "relative inline-flex h-[54px] min-w-[160px] cursor-pointer items-center justify-center rounded-[100px] bg-[#00373e] px-10 text-[20px] font-semibold tracking-[0.5px] text-white transition-colors duration-200 ease-out hover:bg-[#0a4f58] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-60 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90",
+    className,
+  );
 
   if (href) {
     return (
