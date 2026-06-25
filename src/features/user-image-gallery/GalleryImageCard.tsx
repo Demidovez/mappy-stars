@@ -1,6 +1,6 @@
 import { ImageIcon, MoreVertical } from "lucide-react";
 import Image from "next/image";
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 
 import { fetchUserImageBlob } from "@/shared/api";
 import { trackUmamiEvent } from "@/shared/lib/umami";
@@ -50,8 +50,31 @@ export const GalleryImageCard = ({
   downloadLabel,
 }: GalleryImageCardProps) => {
   const extLabel = fileExtensionLabel(img.mimeType);
+  const suppressNextClickRef = useRef(false);
+
+  const armClickSuppression = useCallback(() => {
+    suppressNextClickRef.current = true;
+    window.setTimeout(() => {
+      suppressNextClickRef.current = false;
+    }, 0);
+  }, []);
+
+  const handleNestedMenuOpenChange = useCallback(
+    (open: boolean) => {
+      if (!open) {
+        armClickSuppression();
+      }
+    },
+    [armClickSuppression],
+  );
 
   const handleClick = useCallback(() => {
+    if (suppressNextClickRef.current) {
+      suppressNextClickRef.current = false;
+
+      return;
+    }
+
     if (onSelectImage) {
       trackUmamiEvent("gallery_image_select");
       onSelectImage(img.id);
@@ -120,7 +143,7 @@ export const GalleryImageCard = ({
   };
 
   return (
-    <ContextMenu>
+    <ContextMenu modal={false} onOpenChange={handleNestedMenuOpenChange}>
       <ContextMenuTrigger asChild>
         {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
         <div
@@ -163,7 +186,7 @@ export const GalleryImageCard = ({
               {img.displayName}
               {extLabel}
             </span>
-            <DropdownMenu>
+            <DropdownMenu modal={false} onOpenChange={handleNestedMenuOpenChange}>
               <DropdownMenuTrigger asChild>
                 <button
                   aria-label={menuAriaLabel}

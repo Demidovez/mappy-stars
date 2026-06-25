@@ -15,6 +15,7 @@ const MIME_TO_EXT: Record<string, string> = {
   "image/png": "png",
   "image/webp": "webp",
   "image/gif": "gif",
+  "image/svg+xml": "svg",
 };
 
 function hasPlusGalleryTier(tier: string | undefined): boolean {

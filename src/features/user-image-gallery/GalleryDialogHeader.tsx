@@ -36,7 +36,7 @@ export const GalleryDialogHeader = ({
         </DialogTitle>
         <div className="ml-auto flex items-center gap-2">
           <input
-            accept="image/jpeg,image/png,image/webp,image/gif"
+            accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml,.svg"
             className="hidden"
             multiple
             onChange={onFileInputChange}
