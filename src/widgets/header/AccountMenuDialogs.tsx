@@ -5,12 +5,14 @@ import { Label } from "@/shared/ui/shadcn/label";
 import { ThemeToggle } from "@/shared/ui/ThemeToggle";
 import { BuyCreditsModal } from "@/widgets/editor/ui/BuyCreditsModal";
 import { PlusPlanAlreadyActiveDialog } from "@/widgets/page-home/ui/PlusPlanAlreadyActiveDialog";
+import { ProjectsPlusUpgradeDialog } from "@/widgets/page-projects/ProjectsPlusUpgradeDialog";
 
 type AccountMenuDialogsProps = {
   buyCreditsOpen: boolean;
   hasPlusPlan: boolean;
   logoutOpen: boolean;
   plusAlreadyActiveOpen: boolean;
+  projectsPlusUpgradeOpen: boolean;
   settingsDescription: string;
   settingsOpen: boolean;
   settingsThemeLabel: string;
@@ -22,6 +24,7 @@ type AccountMenuDialogsProps = {
   onLogoutOpenChange: (open: boolean) => void;
   onOpenBuyCredits: () => void;
   onPlusAlreadyActiveOpenChange: (open: boolean) => void;
+  onProjectsPlusUpgradeOpenChange: (open: boolean) => void;
   onSettingsOpenChange: (open: boolean) => void;
 };
 
@@ -34,8 +37,10 @@ export const AccountMenuDialogs = ({
   onLogoutOpenChange,
   onOpenBuyCredits,
   onPlusAlreadyActiveOpenChange,
+  onProjectsPlusUpgradeOpenChange,
   onSettingsOpenChange,
   plusAlreadyActiveOpen,
+  projectsPlusUpgradeOpen,
   settingsDescription,
   settingsOpen,
   settingsThemeLabel,
@@ -52,6 +57,8 @@ export const AccountMenuDialogs = ({
         onOpenChange={onPlusAlreadyActiveOpenChange}
         open={plusAlreadyActiveOpen}
       />
+
+      <ProjectsPlusUpgradeDialog onOpenChange={onProjectsPlusUpgradeOpenChange} open={projectsPlusUpgradeOpen} />
 
       <Dialog onOpenChange={onSettingsOpenChange} open={settingsOpen}>
         <DialogContent>

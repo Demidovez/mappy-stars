@@ -34,4 +34,8 @@ export const projects = {
   projectsSortNameAsc: "По имени (А–Я)",
   projectsSortNameDesc: "По имени (Я–А)",
   projectsSortCreatedDesc: "По дате создания (сначала новые)",
+  projectsPlusTitle: "Перейти на Plus",
+  projectsPlusDescription:
+    "Free plan включает 1 проект. Получите Plus для неограниченного числа проектов и всех премиум-функций.",
+  projectsPlusFeatUnlimited: "Неограниченное число проектов",
 };

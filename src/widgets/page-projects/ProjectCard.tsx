@@ -1,7 +1,7 @@
 import { EllipsisVerticalIcon, Loader2Icon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { type ProjectSummary } from "@/shared/api";
 import { formatCoordinatesInline } from "@/shared/lib/format-coordinates";
@@ -14,12 +14,10 @@ import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
-  ContextMenuSeparator,
   ContextMenuTrigger,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui";
 
@@ -35,6 +33,12 @@ import { PROJECT_CARD_MENU_PANEL_CLASS, ProjectCardActionsMenu } from "./Project
 
 const PROJECT_CARD_PREVIEW_PLACEHOLDER_SRC = "/examples/example-1.png";
 const PROJECT_CARD_MENU_COLLISION_PADDING = 16;
+
+const PROJECT_CARD_HOVER_INTERACTION_CLASS =
+  "transition-[transform_0.5s_cubic-bezier(0.16,1,0.3,1),box-shadow_0.4s_cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-[0_10px_28px_-14px_rgba(0,55,62,0.14)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none";
+
+const PROJECT_CARD_ELEVATED_CLASS =
+  "-translate-y-1 shadow-[0_10px_28px_-14px_rgba(0,55,62,0.14)] motion-reduce:translate-y-0 motion-reduce:shadow-none";
 
 type ProjectCardProps = {
   deleteLabel: string;
@@ -69,6 +73,9 @@ export const ProjectCard = ({
   menuAriaLabel,
 }: ProjectCardProps) => {
   const { locale } = useLocale();
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [contextMenuOpen, setContextMenuOpen] = useState(false);
+  const isMenuActive = dropdownOpen || contextMenuOpen;
 
   const starMapDateLabel = useMemo(() => {
     if (!project.starMapDate) {
@@ -134,12 +141,13 @@ export const ProjectCard = ({
   };
 
   return (
-    <ContextMenu>
+    <ContextMenu onOpenChange={setContextMenuOpen}>
       <ContextMenuTrigger asChild>
         <article
           className={cn(
             PROJECT_CARD_ARTICLE_CLASS,
-            "transition-[transform_0.5s_cubic-bezier(0.16,1,0.3,1),box-shadow_0.4s_cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-[0_10px_28px_-14px_rgba(0,55,62,0.14)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:shadow-none",
+            PROJECT_CARD_HOVER_INTERACTION_CLASS,
+            isMenuActive && PROJECT_CARD_ELEVATED_CLASS,
             className,
           )}
         >
@@ -163,7 +171,7 @@ export const ProjectCard = ({
                 />
               </div>
             ) : (
-              <DropdownMenu>
+              <DropdownMenu onOpenChange={setDropdownOpen}>
                 <DropdownMenuTrigger asChild>
                   <Button
                     aria-label={menuAriaLabel}
@@ -182,11 +190,7 @@ export const ProjectCard = ({
                   collisionPadding={PROJECT_CARD_MENU_COLLISION_PADDING}
                   sideOffset={8}
                 >
-                  <ProjectCardActionsMenu
-                    {...actionsMenuProps}
-                    MenuItem={DropdownMenuItem}
-                    MenuSeparator={DropdownMenuSeparator}
-                  />
+                  <ProjectCardActionsMenu {...actionsMenuProps} MenuItem={DropdownMenuItem} />
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
@@ -216,6 +220,9 @@ export const ProjectCard = ({
                   alt=""
                   className="object-cover"
                   fill
+                  // Shared static placeholder: every card uses the same src, and Next.js dev LCP
+                  // tracking keeps one entry per optimized URL — a later lazy card overwrites eager.
+                  loading="eager"
                   priority={priority}
                   sizes="(max-width: 640px) 50vw, (max-width: 1280px) 33vw, 25vw"
                   src={PROJECT_CARD_PREVIEW_PLACEHOLDER_SRC}
@@ -231,7 +238,7 @@ export const ProjectCard = ({
         className={PROJECT_CARD_MENU_PANEL_CLASS}
         collisionPadding={PROJECT_CARD_MENU_COLLISION_PADDING}
       >
-        <ProjectCardActionsMenu {...actionsMenuProps} MenuItem={ContextMenuItem} MenuSeparator={ContextMenuSeparator} />
+        <ProjectCardActionsMenu {...actionsMenuProps} MenuItem={ContextMenuItem} />
       </ContextMenuContent>
     </ContextMenu>
   );

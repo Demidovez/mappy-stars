@@ -239,19 +239,6 @@ export interface AuthResponse {
   authOutcome?: AuthOutcome;
 }
 
-/** Per-locale bullet lists in `changelog.json` (extend locales without schema change). */
-export type ChangelogLocalizedLists = Record<string, string[]>;
-
-export interface ChangelogRelease {
-  fixes: ChangelogLocalizedLists;
-  improvements: ChangelogLocalizedLists;
-  version: string;
-}
-
-export interface ChangelogResponse {
-  releases: ChangelogRelease[];
-}
-
 /** User-owned image in the gallery (`GET /user-images`). */
 export interface UserImageSummary {
   createdAt: string;

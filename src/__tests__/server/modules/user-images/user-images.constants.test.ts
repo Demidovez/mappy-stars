@@ -8,8 +8,8 @@ import {
 } from "@/server/modules/user-images/user-images.constants";
 
 describe("USER_IMAGE_MAX_BYTES", () => {
-  it("is 50 MiB", () => {
-    expect(USER_IMAGE_MAX_BYTES).toBe(50 * 1024 * 1024);
+  it("is 300 MiB (Plus plan ceiling)", () => {
+    expect(USER_IMAGE_MAX_BYTES).toBe(300 * 1024 * 1024);
   });
 });
 

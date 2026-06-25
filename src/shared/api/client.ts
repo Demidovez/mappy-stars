@@ -1,10 +1,10 @@
 import { getApiBaseUrl } from "./api-base-url";
 import { authorizedFetch } from "./auth-bridge";
+import { readGalleryPreviewBrowserCache, resolveGalleryPreviewThumbResponse } from "./gallery-preview-browser-cache";
 import { ApiRequestError, toErrorMessage } from "./http-error";
 import {
   type ApiUser,
   type AuthResponse,
-  type ChangelogResponse,
   type EditorProject,
   type ExportJob,
   type OtpSendResponse,
@@ -247,18 +247,6 @@ export async function getEditorState(projectId: string) {
   return authorizedJsonRequest<EditorProject>(`/projects/${projectId}/editor-state`, { method: "GET" });
 }
 
-export async function getAppVersion() {
-  return publicJsonRequest<{ version: string }>("/health/version", {
-    method: "GET",
-  });
-}
-
-export async function getChangelog() {
-  return publicJsonRequest<ChangelogResponse>("/health/changelog", {
-    method: "GET",
-  });
-}
-
 export function getStarMapImage(projectId: string, updatedAt?: string) {
   return `${API_BASE_URL}/projects/${projectId}/star-map?v=${updatedAt || Date.now()}`;
 }
@@ -494,4 +482,28 @@ export async function fetchUserImageBlob(imageId: string): Promise<Blob> {
   }
 
   return response.blob();
+}
+
+export async function fetchUserImageThumbBlob(imageId: string): Promise<Blob> {
+  const cachedBlob = await readGalleryPreviewBrowserCache(imageId);
+
+  if (cachedBlob) {
+    return cachedBlob;
+  }
+
+  const response = await authorizedFetch(`${API_BASE_URL}/user-images/${imageId}/thumb`, {
+    method: "GET",
+    cache: "default",
+  });
+
+  return resolveGalleryPreviewThumbResponse(imageId, response);
+}
+
+/** Gallery grid preview: thumb when available, otherwise the original file. */
+export async function fetchUserImagePreviewBlob(imageId: string): Promise<Blob> {
+  try {
+    return await fetchUserImageThumbBlob(imageId);
+  } catch {
+    return fetchUserImageBlob(imageId);
+  }
 }

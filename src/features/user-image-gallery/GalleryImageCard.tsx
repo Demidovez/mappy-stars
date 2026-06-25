@@ -2,30 +2,33 @@ import { ImageIcon, MoreVertical } from "lucide-react";
 import Image from "next/image";
 import { useCallback } from "react";
 
+import { fetchUserImageBlob } from "@/shared/api";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
-  ContextMenuSeparator,
   ContextMenuTrigger,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui";
+import { APP_DROPDOWN_PANEL_CLASS } from "@/widgets/header/app-dropdown-styles";
 
-import { fileExtensionLabel } from "./image-helpers";
+import { GALLERY_MENU_PANEL_CLASS, GalleryImageActionsMenu } from "./GalleryImageActionsMenu";
+import { downloadFileName, fileExtensionLabel } from "./image-helpers";
 
 import type { UserImageSummary } from "@/shared/api/types";
 
 type GalleryImageCardProps = {
   deleteLabel: string;
+  downloadLabel: string;
   img: UserImageSummary;
   menuAriaLabel: string;
   onSelectImage: ((imageId: string) => void) | undefined;
+  previewLoading: boolean;
   previewSrc: string | undefined;
   renameLabel: string;
   onDelete: (img: UserImageSummary) => void;
@@ -36,6 +39,7 @@ type GalleryImageCardProps = {
 export const GalleryImageCard = ({
   img,
   previewSrc,
+  previewLoading,
   onSelectImage,
   onOpenChange,
   onRename,
@@ -43,6 +47,7 @@ export const GalleryImageCard = ({
   menuAriaLabel,
   renameLabel,
   deleteLabel,
+  downloadLabel,
 }: GalleryImageCardProps) => {
   const extLabel = fileExtensionLabel(img.mimeType);
 
@@ -85,12 +90,38 @@ export const GalleryImageCard = ({
     onDelete(img);
   }, [img, onDelete]);
 
+  const downloadImage = useCallback(async () => {
+    try {
+      const blob = await fetchUserImageBlob(img.id);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = downloadFileName(img.displayName, img.mimeType);
+      link.click();
+      URL.revokeObjectURL(url);
+      trackUmamiEvent("gallery_image_download");
+    } catch {
+      // Parent dialog shows global errors on load; download failures are rare.
+    }
+  }, [img.displayName, img.id, img.mimeType]);
+
+  const handleDownloadSelect = useCallback(() => {
+    void downloadImage();
+  }, [downloadImage]);
+
+  const menuProps = {
+    deleteLabel,
+    downloadLabel,
+    renameLabel,
+    onDelete: handleDeleteSelect,
+    onDownload: handleDownloadSelect,
+    onRename: handleRenameSelect,
+  };
+
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>
-        {/* role/tabIndex and the click+key handlers are all gated on the same
-            `onSelectImage`, so the element is always a proper button when
-            interactive — the rule just can't correlate the two conditionals. */}
         {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions */}
         <div
           aria-label={onSelectImage ? `${img.displayName}${extLabel}` : undefined}
@@ -104,12 +135,7 @@ export const GalleryImageCard = ({
           role={onSelectImage ? "button" : undefined}
           tabIndex={onSelectImage ? 0 : undefined}
         >
-          <div
-            className={cn(
-              "relative aspect-square w-full min-h-0 shrink-0 overflow-hidden rounded-lg border border-border bg-muted/40",
-              onSelectImage && "group-hover:border-primary/60",
-            )}
-          >
+          <div className="relative aspect-square w-full min-h-0 shrink-0 overflow-hidden rounded-lg bg-muted/40">
             {previewSrc ? (
               <Image
                 alt=""
@@ -120,6 +146,8 @@ export const GalleryImageCard = ({
                 src={previewSrc}
                 unoptimized
               />
+            ) : previewLoading ? (
+              <div className="absolute inset-0 animate-pulse bg-muted" />
             ) : (
               <div className="flex size-full items-center justify-center">
                 <ImageIcon aria-hidden className="size-10 text-muted-foreground/50" />
@@ -147,23 +175,15 @@ export const GalleryImageCard = ({
                   <MoreVertical aria-hidden className="size-3.5" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-32">
-                <DropdownMenuItem onSelect={handleRenameSelect}>{renameLabel}</DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={handleDeleteSelect} variant="destructive">
-                  {deleteLabel}
-                </DropdownMenuItem>
+              <DropdownMenuContent align="end" className={cn(APP_DROPDOWN_PANEL_CLASS, GALLERY_MENU_PANEL_CLASS)}>
+                <GalleryImageActionsMenu MenuItem={DropdownMenuItem} {...menuProps} />
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
         </div>
       </ContextMenuTrigger>
-      <ContextMenuContent>
-        <ContextMenuItem onSelect={handleRenameSelect}>{renameLabel}</ContextMenuItem>
-        <ContextMenuSeparator />
-        <ContextMenuItem onSelect={handleDeleteSelect} variant="destructive">
-          {deleteLabel}
-        </ContextMenuItem>
+      <ContextMenuContent className={cn(APP_DROPDOWN_PANEL_CLASS, GALLERY_MENU_PANEL_CLASS)}>
+        <GalleryImageActionsMenu MenuItem={ContextMenuItem} {...menuProps} />
       </ContextMenuContent>
     </ContextMenu>
   );

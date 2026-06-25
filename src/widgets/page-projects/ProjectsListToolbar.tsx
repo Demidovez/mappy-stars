@@ -88,6 +88,7 @@ export const ProjectsListToolbar = ({
               <SelectContent
                 align="end"
                 className={APP_DROPDOWN_SELECT_CONTENT_CLASS}
+                fitContent
                 position="popper"
                 side="bottom"
                 sideOffset={8}

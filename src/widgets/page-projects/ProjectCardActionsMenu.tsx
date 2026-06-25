@@ -5,7 +5,6 @@ import {
   APP_DROPDOWN_ITEM_CLASS,
   APP_DROPDOWN_ITEM_INTERACTION_CLASS,
   APP_DROPDOWN_PANEL_CLASS,
-  APP_DROPDOWN_SEPARATOR_CLASS,
 } from "@/widgets/header/app-dropdown-styles";
 
 import type { ComponentType, ReactNode } from "react";
@@ -31,17 +30,12 @@ type MenuItemProps = {
   onSelect?: (event: Event) => void;
 };
 
-type MenuSeparatorProps = {
-  className?: string;
-};
-
 type ProjectCardActionsMenuProps = {
   deleteLabel: string;
   deleteSaving: boolean;
   duplicateLabel: string;
   duplicatingProjectId: null | string;
   MenuItem: ComponentType<MenuItemProps>;
-  MenuSeparator: ComponentType<MenuSeparatorProps>;
   renameLabel: string;
   onDelete: () => void;
   onDuplicate: () => void;
@@ -50,7 +44,6 @@ type ProjectCardActionsMenuProps = {
 
 export const ProjectCardActionsMenu = ({
   MenuItem,
-  MenuSeparator,
   duplicateLabel,
   renameLabel,
   deleteLabel,
@@ -68,12 +61,10 @@ export const ProjectCardActionsMenu = ({
         <Copy aria-hidden className="size-4" />
         {duplicateLabel}
       </MenuItem>
-      <MenuSeparator className={APP_DROPDOWN_SEPARATOR_CLASS} />
       <MenuItem className={PROJECT_CARD_MENU_ITEM_CLASS} disabled={deleteSaving} onSelect={onRename}>
         <PencilLine aria-hidden className="size-4" />
         {renameLabel}
       </MenuItem>
-      <MenuSeparator className={APP_DROPDOWN_SEPARATOR_CLASS} />
       <MenuItem
         className={PROJECT_CARD_MENU_ITEM_DESTRUCTIVE_CLASS}
         disabled={duplicateDisabled}

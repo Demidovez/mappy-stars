@@ -8,6 +8,7 @@ import { createProject } from "@/shared/api";
 import { resolveApiErrorDescription, resolveApiErrorMessage } from "@/shared/lib/api-errors";
 import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
+import { isProjectQuotaExceededError } from "@/shared/lib/projects-limits";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
 import type { PlusCheckoutOutcome } from "@/shared/hooks/usePlusCheckout";
@@ -23,6 +24,7 @@ type UseHeaderAccountMenuActionsOptions = {
   setCreatePending: (pending: boolean) => void;
   setLogoutOpen: (open: boolean) => void;
   setPlusAlreadyActiveOpen: (open: boolean) => void;
+  setProjectsPlusUpgradeOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
   startPlusCheckout: () => Promise<PlusCheckoutOutcome>;
 };
@@ -38,6 +40,7 @@ export function useHeaderAccountMenuActions({
   setCreatePending,
   setLogoutOpen,
   setPlusAlreadyActiveOpen,
+  setProjectsPlusUpgradeOpen,
   setSettingsOpen,
   startPlusCheckout,
 }: UseHeaderAccountMenuActionsOptions) {
@@ -70,13 +73,30 @@ export function useHeaderAccountMenuActions({
     } catch (err) {
       trackUmamiEvent("project_create_failed", { mode: "auth" });
 
+      if (!hasPlusPlan && isProjectQuotaExceededError(err)) {
+        closeAccountMenu();
+        setProjectsPlusUpgradeOpen(true);
+
+        return;
+      }
+
       toast.error(resolveApiErrorMessage(err, { locale, t }, "createProjectFailed"), {
         description: resolveApiErrorDescription(err, { locale, t }, "createProjectFailed"),
       });
     } finally {
       setCreatePending(false);
     }
-  }, [analyticsSource, createPending, locale, router, setCreatePending, t]);
+  }, [
+    analyticsSource,
+    closeAccountMenu,
+    createPending,
+    hasPlusPlan,
+    locale,
+    router,
+    setCreatePending,
+    setProjectsPlusUpgradeOpen,
+    t,
+  ]);
 
   const handleGetPlusPlanCheckout = useCallback(async () => {
     const outcome = await startPlusCheckout();

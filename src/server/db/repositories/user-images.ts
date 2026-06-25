@@ -6,6 +6,11 @@ import { listAllRows } from "@/server/db/pagination";
 import { type AppwriteRow, mapRow, rowParsers, toRowData } from "@/server/db/rows";
 import { TableId } from "@/server/db/tables";
 
+import {
+  isThumbStorageFileIdColumnSupported,
+  markThumbStorageFileIdColumnUnsupported,
+} from "./user-images-thumb-column";
+
 import type { UserImageRow } from "@/server/db/types";
 
 function databaseId(): string {
@@ -20,6 +25,10 @@ function parseUserImage(row: AppwriteRow): UserImageRow {
     userId: String(row.userId ?? ""),
     displayName: String(row.displayName ?? ""),
     storageFileId: String(row.storageFileId ?? ""),
+    thumbStorageFileId:
+      row.thumbStorageFileId === null || row.thumbStorageFileId === undefined || row.thumbStorageFileId === ""
+        ? null
+        : String(row.thumbStorageFileId),
     mimeType: String(row.mimeType ?? ""),
     sizeBytes: Number(row.sizeBytes ?? 0),
     widthPx: row.widthPx === null || row.widthPx === undefined ? null : Number(row.widthPx),
@@ -27,6 +36,16 @@ function parseUserImage(row: AppwriteRow): UserImageRow {
     createdAt: rowParsers.parseDate(row.$createdAt),
     updatedAt: rowParsers.parseDate(row.$updatedAt),
   };
+}
+
+export async function countForUser(userId: string): Promise<number> {
+  const result = await getServerTablesDb().listRows({
+    databaseId: databaseId(),
+    tableId: TableId.userImages,
+    queries: [Query.equal("userId", userId), Query.limit(1)],
+  });
+
+  return result.total;
 }
 
 export async function listForUser(userId: string): Promise<UserImageRow[]> {
@@ -62,24 +81,70 @@ export async function insert(input: {
   storageFileId: string;
   userId: string;
   heightPx?: null | number;
+  thumbStorageFileId?: null | string;
   widthPx?: null | number;
 }): Promise<UserImageRow> {
   const now = new Date().toISOString();
+  const includeThumbColumn = isThumbStorageFileIdColumnSupported();
 
-  const row = await getServerTablesDb().createRow({
-    databaseId: databaseId(),
-    tableId: TableId.userImages,
-    rowId: ID.unique(),
-    data: toRowData({
-      ...input,
-      widthPx: input.widthPx ?? null,
-      heightPx: input.heightPx ?? null,
-      createdAt: now,
-      updatedAt: now,
-    }),
-  });
+  const createRow = async (withThumbColumn: boolean) =>
+    getServerTablesDb().createRow({
+      databaseId: databaseId(),
+      tableId: TableId.userImages,
+      rowId: ID.unique(),
+      data: toRowData({
+        userId: input.userId,
+        displayName: input.displayName,
+        storageFileId: input.storageFileId,
+        mimeType: input.mimeType,
+        sizeBytes: input.sizeBytes,
+        ...(withThumbColumn ? { thumbStorageFileId: input.thumbStorageFileId ?? null } : {}),
+        widthPx: input.widthPx ?? null,
+        heightPx: input.heightPx ?? null,
+        createdAt: now,
+        updatedAt: now,
+      }),
+    });
 
-  return parseUserImage(row);
+  try {
+    const row = await createRow(includeThumbColumn);
+
+    return parseUserImage(row);
+  } catch (error) {
+    if (!includeThumbColumn || !markThumbStorageFileIdColumnUnsupported(error)) {
+      throw error;
+    }
+
+    const row = await createRow(false);
+
+    return parseUserImage(row);
+  }
+}
+
+export async function updateThumbStorageFileId(imageId: string, thumbStorageFileId: string): Promise<UserImageRow> {
+  if (!isThumbStorageFileIdColumnSupported()) {
+    throw new Error("thumbStorageFileId column is not available");
+  }
+
+  try {
+    const row = await getServerTablesDb().updateRow({
+      databaseId: databaseId(),
+      tableId: TableId.userImages,
+      rowId: imageId,
+      data: toRowData({
+        thumbStorageFileId,
+        updatedAt: new Date(),
+      }),
+    });
+
+    return parseUserImage(row);
+  } catch (error) {
+    if (markThumbStorageFileIdColumnUnsupported(error)) {
+      throw new Error("thumbStorageFileId column is not available");
+    }
+
+    throw error;
+  }
 }
 
 export async function updateDisplayName(imageId: string, displayName: string): Promise<UserImageRow> {

@@ -49,6 +49,7 @@ export const HeaderAccountMenu = ({
   const [menuOpen, setMenuOpen] = useState(false);
   const [buyCreditsOpen, setBuyCreditsOpen] = useState(false);
   const [plusAlreadyActiveOpen, setPlusAlreadyActiveOpen] = useState(false);
+  const [projectsPlusUpgradeOpen, setProjectsPlusUpgradeOpen] = useState(false);
   const [createPending, setCreatePending] = useState(false);
   const hasPlusPlan = userHasPlusPlan(user.subscriptionTier);
   const { avatarClassName, avatarSize, triggerClassName } = getAccountMenuPlacementStyles(placement);
@@ -96,6 +97,7 @@ export const HeaderAccountMenu = ({
     setCreatePending,
     setLogoutOpen,
     setPlusAlreadyActiveOpen,
+    setProjectsPlusUpgradeOpen,
     setSettingsOpen,
     startPlusCheckout,
   });
@@ -178,8 +180,10 @@ export const HeaderAccountMenu = ({
         onLogoutOpenChange={setLogoutOpen}
         onOpenBuyCredits={handleOpenBuyCredits}
         onPlusAlreadyActiveOpenChange={setPlusAlreadyActiveOpen}
+        onProjectsPlusUpgradeOpenChange={setProjectsPlusUpgradeOpen}
         onSettingsOpenChange={setSettingsOpen}
         plusAlreadyActiveOpen={plusAlreadyActiveOpen}
+        projectsPlusUpgradeOpen={projectsPlusUpgradeOpen}
         settingsDescription={t("settingsDialogDescription")}
         settingsOpen={settingsOpen}
         settingsThemeLabel={t("settingsTheme")}

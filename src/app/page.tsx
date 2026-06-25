@@ -13,6 +13,7 @@ import { writeGuestProjectToken } from "@/shared/lib/guest-project-token";
 import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
 import { useSyncProjectsBackToEditorNavigation } from "@/shared/lib/projects-back-to-editor.hooks";
+import { isProjectQuotaExceededError } from "@/shared/lib/projects-limits";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import { SectionViewTracker } from "@/shared/ui/SectionViewTracker";
@@ -34,6 +35,7 @@ import { SiteHeader } from "@/widgets/page-home/sections/SiteHeader";
 import { TestimonialsSection } from "@/widgets/page-home/sections/TestimonialsSection";
 import { PlusPlanAlreadyActiveDialog } from "@/widgets/page-home/ui/PlusPlanAlreadyActiveDialog";
 import { ResourceExampleLightbox } from "@/widgets/page-home/ui/ResourceExampleLightbox";
+import { ProjectsPlusUpgradeDialog } from "@/widgets/page-projects/ProjectsPlusUpgradeDialog";
 
 export default function HomePage() {
   const { locale, t } = useLocale();
@@ -46,6 +48,7 @@ export default function HomePage() {
   const [isHeroCreatePending, setIsHeroCreatePending] = useState(false);
   const [resourceLightboxSrc, setResourceLightboxSrc] = useState<null | string>(null);
   const [plusAlreadyActiveOpen, setPlusAlreadyActiveOpen] = useState(false);
+  const [projectsPlusUpgradeOpen, setProjectsPlusUpgradeOpen] = useState(false);
   const [buyCreditsOpen, setBuyCreditsOpen] = useState(false);
 
   const { proceedPlusPurchase, plusCheckoutInProgress } = usePlusCheckout({
@@ -101,13 +104,19 @@ export default function HomePage() {
     } catch (err) {
       trackUmamiEvent("project_create_failed", { mode });
 
+      if (session && !hasPlusPlan && isProjectQuotaExceededError(err)) {
+        setProjectsPlusUpgradeOpen(true);
+
+        return;
+      }
+
       toast.error(resolveApiErrorMessage(err, { locale, t }, "createProjectFailed"), {
         description: resolveApiErrorDescription(err, { locale, t }, "createProjectFailed"),
       });
     } finally {
       setIsHeroCreatePending(false);
     }
-  }, [locale, router, session, t]);
+  }, [hasPlusPlan, locale, router, session, t]);
 
   const handleCreateProjectClick = useCallback(
     (source: string) => {
@@ -219,6 +228,8 @@ export default function HomePage() {
         onOpenChange={setPlusAlreadyActiveOpen}
         open={plusAlreadyActiveOpen}
       />
+
+      <ProjectsPlusUpgradeDialog onOpenChange={setProjectsPlusUpgradeOpen} open={projectsPlusUpgradeOpen} />
 
       {hasPlusPlan ? <BuyCreditsModal onOpenChange={setBuyCreditsOpen} open={buyCreditsOpen} /> : null}
     </div>

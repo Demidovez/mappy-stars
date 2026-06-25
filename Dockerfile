@@ -43,7 +43,6 @@ ENV PORT=3000
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/public ./public
-COPY --from=builder /app/changelog.json ./changelog.json
 # Star-map runtime assets (D3 libs, compiled engine, 43 MB astronomy data) and
 # native packages the tracer may miss. (outputFileTracingIncludes already pulls
 # most in; these COPYs are belt-and-suspenders.)

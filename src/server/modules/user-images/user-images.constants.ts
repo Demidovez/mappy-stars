@@ -1,5 +1,7 @@
-/** Maximum upload size per image (50 MiB). */
-export const USER_IMAGE_MAX_BYTES = 50 * 1024 * 1024;
+import { USER_IMAGE_PLUS_MAX_BYTES } from "./user-images-limits";
+
+/** Absolute maximum upload size per image (Plus plan ceiling). */
+export const USER_IMAGE_MAX_BYTES = USER_IMAGE_PLUS_MAX_BYTES;
 
 export const USER_IMAGE_ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 

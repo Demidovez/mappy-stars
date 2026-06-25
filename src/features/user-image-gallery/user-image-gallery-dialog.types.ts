@@ -1,0 +1,37 @@
+import type { UserImageSummary } from "@/shared/api/types";
+import type { ChangeEvent } from "react";
+
+export const GALLERY_SKELETON_COUNT = 8;
+
+export type UserImageGalleryDialogProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** When set, a left-click on an image picks it and closes the dialog (e.g. editor layer). */
+  onSelectImage?: (imageId: string) => void;
+};
+
+export type GalleryCardLabels = {
+  deleteLabel: string;
+  downloadLabel: string;
+  menuAriaLabel: string;
+  renameLabel: string;
+};
+
+export type GalleryDialogRenameState = {
+  open: boolean;
+  saving: boolean;
+  target: null | UserImageSummary;
+  value: string;
+  onCancel: () => void;
+  onInputChange: (event: ChangeEvent<HTMLInputElement>) => void;
+  onOpenChange: (open: boolean) => void;
+  onSave: () => void;
+};
+
+export type GalleryDialogDeleteState = {
+  loading: boolean;
+  open: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+  onOpenChange: (open: boolean) => void;
+};
