@@ -19,7 +19,7 @@ import {
 } from "@/shared/ui";
 
 import { InspectorCanvasSection } from "./InspectorCanvasSection";
-import { InspectorChangelogFooter } from "./InspectorChangelogFooter";
+import { InspectorFooter } from "./InspectorFooter";
 import { InspectorMultiSelectionBlock } from "./InspectorMultiSelectionBlock";
 import { InspectorSingleSelectionBlock } from "./InspectorSingleSelectionBlock";
 import {
@@ -231,7 +231,7 @@ export const InspectorPanel = ({
           </div>
         </ScrollArea>
 
-        <InspectorChangelogFooter saveFooterPending={saveFooterPending} user={user} />
+        <InspectorFooter saveFooterPending={saveFooterPending} user={user} />
       </div>
     </InspectorColorPickerSessionProvider>
   );

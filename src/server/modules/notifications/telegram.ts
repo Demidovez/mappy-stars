@@ -1,6 +1,11 @@
 import { getEnv } from "@/server/config/env";
+import { reportDeliveryFailure } from "@/shared/lib/sentry-report";
+
+import type { DeliveryResult } from "./delivery";
 
 const TELEGRAM_API_ORIGIN = "https://api.telegram.org";
+// Telegram rejects sendMessage payloads longer than 4096 chars.
+const TELEGRAM_MAX_LENGTH = 4096;
 
 export interface TelegramConfig {
   chatId: string;
@@ -24,25 +29,37 @@ export function escapeHtml(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-/**
- * Send a single message via the Telegram Bot API. Throws on any non-OK
- * response so callers can decide whether to surface the failure.
- */
-export async function sendTelegramMessage(config: TelegramConfig, text: string): Promise<void> {
-  const response = await fetch(`${TELEGRAM_API_ORIGIN}/bot${config.token}/sendMessage`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      chat_id: config.chatId,
-      text,
-      parse_mode: "HTML",
-      disable_web_page_preview: true,
-    }),
-  });
+/** Send a single HTML message via the Telegram Bot API. */
+export async function sendTelegramMessage(text: string): Promise<DeliveryResult> {
+  const config = getTelegramConfig();
 
-  if (!response.ok) {
-    const detail = await response.text().catch(() => "");
+  if (!config) {
+    return { ok: false, error: "config" };
+  }
 
-    throw new Error(`Telegram sendMessage failed (${response.status}): ${detail}`);
+  try {
+    const response = await fetch(`${TELEGRAM_API_ORIGIN}/bot${config.token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: config.chatId,
+        text: text.slice(0, TELEGRAM_MAX_LENGTH),
+        parse_mode: "HTML",
+        disable_web_page_preview: true,
+      }),
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      reportDeliveryFailure({ channel: "telegram", kind: "network" });
+
+      return { ok: false, error: "network" };
+    }
+
+    return { ok: true };
+  } catch {
+    reportDeliveryFailure({ channel: "telegram", kind: "network" });
+
+    return { ok: false, error: "network" };
   }
 }

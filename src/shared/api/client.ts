@@ -4,7 +4,6 @@ import { ApiRequestError, toErrorMessage } from "./http-error";
 import {
   type ApiUser,
   type AuthResponse,
-  type ChangelogResponse,
   type EditorProject,
   type ExportJob,
   type OtpSendResponse,
@@ -245,18 +244,6 @@ export async function updateProject(projectId: string, payload: { description?: 
 
 export async function getEditorState(projectId: string) {
   return authorizedJsonRequest<EditorProject>(`/projects/${projectId}/editor-state`, { method: "GET" });
-}
-
-export async function getAppVersion() {
-  return publicJsonRequest<{ version: string }>("/health/version", {
-    method: "GET",
-  });
-}
-
-export async function getChangelog() {
-  return publicJsonRequest<ChangelogResponse>("/health/changelog", {
-    method: "GET",
-  });
 }
 
 export function getStarMapImage(projectId: string, updatedAt?: string) {

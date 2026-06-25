@@ -1,16 +1,15 @@
 import { getEnv } from "@/server/config/env";
 import { ServiceUnavailableError } from "@/server/http/errors";
 import { API_ERROR } from "@/shared/lib/i18n/error-codes";
-import { reportDeliveryFailure } from "@/shared/lib/sentry-report";
 
-import { escapeHtml, getTelegramConfig, sendTelegramMessage } from "./telegram";
+import { combineDelivery } from "./delivery";
+import { sendContactEmail } from "./resend";
+import { escapeHtml, sendTelegramMessage } from "./telegram";
 
 /**
- * Notification layer. Email channels are still log-only stubs that never throw.
- * The contact form is delivered to a personal Telegram chat when
- * TELEGRAM_BOT_TOKEN + TELEGRAM_CONTACT_CHAT_ID are set; otherwise it falls back
- * to the log-only behaviour so local dev keeps working.
- * TODO: подключить реальную доставку email позже.
+ * Notification layer. The contact form is delivered to Telegram and/or email
+ * (Resend) when configured; either channel succeeding is enough. With no
+ * channels configured, contact submissions are log-only so local dev keeps working.
  */
 
 export async function sendWelcomeEmail(email: string, displayName?: null | string): Promise<void> {
@@ -30,17 +29,9 @@ export async function sendContactForm(payload: {
   message: string;
   locale?: "en" | "ru";
 }): Promise<void> {
-  const config = getTelegramConfig();
-
-  if (!config) {
-    console.warn("[notifications] contact form (no Telegram config, not delivered):", payload);
-
-    return;
-  }
-
   const source = getEnv("TELEGRAM_SOURCE_NAME") ?? "Unknown project";
 
-  const text = [
+  const telegramText = [
     `📬 <b>New contact message</b>`,
     `<b>Source:</b> ${escapeHtml(source)}`,
     `<b>Locale:</b> ${escapeHtml(payload.locale ?? "—")}`,
@@ -49,13 +40,32 @@ export async function sendContactForm(payload: {
     escapeHtml(payload.message),
   ].join("\n");
 
-  try {
-    await sendTelegramMessage(config, text);
-  } catch (err) {
-    // Surface the failure so the sender can retry instead of silently losing
-    // the message; keep the Telegram details server-side only.
-    console.error("[notifications] contact form Telegram delivery failed:", err);
-    reportDeliveryFailure({ channel: "telegram", kind: "network" });
-    throw new ServiceUnavailableError(API_ERROR.CONTACT_DELIVERY_FAILED);
+  const plainText = [
+    `📬 New contact message`,
+    `Source: ${source}`,
+    `Locale: ${payload.locale ?? "—"}`,
+    `Contact: ${payload.contact}`,
+    "",
+    payload.message,
+  ].join("\n");
+
+  const [telegram, mail] = await Promise.all([
+    sendTelegramMessage(telegramText),
+    sendContactEmail(`New contact message from ${source}`, plainText),
+  ]);
+
+  const result = combineDelivery(telegram, mail);
+
+  if (result.ok) {
+    return;
   }
+
+  if (result.error === "config") {
+    console.warn("[notifications] contact form (no delivery channels configured, not delivered):", payload);
+
+    return;
+  }
+
+  console.error("[notifications] contact form delivery failed on all configured channels");
+  throw new ServiceUnavailableError(API_ERROR.CONTACT_DELIVERY_FAILED);
 }
