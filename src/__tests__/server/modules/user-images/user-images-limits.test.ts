@@ -31,12 +31,10 @@ describe("user-images-limits", () => {
   it("returns tier-specific max count", () => {
     expect(maxImageCountForTier(SubscriptionTier.Free)).toBe(10);
     expect(maxImageCountForTier(SubscriptionTier.Plus)).toBe(1000);
-    expect(maxImageCountForTier(SubscriptionTier.Pro)).toBe(1000);
   });
 
   it("returns tier-specific max bytes", () => {
     expect(maxImageBytesForTier(SubscriptionTier.Free)).toBe(USER_IMAGE_FREE_MAX_BYTES);
     expect(maxImageBytesForTier(SubscriptionTier.Plus)).toBe(USER_IMAGE_PLUS_MAX_BYTES);
-    expect(maxImageBytesForTier(SubscriptionTier.Pro)).toBe(USER_IMAGE_PLUS_MAX_BYTES);
   });
 });

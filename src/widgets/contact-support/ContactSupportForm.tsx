@@ -8,18 +8,32 @@ import { resolveApiErrorDescription } from "@/shared/lib/api-errors";
 import { useLocale } from "@/shared/lib/i18n";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 import { trackUmamiEvent } from "@/shared/lib/umami";
-import { Input, PrimaryButtonContent, Textarea } from "@/shared/ui";
-import { inputLandingClass, primarySubmitClass } from "@/widgets/auth-modal/constants";
+import { PrimaryButtonContent } from "@/shared/ui";
+import {
+  inputLandingUnderlineClass,
+  primarySubmitClass,
+  textareaLandingUnderlineClass,
+} from "@/shared/ui/landing-form-classes";
 
 import { appendReportContext } from "./build-report-context";
 
+import type { ContactFormOrigin } from "@/shared/lib/contact-form-origin";
+
 type ContactSupportFormProps = {
-  defaultMessage: string;
+  defaultMessage?: string;
+  origin?: ContactFormOrigin;
   reportContext?: string;
+  source?: string;
   onOpenChange: (open: boolean) => void;
 };
 
-export const ContactSupportForm = ({ defaultMessage, onOpenChange, reportContext }: ContactSupportFormProps) => {
+export const ContactSupportForm = ({
+  defaultMessage = "",
+  onOpenChange,
+  origin,
+  reportContext,
+  source = "contact_dialog",
+}: ContactSupportFormProps) => {
   const fieldId = useId();
   const { locale, t } = useLocale();
   const [formContact, setFormContact] = useState("");
@@ -46,22 +60,23 @@ export const ContactSupportForm = ({ defaultMessage, onOpenChange, reportContext
       }
 
       setIsSubmitting(true);
-      trackUmamiEvent("contact_submit", { source: "error_page" });
+      trackUmamiEvent("contact_submit", { source });
 
       try {
         await submitContactMessage({
           contact,
           locale,
           message: appendReportContext(message, reportContext),
+          origin,
         });
-        trackUmamiEvent("contact_success", { source: "error_page" });
+        trackUmamiEvent("contact_success", { source });
         toast.success(t("homeContactSubmitSuccess"));
         setFormContact("");
         setFormMessage("");
         onOpenChange(false);
       } catch (error) {
-        trackUmamiEvent("contact_failed", { source: "error_page" });
-        reportUnexpectedError(error, { feature: "contact", surface: "client", source: "error_page" });
+        trackUmamiEvent("contact_failed", { source });
+        reportUnexpectedError(error, { feature: "contact", source, surface: "client" });
         toast.error(t("homeContactSubmitError"), {
           description: resolveApiErrorDescription(error, { locale, t }, "homeContactSubmitError"),
         });
@@ -69,18 +84,18 @@ export const ContactSupportForm = ({ defaultMessage, onOpenChange, reportContext
         setIsSubmitting(false);
       }
     },
-    [formContact, formMessage, locale, onOpenChange, reportContext, t],
+    [formContact, formMessage, locale, onOpenChange, origin, reportContext, source, t],
   );
 
   return (
-    <form className="mt-8 flex flex-col gap-4" onSubmit={handleSubmit}>
-      <div className="flex flex-col gap-2 text-left">
-        <label className="text-[15px] font-medium tracking-[0.2px]" htmlFor={`${fieldId}-contact`}>
+    <form className="mt-8 flex flex-col gap-6" onSubmit={handleSubmit}>
+      <div>
+        <label className="mb-2 block text-[17px] tracking-[0.5px] text-[#00373e]" htmlFor={`${fieldId}-contact`}>
           {t("homeFormContactLabel")}
         </label>
-        <Input
+        <input
           autoComplete="email"
-          className={inputLandingClass}
+          className={inputLandingUnderlineClass}
           disabled={isSubmitting}
           id={`${fieldId}-contact`}
           maxLength={100}
@@ -92,12 +107,12 @@ export const ContactSupportForm = ({ defaultMessage, onOpenChange, reportContext
         />
       </div>
 
-      <div className="flex flex-col gap-2 text-left">
-        <label className="text-[15px] font-medium tracking-[0.2px]" htmlFor={`${fieldId}-message`}>
+      <div>
+        <label className="mb-2 block text-[17px] tracking-[0.5px] text-[#00373e]" htmlFor={`${fieldId}-message`}>
           {t("homeFormMessageLabel")}
         </label>
-        <Textarea
-          className={`${inputLandingClass} min-h-[120px] resize-none py-3`}
+        <textarea
+          className={textareaLandingUnderlineClass}
           disabled={isSubmitting}
           id={`${fieldId}-message`}
           maxLength={3000}
@@ -107,17 +122,19 @@ export const ContactSupportForm = ({ defaultMessage, onOpenChange, reportContext
           rows={4}
           value={formMessage}
         />
-        <p className="text-sm tracking-[0.2px] text-[#00373e]/60">{t("homeFormMessageHint")}</p>
+        <p className="mt-2 text-sm tracking-[0.5px] text-[#00373e]/60">{t("homeFormMessageHint")}</p>
       </div>
 
-      <button
-        aria-busy={isSubmitting || undefined}
-        className={primarySubmitClass}
-        disabled={isSubmitting}
-        type="submit"
-      >
-        <PrimaryButtonContent loading={isSubmitting}>{t("homeBtnSend")}</PrimaryButtonContent>
-      </button>
+      <div className="pt-2">
+        <button
+          aria-busy={isSubmitting || undefined}
+          className={primarySubmitClass}
+          disabled={isSubmitting}
+          type="submit"
+        >
+          <PrimaryButtonContent loading={isSubmitting}>{t("homeBtnSend")}</PrimaryButtonContent>
+        </button>
+      </div>
     </form>
   );
 };

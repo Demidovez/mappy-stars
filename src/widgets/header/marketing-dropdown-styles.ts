@@ -1,4 +1,5 @@
 import { cn } from "@/shared/lib/utils";
+import { DROPDOWN_PANEL_SHADOW_CLASS } from "@/shared/ui/dropdown-panel-shadow";
 
 import { MARKETING_LIGHT_CLASS } from "./marketing-light-class";
 
@@ -6,7 +7,8 @@ export { MARKETING_LIGHT_CLASS } from "./marketing-light-class";
 
 export const MARKETING_DROPDOWN_PANEL_CLASS = cn(
   MARKETING_LIGHT_CLASS,
-  "rounded-[12px] bg-white p-1.5 text-[#00373e] shadow-[0_12px_40px_rgba(0,55,62,0.12)]",
+  "rounded-[12px] bg-white p-1.5 text-[#00373e]",
+  DROPDOWN_PANEL_SHADOW_CLASS,
 );
 
 export const MARKETING_DROPDOWN_LIST_CLASS = cn(MARKETING_DROPDOWN_PANEL_CLASS, "flex flex-col gap-0.5");

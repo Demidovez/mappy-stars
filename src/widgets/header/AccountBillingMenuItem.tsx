@@ -1,7 +1,9 @@
 "use client";
 
-import { Coins, Loader2, Sparkles } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
+import { CreditsIcon } from "@/shared/ui/CreditsIcon";
+import { PlusPlanIcon } from "@/shared/ui/PlusPlanIcon";
 import { DropdownMenuItem } from "@/shared/ui/shadcn/dropdown-menu";
 
 type AccountBillingMenuItemProps = {
@@ -23,10 +25,10 @@ const AccountBillingMenuIcon = ({
   }
 
   if (hasPlusPlan) {
-    return <Coins />;
+    return <CreditsIcon />;
   }
 
-  return <Sparkles />;
+  return <PlusPlanIcon className="ml-[-3px] mr-[-3px] size-[22px] shrink-0" />;
 };
 
 export const AccountBillingMenuItem = ({

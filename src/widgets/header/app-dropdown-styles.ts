@@ -1,6 +1,10 @@
 import { cn } from "@/shared/lib/utils";
+import { DROPDOWN_PANEL_SHADOW_CLASS } from "@/shared/ui/dropdown-panel-shadow";
 
-export const APP_DROPDOWN_PANEL_CLASS = "rounded-[12px] bg-popover p-1.5 text-popover-foreground shadow-md ring-0";
+export const APP_DROPDOWN_PANEL_CLASS = cn(
+  "rounded-[12px] bg-popover p-1.5 text-popover-foreground ring-0",
+  DROPDOWN_PANEL_SHADOW_CLASS,
+);
 
 export const APP_DROPDOWN_LIST_CLASS = cn(APP_DROPDOWN_PANEL_CLASS, "flex flex-col gap-0.5");
 

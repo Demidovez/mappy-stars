@@ -1,7 +1,6 @@
 export const SubscriptionTier = {
   Free: "FREE",
   Plus: "PLUS",
-  Pro: "PRO",
 } as const;
 export type SubscriptionTier = (typeof SubscriptionTier)[keyof typeof SubscriptionTier];
 

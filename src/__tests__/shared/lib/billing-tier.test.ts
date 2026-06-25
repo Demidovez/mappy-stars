@@ -47,7 +47,7 @@ describe("toSubscriptionTier", () => {
     expect(toSubscriptionTier("PLUS")).toBe("PLUS");
   });
 
-  it("returns PRO", () => {
-    expect(toSubscriptionTier("PRO")).toBe("PRO");
+  it("maps legacy PRO to FREE", () => {
+    expect(toSubscriptionTier("PRO")).toBe("FREE");
   });
 });

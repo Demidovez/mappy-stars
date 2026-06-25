@@ -45,7 +45,9 @@ export const ErrorPageSupportLink = ({ defaultMessage, digest, errorMessage }: E
         defaultMessage={defaultMessage}
         onOpenChange={setOpen}
         open={open}
+        origin="error_page"
         reportContext={reportContext}
+        source="error_page"
       />
     </>
   );

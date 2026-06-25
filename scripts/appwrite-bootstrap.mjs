@@ -160,7 +160,7 @@ async function bootstrapUsers(databaseId) {
   await ensureVarchar(databaseId, tableId, "displayName", 255, false);
   await ensureVarchar(databaseId, tableId, "avatarColor", 32, false);
   await ensureVarchar(databaseId, tableId, "avatarUrl", 2048, false);
-  await ensureEnum(databaseId, tableId, "subscriptionTier", ["FREE", "PLUS", "PRO"], true);
+  await ensureEnum(databaseId, tableId, "subscriptionTier", ["FREE", "PLUS"], true);
   await ensureInteger(databaseId, tableId, "credits", true);
   await ensureDatetime(databaseId, tableId, "promoCodeActivatedAt", false);
   await ensureDatetime(databaseId, tableId, "createdAt", true);
@@ -255,7 +255,7 @@ async function bootstrapSubscriptions(databaseId) {
 
   await ensureTable(databaseId, tableId, "Subscriptions");
   await ensureVarchar(databaseId, tableId, "userId", 64, true);
-  await ensureEnum(databaseId, tableId, "tier", ["FREE", "PLUS", "PRO"], true);
+  await ensureEnum(databaseId, tableId, "tier", ["FREE", "PLUS"], true);
   await ensureVarchar(databaseId, tableId, "status", 32, true);
   await ensureVarchar(databaseId, tableId, "source", 64, true);
   await ensureVarchar(databaseId, tableId, "promoCode", 64, false);

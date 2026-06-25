@@ -11,7 +11,7 @@ Key files:
 
 ## Tiers
 
-`FREE` (default) and `PLUS` (`SubscriptionTier` in `common/enums.ts`). Plus is granted by a **one-time** Freemius purchase ($19 → 5000 credits + `PLUS` tier). `PRO` exists in the schema but is not sold via the app.
+`FREE` (default) and `PLUS` (`SubscriptionTier` in `common/enums.ts`). Plus is granted by a **one-time** Freemius purchase ($19 → 5000 credits + `PLUS` tier).
 
 Export is gated by **credits** (200 per download), not tier — see `05-export.md`.
 

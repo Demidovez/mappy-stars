@@ -9,6 +9,8 @@ export const common = {
   retry: "Retry",
   closeNotification: "Close",
   plan: "Plan",
+  inspectorContactSupport: "Support",
+  inspectorContactSupportAriaLabel: "Contact support",
   currentPlan: "Current plan",
   userProfile: "Profile",
   userSettings: "Settings",

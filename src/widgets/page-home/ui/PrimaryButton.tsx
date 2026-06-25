@@ -1,3 +1,5 @@
+import { type ComponentPropsWithoutRef, forwardRef } from "react";
+
 import { cn } from "@/shared/lib/utils";
 import { PrimaryButtonContent } from "@/shared/ui";
 
@@ -13,22 +15,25 @@ type PrimaryButtonProps = {
   href?: string;
   /** Keeps button width while showing a centered spinner over invisible label text. */
   loading?: boolean;
-  onClick?: React.MouseEventHandler<HTMLButtonElement>;
   type?: "button" | "submit";
-};
+} & Omit<ComponentPropsWithoutRef<"button">, "children" | "className" | "type">;
 
-export const PrimaryButton = ({
-  children,
-  className = "",
-  disabled = false,
-  loading = false,
-  onClick,
-  href,
-  external = false,
-  dataUmamiEvent,
-  type = "button",
-  ariaLabel,
-}: PrimaryButtonProps) => {
+export const PrimaryButton = forwardRef<HTMLButtonElement, PrimaryButtonProps>(function PrimaryButton(
+  {
+    children,
+    className = "",
+    disabled = false,
+    loading = false,
+    onClick,
+    href,
+    external = false,
+    dataUmamiEvent,
+    type = "button",
+    ariaLabel,
+    ...rest
+  },
+  ref,
+) {
   const classNameMerged = cn(
     "relative inline-flex h-[54px] min-w-[160px] cursor-pointer items-center justify-center rounded-[100px] bg-[#00373e] px-10 text-[20px] font-semibold tracking-[0.5px] text-white transition-colors duration-200 ease-out hover:bg-[#0a4f58] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-60 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90",
     className,
@@ -42,7 +47,7 @@ export const PrimaryButton = ({
         {...(dataUmamiEvent ? { "data-umami-event": dataUmamiEvent } : {})}
         href={href}
         {...(ariaLabel !== undefined ? { "aria-label": ariaLabel } : {})}
-        {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+        {...(external ? { rel: "noopener noreferrer", target: "_blank" } : {})}
       >
         <PrimaryButtonContent loading={loading}>{children}</PrimaryButtonContent>
       </a>
@@ -55,10 +60,12 @@ export const PrimaryButton = ({
       className={classNameMerged}
       disabled={disabled}
       onClick={onClick}
+      ref={ref}
       type={type}
       {...(ariaLabel !== undefined ? { "aria-label": ariaLabel } : {})}
+      {...rest}
     >
       <PrimaryButtonContent loading={loading}>{children}</PrimaryButtonContent>
     </button>
   );
-};
+});

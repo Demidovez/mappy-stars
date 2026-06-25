@@ -18,6 +18,7 @@ Key files:
 - `contact` — string, 1–100 chars (an email/phone/handle; no format validation).
 - `message` — string, 1–3000 chars.
 - `locale` — optional `"en" | "ru"`.
+- `origin` — optional `"editor" | "home" | "error_page"`; shown in Telegram/email as where the form was opened.
 
 **Rate limit: 5 / 60s.** The route validates and calls `submitContact` → `sendContactForm`.
 On success it returns `{ ok: true }`. If at least one channel is configured but every

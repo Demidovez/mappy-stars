@@ -1,9 +1,13 @@
-import { useMemo } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useMemo } from "react";
 
 import { usePlusUpgradeDialog } from "@/shared/hooks/usePlusUpgradeDialog";
 import { usePublicPricing } from "@/shared/hooks/usePublicPricing";
 import { buildServicePricingCopy } from "@/shared/lib/format-marketing-pricing";
 import { useLocale } from "@/shared/lib/i18n";
+import { readLastEditorProjectId } from "@/shared/lib/last-editor-project-id";
+import { useProjectsBackToEditorProjectId } from "@/shared/lib/projects-back-to-editor.hooks";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import {
   Dialog,
@@ -24,18 +28,32 @@ import {
 } from "@/widgets/header/app-dialog-styles";
 
 const FEATURE_LIST_CLASS =
-  "mt-2 list-none space-y-2 pl-0 text-[15px] leading-snug tracking-[0.3px] text-muted-foreground [&>li]:relative [&>li]:pl-[18px] [&>li]:before:absolute [&>li]:before:left-0 [&>li]:before:top-[0.42em] [&>li]:before:size-[8px] [&>li]:before:rounded-[3px] [&>li]:before:bg-primary [&>li]:before:content-['']";
+  "ml-6 mt-2 list-none space-y-2 pl-0 text-[15px] leading-snug tracking-[0.3px] text-muted-foreground [&>li]:relative [&>li]:pl-[18px] [&>li]:before:absolute [&>li]:before:left-0 [&>li]:before:top-[0.42em] [&>li]:before:size-[8px] [&>li]:before:rounded-[3px] [&>li]:before:bg-primary [&>li]:before:content-['']";
 
 const PRICE_CLASS = "text-center text-[28px] font-semibold leading-tight tracking-[0.5px] text-foreground";
 
+const OPEN_CURRENT_PROJECT_LINK_CLASS =
+  "cursor-pointer text-sm text-muted-foreground underline underline-offset-3 transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-60";
+
 type ProjectsPlusUpgradeDialogProps = {
   open: boolean;
+  soleProjectId?: null | string;
+  source?: string;
+  variant?: "credits" | "projects";
   onOpenChange: (open: boolean) => void;
 };
 
-export const ProjectsPlusUpgradeDialog = ({ open, onOpenChange }: ProjectsPlusUpgradeDialogProps) => {
+export const ProjectsPlusUpgradeDialog = ({
+  open,
+  onOpenChange,
+  soleProjectId = null,
+  source = "projects_list",
+  variant = "projects",
+}: ProjectsPlusUpgradeDialogProps) => {
+  const router = useRouter();
   const { locale, t } = useLocale();
   const pricing = usePublicPricing();
+  const backToEditorProjectId = useProjectsBackToEditorProjectId();
 
   const {
     checkoutActive,
@@ -46,12 +64,26 @@ export const ProjectsPlusUpgradeDialog = ({ open, onOpenChange }: ProjectsPlusUp
     handleEscapeKeyDown,
     handleInteractOutside,
     handleUpgradeClick,
-  } = usePlusUpgradeDialog({ onOpenChange, open, source: "projects_list" });
+  } = usePlusUpgradeDialog({ onOpenChange, open, source });
 
   const { plusFeat1, plusFeat2, plusFeat4, plusPrice } = useMemo(
     () => buildServicePricingCopy(pricing, locale, t),
     [locale, pricing, t],
   );
+
+  const resolvedCurrentProjectId = backToEditorProjectId ?? readLastEditorProjectId() ?? soleProjectId;
+  const showOpenCurrentProjectLink = variant === "projects" && resolvedCurrentProjectId !== null;
+  const description = variant === "credits" ? t("editorCreditsPlusDescription") : t("projectsPlusDescription");
+
+  const handleOpenCurrentProject = useCallback(() => {
+    if (!resolvedCurrentProjectId) {
+      return;
+    }
+
+    trackUmamiEvent("nav_editor", { source: "projects_plus_upgrade" });
+    handleClose();
+    router.push(`/projects/${resolvedCurrentProjectId}`);
+  }, [handleClose, resolvedCurrentProjectId, router]);
 
   return (
     <Dialog modal={false} onOpenChange={handleDialogOpenChange} open={open}>
@@ -66,7 +98,7 @@ export const ProjectsPlusUpgradeDialog = ({ open, onOpenChange }: ProjectsPlusUp
       >
         <DialogHeader className="gap-4 text-center sm:text-left">
           <DialogTitle className={APP_DIALOG_TITLE_CLASS}>{t("projectsPlusTitle")}</DialogTitle>
-          <DialogDescription className={APP_DIALOG_DESCRIPTION_CLASS}>{t("projectsPlusDescription")}</DialogDescription>
+          <DialogDescription className={APP_DIALOG_DESCRIPTION_CLASS}>{description}</DialogDescription>
         </DialogHeader>
 
         <ul className={FEATURE_LIST_CLASS}>
@@ -79,7 +111,7 @@ export const ProjectsPlusUpgradeDialog = ({ open, onOpenChange }: ProjectsPlusUp
 
         <p className={PRICE_CLASS}>{plusPrice}</p>
 
-        <DialogFooter className="mx-auto flex w-full max-w-[420px] flex-col gap-3 sm:flex-row sm:justify-center">
+        <DialogFooter className="mx-auto flex w-full max-w-[420px] flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center">
           <button
             className={`${APP_DIALOG_CANCEL_BUTTON_CLASS} flex-1`}
             disabled={checkoutInProgress}
@@ -97,6 +129,19 @@ export const ProjectsPlusUpgradeDialog = ({ open, onOpenChange }: ProjectsPlusUp
           >
             <PrimaryButtonContent loading={checkoutInProgress}>{t("accountMenuGetPlusPlan")}</PrimaryButtonContent>
           </button>
+
+          {showOpenCurrentProjectLink ? (
+            <div className="-mb-4 w-full basis-full text-center">
+              <button
+                className={OPEN_CURRENT_PROJECT_LINK_CLASS}
+                disabled={checkoutInProgress}
+                onClick={handleOpenCurrentProject}
+                type="button"
+              >
+                {t("projectsPlusOpenCurrentProject")}
+              </button>
+            </div>
+          ) : null}
         </DialogFooter>
       </DialogContent>
     </Dialog>
