@@ -5,6 +5,7 @@ import { Dialog as DialogPrimitive } from "radix-ui";
 import * as React from "react";
 
 import { cn } from "@/shared/lib/utils";
+import { shouldPreventDialogOutsideDismiss } from "@/shared/ui/dialog-outside-interaction";
 import { Button } from "@/shared/ui/shadcn/button";
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
@@ -39,23 +40,37 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
 function DialogContent({
   className,
   children,
+  closeButtonClassName,
   onBackdropPointerDown,
+  onEscapeKeyDown,
+  onFocusOutside,
+  onInteractOutside,
+  onPointerDownOutside,
   overlayClassName,
   persistentBackdrop = false,
   showCloseButton = true,
   showOverlay = true,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
+  closeButtonClassName?: string;
   onBackdropPointerDown?: React.PointerEventHandler<HTMLDivElement>;
   overlayClassName?: string;
   persistentBackdrop?: boolean;
   showCloseButton?: boolean;
   showOverlay?: boolean;
 }) {
+  const contentRef = React.useRef<HTMLDivElement>(null);
+
   const backdropClassName = cn(
     "fixed inset-0 isolate z-50 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs",
     overlayClassName,
   );
+
+  const preventOutsideDismissWhenNeeded = React.useCallback((event: Event) => {
+    if (shouldPreventDialogOutsideDismiss(event, contentRef.current)) {
+      event.preventDefault();
+    }
+  }, []);
 
   return (
     <DialogPortal>
@@ -69,12 +84,29 @@ function DialogContent({
           "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 rounded-xl bg-popover p-6 text-sm text-popover-foreground shadow-lg duration-100 outline-none sm:max-w-md data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className,
         )}
+        onEscapeKeyDown={(event) => {
+          preventOutsideDismissWhenNeeded(event);
+          onEscapeKeyDown?.(event);
+        }}
+        onFocusOutside={(event) => {
+          preventOutsideDismissWhenNeeded(event);
+          onFocusOutside?.(event);
+        }}
+        onInteractOutside={(event) => {
+          preventOutsideDismissWhenNeeded(event);
+          onInteractOutside?.(event);
+        }}
+        onPointerDownOutside={(event) => {
+          preventOutsideDismissWhenNeeded(event);
+          onPointerDownOutside?.(event);
+        }}
         {...props}
+        ref={contentRef}
       >
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
-            <Button variant="ghost" className="absolute top-4 right-4" size="icon-sm">
+            <Button variant="ghost" className={cn("absolute top-4 right-4", closeButtonClassName)} size="icon-sm">
               <XIcon />
               <span className="sr-only">Close</span>
             </Button>

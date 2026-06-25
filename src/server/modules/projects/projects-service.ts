@@ -10,11 +10,13 @@ import {
   normalizeCanvasSettings,
   normalizeElements,
 } from "@/server/modules/editor/editor-service";
+import * as usersService from "@/server/modules/users/users-service";
 import { API_ERROR } from "@/shared/lib/i18n/error-codes";
 
 import { assertGuestProject, getOwnedProject } from "./project-access";
 import { insertElements } from "./project-repository";
 import { canvasColumns, toEditorState, toProjectSummary } from "./project-serializers";
+import { canOwnMoreProjects, FREE_MAX_PROJECTS } from "./projects-limits";
 
 import type { CreateProjectInput, UpdateProjectInput } from "./schemas";
 import type { ProjectWithElements } from "./types";
@@ -54,6 +56,20 @@ export async function listForUser(userId: string) {
 }
 
 export async function createForUser(userId: string, dto: CreateProjectInput) {
+  const user = await usersService.findById(userId);
+
+  if (!user) {
+    throw new BadRequestError(API_ERROR.USER_NOT_FOUND);
+  }
+
+  const projectCount = await projectsRepo.countByOwner(userId);
+
+  if (!canOwnMoreProjects(user.subscriptionTier, projectCount)) {
+    throw new BadRequestError(API_ERROR.PROJECT_QUOTA_EXCEEDED, {
+      params: { maxCount: FREE_MAX_PROJECTS },
+    });
+  }
+
   const canvas = normalizeCanvasSettings({});
 
   const created = await projectsRepo.insert({
@@ -127,6 +143,20 @@ export async function claimGuestProject(projectId: string, guestToken: string, u
     !verifyGuestToken(guestToken, project.guestTokenHash)
   ) {
     throw new ForbiddenError(API_ERROR.GUEST_SESSION_INVALID);
+  }
+
+  const user = await usersService.findById(userId);
+
+  if (!user) {
+    throw new BadRequestError(API_ERROR.USER_NOT_FOUND);
+  }
+
+  const projectCount = await projectsRepo.countByOwner(userId);
+
+  if (!canOwnMoreProjects(user.subscriptionTier, projectCount)) {
+    throw new BadRequestError(API_ERROR.PROJECT_QUOTA_EXCEEDED, {
+      params: { maxCount: FREE_MAX_PROJECTS },
+    });
   }
 
   await projectsRepo.update(projectId, {

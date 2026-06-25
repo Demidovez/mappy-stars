@@ -28,6 +28,8 @@ configured channel fails, the route returns **503** so the sender can retry.
 - `sendWelcomeEmail(email, displayName?)` — log-only stub; never throws.
 - `sendExportReadyEmail(email, fileName)` — log-only stub; never throws.
 - `sendContactForm({ contact, message, locale })` — delivers to Telegram and/or Resend.
+- `sendGalleryLargeUploadAlert(...)` — Telegram when a user uploads a gallery file **> 200 MiB** (does not block upload).
+- `sendGalleryHighCountAlert(...)` — Telegram once when a user's gallery count crosses **> 300** images.
 
 ### Contact form delivery
 

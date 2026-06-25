@@ -55,6 +55,7 @@ export interface UserImageRow {
   mimeType: string;
   sizeBytes: number;
   storageFileId: string;
+  thumbStorageFileId: null | string;
   updatedAt: Date;
   userId: string;
   widthPx: null | number;

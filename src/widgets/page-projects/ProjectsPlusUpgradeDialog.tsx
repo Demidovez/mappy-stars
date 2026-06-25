@@ -1,0 +1,104 @@
+import { useMemo } from "react";
+
+import { usePlusUpgradeDialog } from "@/shared/hooks/usePlusUpgradeDialog";
+import { usePublicPricing } from "@/shared/hooks/usePublicPricing";
+import { buildServicePricingCopy } from "@/shared/lib/format-marketing-pricing";
+import { useLocale } from "@/shared/lib/i18n";
+import { cn } from "@/shared/lib/utils";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  PrimaryButtonContent,
+} from "@/shared/ui";
+import { checkoutPassiveClass } from "@/widgets/editor/ui/buy-credits-modal-constants";
+import {
+  APP_DIALOG_CANCEL_BUTTON_CLASS,
+  APP_DIALOG_DESCRIPTION_CLASS,
+  APP_DIALOG_PRIMARY_BUTTON_CLASS,
+  APP_DIALOG_SHELL_CLASS,
+  APP_DIALOG_TITLE_CLASS,
+} from "@/widgets/header/app-dialog-styles";
+
+const FEATURE_LIST_CLASS =
+  "mt-2 list-none space-y-2 pl-0 text-[15px] leading-snug tracking-[0.3px] text-muted-foreground [&>li]:relative [&>li]:pl-[18px] [&>li]:before:absolute [&>li]:before:left-0 [&>li]:before:top-[0.42em] [&>li]:before:size-[8px] [&>li]:before:rounded-[3px] [&>li]:before:bg-primary [&>li]:before:content-['']";
+
+const PRICE_CLASS = "text-center text-[28px] font-semibold leading-tight tracking-[0.5px] text-foreground";
+
+type ProjectsPlusUpgradeDialogProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+};
+
+export const ProjectsPlusUpgradeDialog = ({ open, onOpenChange }: ProjectsPlusUpgradeDialogProps) => {
+  const { locale, t } = useLocale();
+  const pricing = usePublicPricing();
+
+  const {
+    checkoutActive,
+    checkoutInProgress,
+    handleBackdropPointerDown,
+    handleClose,
+    handleDialogOpenChange,
+    handleEscapeKeyDown,
+    handleInteractOutside,
+    handleUpgradeClick,
+  } = usePlusUpgradeDialog({ onOpenChange, open, source: "projects_list" });
+
+  const { plusFeat1, plusFeat2, plusFeat4, plusPrice } = useMemo(
+    () => buildServicePricingCopy(pricing, locale, t),
+    [locale, pricing, t],
+  );
+
+  return (
+    <Dialog modal={false} onOpenChange={handleDialogOpenChange} open={open}>
+      <DialogContent
+        className={cn(APP_DIALOG_SHELL_CLASS, checkoutActive && checkoutPassiveClass)}
+        onBackdropPointerDown={handleBackdropPointerDown}
+        onEscapeKeyDown={handleEscapeKeyDown}
+        onInteractOutside={handleInteractOutside}
+        persistentBackdrop
+        showCloseButton={false}
+        showOverlay={false}
+      >
+        <DialogHeader className="gap-4 text-center sm:text-left">
+          <DialogTitle className={APP_DIALOG_TITLE_CLASS}>{t("projectsPlusTitle")}</DialogTitle>
+          <DialogDescription className={APP_DIALOG_DESCRIPTION_CLASS}>{t("projectsPlusDescription")}</DialogDescription>
+        </DialogHeader>
+
+        <ul className={FEATURE_LIST_CLASS}>
+          <li>{t("projectsPlusFeatUnlimited")}</li>
+          <li>{plusFeat1}</li>
+          <li>{plusFeat2}</li>
+          <li>{t("homeSvcPlusFeat3")}</li>
+          <li>{plusFeat4}</li>
+        </ul>
+
+        <p className={PRICE_CLASS}>{plusPrice}</p>
+
+        <DialogFooter className="mx-auto flex w-full max-w-[420px] flex-col gap-3 sm:flex-row sm:justify-center">
+          <button
+            className={`${APP_DIALOG_CANCEL_BUTTON_CLASS} flex-1`}
+            disabled={checkoutInProgress}
+            onClick={handleClose}
+            type="button"
+          >
+            {t("cancel")}
+          </button>
+          <button
+            aria-busy={checkoutInProgress || undefined}
+            className={`${APP_DIALOG_PRIMARY_BUTTON_CLASS} flex-1`}
+            disabled={checkoutInProgress}
+            onClick={handleUpgradeClick}
+            type="button"
+          >
+            <PrimaryButtonContent loading={checkoutInProgress}>{t("accountMenuGetPlusPlan")}</PrimaryButtonContent>
+          </button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};

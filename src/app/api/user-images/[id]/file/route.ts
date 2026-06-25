@@ -2,7 +2,7 @@ import { Readable } from "node:stream";
 
 import { getAuthUser } from "@/server/http/auth";
 import { withErrorHandling } from "@/server/http/errors";
-import { parseUuidParam } from "@/server/http/uuid";
+import { parseAppwriteIdParam } from "@/server/http/uuid";
 import { getFileStreamForOwner } from "@/server/modules/user-images/user-images-service";
 
 export const runtime = "nodejs";
@@ -12,7 +12,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 export const GET = withErrorHandling(async (req: Request, ctx: Ctx) => {
   const user = await getAuthUser(req);
-  const id = parseUuidParam((await ctx.params).id);
+  const id = parseAppwriteIdParam((await ctx.params).id);
   const { stream, mimeType } = await getFileStreamForOwner(user.userId, id);
   const webStream = Readable.toWeb(stream) as unknown as ReadableStream<Uint8Array>;
 

@@ -12,11 +12,11 @@ export const APP_DROPDOWN_ITEM_INTERACTION_CLASS =
 
 export const APP_DROPDOWN_SEPARATOR_CLASS = "mx-0 my-0.5 h-px bg-border";
 
-export const APP_DROPDOWN_SELECT_CONTENT_CLASS = cn(APP_DROPDOWN_LIST_CLASS, "w-auto! min-w-72 max-w-none ring-0");
+export const APP_DROPDOWN_SELECT_CONTENT_CLASS = cn(APP_DROPDOWN_LIST_CLASS, "ring-0");
 
 export const APP_DROPDOWN_SELECT_ITEM_CLASS = cn(
   APP_DROPDOWN_ITEM_CLASS,
-  "w-auto min-w-full whitespace-nowrap pr-10 pl-3 outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:text-foreground [&>span:last-child]:min-w-0 [&>span:last-child]:flex-1 [&>span:last-child]:overflow-visible [&>span:last-child]:whitespace-nowrap [&>span:last-child]:text-clip",
+  "w-full whitespace-nowrap px-3 outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:text-foreground",
   APP_DROPDOWN_ITEM_INTERACTION_CLASS,
   "data-[state=checked]:bg-accent data-[state=checked]:font-medium",
 );

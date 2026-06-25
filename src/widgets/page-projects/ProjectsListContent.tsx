@@ -13,12 +13,14 @@ import {
   updateProject,
 } from "@/shared/api";
 import { resolveApiErrorDescription, resolveApiErrorMessage } from "@/shared/lib/api-errors";
+import { userHasPlusPlan } from "@/shared/lib/billing-tier";
 import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
 import {
   useProjectsBackToEditorProjectId,
   useSyncProjectsBackToEditorNavigation,
 } from "@/shared/lib/projects-back-to-editor.hooks";
+import { canCreateMoreProjects, isProjectQuotaExceededError } from "@/shared/lib/projects-limits";
 import { readCachedProjectsList, writeCachedProjectsList } from "@/shared/lib/projects-list-cache";
 import {
   DEFAULT_PROJECTS_LIST_SORT,
@@ -37,6 +39,10 @@ import { ProjectRenameDialog } from "./ProjectRenameDialog";
 import { ProjectsListHeader } from "./ProjectsListHeader";
 import { ProjectsListToolbar } from "./ProjectsListToolbar";
 import { ProjectsListToolbarSkeleton } from "./ProjectsListToolbarSkeleton";
+import { ProjectsPlusUpgradeDialog } from "./ProjectsPlusUpgradeDialog";
+
+/** First grid row: 1 col (default), 2 cols (sm), 3 cols (xl). */
+const ABOVE_FOLD_PROJECT_CARD_COUNT = 3;
 
 export const ProjectsListContent = () => {
   const router = useRouter();
@@ -62,6 +68,7 @@ export const ProjectsListContent = () => {
   const [deleteTarget, setDeleteTarget] = useState<null | ProjectSummary>(null);
   const [deleteSaving, setDeleteSaving] = useState(false);
   const [createPending, setCreatePending] = useState(false);
+  const [plusUpgradeOpen, setPlusUpgradeOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOption, setSortOption] = useState<ProjectsListSortOption>(DEFAULT_PROJECTS_LIST_SORT);
   const isLoadingProjects = sessionUserId !== undefined && loadedForUserId !== sessionUserId;
@@ -129,8 +136,21 @@ export const ProjectsListContent = () => {
     setSortOption(sort);
   }, []);
 
+  const subscriptionTier = session?.user.subscriptionTier;
+  const hasPlusPlan = userHasPlusPlan(subscriptionTier);
+
+  const showProjectsPlusUpgrade = useCallback(() => {
+    setPlusUpgradeOpen(true);
+  }, []);
+
   const handleCreateProject = useCallback(async () => {
     if (createPending) {
+      return;
+    }
+
+    if (!canCreateMoreProjects(subscriptionTier, projects.length)) {
+      showProjectsPlusUpgrade();
+
       return;
     }
 
@@ -151,13 +171,19 @@ export const ProjectsListContent = () => {
     } catch (err) {
       trackUmamiEvent("project_create_failed", { mode: "auth" });
 
+      if (!hasPlusPlan && isProjectQuotaExceededError(err)) {
+        showProjectsPlusUpgrade();
+
+        return;
+      }
+
       toast.error(resolveApiErrorMessage(err, { locale, t }, "createProjectFailed"), {
         description: resolveApiErrorDescription(err, { locale, t }, "createProjectFailed"),
       });
     } finally {
       setCreatePending(false);
     }
-  }, [createPending, locale, router, t]);
+  }, [createPending, hasPlusPlan, locale, projects.length, router, showProjectsPlusUpgrade, subscriptionTier, t]);
 
   const handleBackToEditor = useCallback(() => {
     if (!backToEditorProjectId) {
@@ -250,6 +276,12 @@ export const ProjectsListContent = () => {
 
   const handleCardDuplicate = useCallback(
     async (project: ProjectSummary) => {
+      if (!canCreateMoreProjects(subscriptionTier, projects.length)) {
+        showProjectsPlusUpgrade();
+
+        return;
+      }
+
       setDuplicatingProjectId(project.id);
 
       try {
@@ -260,6 +292,12 @@ export const ProjectsListContent = () => {
         setProjects((prev) => [...prev, projectSummaryFromEditorDuplicate(duplicated, project)]);
         trackUmamiEvent("project_duplicate", { source: "list" });
       } catch (err) {
+        if (!hasPlusPlan && isProjectQuotaExceededError(err)) {
+          showProjectsPlusUpgrade();
+
+          return;
+        }
+
         toast.error(resolveApiErrorMessage(err, { locale, t }, "duplicateProjectFailed"), {
           description: resolveApiErrorDescription(err, { locale, t }, "duplicateProjectFailed"),
         });
@@ -267,7 +305,7 @@ export const ProjectsListContent = () => {
         setDuplicatingProjectId(null);
       }
     },
-    [locale, t],
+    [hasPlusPlan, locale, projects.length, showProjectsPlusUpgrade, subscriptionTier, t],
   );
 
   const handleCardRename = useCallback((project: ProjectSummary) => {
@@ -337,7 +375,7 @@ export const ProjectsListContent = () => {
                     onDelete={handleCardDelete}
                     onDuplicate={handleCardDuplicate}
                     onRename={handleCardRename}
-                    priority={index < 3}
+                    priority={index < ABOVE_FOLD_PROJECT_CARD_COUNT}
                     project={project}
                     renameLabel={t("renameProject")}
                   />
@@ -365,6 +403,8 @@ export const ProjectsListContent = () => {
           open={deleteTarget !== null}
           saving={deleteSaving}
         />
+
+        <ProjectsPlusUpgradeDialog onOpenChange={setPlusUpgradeOpen} open={plusUpgradeOpen} />
       </div>
     </div>
   );

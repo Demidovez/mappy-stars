@@ -133,6 +133,16 @@ export async function listByOwner(ownerId: string): Promise<ProjectWithElements[
   );
 }
 
+export async function countByOwner(ownerId: string): Promise<number> {
+  const result = await getServerTablesDb().listRows({
+    databaseId: databaseId(),
+    tableId: TableId.projects,
+    queries: [Query.equal("ownerId", ownerId), Query.limit(1)],
+  });
+
+  return result.total;
+}
+
 export async function insert(data: Omit<ProjectRow, "createdAt" | "id" | "updatedAt">): Promise<ProjectRow> {
   const now = new Date().toISOString();
 

@@ -220,6 +220,9 @@ export const ProjectCard = ({
                   alt=""
                   className="object-cover"
                   fill
+                  // Shared static placeholder: every card uses the same src, and Next.js dev LCP
+                  // tracking keeps one entry per optimized URL — a later lazy card overwrites eager.
+                  loading="eager"
                   priority={priority}
                   sizes="(max-width: 640px) 50vw, (max-width: 1280px) 33vw, 25vw"
                   src={PROJECT_CARD_PREVIEW_PLACEHOLDER_SRC}

@@ -69,3 +69,69 @@ export async function sendContactForm(payload: {
   console.error("[notifications] contact form delivery failed on all configured channels");
   throw new ServiceUnavailableError(API_ERROR.CONTACT_DELIVERY_FAILED);
 }
+
+function formatBytes(sizeBytes: number): string {
+  const mib = sizeBytes / (1024 * 1024);
+
+  return `${mib.toFixed(1)} MiB`;
+}
+
+async function sendGalleryTelegramAlert(text: string): Promise<void> {
+  const result = await sendTelegramMessage(text);
+
+  if (result.ok) {
+    return;
+  }
+
+  if (result.error === "config") {
+    console.warn("[notifications] gallery alert (Telegram not configured):", text);
+
+    return;
+  }
+
+  console.warn("[notifications] gallery alert Telegram delivery failed");
+}
+
+export async function sendGalleryLargeUploadAlert(payload: {
+  displayName: string;
+  email: string;
+  fileName: string;
+  sizeBytes: number;
+  subscriptionTier: string;
+  userId: string;
+}): Promise<void> {
+  const source = getEnv("TELEGRAM_SOURCE_NAME") ?? "Unknown project";
+
+  const telegramText = [
+    `🖼 <b>Large gallery upload</b>`,
+    `<b>Source:</b> ${escapeHtml(source)}`,
+    `<b>User ID:</b> ${escapeHtml(payload.userId)}`,
+    `<b>Email:</b> ${escapeHtml(payload.email)}`,
+    `<b>Name:</b> ${escapeHtml(payload.displayName)}`,
+    `<b>Tier:</b> ${escapeHtml(payload.subscriptionTier)}`,
+    `<b>File:</b> ${escapeHtml(payload.fileName)}`,
+    `<b>Size:</b> ${escapeHtml(formatBytes(payload.sizeBytes))}`,
+  ].join("\n");
+
+  await sendGalleryTelegramAlert(telegramText);
+}
+
+export async function sendGalleryHighCountAlert(payload: {
+  count: number;
+  email: string;
+  subscriptionTier: string;
+  userId: string;
+}): Promise<void> {
+  const source = getEnv("TELEGRAM_SOURCE_NAME") ?? "Unknown project";
+
+  const telegramText = [
+    `📁 <b>Gallery high image count</b>`,
+    `<b>Source:</b> ${escapeHtml(source)}`,
+    `<b>User ID:</b> ${escapeHtml(payload.userId)}`,
+    `<b>Email:</b> ${escapeHtml(payload.email)}`,
+    `<b>Tier:</b> ${escapeHtml(payload.subscriptionTier)}`,
+    `<b>Count:</b> ${payload.count}`,
+  ].join("\n");
+
+  await sendGalleryTelegramAlert(telegramText);
+}
