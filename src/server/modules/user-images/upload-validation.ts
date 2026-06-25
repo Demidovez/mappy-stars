@@ -12,6 +12,20 @@ import {
 import type { UploadFile } from "./user-images-service";
 import type { SubscriptionTier } from "@/server/modules/common/enums";
 
+function resolveUploadMime(file: UploadFile): string {
+  const declared = file.mimetype.toLowerCase().split(";")[0]?.trim() ?? "";
+
+  if (declared) {
+    return declared;
+  }
+
+  if (file.originalname.toLowerCase().endsWith(".svg")) {
+    return "image/svg+xml";
+  }
+
+  return declared;
+}
+
 export function assertGalleryUploadAllowed(input: { file: UploadFile; imageCount: number; tier: SubscriptionTier }): {
   ext: string;
   mime: string;
@@ -29,7 +43,7 @@ export function assertGalleryUploadAllowed(input: { file: UploadFile; imageCount
     );
   }
 
-  const mime = input.file.mimetype.toLowerCase();
+  const mime = resolveUploadMime(input.file);
 
   if (!USER_IMAGE_ALLOWED_MIME_TYPES.has(mime)) {
     throw new BadRequestError(API_ERROR.IMAGE_UNSUPPORTED_TYPE);

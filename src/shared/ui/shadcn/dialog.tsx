@@ -1,5 +1,6 @@
 "use client";
 
+import { DismissableLayerBranch } from "@radix-ui/react-dismissable-layer";
 import { XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import * as React from "react";
@@ -103,7 +104,7 @@ function DialogContent({
         {...props}
         ref={contentRef}
       >
-        {children}
+        <DismissableLayerBranch className="contents">{children}</DismissableLayerBranch>
         {showCloseButton && (
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
             <Button variant="ghost" className={cn("absolute top-4 right-4", closeButtonClassName)} size="icon-sm">

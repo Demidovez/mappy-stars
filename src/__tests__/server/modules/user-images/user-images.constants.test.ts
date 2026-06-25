@@ -14,11 +14,12 @@ describe("USER_IMAGE_MAX_BYTES", () => {
 });
 
 describe("USER_IMAGE_ALLOWED_MIME_TYPES", () => {
-  it("includes jpeg, png, webp, gif", () => {
+  it("includes jpeg, png, webp, gif, svg", () => {
     expect(USER_IMAGE_ALLOWED_MIME_TYPES.has("image/jpeg")).toBe(true);
     expect(USER_IMAGE_ALLOWED_MIME_TYPES.has("image/png")).toBe(true);
     expect(USER_IMAGE_ALLOWED_MIME_TYPES.has("image/webp")).toBe(true);
     expect(USER_IMAGE_ALLOWED_MIME_TYPES.has("image/gif")).toBe(true);
+    expect(USER_IMAGE_ALLOWED_MIME_TYPES.has("image/svg+xml")).toBe(true);
   });
 
   it("does not include other types", () => {
@@ -32,6 +33,7 @@ describe("extensionForMime", () => {
     expect(extensionForMime("image/png")).toBe("png");
     expect(extensionForMime("image/webp")).toBe("webp");
     expect(extensionForMime("image/gif")).toBe("gif");
+    expect(extensionForMime("image/svg+xml")).toBe("svg");
   });
 
   it("returns null for unknown types", () => {
@@ -69,6 +71,24 @@ describe("matchesDeclaredMime", () => {
     const buffer = Buffer.from([0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50]);
 
     expect(matchesDeclaredMime(buffer, "image/webp")).toBe(true);
+  });
+
+  it("matches SVG markup", () => {
+    const buffer = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>', "utf8");
+
+    expect(matchesDeclaredMime(buffer, "image/svg+xml")).toBe(true);
+  });
+
+  it("matches SVG with XML prolog", () => {
+    const buffer = Buffer.from('<?xml version="1.0"?><svg></svg>', "utf8");
+
+    expect(matchesDeclaredMime(buffer, "image/svg+xml")).toBe(true);
+  });
+
+  it("rejects non-SVG content for image/svg+xml", () => {
+    const buffer = Buffer.from([0xff, 0xd8, 0xff]);
+
+    expect(matchesDeclaredMime(buffer, "image/svg+xml")).toBe(false);
   });
 
   it("returns false for mismatched mime", () => {

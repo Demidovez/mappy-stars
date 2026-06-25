@@ -3,6 +3,7 @@ const PORTALED_OVERLAY_SELECTOR = [
   "[data-slot=dropdown-menu-content]",
   "[data-slot=context-menu-content]",
   "[data-slot=popover-content]",
+  "[data-radix-menu-content]",
 ].join(", ");
 
 const OPEN_PORTALED_OVERLAY_SELECTOR = [
@@ -10,6 +11,7 @@ const OPEN_PORTALED_OVERLAY_SELECTOR = [
   '[data-slot=dropdown-menu-content][data-state="open"]',
   '[data-slot=context-menu-content][data-state="open"]',
   '[data-slot=popover-content][data-state="open"]',
+  '[data-radix-menu-content][data-state="open"]',
 ].join(", ");
 
 const DIALOG_CONTENT_SELECTOR = "[data-slot=dialog-content]";
@@ -69,11 +71,80 @@ function hasOpenDialogAbove(currentContent?: Element | null): boolean {
   return currentIndex !== -1 && currentIndex < openContents.length - 1;
 }
 
+function getEventTarget(event: Event): EventTarget | null {
+  if (event instanceof CustomEvent && "detail" in event) {
+    const originalEvent = (event.detail as { originalEvent?: Event }).originalEvent;
+
+    if (originalEvent?.target) {
+      return originalEvent.target;
+    }
+  }
+
+  return event.target;
+}
+
+function getPointerLikeEvent(event: Event): MouseEvent | null | PointerEvent {
+  if (event instanceof PointerEvent || event instanceof MouseEvent) {
+    return event;
+  }
+
+  if (event instanceof CustomEvent && "detail" in event) {
+    const originalEvent = (event.detail as { originalEvent?: Event }).originalEvent;
+
+    if (originalEvent instanceof PointerEvent || originalEvent instanceof MouseEvent) {
+      return originalEvent;
+    }
+  }
+
+  return null;
+}
+
+function isPointerInsideElementBounds(pointerEvent: MouseEvent | PointerEvent, element: Element): boolean {
+  const rect = element.getBoundingClientRect();
+  const { clientX, clientY } = pointerEvent;
+
+  return clientX >= rect.left && clientX < rect.right && clientY >= rect.top && clientY < rect.bottom;
+}
+
+function isPointerInsideCurrentDialogContent(event: Event, currentContent?: Element | null): boolean {
+  if (!currentContent) {
+    return false;
+  }
+
+  const target = getEventTarget(event);
+
+  if (target instanceof Element) {
+    if (currentContent.contains(target)) {
+      return false;
+    }
+
+    const clickedOverlay = target.closest(DIALOG_OVERLAY_SELECTOR);
+
+    if (clickedOverlay) {
+      const clickedPortal = clickedOverlay.closest(DIALOG_PORTAL_SELECTOR);
+      const currentPortal = currentContent.closest(DIALOG_PORTAL_SELECTOR);
+
+      if (clickedPortal === currentPortal) {
+        return false;
+      }
+    }
+  }
+
+  const pointerEvent = getPointerLikeEvent(event);
+
+  if (!pointerEvent) {
+    return false;
+  }
+
+  return isPointerInsideElementBounds(pointerEvent, currentContent);
+}
+
 export function shouldPreventDialogOutsideDismiss(event: Event, currentContent?: Element | null): boolean {
-  return (
-    isPortaledOverlayTarget(event.target) ||
-    hasOpenPortaledOverlay() ||
-    isOtherDialogTarget(event.target, currentContent) ||
-    hasOpenDialogAbove(currentContent)
-  );
+  const target = getEventTarget(event);
+
+  if (isPortaledOverlayTarget(target) || hasOpenPortaledOverlay() || isOtherDialogTarget(target, currentContent)) {
+    return true;
+  }
+
+  return hasOpenDialogAbove(currentContent) || isPointerInsideCurrentDialogContent(event, currentContent);
 }

@@ -6,7 +6,7 @@ export const THUMB_WEBP_QUALITY = 80;
 export async function generateThumbFromBuffer(
   source: Buffer,
 ): Promise<{ buffer: Buffer; heightPx: number; widthPx: number }> {
-  const pipeline = sharp(source, { animated: false }).rotate();
+  const pipeline = sharp(source, { animated: false, density: 150 }).rotate();
   const metadata = await pipeline.metadata();
   const widthPx = metadata.width;
   const heightPx = metadata.height;
