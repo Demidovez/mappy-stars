@@ -1,5 +1,6 @@
 import { getEnv } from "@/server/config/env";
 import { ServiceUnavailableError } from "@/server/http/errors";
+import { type ContactFormOrigin, formatContactFormOriginField } from "@/shared/lib/contact-form-origin";
 import { API_ERROR } from "@/shared/lib/i18n/error-codes";
 
 import { combineDelivery } from "./delivery";
@@ -28,26 +29,33 @@ export async function sendContactForm(payload: {
   contact: string;
   message: string;
   locale?: "en" | "ru";
+  origin?: ContactFormOrigin;
 }): Promise<void> {
   const source = getEnv("TELEGRAM_SOURCE_NAME") ?? "Unknown project";
+  const originField = formatContactFormOriginField(payload.origin, payload.locale);
 
-  const telegramText = [
+  const telegramLines = [
     `📬 <b>New contact message</b>`,
     `<b>Source:</b> ${escapeHtml(source)}`,
     `<b>Locale:</b> ${escapeHtml(payload.locale ?? "—")}`,
+    originField ? `<b>${escapeHtml(originField.label)}:</b> ${escapeHtml(originField.value)}` : null,
     `<b>Contact:</b> ${escapeHtml(payload.contact)}`,
     "",
     escapeHtml(payload.message),
-  ].join("\n");
+  ].filter((line): line is string => line !== null);
 
-  const plainText = [
+  const plainLines = [
     `📬 New contact message`,
     `Source: ${source}`,
     `Locale: ${payload.locale ?? "—"}`,
+    originField ? `${originField.label}: ${originField.value}` : null,
     `Contact: ${payload.contact}`,
     "",
     payload.message,
-  ].join("\n");
+  ].filter((line): line is string => line !== null);
+
+  const telegramText = telegramLines.join("\n");
+  const plainText = plainLines.join("\n");
 
   const [telegram, mail] = await Promise.all([
     sendTelegramMessage(telegramText),

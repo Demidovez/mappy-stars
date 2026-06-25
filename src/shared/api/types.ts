@@ -216,7 +216,7 @@ export interface ApiUser {
   emailVerified: boolean;
   id: string;
   promoCodeActivatedAt: null | string;
-  subscriptionTier: "FREE" | "PLUS" | "PRO";
+  subscriptionTier: "FREE" | "PLUS";
 }
 
 export interface OtpSendResponse {

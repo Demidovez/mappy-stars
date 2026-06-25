@@ -36,4 +36,5 @@ export const projects = {
   projectsPlusTitle: "Upgrade to Plus",
   projectsPlusDescription: "Free plan includes 1 project. Get Plus for unlimited projects and all premium features.",
   projectsPlusFeatUnlimited: "Unlimited projects",
+  projectsPlusOpenCurrentProject: "Open current project",
 };

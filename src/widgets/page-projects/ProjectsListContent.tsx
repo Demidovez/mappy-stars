@@ -404,7 +404,11 @@ export const ProjectsListContent = () => {
           saving={deleteSaving}
         />
 
-        <ProjectsPlusUpgradeDialog onOpenChange={setPlusUpgradeOpen} open={plusUpgradeOpen} />
+        <ProjectsPlusUpgradeDialog
+          onOpenChange={setPlusUpgradeOpen}
+          open={plusUpgradeOpen}
+          soleProjectId={projects.length === 1 ? (projects[0]?.id ?? null) : null}
+        />
       </div>
     </div>
   );

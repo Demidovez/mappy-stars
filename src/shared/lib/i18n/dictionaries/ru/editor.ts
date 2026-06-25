@@ -190,9 +190,12 @@ export const editor = {
   export: "Скачать",
   exportPng: "Скачать PNG",
   exportPdf: "Скачать PDF",
+  exportCreditCost: "{{count}} кред.",
   credits: "кред.",
   creditsBalanceAria: "Баланс кредитов",
   creditsTooltipLine1: "Кредиты нужны для скачиваний и расширенных функций.",
+  editorCreditsPlusDescription:
+    "Нужно больше кредитов для скачиваний? Перейдите на Plus — в план входят кредиты, а при необходимости их можно докупить.",
   creditsTooltipDownloadCost: "1 экспорт =",
   buyCredits: "Купить кредиты",
   buyCreditsTitle: "Пополнить кредиты",

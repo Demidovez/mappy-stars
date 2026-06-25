@@ -1,4 +1,4 @@
-import { normalizeSubscriptionTier, userHasPlusPlan } from "@/shared/lib/billing-tier";
+import { userHasPlusPlan } from "@/shared/lib/billing-tier";
 
 const MIB = 1024 * 1024;
 
@@ -19,9 +19,7 @@ const MIME_TO_EXT: Record<string, string> = {
 };
 
 function hasPlusGalleryTier(tier: string | undefined): boolean {
-  const normalized = normalizeSubscriptionTier(tier);
-
-  return userHasPlusPlan(tier) || normalized === "PRO";
+  return userHasPlusPlan(tier);
 }
 
 export function maxGalleryCountForTier(tier: string | undefined): number {

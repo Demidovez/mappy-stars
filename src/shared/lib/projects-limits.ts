@@ -1,14 +1,12 @@
 import { ApiRequestError } from "@/shared/api/http-error";
 
-import { normalizeSubscriptionTier } from "./billing-tier";
+import { userHasPlusPlan } from "./billing-tier";
 import { API_ERROR } from "./i18n/error-codes";
 
 export const FREE_MAX_PROJECTS = 1;
 
 export function userHasUnlimitedProjects(tier: string | undefined): boolean {
-  const normalized = normalizeSubscriptionTier(tier);
-
-  return normalized === "PLUS" || normalized === "PRO";
+  return userHasPlusPlan(tier);
 }
 
 export function canCreateMoreProjects(tier: string | undefined, projectCount: number): boolean {

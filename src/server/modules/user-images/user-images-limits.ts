@@ -10,7 +10,7 @@ export const USER_IMAGE_LARGE_UPLOAD_ALERT_BYTES = 200 * MIB;
 export const USER_IMAGE_HIGH_COUNT_ALERT_THRESHOLD = 300;
 
 export function isPlusTier(tier: SubscriptionTier): boolean {
-  return tier === SubscriptionTier.Plus || tier === SubscriptionTier.Pro;
+  return tier === SubscriptionTier.Plus;
 }
 
 export function maxImageCountForTier(tier: SubscriptionTier): number {

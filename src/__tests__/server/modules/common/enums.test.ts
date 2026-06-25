@@ -3,10 +3,9 @@ import { describe, expect, it } from "vitest";
 import { PROJECT_ELEMENT_TYPES, ProjectElementType, SubscriptionTier } from "@/server/modules/common/enums";
 
 describe("SubscriptionTier", () => {
-  it("has FREE, PLUS, PRO", () => {
+  it("has FREE and PLUS", () => {
     expect(SubscriptionTier.Free).toBe("FREE");
     expect(SubscriptionTier.Plus).toBe("PLUS");
-    expect(SubscriptionTier.Pro).toBe("PRO");
   });
 });
 

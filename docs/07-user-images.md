@@ -26,10 +26,10 @@ Key files:
 
 ## Plan limits
 
-| Plan       | Max images | Max file size |
-| ---------- | ---------- | ------------- |
-| FREE       | 10         | 10 MiB        |
-| PLUS / PRO | 1000       | 300 MiB       |
+| Plan | Max images | Max file size |
+| ---- | ---------- | ------------- |
+| FREE | 10         | 10 MiB        |
+| PLUS | 1000       | 300 MiB       |
 
 Constants live in `user-images-limits.ts`. Upload enforcement is server-side in `createFromUpload`.
 

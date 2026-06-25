@@ -12,6 +12,8 @@ import {
   type UserImageSummary,
 } from "./types";
 
+import type { ContactFormOrigin } from "@/shared/lib/contact-form-origin";
+
 const API_BASE_URL = getApiBaseUrl();
 
 async function parseJsonBody(response: Response): Promise<unknown> {
@@ -423,7 +425,12 @@ export async function downloadExportJob(jobId: string, fileName: string) {
   URL.revokeObjectURL(url);
 }
 
-export async function submitContactMessage(payload: { contact: string; locale: "en" | "ru"; message: string }) {
+export async function submitContactMessage(payload: {
+  contact: string;
+  locale: "en" | "ru";
+  message: string;
+  origin?: ContactFormOrigin;
+}) {
   return publicJsonRequest<{ ok: true }>("/contact", {
     method: "POST",
     body: JSON.stringify(payload),

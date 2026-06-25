@@ -14,7 +14,7 @@ import { type CheckoutInputDto } from "./schemas";
 const FREEMIUS_PROVIDER = "freemius";
 
 function userCanTopupCredits(tier: SubscriptionTier): boolean {
-  return tier !== SubscriptionTier.Free;
+  return tier === SubscriptionTier.Plus;
 }
 
 export async function getCurrentPlan(userId: string) {

@@ -1,8 +1,11 @@
-import { ChevronDownIcon, DownloadIcon, Loader2Icon, SparklesIcon } from "lucide-react";
-import { useCallback, useMemo } from "react";
+import { ChevronDownIcon, DownloadIcon } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
 
 import { type EditorElement, type EditorProject } from "@/entities/project";
 import { type ApiUser } from "@/shared/api";
+import { usePublicPricing } from "@/shared/hooks/usePublicPricing";
+import { userHasPlusPlan } from "@/shared/lib/billing-tier";
+import { applyTemplate } from "@/shared/lib/format-marketing-pricing";
 import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
@@ -17,6 +20,14 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/shared/ui";
+import { CreditsIcon } from "@/shared/ui/CreditsIcon";
+import {
+  APP_DROPDOWN_ITEM_CLASS,
+  APP_DROPDOWN_ITEM_INTERACTION_CLASS,
+  APP_DROPDOWN_PANEL_CLASS,
+} from "@/widgets/header/app-dropdown-styles";
+import { PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
+import { ProjectsPlusUpgradeDialog } from "@/widgets/page-projects/ProjectsPlusUpgradeDialog";
 
 import { InspectorCanvasSection } from "./InspectorCanvasSection";
 import { InspectorFooter } from "./InspectorFooter";
@@ -90,6 +101,36 @@ export const InspectorPanel = ({
   onClearSelection,
 }: InspectorPanelProps) => {
   const { t } = useLocale();
+  const pricing = usePublicPricing();
+  const [plusUpgradeOpen, setPlusUpgradeOpen] = useState(false);
+
+  const exportCreditCostLabel = useMemo(
+    () =>
+      applyTemplate(t("exportCreditCost"), {
+        count: pricing.exportCost.toLocaleString(),
+      }),
+    [pricing.exportCost, t],
+  );
+
+  const exportCreditCostSubtitle = useMemo(
+    () => (
+      <span className="flex items-center gap-1 text-[11px] font-normal leading-tight tracking-[0.3px] text-muted-foreground">
+        <CreditsIcon className="size-3 shrink-0" />
+        {exportCreditCostLabel}
+      </span>
+    ),
+    [exportCreditCostLabel],
+  );
+
+  const exportMenuItemClassName = useMemo(
+    () =>
+      cn(
+        APP_DROPDOWN_ITEM_CLASS,
+        "flex cursor-pointer flex-col items-start gap-0.5 py-2.5 outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50",
+        APP_DROPDOWN_ITEM_INTERACTION_CLASS,
+      ),
+    [],
+  );
 
   const colorPickerSessionContextValue = useMemo((): InspectorColorPickerSession => {
     const next: InspectorColorPickerSession = {};
@@ -109,9 +150,16 @@ export const InspectorPanel = ({
   const multiCount = selectedElements.length;
 
   const handleBuyCreditsClick = useCallback(() => {
+    if (user && !userHasPlusPlan(user.subscriptionTier)) {
+      trackUmamiEvent("plus_upgrade_prompt", { source: "editor_credits_balance" });
+      setPlusUpgradeOpen(true);
+
+      return;
+    }
+
     trackUmamiEvent("buy_credits_open", { reason: "balance_click" });
     onBuyCredits();
-  }, [onBuyCredits]);
+  }, [onBuyCredits, user]);
 
   const handleSelectExportPng = useCallback(() => {
     onExportPng();
@@ -140,13 +188,13 @@ export const InspectorPanel = ({
                   type="button"
                   variant="ghost"
                 >
-                  <SparklesIcon aria-hidden className="size-4 shrink-0 text-primary" />
+                  <CreditsIcon className="size-4 shrink-0" />
                   <span className="truncate">
                     {user.credits.toLocaleString()} {t("credits")}
                   </span>
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>{t("creditsTooltipLine1")}</TooltipContent>
+              <TooltipContent className="max-w-46 rounded-xl leading-snug">{t("creditsTooltipLine1")}</TooltipContent>
             </Tooltip>
           ) : (
             <span />
@@ -154,36 +202,38 @@ export const InspectorPanel = ({
           <div className="min-w-0 shrink-0">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button
-                  aria-label={t("export")}
-                  className="gap-1"
+                <PrimaryButton
+                  ariaLabel={t("export")}
+                  className="h-8! min-w-0! gap-1! px-3! text-sm! font-normal!"
                   disabled={isExporting}
-                  size="sm"
+                  loading={isExporting}
                   type="button"
-                  variant="outline"
                 >
-                  <DownloadIcon aria-hidden className="size-4 shrink-0 opacity-70" />
-                  <span className="inline-grid min-w-0 shrink justify-items-stretch">
-                    <span aria-hidden className="invisible col-start-1 row-start-1 min-w-0 truncate">
-                      {t("export")}
-                    </span>
-                    {isExporting ? (
-                      <span className="col-start-1 row-start-1 flex min-h-5 items-center justify-center">
-                        <Loader2Icon aria-hidden className="size-4 shrink-0 animate-spin opacity-70" />
-                      </span>
-                    ) : (
-                      <span className="col-start-1 row-start-1 min-w-0 truncate">{t("export")}</span>
-                    )}
-                  </span>
-                  <ChevronDownIcon className="size-4 shrink-0 opacity-70" />
-                </Button>
+                  <DownloadIcon aria-hidden className="size-3.5 shrink-0" />
+                  {t("export")}
+                  <ChevronDownIcon aria-hidden className="size-3.5 shrink-0 opacity-80" />
+                </PrimaryButton>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-40">
-                <DropdownMenuItem disabled={isExporting} onSelect={handleSelectExportPng}>
-                  {t("exportPng")}
+              <DropdownMenuContent
+                align="end"
+                className={cn(APP_DROPDOWN_PANEL_CLASS, "flex min-w-48 flex-col gap-0.5 ring-0")}
+                sideOffset={8}
+              >
+                <DropdownMenuItem
+                  className={exportMenuItemClassName}
+                  disabled={isExporting}
+                  onSelect={handleSelectExportPng}
+                >
+                  <span>{t("exportPng")}</span>
+                  {exportCreditCostSubtitle}
                 </DropdownMenuItem>
-                <DropdownMenuItem disabled={isExporting} onSelect={handleSelectExportPdf}>
-                  {t("exportPdf")}
+                <DropdownMenuItem
+                  className={exportMenuItemClassName}
+                  disabled={isExporting}
+                  onSelect={handleSelectExportPdf}
+                >
+                  <span>{t("exportPdf")}</span>
+                  {exportCreditCostSubtitle}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -233,6 +283,13 @@ export const InspectorPanel = ({
 
         <InspectorFooter saveFooterPending={saveFooterPending} user={user} />
       </div>
+
+      <ProjectsPlusUpgradeDialog
+        onOpenChange={setPlusUpgradeOpen}
+        open={plusUpgradeOpen}
+        source="editor_credits_balance"
+        variant="credits"
+      />
     </InspectorColorPickerSessionProvider>
   );
 };

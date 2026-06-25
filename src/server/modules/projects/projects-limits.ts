@@ -3,7 +3,7 @@ import { SubscriptionTier } from "@/server/modules/common/enums";
 export const FREE_MAX_PROJECTS = 1;
 
 export function isPlusTier(tier: SubscriptionTier): boolean {
-  return tier === SubscriptionTier.Plus || tier === SubscriptionTier.Pro;
+  return tier === SubscriptionTier.Plus;
 }
 
 export function canOwnMoreProjects(tier: SubscriptionTier, projectCount: number): boolean {

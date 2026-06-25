@@ -37,7 +37,7 @@ Enum values are stored as Appwrite enum columns or varchar fields. TS constants 
 `common/enums.ts`.
 
 - Project element types: `star-map`, `date`, `divider`, `text`, `coordinates`, `canvas-frame`, `image`
-- Subscription tiers: `FREE`, `PLUS`, `PRO`
+- Subscription tiers: `FREE`, `PLUS`
 
 ## Tables
 
@@ -61,7 +61,7 @@ Eight tables exist in each database:
 | `$id`                     | string   | same as Appwrite Account `$id` |
 | `email`                   | string   | unique per database            |
 | `displayName`             | string   | optional                       |
-| `subscriptionTier`        | enum     | `FREE` / `PLUS` / `PRO`        |
+| `subscriptionTier`        | enum     | `FREE` / `PLUS`                |
 | `credits`                 | integer  |                                |
 | `promoCodeActivatedAt`    | datetime | optional                       |
 | `createdAt` / `updatedAt` | datetime |                                |

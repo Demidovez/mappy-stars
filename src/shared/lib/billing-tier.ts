@@ -11,8 +11,8 @@ export function userHasPlusPlan(tier: string | undefined): boolean {
 export function toSubscriptionTier(tier: string): ApiUser["subscriptionTier"] {
   const normalized = normalizeSubscriptionTier(tier);
 
-  if (normalized === "PLUS" || normalized === "PRO") {
-    return normalized;
+  if (normalized === "PLUS") {
+    return "PLUS";
   }
 
   return "FREE";

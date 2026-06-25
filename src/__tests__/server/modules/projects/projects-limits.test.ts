@@ -16,8 +16,7 @@ describe("projects-limits", () => {
     expect(canOwnMoreProjects(SubscriptionTier.Free, 1)).toBe(false);
   });
 
-  it("allows Plus and Pro users regardless of count", () => {
+  it("allows Plus users regardless of count", () => {
     expect(canOwnMoreProjects(SubscriptionTier.Plus, 100)).toBe(true);
-    expect(canOwnMoreProjects(SubscriptionTier.Pro, 100)).toBe(true);
   });
 });

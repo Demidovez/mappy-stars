@@ -16,7 +16,6 @@ describe("projects-limits (client)", () => {
 
   it("detects unlimited tiers", () => {
     expect(userHasUnlimitedProjects("PLUS")).toBe(true);
-    expect(userHasUnlimitedProjects("PRO")).toBe(true);
     expect(userHasUnlimitedProjects("FREE")).toBe(false);
   });
 
