@@ -96,7 +96,7 @@ export const UserImageInspectorSwatch = ({
   }, [canFetch, id]);
 
   const swatchClass =
-    "relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-input shadow-xs";
+    "relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-input shadow-xs";
 
   const skipPreviewFetch = !canFetch || !id;
 

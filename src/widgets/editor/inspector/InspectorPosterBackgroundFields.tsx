@@ -5,6 +5,7 @@ import { UserImageGalleryDialog } from "@/features/user-image-gallery";
 import { useLocale } from "@/shared/lib/i18n";
 import { POSTER_BACKGROUND_OBJECT_FITS, POSTER_BACKGROUND_OBJECT_POSITIONS } from "@/shared/lib/poster-background";
 import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
+import { compactPrimaryButtonClass, PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
 
 import { Field } from "./ui/Field";
 import { UserImageInspectorNameBar } from "./user-image/UserImageInspectorNameBar";
@@ -114,15 +115,14 @@ export const InspectorPosterBackgroundFields = ({
             />
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               {!hasPosterBackgroundImage ? (
-                <Button
-                  className="min-w-0 flex-1"
+                <PrimaryButton
+                  className={compactPrimaryButtonClass}
                   disabled={!user}
                   onClick={handleOpenGallery}
                   type="button"
-                  variant="outline"
                 >
                   {t("posterBackgroundChooseFromGallery")}
-                </Button>
+                </PrimaryButton>
               ) : null}
               {hasPosterBackgroundImage && project.posterBackgroundUserImageId ? (
                 <UserImageInspectorNameBar

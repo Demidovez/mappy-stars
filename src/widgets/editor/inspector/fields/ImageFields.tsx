@@ -6,7 +6,8 @@ import { UserImageGalleryDialog } from "@/features/user-image-gallery";
 import { useLocale } from "@/shared/lib/i18n";
 import { POSTER_BACKGROUND_OBJECT_FITS, POSTER_BACKGROUND_OBJECT_POSITIONS } from "@/shared/lib/poster-background";
 import { trackUmamiEvent } from "@/shared/lib/umami";
-import { Button, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
+import { Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
+import { compactPrimaryButtonClass, PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
 
 import { InspectorImageFieldRow } from "../user-image/InspectorImageFieldRow";
 import { UserImageInspectorNameBar } from "../user-image/UserImageInspectorNameBar";
@@ -83,15 +84,14 @@ export const ImageFields = ({ element, user, onConfigChange }: ImageFieldsProps)
             />
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               {!hasImage ? (
-                <Button
-                  className="min-w-0 flex-1"
+                <PrimaryButton
+                  className={compactPrimaryButtonClass}
                   disabled={!user}
                   onClick={handleOpenGallery}
                   type="button"
-                  variant="outline"
                 >
                   {t("posterBackgroundChooseFromGallery")}
-                </Button>
+                </PrimaryButton>
               ) : null}
               {hasImage && element.config.userImageId ? (
                 <UserImageInspectorNameBar

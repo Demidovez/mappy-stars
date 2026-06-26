@@ -33,16 +33,16 @@ export const ColorPickerPopover = ({ color, onChange, popoverRect, popoverRef }:
     >
       <ColorPicker
         className={cn(
-          "relative flex h-auto min-h-0 w-full cursor-default flex-col gap-3 rounded-md border border-border bg-popover shadow-none select-none",
+          "relative flex h-auto min-h-0 w-full cursor-default flex-col gap-3 rounded-xl border border-border bg-popover shadow-none select-none",
         )}
         color={color}
         onChange={onChange}
       >
-        <ColorPicker.Saturation className="h-36 w-full rounded-md" />
+        <ColorPicker.Saturation className="h-36 w-full rounded-xl" />
         <div className="flex items-center gap-2 px-2 pb-2">
           <ColorPicker.EyeDropper
             className={cn(
-              "shrink-0 rounded-md border border-input bg-transparent shadow-xs",
+              "shrink-0 rounded-xl border border-input bg-transparent shadow-xs",
               "text-foreground hover:bg-muted/60",
             )}
             title={t("colorSwatchOpenPicker")}

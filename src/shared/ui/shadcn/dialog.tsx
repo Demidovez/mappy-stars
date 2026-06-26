@@ -107,7 +107,14 @@ function DialogContent({
         <DismissableLayerBranch className="contents">{children}</DismissableLayerBranch>
         {showCloseButton && (
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
-            <Button variant="ghost" className={cn("absolute top-4 right-4", closeButtonClassName)} size="icon-sm">
+            <Button
+              variant="ghost"
+              className={cn(
+                "absolute top-4 right-4 hover:bg-transparent dark:hover:bg-transparent",
+                closeButtonClassName,
+              )}
+              size="icon-sm"
+            >
               <XIcon />
               <span className="sr-only">Close</span>
             </Button>
