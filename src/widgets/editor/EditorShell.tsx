@@ -14,8 +14,10 @@ import { usePlusCheckout } from "@/shared/hooks/usePlusCheckout";
 import { userHasPlusPlan } from "@/shared/lib/billing-tier";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
+import { ProjectsPlusUpgradeDialog } from "@/widgets/page-projects/ProjectsPlusUpgradeDialog";
 
 import { CanvasStage } from "./canvas-stage";
+import { EDITOR_WORKSPACE_BG_CLASS } from "./canvas-stage/utils/constants";
 import { ElementTreePanel } from "./element-tree";
 import { useEditorAutosave } from "./hooks/useEditorAutosave";
 import { useEditorCommands } from "./hooks/useEditorCommands";
@@ -52,6 +54,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
   const { exportPoster, isExporting } = useExportPoster(() => void refreshProfile());
   const [buyCreditsOpen, setBuyCreditsOpen] = useState(false);
   const [buyCreditsInsufficient, setBuyCreditsInsufficient] = useState(false);
+  const [projectsPlusUpgradeOpen, setProjectsPlusUpgradeOpen] = useState(false);
 
   const openBuyCredits = useCallback(() => {
     if (!hasPlusPlan) {
@@ -75,6 +78,10 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     setBuyCreditsOpen(true);
   }, [hasPlusPlan, startPlusCheckout]);
 
+  const openProjectsPlusUpgrade = useCallback(() => {
+    setProjectsPlusUpgradeOpen(true);
+  }, []);
+
   const [state, dispatchRaw] = useReducer(editorReducer, createInitialEditorState(initialProject));
   const stateRef = useRef(state);
 
@@ -82,8 +89,6 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     stateRef.current = state;
   });
 
-  const [feedback, setFeedback] = useState<null | string>(null);
-  const [error, setError] = useState<null | string>(null);
   const [layerOrderDragPreview, setLayerOrderDragPreview] = useState(false);
   const [layerOrderPreviewElements, setLayerOrderPreviewElements] = useState<EditorElement[] | null>(null);
   const [layerOrderDragActiveId, setLayerOrderDragActiveId] = useState<null | string>(null);
@@ -104,7 +109,6 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     save,
     locale,
     t,
-    setFeedback,
   });
 
   const autosave = useEditorAutosave({ state, stateRef, flushSaveHolderRef });
@@ -128,8 +132,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     router,
     exportPoster,
     onInsufficientCredits: openBuyCreditsInsufficient,
-    setError,
-    setFeedback,
+    onProjectQuotaExceeded: openProjectsPlusUpgrade,
     t,
   });
 
@@ -162,11 +165,9 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
       <div
         className={cn("grid min-h-0 flex-1 grid-cols-1 gap-0 xl:grid-cols-[300px_minmax(0,1fr)_320px] xl:grid-rows-1")}
       >
-        <div className="min-h-0 xl:h-full">
+        <div className={cn("min-h-0 p-2 xl:h-full", EDITOR_WORKSPACE_BG_CLASS)}>
           <ElementTreePanel
             elements={state.project.elements}
-            error={error}
-            feedback={feedback}
             isAuthenticated={Boolean(session)}
             layerRename={layerRename}
             onAdd={commands.handleAddElement}
@@ -182,7 +183,6 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
             onRevealLayerListRequestHandled={selection.handleRevealLayerListRequestHandled}
             onSelect={selection.handleLayerSelect}
             onToggleLayerVisibility={commands.handleToggleLayerVisibility}
-            projectDescription={state.project.description}
             projectId={state.project.id}
             projectName={state.project.name}
             revealLayerListRequest={selection.revealLayerListRequest}
@@ -249,6 +249,12 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
       {hasPlusPlan ? (
         <BuyCreditsModal insufficient={buyCreditsInsufficient} onOpenChange={setBuyCreditsOpen} open={buyCreditsOpen} />
       ) : null}
+
+      <ProjectsPlusUpgradeDialog
+        onOpenChange={setProjectsPlusUpgradeOpen}
+        open={projectsPlusUpgradeOpen}
+        source="editor_duplicate"
+      />
     </div>
   );
 };

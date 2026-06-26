@@ -21,7 +21,6 @@ function parseProject(row: AppwriteRow): ProjectRow {
 
   return {
     ...base,
-    description: (row.description as null | string | undefined) ?? null,
     posterWidth: Number(row.posterWidth ?? 3508),
     posterHeight: Number(row.posterHeight ?? 4961),
     backgroundColor: String(row.backgroundColor ?? "#0f172a"),

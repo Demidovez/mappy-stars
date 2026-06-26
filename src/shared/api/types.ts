@@ -165,7 +165,6 @@ export type EditorElement =
 
 export interface EditorProject {
   backgroundColor: string;
-  description: null | string;
   elements: EditorElement[];
   id: string;
   name: string;
@@ -182,7 +181,6 @@ export interface EditorProject {
 export interface ProjectSummary {
   backgroundColor: string;
   createdAt: string;
-  description: null | string;
   elementCount: number;
   id: string;
   name: string;

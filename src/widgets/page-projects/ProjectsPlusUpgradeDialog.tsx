@@ -1,4 +1,4 @@
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useMemo } from "react";
 
 import { usePlusUpgradeDialog } from "@/shared/hooks/usePlusUpgradeDialog";
@@ -51,6 +51,7 @@ export const ProjectsPlusUpgradeDialog = ({
   variant = "projects",
 }: ProjectsPlusUpgradeDialogProps) => {
   const router = useRouter();
+  const pathname = usePathname();
   const { locale, t } = useLocale();
   const pricing = usePublicPricing();
   const backToEditorProjectId = useProjectsBackToEditorProjectId();
@@ -71,8 +72,9 @@ export const ProjectsPlusUpgradeDialog = ({
     [locale, pricing, t],
   );
 
+  const isEditorPage = /^\/projects\/[^/]+$/.test(pathname);
   const resolvedCurrentProjectId = backToEditorProjectId ?? readLastEditorProjectId() ?? soleProjectId;
-  const showOpenCurrentProjectLink = variant === "projects" && resolvedCurrentProjectId !== null;
+  const showOpenCurrentProjectLink = variant === "projects" && !isEditorPage && resolvedCurrentProjectId !== null;
   const description = variant === "credits" ? t("editorCreditsPlusDescription") : t("projectsPlusDescription");
 
   const handleOpenCurrentProject = useCallback(() => {

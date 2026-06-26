@@ -43,7 +43,6 @@ const mockElement = (overrides: Partial<TextElement> = {}): TextElement => ({
 const mockProject = (overrides: Partial<EditorProject> = {}): EditorProject => ({
   id: "project-1",
   name: "Test Project",
-  description: null,
   backgroundColor: "#000000",
   posterWidth: 2480,
   posterHeight: 3508,
@@ -211,11 +210,11 @@ describe("editorReducer", () => {
 
       const next = editorReducer(state, {
         type: "patchProjectMeta",
-        patch: { name: "New Name", description: "New desc" },
+        patch: { name: "New Name", updatedAt: "2026-06-01T00:00:00.000Z" },
       });
 
       expect(next.project.name).toBe("New Name");
-      expect(next.project.description).toBe("New desc");
+      expect(next.project.updatedAt).toBe("2026-06-01T00:00:00.000Z");
       expect(next.isDirty).toBe(true);
     });
   });

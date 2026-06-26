@@ -9,16 +9,15 @@ import { trackUmamiEvent } from "@/shared/lib/umami";
 type ProjectMetaActionsParams = {
   isAuthenticated: boolean;
   locale: Locale;
-  projectDescription: null | string;
   projectId: string;
   projectName: string;
-  onProjectMetaPatched: (patch: { description?: null | string; name?: string; updatedAt?: string }) => void;
+  onProjectMetaPatched: (patch: { name?: string; updatedAt?: string }) => void;
   t: (key: string) => string;
   onDuplicateProject?: () => Promise<void>;
 };
 
 /**
- * Project-level actions exposed by the panel menu: rename, edit description, duplicate and delete.
+ * Project-level actions exposed by the panel menu: rename, duplicate and delete.
  * Owns the related dialog state and async handlers; the panel only wires the returned values to UI.
  */
 export function useProjectMetaActions({
@@ -26,7 +25,6 @@ export function useProjectMetaActions({
   isAuthenticated,
   locale,
   projectName,
-  projectDescription,
   onProjectMetaPatched,
   onDuplicateProject,
   t,
@@ -35,9 +33,6 @@ export function useProjectMetaActions({
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameName, setRenameName] = useState("");
   const [renameSaving, setRenameSaving] = useState(false);
-  const [descriptionOpen, setDescriptionOpen] = useState(false);
-  const [descriptionDraft, setDescriptionDraft] = useState("");
-  const [descriptionSaving, setDescriptionSaving] = useState(false);
   const [projectDialogError, setProjectDialogError] = useState<null | string>(null);
   const [duplicateProjectPending, setDuplicateProjectPending] = useState(false);
   const [deleteProjectDialogOpen, setDeleteProjectDialogOpen] = useState(false);
@@ -61,7 +56,6 @@ export function useProjectMetaActions({
 
       onProjectMetaPatched({
         name: updated.name,
-        description: updated.description,
         updatedAt: updated.updatedAt,
       });
       trackUmamiEvent("project_rename_save", { source: "editor" });
@@ -72,33 +66,6 @@ export function useProjectMetaActions({
       setRenameSaving(false);
     }
   }, [renameName, isAuthenticated, locale, projectId, onProjectMetaPatched, t]);
-
-  const handleDescriptionSave = useCallback(async () => {
-    if (!isAuthenticated) {
-      return;
-    }
-
-    setDescriptionSaving(true);
-    setProjectDialogError(null);
-
-    try {
-      const updated = await updateProject(projectId, {
-        description: descriptionDraft.trim() || "",
-      });
-
-      onProjectMetaPatched({
-        name: updated.name,
-        description: updated.description,
-        updatedAt: updated.updatedAt,
-      });
-      trackUmamiEvent("project_description_save", { source: "editor" });
-      setDescriptionOpen(false);
-    } catch (err) {
-      setProjectDialogError(resolveApiErrorMessage(err, { locale, t }, "projectUpdateFailed"));
-    } finally {
-      setDescriptionSaving(false);
-    }
-  }, [isAuthenticated, locale, projectId, descriptionDraft, onProjectMetaPatched, t]);
 
   const handleDeleteProjectConfirm = useCallback(async () => {
     if (!isAuthenticated) {
@@ -144,12 +111,6 @@ export function useProjectMetaActions({
     setRenameOpen(true);
   }, [projectName]);
 
-  const handleOpenDescriptionSelect = useCallback(() => {
-    setDescriptionDraft(projectDescription ?? "");
-    setProjectDialogError(null);
-    setDescriptionOpen(true);
-  }, [projectDescription]);
-
   const handleOpenDeleteProjectSelect = useCallback(() => {
     setDeleteProjectError(null);
     setDeleteProjectDialogOpen(true);
@@ -174,25 +135,6 @@ export function useProjectMetaActions({
     void handleRenameSave();
   }, [handleRenameSave]);
 
-  const handleDescriptionDialogOpenChange = useCallback((open: boolean) => {
-    if (!open) {
-      setDescriptionOpen(false);
-      setProjectDialogError(null);
-    }
-  }, []);
-
-  const handleDescriptionDraftChange = useCallback((event: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setDescriptionDraft(event.target.value);
-  }, []);
-
-  const handleDescriptionCancelClick = useCallback(() => {
-    setDescriptionOpen(false);
-  }, []);
-
-  const handleDescriptionSaveClick = useCallback(() => {
-    void handleDescriptionSave();
-  }, [handleDescriptionSave]);
-
   const handleDeleteProjectDialogOpenChange = useCallback((open: boolean) => {
     if (!open) {
       setDeleteProjectDialogOpen(false);
@@ -213,7 +155,6 @@ export function useProjectMetaActions({
     deleteProjectSaving,
     handleDuplicateProjectSelect,
     handleOpenRenameProjectSelect,
-    handleOpenDescriptionSelect,
     handleOpenDeleteProjectSelect,
     renameOpen,
     renameName,
@@ -223,13 +164,6 @@ export function useProjectMetaActions({
     handleRenameProjectNameChange,
     handleRenameProjectCancelClick,
     handleRenameProjectSaveClick,
-    descriptionOpen,
-    descriptionDraft,
-    descriptionSaving,
-    handleDescriptionDialogOpenChange,
-    handleDescriptionDraftChange,
-    handleDescriptionCancelClick,
-    handleDescriptionSaveClick,
     deleteProjectDialogOpen,
     deleteProjectError,
     handleDeleteProjectDialogOpenChange,

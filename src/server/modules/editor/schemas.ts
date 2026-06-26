@@ -34,7 +34,6 @@ export const projectElementInputSchema = z
 export const updateEditorStateSchema = z
   .object({
     name: z.string().optional(),
-    description: z.string().optional(),
     posterWidth: z.number().int().min(1).max(100000).optional(),
     posterHeight: z.number().int().min(1).max(100000).optional(),
     backgroundColor: hexColor.optional(),

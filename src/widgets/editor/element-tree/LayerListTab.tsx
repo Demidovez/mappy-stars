@@ -64,7 +64,7 @@ export const LayerListTab = ({
       sensors={sensors}
     >
       <SortableContext items={layerIds} strategy={verticalListSortingStrategy}>
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1">
           {elements.map((element) => (
             <SortableLayerRow
               element={element}

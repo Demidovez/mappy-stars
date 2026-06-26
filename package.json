@@ -9,7 +9,7 @@
     "dev": "next dev -p 4000",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
-    "appwrite:bootstrap": "node scripts/appwrite-bootstrap.mjs",
+    "appwrite": "node scripts/appwrite.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },

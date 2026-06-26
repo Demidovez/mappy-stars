@@ -1,5 +1,5 @@
 # Single-container monolith connected to shared self-hosted Appwrite.
-# Tables and Storage buckets are created by scripts/appwrite-bootstrap.mjs.
+# Tables and Storage buckets are created by scripts/appwrite.mjs (bootstrap subcommand).
 
 services:
   app:

@@ -1,5 +1,8 @@
 import { type EditorElement } from "@/entities/project";
 
+/** Shared workspace backdrop for the canvas and left editor column gaps. */
+export const EDITOR_WORKSPACE_BG_CLASS = "bg-[#ebebeb] dark:bg-[#232323]";
+
 export const CANVAS_FRAME = "canvas-frame";
 export const MIN_ZOOM = 0.05;
 export const MAX_ZOOM = 8;

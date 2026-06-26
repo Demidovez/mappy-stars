@@ -1,52 +1,37 @@
 "use client";
 
-import { ArrowLeftIcon, Copy, EllipsisVerticalIcon, FileText, PencilLine, Trash2 } from "lucide-react";
+import { ArrowLeftIcon, Copy, PencilLine, Settings, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback } from "react";
 
 import { trackUmamiEvent } from "@/shared/lib/umami";
-import { cn } from "@/shared/lib/utils";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui";
 import {
-  Alert,
-  AlertDescription,
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/shared/ui";
+  APP_DROPDOWN_CONTENT_CLASS,
+  APP_DROPDOWN_DESTRUCTIVE_MENU_ITEM_CLASS,
+  APP_DROPDOWN_MENU_ITEM_CLASS,
+} from "@/widgets/header/app-dropdown-styles";
 
 type ElementTreeHeaderProps = {
   canDuplicateProject: boolean;
   deleteProjectSaving: boolean;
-  descriptionText: string;
   duplicateProjectPending: boolean;
-  error: null | string;
-  feedback: null | string;
-  hasDescription: boolean;
   isAuthenticated: boolean;
   projectName: string;
   onDuplicateProjectSelect: () => void;
   onOpenDeleteProjectSelect: () => void;
-  onOpenDescriptionSelect: () => void;
   onOpenRenameProjectSelect: () => void;
   t: (key: string) => string;
 };
 
 export const ElementTreeHeader = ({
   projectName,
-  descriptionText,
-  hasDescription,
   isAuthenticated,
-  feedback,
-  error,
   canDuplicateProject,
   duplicateProjectPending,
   deleteProjectSaving,
   onDuplicateProjectSelect,
   onOpenRenameProjectSelect,
-  onOpenDescriptionSelect,
   onOpenDeleteProjectSelect,
   t,
 }: ElementTreeHeaderProps) => {
@@ -65,73 +50,63 @@ export const ElementTreeHeader = ({
   }, [onOpenDeleteProjectSelect]);
 
   return (
-    <div className="flex shrink-0 flex-col gap-2 border-b border-border px-4 py-2.5">
-      <div className={cn("flex min-w-0 gap-2", hasDescription ? "items-start" : "min-h-11 items-center")}>
-        <Button asChild className={cn("size-8 shrink-0", hasDescription ? "mt-0.5" : null)} size="icon" variant="ghost">
-          <Link aria-label={t("backToProjects")} href="/projects" onClick={handleNavProjects}>
-            <ArrowLeftIcon className="size-4" />
-          </Link>
-        </Button>
-        <div className="min-w-0 flex-1 flex flex-col gap-0.5">
-          <h1 className="truncate text-base font-semibold leading-tight tracking-tight">{projectName}</h1>
-          {hasDescription ? (
-            <p className="line-clamp-3 text-xs leading-snug text-muted-foreground whitespace-pre-wrap wrap-break-word">
-              {descriptionText}
-            </p>
-          ) : null}
-        </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              aria-label={t("projectMenuAriaLabel")}
-              className={cn("size-8 shrink-0", hasDescription ? "mt-0.5" : null)}
-              disabled={!isAuthenticated}
-              size="icon"
-              type="button"
-              variant="ghost"
-            >
-              <EllipsisVerticalIcon aria-hidden className="size-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-48">
-            <DropdownMenuItem
-              disabled={!isAuthenticated || !canDuplicateProject || duplicateProjectPending || deleteProjectSaving}
-              onSelect={handleDuplicateProject}
-            >
-              <Copy aria-hidden className="size-4" />
-              {t("duplicateProject")}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem disabled={!isAuthenticated || deleteProjectSaving} onSelect={onOpenRenameProjectSelect}>
-              <PencilLine aria-hidden className="size-4" />
-              {t("renameProject")}
-            </DropdownMenuItem>
-            <DropdownMenuItem disabled={!isAuthenticated || deleteProjectSaving} onSelect={onOpenDescriptionSelect}>
-              <FileText aria-hidden className="size-4" />
-              {t("editProjectDescription")}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              disabled={!isAuthenticated || deleteProjectSaving}
-              onSelect={handleOpenDeleteProject}
-              variant="destructive"
-            >
-              <Trash2 aria-hidden className="size-4" />
-              {t("deleteProject")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-      {feedback ? (
-        <Alert className="border-emerald-500/40 bg-emerald-500/5 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200">
-          <AlertDescription>{feedback}</AlertDescription>
-        </Alert>
-      ) : null}
-      {error ? (
-        <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      ) : null}
+    <div className="flex min-w-0 items-center gap-1.5 py-1.5 pl-1.5 pr-3">
+      <Button
+        asChild
+        className="-ml-0.5 size-7 shrink-0 bg-transparent hover:bg-transparent active:translate-y-0 active:bg-transparent focus-visible:border-transparent focus-visible:ring-0 dark:hover:bg-transparent"
+        size="icon"
+        variant="ghost"
+      >
+        <Link aria-label={t("backToProjects")} href="/projects" onClick={handleNavProjects}>
+          <ArrowLeftIcon className="size-4" />
+        </Link>
+      </Button>
+      <h1 className="min-w-0 flex-1 text-lg font-semibold leading-tight tracking-tight">
+        <span className="block truncate select-none" title={projectName}>
+          {projectName}
+        </span>
+      </h1>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            aria-label={t("projectMenuAriaLabel")}
+            className="size-7 shrink-0 bg-transparent hover:bg-transparent active:translate-y-0 active:bg-transparent aria-expanded:bg-transparent data-[state=open]:bg-transparent focus-visible:border-transparent focus-visible:ring-0 dark:hover:bg-transparent dark:aria-expanded:bg-transparent dark:data-[state=open]:bg-transparent"
+            disabled={!isAuthenticated}
+            size="icon"
+            type="button"
+            variant="ghost"
+          >
+            <Settings aria-hidden className="size-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className={APP_DROPDOWN_CONTENT_CLASS} sideOffset={8}>
+          <DropdownMenuItem
+            className={APP_DROPDOWN_MENU_ITEM_CLASS}
+            disabled={!isAuthenticated || !canDuplicateProject || duplicateProjectPending || deleteProjectSaving}
+            onSelect={handleDuplicateProject}
+          >
+            <Copy aria-hidden className="size-4" />
+            {t("duplicateProject")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className={APP_DROPDOWN_MENU_ITEM_CLASS}
+            disabled={!isAuthenticated || deleteProjectSaving}
+            onSelect={onOpenRenameProjectSelect}
+          >
+            <PencilLine aria-hidden className="size-4" />
+            {t("renameProject")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className={APP_DROPDOWN_DESTRUCTIVE_MENU_ITEM_CLASS}
+            disabled={!isAuthenticated || deleteProjectSaving}
+            onSelect={handleOpenDeleteProject}
+            variant="destructive"
+          >
+            <Trash2 aria-hidden className="size-4" />
+            {t("deleteProject")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 };

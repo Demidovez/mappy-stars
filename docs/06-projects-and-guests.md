@@ -5,6 +5,7 @@ visitor can create and edit a **guest project** identified by a secret token, th
 it into their account after signing up.
 
 Key files:
+
 - `src/server/modules/projects/{projects-service,schemas}.ts`
 - Owned routes: `src/app/api/projects/route.ts`, `src/app/api/projects/[projectId]/route.ts`
 - Guest routes: `src/app/api/projects/guest/route.ts`,
@@ -13,13 +14,13 @@ Key files:
 
 ## Owned project CRUD
 
-| Method / route | Service | Notes |
-| --- | --- | --- |
-| `POST /api/projects` | `createForUser` | Body `{ name?, description? }` (max 120/300). Seeds default canvas (3508×4961, `#0f172a`) + starter elements. |
-| `GET /api/projects` | `listForUser` | Array of `ProjectSummary` (incl. `elementCount`), newest first. |
-| `GET /api/projects/[id]` | `getProjectSummary` | Ownership-checked (`404` otherwise). |
-| `PATCH /api/projects/[id]` | `updateProjectMetadata` | Name/description/poster fields; normalized; can replace the element set. |
-| `DELETE /api/projects/[id]` | `removeProject` | Cascades to elements. Returns `{ success: true }`. |
+| Method / route              | Service                 | Notes                                                                                       |
+| --------------------------- | ----------------------- | ------------------------------------------------------------------------------------------- |
+| `POST /api/projects`        | `createForUser`         | Body `{ name? }` (max 120). Seeds default canvas (3508×4961, `#0f172a`) + starter elements. |
+| `GET /api/projects`         | `listForUser`           | Array of `ProjectSummary` (incl. `elementCount`), newest first.                             |
+| `GET /api/projects/[id]`    | `getProjectSummary`     | Ownership-checked (`404` otherwise).                                                        |
+| `PATCH /api/projects/[id]`  | `updateProjectMetadata` | Name/poster fields; normalized; can replace the element set.                                |
+| `DELETE /api/projects/[id]` | `removeProject`         | Cascades to elements. Returns `{ success: true }`.                                          |
 
 The full poster document (with elements) is read/written through the editor-state endpoints
 documented in `03-editor-state.md`.

@@ -70,7 +70,6 @@ async function guestJsonRequest<T>(path: string, guestToken: string, init: Reque
 function serializeEditorStateBody(project: EditorProject) {
   return {
     name: project.name,
-    description: project.description ?? undefined,
     posterWidth: project.posterWidth,
     posterHeight: project.posterHeight,
     backgroundColor: project.backgroundColor,
@@ -170,7 +169,7 @@ export async function listProjects() {
   });
 }
 
-export async function createProject(payload?: { description?: string; name?: string }) {
+export async function createProject(payload?: { name?: string }) {
   return authorizedJsonRequest<EditorProject>("/projects", {
     method: "POST",
     body: JSON.stringify(payload ?? {}),
@@ -179,7 +178,7 @@ export async function createProject(payload?: { description?: string; name?: str
 
 export type CreateGuestProjectResponse = EditorProject & { guestToken: string };
 
-export async function createGuestProject(payload?: { description?: string; name?: string }) {
+export async function createGuestProject(payload?: { name?: string }) {
   return publicJsonRequest<CreateGuestProjectResponse>("/projects/guest", {
     method: "POST",
     body: JSON.stringify(payload ?? {}),
@@ -212,13 +211,11 @@ export async function duplicateEditorProject(source: EditorProject, duplicateNam
 
   const created = await createProject({
     name: trimmedName,
-    description: source.description?.trim() ? source.description : undefined,
   });
 
   const duplicated: EditorProject = {
     ...created,
     name: trimmedName,
-    description: source.description,
     posterWidth: source.posterWidth,
     posterHeight: source.posterHeight,
     backgroundColor: source.backgroundColor,
@@ -238,7 +235,7 @@ export async function deleteProject(projectId: string) {
   });
 }
 
-export async function updateProject(projectId: string, payload: { description?: null | string; name?: string }) {
+export async function updateProject(projectId: string, payload: { name?: string }) {
   return authorizedJsonRequest<ProjectSummary>(`/projects/${projectId}`, {
     method: "PATCH",
     body: JSON.stringify(payload),

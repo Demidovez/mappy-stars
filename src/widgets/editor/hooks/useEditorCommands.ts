@@ -110,7 +110,7 @@ export function useEditorCommands({ stateRef, dispatchWithHistory, locale }: Edi
   );
 
   const handleProjectMetaPatched = useCallback(
-    (patch: Partial<Pick<EditorProject, "description" | "name" | "updatedAt">>) => {
+    (patch: Partial<Pick<EditorProject, "name" | "updatedAt">>) => {
       dispatchWithHistory({ type: "patchProjectMeta", patch });
     },
     [dispatchWithHistory],

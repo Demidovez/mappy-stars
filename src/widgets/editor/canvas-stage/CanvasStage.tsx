@@ -8,7 +8,7 @@ import { CanvasZoomHud } from "./CanvasZoomHud";
 import { useCanvasStageController } from "./hooks/useCanvasStageController";
 import { MarqueeOverlay } from "./MarqueeOverlay";
 import { PosterCanvasBackground } from "./previews/PosterCanvasBackground";
-import { LAYER_ORDER_DRAG_PREVIEW_ROTATE_Y_DEG } from "./utils/constants";
+import { EDITOR_WORKSPACE_BG_CLASS, LAYER_ORDER_DRAG_PREVIEW_ROTATE_Y_DEG } from "./utils/constants";
 import { type CanvasStageProps } from "./utils/types";
 
 export const CanvasStage = (props: CanvasStageProps) => {
@@ -75,7 +75,8 @@ export const CanvasStage = (props: CanvasStageProps) => {
     <div
       aria-label="Poster canvas"
       className={cn(
-        "relative h-full min-h-0 min-w-0 touch-none overflow-hidden bg-[#ebebeb] select-none dark:bg-[#232323]",
+        "relative h-full min-h-0 min-w-0 touch-none overflow-hidden select-none",
+        EDITOR_WORKSPACE_BG_CLASS,
         spaceHeld && viewportPanPointerId === null && "cursor-grab",
         viewportPanPointerId !== null && "cursor-grabbing",
         marqueeBox !== null && "cursor-crosshair",

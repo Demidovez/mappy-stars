@@ -75,7 +75,7 @@ export const CanvasZoomHud = ({
     >
       {zoomSliderOpen ? (
         <div
-          className="pointer-events-auto mb-2 flex w-48 flex-col gap-1 rounded-lg border border-border/80 bg-background/95 px-3 py-2.5 shadow-lg backdrop-blur-sm"
+          className="pointer-events-auto mb-2 flex w-48 flex-col gap-1 rounded-xl border border-border/80 bg-background/95 px-3 py-2.5 shadow-lg backdrop-blur-sm"
           onWheel={onZoomPanelWheel}
         >
           <Slider
@@ -90,7 +90,7 @@ export const CanvasZoomHud = ({
       ) : null}
       <div
         className={cn(
-          "pointer-events-auto flex items-center gap-2 rounded-lg border border-border/80 bg-background/95 px-2.5 py-1.5 text-sm shadow-lg backdrop-blur-sm",
+          "pointer-events-auto flex items-center gap-2 rounded-xl border border-border/80 bg-background/95 px-2.5 py-1.5 text-sm shadow-lg backdrop-blur-sm",
           "text-foreground",
         )}
       >

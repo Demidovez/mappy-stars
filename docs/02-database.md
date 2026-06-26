@@ -7,7 +7,7 @@ The runtime database is selected with `APPWRITE_DATABASE_ID`.
 
 Key files: `src/server/db/types.ts`, `src/server/db/tables.ts`,
 `src/server/db/repositories/*`, `src/server/appwrite/config.ts`,
-`scripts/appwrite-bootstrap.mjs`, `src/server/modules/common/enums.ts`.
+`scripts/appwrite.mjs`, `scripts/appwrite-bootstrap.mjs`, `src/server/modules/common/enums.ts`.
 
 > Do not put project tables in a shared catch-all database. Future projects should follow the
 > same naming convention: `{project_slug}_{env}` for Appwrite database ids.
@@ -17,7 +17,7 @@ Key files: `src/server/db/types.ts`, `src/server/db/tables.ts`,
 Run once per environment (or in CI) to create tables and columns idempotently:
 
 ```bash
-npm run appwrite:bootstrap
+npm run appwrite -- bootstrap
 ```
 
 Requires `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID`, and
