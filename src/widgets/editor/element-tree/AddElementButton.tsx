@@ -43,12 +43,22 @@ export const AddElementButton = ({ type, labelKey, descriptionKey, onAdd, t }: A
 
   return (
     <li>
-      <div className={cn("rounded-2xl bg-[#f9e6d0] px-4 py-3 dark:bg-[#f9e6d0]")}>
+      <div
+        className={cn(
+          "rounded-2xl px-4 py-3",
+          "bg-[#f9e6d0] text-[#00373e]",
+          "dark:bg-card dark:text-card-foreground dark:ring-1 dark:ring-border",
+        )}
+      >
         <div className="flex items-start gap-3">
-          <AddTypeIcon aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" strokeWidth={2} />
+          <AddTypeIcon
+            aria-hidden
+            className="mt-0.5 size-5 shrink-0 text-[#00373e] dark:text-card-foreground"
+            strokeWidth={2}
+          />
           <div className="min-w-0 flex-1 text-left">
-            <span className="block text-sm font-medium leading-tight text-foreground">{t(labelKey)}</span>
-            <span className="mt-0.5 block text-pretty text-xs leading-snug text-muted-foreground">
+            <span className="block text-sm font-medium leading-tight">{t(labelKey)}</span>
+            <span className="mt-0.5 block text-pretty text-xs leading-snug text-[#00373e]/70 dark:text-muted-foreground">
               {t(descriptionKey)}
             </span>
           </div>

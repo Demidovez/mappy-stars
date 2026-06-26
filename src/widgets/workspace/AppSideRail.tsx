@@ -3,7 +3,7 @@
 import { Images, LayoutGrid, LogIn } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
+import { type ComponentProps, type ReactNode, useCallback, useMemo, useState } from "react";
 
 import { useAuth } from "@/entities/user";
 import { UserImageGalleryDialog } from "@/features/user-image-gallery";
@@ -12,20 +12,48 @@ import { clearProjectsBackToEditorProjectId, markProjectsBackToEditor } from "@/
 import { useSyncProjectsBackToEditorNavigation } from "@/shared/lib/projects-back-to-editor.hooks";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
-import { Button, LocaleSwitcher, Skeleton, ThemeToggle, Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui";
+import { Button, Skeleton, ThemeToggle, Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui";
 import { useAuthModal } from "@/widgets/auth-modal";
 import { HeaderAccountMenu } from "@/widgets/header/HeaderAccountMenu";
+import { HeaderLocaleMenu } from "@/widgets/header/HeaderLocaleMenu";
 
 import { WorkspaceRailLogo } from "./WorkspaceRailLogo";
 
 const RAIL_TOOLTIP_DELAY_MS = 1000;
+
+type RailNavButtonProps = {
+  ariaLabel: string;
+  children: ReactNode;
+  showIconOnly: boolean;
+  tooltip: string;
+} & Omit<ComponentProps<typeof Button>, "aria-label" | "children">;
+
+const RailNavButton = ({ ariaLabel, children, showIconOnly, tooltip, ...buttonProps }: RailNavButtonProps) => {
+  const button = (
+    <Button aria-label={ariaLabel} type="button" variant="ghost" {...buttonProps}>
+      {children}
+    </Button>
+  );
+
+  if (!showIconOnly) {
+    return button;
+  }
+
+  return (
+    <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
+      <TooltipTrigger asChild>{button}</TooltipTrigger>
+      <TooltipContent side="right">{tooltip}</TooltipContent>
+    </Tooltip>
+  );
+};
 
 export const AppSideRail = () => {
   const pathname = usePathname();
   const router = useRouter();
   const { session, logout, isLoading: authLoading, authHint, isAuthHintReady } = useAuth();
   const { openAuthModal } = useAuthModal();
-  const { t, locale, setLocale } = useLocale();
+  const { t, locale } = useLocale();
+  const railNavIconOnly = locale === "ru";
 
   useSyncProjectsBackToEditorNavigation();
 
@@ -82,8 +110,11 @@ export const AppSideRail = () => {
   const railFooterIconClass = cn(railIconButtonBase, "rounded-md");
   const homeLogoButtonClass = cn(railIconButtonBase, "rounded-full p-0 hover:opacity-90");
 
-  const railNavItemClass =
-    "h-auto min-h-0 w-full flex-col gap-0.5 rounded-md border-transparent bg-transparent py-1 px-0 text-muted-foreground shadow-none hover:bg-muted hover:text-foreground active:translate-y-0";
+  const railNavItemClass = cn(
+    railNavIconOnly
+      ? cn(railIconButtonBase, "rounded-md")
+      : "h-auto min-h-0 w-full flex-col gap-0.5 rounded-md border-transparent bg-transparent py-1 px-0 text-muted-foreground shadow-none hover:bg-muted hover:text-foreground active:translate-y-0",
+  );
 
   const railNavLabelClass = "text-[9px] font-medium leading-none";
 
@@ -109,30 +140,30 @@ export const AppSideRail = () => {
           <TooltipContent side="right">{t("workspaceRailHomeTooltip")}</TooltipContent>
         </Tooltip>
 
-        <Button
+        <RailNavButton
           aria-current={projectsActive ? "page" : undefined}
-          aria-label={t("workspaceRailProjectsAriaLabel")}
+          ariaLabel={t("workspaceRailProjectsAriaLabel")}
           className={cn(railNavItemClass, projectsActive && "bg-muted text-foreground")}
           data-umami-event="nav_projects"
           onClick={handleProjectsNavClick}
-          type="button"
-          variant="ghost"
+          showIconOnly={railNavIconOnly}
+          tooltip={t("projects")}
         >
           <LayoutGrid aria-hidden className={railIconGlyphClass} />
-          <span className={railNavLabelClass}>{t("projects")}</span>
-        </Button>
+          {!railNavIconOnly ? <span className={railNavLabelClass}>{t("projects")}</span> : null}
+        </RailNavButton>
 
-        <Button
-          aria-label={t("workspaceRailGalleryAriaLabel")}
+        <RailNavButton
+          ariaLabel={t("workspaceRailGalleryAriaLabel")}
           className={railNavItemClass}
           disabled={galleryDisabled}
           onClick={handleOpenGallery}
-          type="button"
-          variant="ghost"
+          showIconOnly={railNavIconOnly}
+          tooltip={t("workspaceRailGalleryTooltip")}
         >
           <Images aria-hidden className={railIconGlyphClass} />
-          <span className={railNavLabelClass}>{t("images")}</span>
-        </Button>
+          {!railNavIconOnly ? <span className={railNavLabelClass}>{t("images")}</span> : null}
+        </RailNavButton>
 
         <UserImageGalleryDialog onOpenChange={setGalleryOpen} open={Boolean(session?.user) && galleryOpen} />
       </div>
@@ -140,13 +171,12 @@ export const AppSideRail = () => {
       <div className="min-h-0 flex-1" />
 
       <div className="flex flex-col items-center gap-2 px-1 py-2">
-        <LocaleSwitcher
-          currentLocale={locale}
-          iconClassName={railIconGlyphClass}
-          menuAlign="start"
-          menuSide="right"
-          onLocaleChange={setLocale}
-          triggerAriaLabel={t("localeSwitcherAriaLabel")}
+        <HeaderLocaleMenu
+          dropdownVariant="app"
+          listPlacement="right"
+          menuAlign="left"
+          triggerClassName={cn(railFooterIconClass, "size-8 hover:bg-muted aria-expanded:bg-muted")}
+          variant="icon"
         />
 
         <ThemeToggle

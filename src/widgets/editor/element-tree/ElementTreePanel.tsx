@@ -18,6 +18,9 @@ import { useProjectMetaActions } from "./hooks/useProjectMetaActions";
 import { useRevealLayerRow } from "./hooks/useRevealLayerRow";
 import { LayerListTab } from "./LayerListTab";
 
+const panelTabTriggerClassName =
+  "flex-1 rounded-xl data-active:bg-[#00373e] data-active:text-white data-active:hover:text-white dark:data-active:border-transparent dark:data-active:bg-white dark:data-active:text-[#00373e] dark:data-active:hover:text-[#00373e]";
+
 interface ElementTreePanelProps {
   elements: EditorElement[];
   isAuthenticated: boolean;
@@ -142,11 +145,11 @@ export const ElementTreePanel = ({
         <Tabs className="flex flex-col" onValueChange={handleTabsValueChange} value={panelTabValue}>
           <div className="shrink-0 px-3 pt-3 pb-0">
             <TabsList className="grid w-full grid-cols-2 rounded-2xl">
-              <TabsTrigger className="flex-1 rounded-xl" disabled={!hasLayers} value="layers">
+              <TabsTrigger className={panelTabTriggerClassName} disabled={!hasLayers} value="layers">
                 <Layers aria-hidden className="size-4 shrink-0" />
                 {t("layersPanel")}
               </TabsTrigger>
-              <TabsTrigger className="flex-1 rounded-xl" value="add">
+              <TabsTrigger className={panelTabTriggerClassName} value="add">
                 <Plus aria-hidden className="size-4 shrink-0" />
                 {t("editorTabAdd")}
               </TabsTrigger>

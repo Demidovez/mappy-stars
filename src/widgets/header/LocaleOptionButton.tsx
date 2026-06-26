@@ -7,33 +7,51 @@ import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 
 import {
+  APP_DROPDOWN_ITEM_CLASS,
+  APP_DROPDOWN_ITEM_INTERACTION_CLASS,
+  APP_DROPDOWN_ITEM_SELECTED_CLASS,
+} from "./app-dropdown-styles";
+import {
   MARKETING_DROPDOWN_ITEM_CLASS,
   MARKETING_DROPDOWN_ITEM_INTERACTION_CLASS,
   MARKETING_DROPDOWN_ITEM_SELECTED_CLASS,
 } from "./marketing-dropdown-styles";
 
+export type LocaleDropdownVariant = "app" | "marketing";
+
 type LocaleOptionButtonProps = {
   code: Locale;
   isSelected: boolean;
+  dropdownVariant?: LocaleDropdownVariant;
   onClose: () => void;
   onSelect: (code: Locale) => void;
 };
 
-export const LocaleOptionButton = ({ code, isSelected, onSelect, onClose }: LocaleOptionButtonProps) => {
+export const LocaleOptionButton = ({
+  code,
+  dropdownVariant = "marketing",
+  isSelected,
+  onSelect,
+  onClose,
+}: LocaleOptionButtonProps) => {
   const handleClick = useCallback(() => {
     trackUmamiEvent("locale_change", { locale: code });
     onSelect(code);
     onClose();
   }, [code, onSelect, onClose]);
 
+  const itemClass = dropdownVariant === "app" ? APP_DROPDOWN_ITEM_CLASS : MARKETING_DROPDOWN_ITEM_CLASS;
+
+  const interactionClass =
+    dropdownVariant === "app" ? APP_DROPDOWN_ITEM_INTERACTION_CLASS : MARKETING_DROPDOWN_ITEM_INTERACTION_CLASS;
+
+  const selectedClass =
+    dropdownVariant === "app" ? APP_DROPDOWN_ITEM_SELECTED_CLASS : MARKETING_DROPDOWN_ITEM_SELECTED_CLASS;
+
   return (
     <button
       aria-selected={isSelected}
-      className={cn(
-        MARKETING_DROPDOWN_ITEM_CLASS,
-        "flex w-full cursor-pointer",
-        isSelected ? MARKETING_DROPDOWN_ITEM_SELECTED_CLASS : MARKETING_DROPDOWN_ITEM_INTERACTION_CLASS,
-      )}
+      className={cn(itemClass, "flex w-full cursor-pointer", isSelected ? selectedClass : interactionClass)}
       onClick={handleClick}
       role="option"
       type="button"

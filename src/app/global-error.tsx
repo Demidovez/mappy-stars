@@ -6,10 +6,16 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import "@/app/globals.css";
 
 import { getClientLocale, type Locale, LocaleProvider, translateKey } from "@/shared/lib/i18n";
-import { Toaster } from "@/shared/ui";
-import { primaryActionClass } from "@/shared/ui/landing-form-classes";
-import { buildErrorReportContext, ContactSupportDialog } from "@/widgets/contact-support";
-import { MARKETING_CREAM } from "@/widgets/header/marketing-layout";
+import { ThemeProvider, Toaster } from "@/shared/ui";
+import {
+  buildErrorReportContext,
+  ContactSupportDialog,
+  errorPageButtonClassName,
+  errorPageDescriptionClassName,
+  errorPageLinkClassName,
+  errorPageMainClassName,
+  errorPageTitleClassName,
+} from "@/widgets/contact-support";
 
 interface GlobalErrorProps {
   readonly error: Error & { digest?: string };
@@ -48,35 +54,37 @@ const GlobalError = ({ error, reset }: GlobalErrorProps) => {
 
   return (
     <html lang={locale} suppressHydrationWarning>
-      <body style={{ backgroundColor: MARKETING_CREAM }}>
-        <LocaleProvider cookiePresent={false} initialLocale={locale}>
-          <main className="flex min-h-screen flex-col items-center justify-center px-4 text-center text-[#00373e] sm:px-6">
-            <div className="mx-auto w-full max-w-[480px]">
-              <h1 className="text-balance text-3xl font-bold tracking-[0.5px] sm:text-4xl" suppressHydrationWarning>
-                {translateKey(locale, "errorPageTitle")}
-              </h1>
-              <p className="mt-4 text-[17px] leading-snug tracking-[0.3px] text-red-600" suppressHydrationWarning>
-                {translateKey(locale, "errorPageDescription")}
-              </p>
-              <div className="mt-8 flex flex-col items-center gap-4">
-                <button className={primaryActionClass} onClick={reset} suppressHydrationWarning type="button">
-                  {translateKey(locale, "errorPageRetry")}
-                </button>
-                <button
-                  className="text-[15px] font-medium tracking-[0.2px] text-[#00373e]/75 underline underline-offset-2 transition-colors hover:text-[#00373e]"
-                  onClick={openSupport}
-                  suppressHydrationWarning
-                  type="button"
-                >
-                  {translateKey(locale, "errorPageContactSupportLink")}
-                </button>
+      <body className="bg-background text-foreground">
+        <ThemeProvider attribute="class" defaultTheme="light" disableTransitionOnChange enableSystem>
+          <LocaleProvider cookiePresent={false} initialLocale={locale}>
+            <main className={errorPageMainClassName}>
+              <div className="mx-auto w-full max-w-[480px]">
+                <h1 className={errorPageTitleClassName} suppressHydrationWarning>
+                  {translateKey(locale, "errorPageTitle")}
+                </h1>
+                <p className={errorPageDescriptionClassName} suppressHydrationWarning>
+                  {translateKey(locale, "errorPageDescription")}
+                </p>
+                <div className="mt-8 flex flex-col items-center gap-4">
+                  <button className={errorPageButtonClassName} onClick={reset} suppressHydrationWarning type="button">
+                    {translateKey(locale, "errorPageRetry")}
+                  </button>
+                  <button
+                    className={errorPageLinkClassName}
+                    onClick={openSupport}
+                    suppressHydrationWarning
+                    type="button"
+                  >
+                    {translateKey(locale, "errorPageContactSupportLink")}
+                  </button>
+                </div>
               </div>
-            </div>
-          </main>
+            </main>
 
-          <ContactSupportDialog onOpenChange={setSupportOpen} open={supportOpen} reportContext={reportContext} />
-          <Toaster position="top-center" />
-        </LocaleProvider>
+            <ContactSupportDialog onOpenChange={setSupportOpen} open={supportOpen} reportContext={reportContext} />
+            <Toaster position="top-center" />
+          </LocaleProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
