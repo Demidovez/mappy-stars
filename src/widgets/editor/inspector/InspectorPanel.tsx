@@ -14,6 +14,8 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
   ScrollArea,
   Tooltip,
@@ -25,6 +27,7 @@ import {
   APP_DROPDOWN_ITEM_CLASS,
   APP_DROPDOWN_ITEM_INTERACTION_CLASS,
   APP_DROPDOWN_PANEL_CLASS,
+  APP_DROPDOWN_SEPARATOR_CLASS,
 } from "@/widgets/header/app-dropdown-styles";
 import { PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
 import { ProjectsPlusUpgradeDialog } from "@/widgets/page-projects/ProjectsPlusUpgradeDialog";
@@ -104,7 +107,7 @@ export const InspectorPanel = ({
   const pricing = usePublicPricing();
   const [plusUpgradeOpen, setPlusUpgradeOpen] = useState(false);
 
-  const exportCreditCostLabel = useMemo(
+  const exportCreditCostHeader = useMemo(
     () =>
       applyTemplate(t("exportCreditCost"), {
         count: pricing.exportCost.toLocaleString(),
@@ -112,21 +115,11 @@ export const InspectorPanel = ({
     [pricing.exportCost, t],
   );
 
-  const exportCreditCostSubtitle = useMemo(
-    () => (
-      <span className="flex items-center gap-1 text-[11px] font-normal leading-tight tracking-[0.3px] text-muted-foreground">
-        <CreditsIcon className="size-3 shrink-0" />
-        {exportCreditCostLabel}
-      </span>
-    ),
-    [exportCreditCostLabel],
-  );
-
   const exportMenuItemClassName = useMemo(
     () =>
       cn(
         APP_DROPDOWN_ITEM_CLASS,
-        "flex cursor-pointer flex-col items-start gap-0.5 py-2.5 outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50",
+        "cursor-pointer outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50",
         APP_DROPDOWN_ITEM_INTERACTION_CLASS,
       ),
     [],
@@ -219,21 +212,24 @@ export const InspectorPanel = ({
                 className={cn(APP_DROPDOWN_PANEL_CLASS, "flex min-w-48 flex-col gap-0.5 ring-0")}
                 sideOffset={8}
               >
+                <DropdownMenuLabel className="flex items-center gap-1 px-3 py-2 text-[11px] font-normal leading-tight tracking-[0.3px] text-muted-foreground">
+                  <CreditsIcon className="size-3 shrink-0" />
+                  {exportCreditCostHeader}
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator className={APP_DROPDOWN_SEPARATOR_CLASS} />
                 <DropdownMenuItem
                   className={exportMenuItemClassName}
                   disabled={isExporting}
                   onSelect={handleSelectExportPng}
                 >
-                  <span>{t("exportPng")}</span>
-                  {exportCreditCostSubtitle}
+                  {t("exportPng")}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   className={exportMenuItemClassName}
                   disabled={isExporting}
                   onSelect={handleSelectExportPdf}
                 >
-                  <span>{t("exportPdf")}</span>
-                  {exportCreditCostSubtitle}
+                  {t("exportPdf")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

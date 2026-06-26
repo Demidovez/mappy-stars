@@ -24,7 +24,11 @@ import {
 
 import { LAYER_TYPE_ICONS } from "../constants";
 
-import { LAYER_ROW_BORDER, LAYER_ROW_HEIGHT_PX } from "./layer-row-metrics";
+import {
+  LAYER_ROW_COLOR_TRANSITION_CLASS,
+  LAYER_ROW_FILL_TRANSITION_CLASS,
+  LAYER_ROW_HEIGHT_PX,
+} from "./layer-row-metrics";
 
 import type { CSSProperties } from "react";
 
@@ -33,7 +37,7 @@ import type { CSSProperties } from "react";
  * and suppress the extra hover fill on icons so it doesn't stack with the card hover layer.
  */
 const LAYER_ROW_TOOLBAR_BUTTON_CLASS =
-  "text-muted-foreground transition-[color] duration-150 ease-out hover:bg-transparent group-hover:text-foreground aria-expanded:bg-transparent dark:hover:bg-transparent dark:aria-expanded:bg-transparent active:translate-y-0";
+  "transition-colors duration-150 ease-out hover:bg-transparent aria-expanded:bg-transparent dark:hover:bg-transparent dark:aria-expanded:bg-transparent active:translate-y-0";
 
 export type SortableLayerRowProps = {
   element: EditorElement;
@@ -57,6 +61,7 @@ type LayerRowActions = {
 };
 
 const LayerRowToolbar = ({
+  isSelected,
   layerVisible,
   onDuplicate,
   onOpenRename,
@@ -66,13 +71,20 @@ const LayerRowToolbar = ({
   onVisibilityButtonClick,
   t,
 }: LayerRowActions & {
+  isSelected: boolean;
   onPointerDownStop: (event: React.PointerEvent) => void;
   onVisibilityButtonClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
 }) => (
   <div className="relative z-10 flex shrink-0 items-center pr-1.5">
     <Button
       aria-label={layerVisible ? t("layerVisibilityHideAriaLabel") : t("layerVisibilityShowAriaLabel")}
-      className={cn("size-8 shrink-0 text-muted-foreground", LAYER_ROW_TOOLBAR_BUTTON_CLASS)}
+      className={cn(
+        "size-8 shrink-0",
+        LAYER_ROW_TOOLBAR_BUTTON_CLASS,
+        isSelected
+          ? "text-primary-foreground/80 group-hover:text-primary-foreground"
+          : "text-muted-foreground group-hover:text-foreground",
+      )}
       onClick={onVisibilityButtonClick}
       onPointerDown={onPointerDownStop}
       size="icon"
@@ -85,7 +97,13 @@ const LayerRowToolbar = ({
       <DropdownMenuTrigger asChild>
         <Button
           aria-label={t("layerActionsMenuAriaLabel")}
-          className={cn("size-8 shrink-0 text-muted-foreground", LAYER_ROW_TOOLBAR_BUTTON_CLASS)}
+          className={cn(
+            "size-8 shrink-0",
+            LAYER_ROW_TOOLBAR_BUTTON_CLASS,
+            isSelected
+              ? "text-primary-foreground/80 group-hover:text-primary-foreground"
+              : "text-muted-foreground group-hover:text-foreground",
+          )}
           onPointerDown={onPointerDownStop}
           size="icon"
           type="button"
@@ -235,10 +253,9 @@ export const SortableLayerRow = ({
         <div
           aria-hidden
           className={cn(
-            "flex w-full shrink-0 flex-row items-stretch rounded-xl border-border bg-muted/30 py-0 shadow-xs",
-            LAYER_ROW_BORDER,
+            "flex w-full shrink-0 flex-row items-stretch rounded-xl py-0 shadow-none",
+            isSelected ? "bg-primary/15" : "bg-transparent",
             "outline-2 -outline-offset-1 outline-dashed outline-primary/50",
-            isSelected && "border-primary/50 bg-muted/60",
           )}
           style={{
             height: LAYER_ROW_HEIGHT_PX,
@@ -250,15 +267,8 @@ export const SortableLayerRow = ({
           <ContextMenuTrigger asChild>
             <Card
               className={cn(
-                "group relative isolate flex shrink-0 flex-row items-stretch gap-0 overflow-hidden border-border bg-card py-0",
-                LAYER_ROW_BORDER,
-                "shadow-none",
-                !isSelected && [
-                  "before:pointer-events-none before:absolute before:inset-0 before:z-0 before:rounded-[inherit]",
-                  "before:bg-accent/30 before:opacity-0 before:transition-opacity before:duration-200 before:ease-out",
-                  "hover:before:opacity-100",
-                ],
-                isSelected && "border-primary/50 bg-muted/60",
+                "group relative isolate flex shrink-0 flex-row items-stretch gap-0 overflow-hidden bg-transparent py-0",
+                "shadow-none ring-0",
                 !layerVisible && "opacity-60",
               )}
               style={{
@@ -267,9 +277,27 @@ export const SortableLayerRow = ({
               }}
             >
               <div
+                aria-hidden
+                className={cn(
+                  "pointer-events-none absolute inset-0 z-0 rounded-[inherit] bg-primary",
+                  LAYER_ROW_FILL_TRANSITION_CLASS,
+                  isSelected ? "opacity-100" : "opacity-0",
+                )}
+              />
+              {!isSelected ? (
+                <div
+                  aria-hidden
+                  className={cn(
+                    "pointer-events-none absolute inset-0 z-0 rounded-[inherit] bg-black/5 opacity-0 group-hover:opacity-100",
+                    LAYER_ROW_FILL_TRANSITION_CLASS,
+                  )}
+                />
+              ) : null}
+              <div
                 aria-label={element.name}
                 className={cn(
                   "relative z-10 flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-2.5 py-1.5 pr-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                  LAYER_ROW_COLOR_TRANSITION_CLASS,
                 )}
                 onClick={handleRowClick}
                 onKeyDown={handleRowKeyDown}
@@ -279,20 +307,23 @@ export const SortableLayerRow = ({
                 <LayerTypeIcon
                   aria-hidden
                   className={cn(
-                    "size-4 shrink-0 text-muted-foreground transition-[color] duration-150 ease-out",
-                    !isSelected && "group-hover:text-foreground",
+                    "size-4 shrink-0",
+                    LAYER_ROW_COLOR_TRANSITION_CLASS,
+                    isSelected ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground",
                   )}
                 />
                 <p
                   className={cn(
-                    "min-w-0 flex-1 truncate text-sm font-medium leading-tight transition-[color] duration-150 ease-out",
-                    !isSelected && "group-hover:text-foreground",
+                    "min-w-0 flex-1 truncate text-sm font-medium leading-tight",
+                    LAYER_ROW_COLOR_TRANSITION_CLASS,
+                    isSelected ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground",
                   )}
                 >
                   {element.name}
                 </p>
               </div>
               <LayerRowToolbar
+                isSelected={isSelected}
                 layerVisible={layerVisible}
                 onDuplicate={handleDuplicateLayerSelect}
                 onOpenRename={handleOpenRenameSelect}

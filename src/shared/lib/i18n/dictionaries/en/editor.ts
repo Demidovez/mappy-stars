@@ -187,7 +187,7 @@ export const editor = {
   export: "Download",
   exportPng: "Download PNG",
   exportPdf: "Download PDF",
-  exportCreditCost: "{{count}} credits",
+  exportCreditCost: "{{count}} credits per export",
   credits: "credits",
   creditsBalanceAria: "Credits balance",
   creditsTooltipLine1: "Credits are used for downloads and extended features.",
