@@ -1,14 +1,7 @@
 import { Copy, EllipsisVerticalIcon, Eye, EyeOff, PencilLine, Trash2 } from "lucide-react";
 import { useCallback } from "react";
 
-import {
-  Button,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/shared/ui";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui";
 
 import type { EditorElement } from "@/entities/project";
 
@@ -73,7 +66,6 @@ export const InspectorLayerActionsMenu = ({
           {layerVisible ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
           {layerVisible ? t("layerHideFromCanvas") : t("layerShowOnCanvas")}
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={handleRemove} variant="destructive">
           <Trash2 aria-hidden className="size-4" />
           {t("delete")}

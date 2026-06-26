@@ -56,7 +56,7 @@ export type EditorAction =
       type: "moveElements";
     }
   | {
-      patch: Partial<Pick<EditorProject, "description" | "name" | "updatedAt">>;
+      patch: Partial<Pick<EditorProject, "name" | "updatedAt">>;
       type: "patchProjectMeta";
     }
   | {

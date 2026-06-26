@@ -10,7 +10,6 @@ export function projectSummaryFromEditorDuplicate(duplicated: EditorProject, sou
   return {
     id: duplicated.id,
     name: duplicated.name,
-    description: duplicated.description,
     posterWidth: duplicated.posterWidth,
     posterHeight: duplicated.posterHeight,
     backgroundColor: duplicated.backgroundColor,
@@ -31,9 +30,7 @@ export function filterProjectsByQuery(projects: ProjectSummary[], query: string)
   }
 
   return projects.filter((project) => {
-    const haystack = [project.name, project.description ?? ""].join(" ").toLowerCase();
-
-    return haystack.includes(normalizedQuery);
+    return project.name.toLowerCase().includes(normalizedQuery);
   });
 }
 

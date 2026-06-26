@@ -103,7 +103,7 @@ The full list is in [`.env.example`](.env.example). Key ones:
 ```bash
 npm install
 cp .env.example .env        # fill in Appwrite endpoint, project id, API key, database, bucket
-npm run appwrite:bootstrap  # creates tables in mappy_stars_dev and mappy_stars_prod
+npm run appwrite -- bootstrap  # creates tables in mappy_stars_dev and mappy_stars_prod
 npm run start:dev           # dev server at http://localhost:4000
 ```
 
@@ -114,7 +114,7 @@ npm run build      # next build
 npm run start      # production server
 npm run lint       # eslint --max-warnings 0
 npm run typecheck  # tsc --noEmit
-npm run appwrite:bootstrap  # idempotent TablesDB setup
+npm run appwrite -- bootstrap  # idempotent TablesDB setup
 ```
 
 ### Docker

@@ -16,7 +16,6 @@ export interface UserRow {
 export interface ProjectRow {
   backgroundColor: string;
   createdAt: Date;
-  description: null | string;
   guestTokenExpiresAt: Date | null;
   guestTokenHash: null | string;
   id: string;

@@ -15,7 +15,6 @@ export const editor = {
   editorUndoAria: "Undo",
   editorRedoAria: "Redo",
   projectName: "Project name",
-  projectDescription: "Description",
   canvasWidth: "Canvas width",
   canvasHeight: "Canvas height",
   posterSizePresetLabel: "Poster size",

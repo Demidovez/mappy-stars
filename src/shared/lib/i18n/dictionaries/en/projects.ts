@@ -22,7 +22,6 @@ export const projects = {
   deleteProjectConfirmDescription: "This cannot be undone. The poster and all layers will be permanently deleted.",
   deleteProjectFailed: "Could not delete the project",
   renameProject: "Rename",
-  editProjectDescription: "Edit description",
   projectUpdateFailed: "Could not update the project",
   projectsSearchPlaceholder: "Search projects",
   projectsSearchClear: "Clear search",

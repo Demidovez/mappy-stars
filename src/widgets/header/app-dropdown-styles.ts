@@ -16,6 +16,19 @@ export const APP_DROPDOWN_ITEM_INTERACTION_CLASS =
 
 export const APP_DROPDOWN_SEPARATOR_CLASS = "mx-0 my-0.5 h-px bg-border";
 
+export const APP_DROPDOWN_MENU_ITEM_CLASS = cn(
+  APP_DROPDOWN_ITEM_CLASS,
+  "flex cursor-pointer items-center gap-2 outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  APP_DROPDOWN_ITEM_INTERACTION_CLASS,
+);
+
+export const APP_DROPDOWN_DESTRUCTIVE_MENU_ITEM_CLASS = cn(
+  APP_DROPDOWN_MENU_ITEM_CLASS,
+  "text-destructive focus:bg-destructive/10 focus:text-destructive data-highlighted:bg-destructive/10 data-highlighted:text-destructive hover:bg-destructive/10 [&_svg]:text-destructive",
+);
+
+export const APP_DROPDOWN_CONTENT_CLASS = cn(APP_DROPDOWN_PANEL_CLASS, "flex min-w-48 flex-col gap-0.5 ring-0");
+
 export const APP_DROPDOWN_SELECT_CONTENT_CLASS = cn(APP_DROPDOWN_LIST_CLASS, "ring-0");
 
 export const APP_DROPDOWN_SELECT_ITEM_CLASS = cn(

@@ -9,14 +9,12 @@ import { hexColor, optionalBgImageId } from "@/server/modules/editor/schemas";
 export const createProjectSchema = z
   .object({
     name: z.string().max(120).optional(),
-    description: z.string().max(300).optional(),
   })
   .strict();
 
 export const updateProjectSchema = z
   .object({
     name: z.string().max(120).optional(),
-    description: z.string().max(300).optional(),
     posterWidth: z.number().int().min(1).max(100000).optional(),
     posterHeight: z.number().int().min(1).max(100000).optional(),
     backgroundColor: hexColor.optional(),

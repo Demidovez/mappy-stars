@@ -75,7 +75,6 @@ export async function createForUser(userId: string, dto: CreateProjectInput) {
   const created = await projectsRepo.insert({
     ownerId: userId,
     name: dto.name?.trim() || "Untitled poster",
-    description: dto.description?.trim() || null,
     ...canvasColumns(canvas),
     guestTokenHash: null,
     guestTokenExpiresAt: null,
@@ -100,7 +99,6 @@ export async function createGuestProject(dto: CreateProjectInput) {
     guestTokenHash: tokenHash,
     guestTokenExpiresAt: expiresAt,
     name: dto.name?.trim() || "Untitled poster",
-    description: dto.description?.trim() || null,
     ...canvasColumns(canvas),
   });
 
@@ -190,11 +188,9 @@ async function updateEditorStateOnEntity(project: ProjectWithElements, dto: Upda
   });
 
   const name = dto.name?.trim() || project.name;
-  const description = dto.description !== undefined ? dto.description.trim() || null : project.description;
 
   await projectsRepo.update(project.id, {
     name,
-    description,
     ...canvasColumns(canvas),
   });
 
@@ -258,11 +254,9 @@ export async function updateProjectMetadata(projectId: string, userId: string, d
   });
 
   const name = dto.name?.trim() || project.name;
-  const description = dto.description !== undefined ? dto.description.trim() || null : project.description;
 
   await projectsRepo.update(projectId, {
     name,
-    description,
     ...canvasColumns(canvas),
   });
 

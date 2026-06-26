@@ -156,7 +156,6 @@ export const HeaderAccountMenu = ({
             <Settings />
             {t("userSettings")}
           </DropdownMenuItem>
-          <DropdownMenuSeparator className={menuSeparatorClass} />
           <DropdownMenuItem
             className={cn(
               menuItemClass,

@@ -17,7 +17,6 @@ type ProjectSaveParams = {
   sessionRef: RefObject<unknown>;
   stateRef: RefObject<EditorState>;
   dispatchRaw: (action: EditorAction) => void;
-  setFeedback: (value: null | string) => void;
   t: (key: string) => string;
 };
 
@@ -29,7 +28,7 @@ type ProjectSaveParams = {
  * latest `flushSave` without a render-order dependency) and the shared
  * `pendingStarMapRasterRefreshRef` flag consumed here and set by the resize logic.
  */
-export function useProjectSave({ stateRef, sessionRef, dispatchRaw, save, locale, t, setFeedback }: ProjectSaveParams) {
+export function useProjectSave({ stateRef, sessionRef, dispatchRaw, save, locale, t }: ProjectSaveParams) {
   const saveRef = useRef(save);
   const saveErrorToastIdRef = useRef<null | number>(null);
   const saveErrorToastSeqRef = useRef(0);
@@ -50,10 +49,6 @@ export function useProjectSave({ stateRef, sessionRef, dispatchRaw, save, locale
   }, []);
 
   const flushSave = async (project: EditorProject, silent: boolean) => {
-    if (!silent) {
-      setFeedback(null);
-    }
-
     try {
       const saved = await saveRef.current(project);
       const selIds = stateRef.current.selectedElementIds;
@@ -79,7 +74,7 @@ export function useProjectSave({ stateRef, sessionRef, dispatchRaw, save, locale
       }
 
       if (!silent) {
-        setFeedback(t("saveSuccess"));
+        toast.success(t("saveSuccess"), { closeButton: true, duration: 4000 });
       }
 
       dismissSaveErrorToast();

@@ -9,7 +9,6 @@ function makeProject(overrides: Partial<ProjectSummary> & Pick<ProjectSummary, "
   return {
     backgroundColor: "#000000",
     createdAt: defaultIsoDate,
-    description: null,
     elementCount: 1,
     posterHeight: 100,
     posterWidth: 100,
@@ -22,17 +21,14 @@ function makeProject(overrides: Partial<ProjectSummary> & Pick<ProjectSummary, "
 }
 
 describe("filterProjectsByQuery", () => {
-  const projects = [
-    makeProject({ id: "1", name: "Wedding poster", description: "Stars over Paris" }),
-    makeProject({ id: "2", name: "Birthday map", description: null }),
-  ];
+  const projects = [makeProject({ id: "1", name: "Wedding poster" }), makeProject({ id: "2", name: "Birthday map" })];
 
   it("returns all projects when the query is empty", () => {
     expect(filterProjectsByQuery(projects, "   ")).toEqual(projects);
   });
 
-  it("matches project names and descriptions case-insensitively", () => {
-    expect(filterProjectsByQuery(projects, "paris")).toEqual([projects[0]]);
+  it("matches project names case-insensitively", () => {
+    expect(filterProjectsByQuery(projects, "wedding")).toEqual([projects[0]]);
     expect(filterProjectsByQuery(projects, "BIRTHDAY")).toEqual([projects[1]]);
   });
 });

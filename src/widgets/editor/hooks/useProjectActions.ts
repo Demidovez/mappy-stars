@@ -1,10 +1,13 @@
 import { type RefObject, useCallback } from "react";
+import { toast } from "sonner";
 
 import { type EditorState } from "@/entities/project";
 import { type AuthSession } from "@/entities/user/auth/auth-types";
 import { ApiRequestError, duplicateEditorProject } from "@/shared/api";
 import { resolveApiErrorMessage } from "@/shared/lib/api-errors";
+import { userHasPlusPlan } from "@/shared/lib/billing-tier";
 import { type Locale } from "@/shared/lib/i18n/dictionaries";
+import { isProjectQuotaExceededError } from "@/shared/lib/projects-limits";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { useAuthModal } from "@/widgets/auth-modal";
@@ -21,8 +24,7 @@ type ProjectActionsParams = {
   stateRef: RefObject<EditorState>;
   exportPoster: (projectId: string, format: "pdf" | "png") => Promise<void>;
   onInsufficientCredits: () => void;
-  setError: (value: null | string) => void;
-  setFeedback: (value: null | string) => void;
+  onProjectQuotaExceeded: () => void;
   t: (key: string) => string;
 };
 
@@ -38,19 +40,16 @@ export function useProjectActions({
   router,
   exportPoster,
   onInsufficientCredits,
-  setError,
-  setFeedback,
+  onProjectQuotaExceeded,
   t,
 }: ProjectActionsParams) {
   const { openAuthModal } = useAuthModal();
+  const hasPlusPlan = userHasPlusPlan(session?.user.subscriptionTier);
 
   const handleDuplicateProject = useCallback(async () => {
     if (!session) {
       return;
     }
-
-    setError(null);
-    setFeedback(null);
 
     try {
       let source = stateRef.current.project;
@@ -67,11 +66,18 @@ export function useProjectActions({
     } catch (duplicateError) {
       reportUnexpectedError(duplicateError, { feature: "editor", surface: "client", action: "duplicate" });
 
+      if (!hasPlusPlan && isProjectQuotaExceededError(duplicateError)) {
+        trackUmamiEvent("plus_upgrade_prompt", { source: "editor_duplicate" });
+        onProjectQuotaExceeded();
+
+        return;
+      }
+
       const msg = resolveApiErrorMessage(duplicateError, { locale, t }, "duplicateProjectFailed");
 
-      setError(msg);
+      toast.error(msg, { closeButton: true, duration: 8000 });
     }
-  }, [stateRef, flushSaveHolderRef, locale, router, session, setError, setFeedback, t]);
+  }, [stateRef, flushSaveHolderRef, hasPlusPlan, locale, onProjectQuotaExceeded, router, session, t]);
 
   const runExport = useCallback(
     async (format: "pdf" | "png") => {
@@ -95,17 +101,15 @@ export function useProjectActions({
         const msg = resolveApiErrorMessage(exportError, { locale, t }, "exportFailed");
 
         if (!stateRef.current.isDirty) {
-          setError(msg);
+          toast.error(msg, { closeButton: true, duration: 8000 });
         }
       }
     },
-    [stateRef, flushSaveHolderRef, exportPoster, locale, onInsufficientCredits, setError, t],
+    [stateRef, flushSaveHolderRef, exportPoster, locale, onInsufficientCredits, t],
   );
 
   const handleExport = useCallback(
     async (format: "pdf" | "png") => {
-      setError(null);
-      setFeedback(null);
       trackUmamiEvent("export_start", { format });
 
       if (!session) {
@@ -117,7 +121,7 @@ export function useProjectActions({
 
       await runExport(format);
     },
-    [session, openAuthModal, runExport, setError, setFeedback],
+    [session, openAuthModal, runExport],
   );
 
   const handleExportPng = useCallback(() => {

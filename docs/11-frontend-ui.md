@@ -9,7 +9,7 @@ reducer (see `03-editor-state.md`).
 | Route                   | File                                    | Purpose                                                                              |
 | ----------------------- | --------------------------------------- | ------------------------------------------------------------------------------------ |
 | `/`                     | `src/app/page.tsx`                      | Marketing landing: hero, feature showcase, steps, examples gallery, contact form     |
-| `/projects`             | `src/app/projects/page.tsx`             | Project list — create, rename, edit description, duplicate, delete                   |
+| `/projects`             | `src/app/projects/page.tsx`             | Project list — create, rename, duplicate, delete                                     |
 | `/projects/[projectId]` | `src/app/projects/[projectId]/page.tsx` | Editor entry — resolves guest token / auth, loads the project, renders `EditorShell` |
 | `/privacy`, `/terms`    | `src/app/{privacy,terms}/page.tsx`      | Legal pages rendered from i18n dictionaries                                          |
 
@@ -23,7 +23,7 @@ undo/redo history (past/future snapshot refs), selection, keyboard shortcuts (�
 Delete / Esc), and the autosave lifecycle. It lays out three panes
 (`300px | flex | 320px`, collapsing to one column on mobile):
 
-- **`ElementTreePanel`** (left) — project name/description editor, "add element" buttons, and
+- **`ElementTreePanel`** (left) — project menu (rename, duplicate, delete), "add element" buttons, and
   the **layers list**. Reordering uses `@dnd-kit` (`SortableContext`, pointer + keyboard
   sensors) and dispatches `moveElementLayerOrder`. Rows support select (additive with ⌘),
   inline rename, visibility toggle, duplicate, delete, and type icons.

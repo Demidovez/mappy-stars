@@ -23,7 +23,6 @@ export const projects = {
   deleteProjectConfirmDescription: "Действие нельзя отменить. Постер и все слои будут удалены навсегда.",
   deleteProjectFailed: "Не удалось удалить проект",
   renameProject: "Переименовать",
-  editProjectDescription: "Изменить описание",
   projectUpdateFailed: "Не удалось обновить проект",
   projectsSearchPlaceholder: "Поиск проектов",
   projectsSearchClear: "Очистить поиск",

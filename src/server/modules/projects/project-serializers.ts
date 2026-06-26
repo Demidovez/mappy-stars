@@ -44,7 +44,6 @@ export function toProjectSummary(project: ProjectWithElements) {
   return {
     id: project.id,
     name: project.name,
-    description: project.description,
     posterWidth: project.posterWidth,
     posterHeight: project.posterHeight,
     backgroundColor: project.backgroundColor,
@@ -59,7 +58,6 @@ export function toEditorState(project: ProjectWithElements) {
   return {
     id: project.id,
     name: project.name,
-    description: project.description,
     posterWidth: project.posterWidth,
     posterHeight: project.posterHeight,
     backgroundColor: project.backgroundColor,

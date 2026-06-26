@@ -13,14 +13,17 @@ import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
-  ContextMenuSeparator,
   ContextMenuTrigger,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/ui";
+import {
+  APP_DROPDOWN_CONTENT_CLASS,
+  APP_DROPDOWN_DESTRUCTIVE_MENU_ITEM_CLASS,
+  APP_DROPDOWN_MENU_ITEM_CLASS,
+} from "@/widgets/header/app-dropdown-styles";
 
 import { LAYER_TYPE_ICONS } from "../constants";
 
@@ -37,7 +40,7 @@ import type { CSSProperties } from "react";
  * and suppress the extra hover fill on icons so it doesn't stack with the card hover layer.
  */
 const LAYER_ROW_TOOLBAR_BUTTON_CLASS =
-  "transition-colors duration-150 ease-out hover:bg-transparent aria-expanded:bg-transparent dark:hover:bg-transparent dark:aria-expanded:bg-transparent active:translate-y-0";
+  "shrink-0 transition-colors duration-150 ease-out hover:bg-transparent aria-expanded:bg-transparent dark:hover:bg-transparent dark:aria-expanded:bg-transparent active:translate-y-0";
 
 export type SortableLayerRowProps = {
   element: EditorElement;
@@ -75,11 +78,10 @@ const LayerRowToolbar = ({
   onPointerDownStop: (event: React.PointerEvent) => void;
   onVisibilityButtonClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
 }) => (
-  <div className="relative z-10 flex shrink-0 items-center pr-1.5">
+  <div className="relative z-10 flex shrink-0 items-center pr-1">
     <Button
       aria-label={layerVisible ? t("layerVisibilityHideAriaLabel") : t("layerVisibilityShowAriaLabel")}
       className={cn(
-        "size-8 shrink-0",
         LAYER_ROW_TOOLBAR_BUTTON_CLASS,
         isSelected
           ? "text-primary-foreground/80 group-hover:text-primary-foreground"
@@ -87,46 +89,48 @@ const LayerRowToolbar = ({
       )}
       onClick={onVisibilityButtonClick}
       onPointerDown={onPointerDownStop}
-      size="icon"
+      size="icon-xs"
       type="button"
       variant="ghost"
     >
-      {layerVisible ? <Eye aria-hidden className="size-4" /> : <EyeOff aria-hidden className="size-4" />}
+      {layerVisible ? <Eye aria-hidden className="size-3.5" /> : <EyeOff aria-hidden className="size-3.5" />}
     </Button>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
           aria-label={t("layerActionsMenuAriaLabel")}
           className={cn(
-            "size-8 shrink-0",
             LAYER_ROW_TOOLBAR_BUTTON_CLASS,
             isSelected
               ? "text-primary-foreground/80 group-hover:text-primary-foreground"
               : "text-muted-foreground group-hover:text-foreground",
           )}
           onPointerDown={onPointerDownStop}
-          size="icon"
+          size="icon-xs"
           type="button"
           variant="ghost"
         >
-          <EllipsisVerticalIcon aria-hidden className="size-4" />
+          <EllipsisVerticalIcon aria-hidden className="size-3.5" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-40">
-        <DropdownMenuItem onSelect={onDuplicate}>
+      <DropdownMenuContent align="end" className={APP_DROPDOWN_CONTENT_CLASS} sideOffset={8}>
+        <DropdownMenuItem className={APP_DROPDOWN_MENU_ITEM_CLASS} onSelect={onDuplicate}>
           <Copy aria-hidden className="size-4" />
           {t("duplicateLayer")}
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={onOpenRename}>
+        <DropdownMenuItem className={APP_DROPDOWN_MENU_ITEM_CLASS} onSelect={onOpenRename}>
           <PencilLine aria-hidden className="size-4" />
           {t("renameLayer")}
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={onToggleVisibility}>
+        <DropdownMenuItem className={APP_DROPDOWN_MENU_ITEM_CLASS} onSelect={onToggleVisibility}>
           {layerVisible ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
           {layerVisible ? t("layerHideFromCanvas") : t("layerShowOnCanvas")}
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={onRemove} variant="destructive">
+        <DropdownMenuItem
+          className={APP_DROPDOWN_DESTRUCTIVE_MENU_ITEM_CLASS}
+          onSelect={onRemove}
+          variant="destructive"
+        >
           <Trash2 aria-hidden className="size-4" />
           {t("delete")}
         </DropdownMenuItem>
@@ -144,20 +148,19 @@ const LayerRowContextItems = ({
   t,
 }: LayerRowActions) => (
   <>
-    <ContextMenuItem onSelect={onDuplicate}>
+    <ContextMenuItem className={APP_DROPDOWN_MENU_ITEM_CLASS} onSelect={onDuplicate}>
       <Copy aria-hidden className="size-4" />
       {t("duplicateLayer")}
     </ContextMenuItem>
-    <ContextMenuItem onSelect={onOpenRename}>
+    <ContextMenuItem className={APP_DROPDOWN_MENU_ITEM_CLASS} onSelect={onOpenRename}>
       <PencilLine aria-hidden className="size-4" />
       {t("renameLayer")}
     </ContextMenuItem>
-    <ContextMenuItem onSelect={onToggleVisibility}>
+    <ContextMenuItem className={APP_DROPDOWN_MENU_ITEM_CLASS} onSelect={onToggleVisibility}>
       {layerVisible ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
       {layerVisible ? t("layerHideFromCanvas") : t("layerShowOnCanvas")}
     </ContextMenuItem>
-    <ContextMenuSeparator />
-    <ContextMenuItem onSelect={onRemove} variant="destructive">
+    <ContextMenuItem className={APP_DROPDOWN_DESTRUCTIVE_MENU_ITEM_CLASS} onSelect={onRemove} variant="destructive">
       <Trash2 aria-hidden className="size-4" />
       {t("delete")}
     </ContextMenuItem>
@@ -335,7 +338,7 @@ export const SortableLayerRow = ({
               />
             </Card>
           </ContextMenuTrigger>
-          <ContextMenuContent className="min-w-40">
+          <ContextMenuContent className={APP_DROPDOWN_CONTENT_CLASS}>
             <LayerRowContextItems
               layerVisible={layerVisible}
               onDuplicate={handleDuplicateLayerSelect}

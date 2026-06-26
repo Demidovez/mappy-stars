@@ -6,7 +6,7 @@ rely on **native modules and vendored assets read at runtime via `fs`/dynamic `r
 which the Next.js build tracer can't see — so they're force-included.
 
 Key files: `.env.example`, `next.config.ts`, `Dockerfile`, `docker-compose.yml`,
-`tsconfig.json`, `eslint.config.js`, `scripts/appwrite-bootstrap.mjs`.
+`tsconfig.json`, `eslint.config.js`, `scripts/appwrite.mjs`.
 
 ## Environment variables
 
@@ -28,8 +28,10 @@ Key files: `.env.example`, `next.config.ts`, `Dockerfile`, `docker-compose.yml`,
 Before first run (or in CI), create tables in both databases:
 
 ```bash
-npm run appwrite:bootstrap
+npm run appwrite -- bootstrap
 ```
+
+One-off migrations (e.g. `drop-project-description`) use the same entrypoint: `npm run appwrite -- <command>`.
 
 ## `next.config.ts`
 
@@ -67,4 +69,4 @@ For local development, keep the app local but point it at the same remote Appwri
 - **eslint**: Next core-web-vitals + Prettier + perfectionist/sonarjs/import/unused-imports
   and type-aware `@typescript-eslint` rules. Notable rules: `eqeqeq`, no `any`, consistent
   type imports, `T[]` array style, `no-console` (warn/error allowed).
-- **Scripts**: `start:dev` (port 4000), `build`, `start`, `lint`, `typecheck`, `appwrite:bootstrap`.
+- **Scripts**: `start:dev` (port 4000), `build`, `start`, `lint`, `typecheck`, `appwrite` (TablesDB CLI).

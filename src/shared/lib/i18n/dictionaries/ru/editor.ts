@@ -18,7 +18,6 @@ export const editor = {
   editorUndoAria: "Отменить",
   editorRedoAria: "Вернуть",
   projectName: "Название проекта",
-  projectDescription: "Описание",
   canvasWidth: "Ширина холста",
   canvasHeight: "Высота холста",
   posterSizePresetLabel: "Размер постера",
