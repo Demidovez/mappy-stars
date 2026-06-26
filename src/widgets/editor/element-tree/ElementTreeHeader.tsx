@@ -58,7 +58,7 @@ export const ElementTreeHeader = ({
         variant="ghost"
       >
         <Link aria-label={t("backToProjects")} href="/projects" onClick={handleNavProjects}>
-          <ArrowLeftIcon className="size-4" />
+          <ArrowLeftIcon className="size-4" strokeWidth={2.5} />
         </Link>
       </Button>
       <h1 className="min-w-0 flex-1 text-lg font-semibold leading-tight tracking-tight">

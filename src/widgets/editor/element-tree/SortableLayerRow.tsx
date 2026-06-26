@@ -84,7 +84,7 @@ const LayerRowToolbar = ({
       className={cn(
         LAYER_ROW_TOOLBAR_BUTTON_CLASS,
         isSelected
-          ? "text-primary-foreground/80 group-hover:text-primary-foreground"
+          ? "text-primary-foreground/80 hover:text-primary-foreground group-hover:text-primary-foreground aria-expanded:text-primary-foreground"
           : "text-muted-foreground group-hover:text-foreground",
       )}
       onClick={onVisibilityButtonClick}
@@ -102,7 +102,7 @@ const LayerRowToolbar = ({
           className={cn(
             LAYER_ROW_TOOLBAR_BUTTON_CLASS,
             isSelected
-              ? "text-primary-foreground/80 group-hover:text-primary-foreground"
+              ? "text-primary-foreground/80 hover:text-primary-foreground group-hover:text-primary-foreground aria-expanded:text-primary-foreground"
               : "text-muted-foreground group-hover:text-foreground",
           )}
           onPointerDown={onPointerDownStop}
@@ -270,7 +270,7 @@ export const SortableLayerRow = ({
           <ContextMenuTrigger asChild>
             <Card
               className={cn(
-                "group relative isolate flex shrink-0 flex-row items-stretch gap-0 overflow-hidden bg-transparent py-0",
+                "group relative isolate flex min-w-0 w-full flex-row items-stretch gap-0 overflow-hidden bg-transparent py-0",
                 "shadow-none ring-0",
                 !layerVisible && "opacity-60",
               )}
@@ -299,7 +299,7 @@ export const SortableLayerRow = ({
               <div
                 aria-label={element.name}
                 className={cn(
-                  "relative z-10 flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-2.5 py-1.5 pr-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                  "relative z-10 flex min-w-0 flex-1 cursor-pointer items-center gap-2 overflow-hidden px-2.5 py-1.5 pr-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                   LAYER_ROW_COLOR_TRANSITION_CLASS,
                 )}
                 onClick={handleRowClick}
@@ -317,10 +317,11 @@ export const SortableLayerRow = ({
                 />
                 <p
                   className={cn(
-                    "min-w-0 flex-1 truncate text-sm font-medium leading-tight",
+                    "min-w-0 flex-1 truncate text-sm font-medium leading-tight select-none",
                     LAYER_ROW_COLOR_TRANSITION_CLASS,
                     isSelected ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground",
                   )}
+                  title={element.name}
                 >
                   {element.name}
                 </p>

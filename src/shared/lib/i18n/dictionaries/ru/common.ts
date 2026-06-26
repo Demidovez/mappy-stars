@@ -1,6 +1,7 @@
 export const common = {
   appTitle: "Mappy - Stars",
   projects: "Проекты",
+  images: "Изображения",
   switchToLightTheme: "Светлая",
   switchToDarkTheme: "Темная",
   loading: "Загрузка...",

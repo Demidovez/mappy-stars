@@ -79,16 +79,20 @@ export const AppSideRail = () => {
 
   const railIconGlyphClass = "size-5 shrink-0";
   const railIconButtonBase = "size-8 shrink-0 p-0 text-muted-foreground hover:text-foreground";
-  const navIconClass = cn(railIconButtonBase, "rounded-md");
   const railFooterIconClass = cn(railIconButtonBase, "rounded-md");
   const homeLogoButtonClass = cn(railIconButtonBase, "rounded-full p-0 hover:opacity-90");
+
+  const railNavItemClass =
+    "h-auto min-h-0 w-full flex-col gap-0.5 rounded-md border-transparent bg-transparent py-1 px-0 text-muted-foreground shadow-none hover:bg-muted hover:text-foreground active:translate-y-0";
+
+  const railNavLabelClass = "text-[9px] font-medium leading-none";
 
   return (
     <aside
       aria-label={t("workspaceRailAriaLabel")}
-      className={cn("flex w-[52px] shrink-0 flex-col bg-card text-card-foreground")}
+      className={cn("flex w-[55px] shrink-0 flex-col bg-card text-card-foreground")}
     >
-      <div className="flex flex-col items-center gap-1.5 px-1 pt-2">
+      <div className="flex flex-col items-center gap-2.5 px-1 pt-2">
         <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
           <TooltipTrigger asChild>
             <Button asChild className={homeLogoButtonClass} size="icon" type="button" variant="ghost">
@@ -105,49 +109,37 @@ export const AppSideRail = () => {
           <TooltipContent side="right">{t("workspaceRailHomeTooltip")}</TooltipContent>
         </Tooltip>
 
-        <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
-          <TooltipTrigger asChild>
-            <Button
-              aria-current={projectsActive ? "page" : undefined}
-              aria-label={t("workspaceRailProjectsAriaLabel")}
-              className={cn(navIconClass, projectsActive && "bg-muted text-foreground")}
-              data-umami-event="nav_projects"
-              onClick={handleProjectsNavClick}
-              size="icon"
-              type="button"
-              variant="ghost"
-            >
-              <LayoutGrid aria-hidden className={railIconGlyphClass} />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="right">{t("projects")}</TooltipContent>
-        </Tooltip>
+        <Button
+          aria-current={projectsActive ? "page" : undefined}
+          aria-label={t("workspaceRailProjectsAriaLabel")}
+          className={cn(railNavItemClass, projectsActive && "bg-muted text-foreground")}
+          data-umami-event="nav_projects"
+          onClick={handleProjectsNavClick}
+          type="button"
+          variant="ghost"
+        >
+          <LayoutGrid aria-hidden className={railIconGlyphClass} />
+          <span className={railNavLabelClass}>{t("projects")}</span>
+        </Button>
+
+        <Button
+          aria-label={t("workspaceRailGalleryAriaLabel")}
+          className={railNavItemClass}
+          disabled={galleryDisabled}
+          onClick={handleOpenGallery}
+          type="button"
+          variant="ghost"
+        >
+          <Images aria-hidden className={railIconGlyphClass} />
+          <span className={railNavLabelClass}>{t("images")}</span>
+        </Button>
+
+        <UserImageGalleryDialog onOpenChange={setGalleryOpen} open={Boolean(session?.user) && galleryOpen} />
       </div>
 
       <div className="min-h-0 flex-1" />
 
       <div className="flex flex-col items-center gap-2 px-1 py-2">
-        <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
-          <TooltipTrigger asChild>
-            <span className="inline-flex">
-              <Button
-                aria-disabled={galleryDisabled}
-                aria-label={t("workspaceRailGalleryAriaLabel")}
-                className={cn(railFooterIconClass, galleryDisabled && "pointer-events-none")}
-                onClick={galleryDisabled ? undefined : handleOpenGallery}
-                size="icon"
-                type="button"
-                variant="ghost"
-              >
-                <Images aria-hidden className={railIconGlyphClass} />
-              </Button>
-            </span>
-          </TooltipTrigger>
-          <TooltipContent side="right">{t("workspaceRailGalleryTooltip")}</TooltipContent>
-        </Tooltip>
-
-        <UserImageGalleryDialog onOpenChange={setGalleryOpen} open={Boolean(session?.user) && galleryOpen} />
-
         <LocaleSwitcher
           currentLocale={locale}
           iconClassName={railIconGlyphClass}

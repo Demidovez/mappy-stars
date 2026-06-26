@@ -6,7 +6,7 @@ import { type Dispatch, type SetStateAction, useCallback, useState } from "react
 import { type EditorElement, type ElementType } from "@/entities/project";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { Card, ScrollArea, Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui";
+import { Card, Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui";
 
 import { AddElementsTab } from "./AddElementsTab";
 import { DeleteProjectDialog } from "./dialogs/DeleteProjectDialog";
@@ -112,10 +112,18 @@ export const ElementTreePanel = ({
     [hasLayers],
   );
 
+  const handleAddElement = useCallback(
+    (elementType: ElementType) => {
+      onAdd(elementType);
+      setPanelTab("layers");
+    },
+    [onAdd],
+  );
+
   const panelCardClassName = "gap-0 rounded-3xl py-0 shadow-none ring-0 data-[size=sm]:gap-0 data-[size=sm]:py-0";
 
   return (
-    <div className={cn("flex h-full min-h-0 flex-col gap-2 bg-transparent text-card-foreground")}>
+    <div className={cn("flex flex-col gap-4 bg-transparent text-card-foreground")}>
       <Card className={cn("shrink-0", panelCardClassName)} size="sm">
         <ElementTreeHeader
           canDuplicateProject={onDuplicateProject !== undefined}
@@ -130,13 +138,9 @@ export const ElementTreePanel = ({
         />
       </Card>
 
-      <Card className={cn("flex min-h-0 flex-1 flex-col overflow-hidden", panelCardClassName)} size="sm">
-        <Tabs
-          className="flex min-h-0 flex-1 flex-col overflow-hidden"
-          onValueChange={handleTabsValueChange}
-          value={panelTabValue}
-        >
-          <div className="shrink-0 p-3 pb-1.5">
+      <Card className={cn("flex flex-col", panelCardClassName)} size="sm">
+        <Tabs className="flex flex-col" onValueChange={handleTabsValueChange} value={panelTabValue}>
+          <div className="shrink-0 px-3 pt-3 pb-0">
             <TabsList className="grid w-full grid-cols-2 rounded-2xl">
               <TabsTrigger className="flex-1 rounded-xl" disabled={!hasLayers} value="layers">
                 <Layers aria-hidden className="size-4 shrink-0" />
@@ -149,8 +153,8 @@ export const ElementTreePanel = ({
             </TabsList>
           </div>
 
-          <ScrollArea className="min-h-0 flex-1 overflow-hidden">
-            <TabsContent className="mt-0 px-3 pt-2 pb-3 outline-none" value="layers">
+          <div className="max-h-[calc(100dvh-11rem)] overflow-y-auto overscroll-contain">
+            <TabsContent className="mt-0 flex-none px-3 pt-1 pb-3 outline-none" value="layers">
               <LayerListTab
                 activeDragElement={dnd.activeDragElement}
                 elements={elements}
@@ -171,10 +175,10 @@ export const ElementTreePanel = ({
               />
             </TabsContent>
 
-            <TabsContent className="mt-0 px-3 pt-2 pb-3 outline-none" value="add">
-              <AddElementsTab isAuthenticated={isAuthenticated} onAdd={onAdd} t={t} />
+            <TabsContent className="mt-0 flex-none px-3 pt-1 pb-3 outline-none" value="add">
+              <AddElementsTab isAuthenticated={isAuthenticated} onAdd={handleAddElement} t={t} />
             </TabsContent>
-          </ScrollArea>
+          </div>
         </Tabs>
       </Card>
 
