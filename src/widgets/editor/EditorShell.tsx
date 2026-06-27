@@ -178,11 +178,13 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
             onMoveGestureStart={history.onMoveGestureStart}
             onRedo={redo}
             onRemoveSelected={commands.handleRemoveSelected}
+            onRevealCanvasSelectionRequestHandled={selection.handleRevealCanvasSelectionRequestHandled}
             onSelect={selection.handleCanvasSelect}
             onStarMapResize={rasterRefresh.onStarMapResize}
             onStarMapResizeGestureEnd={rasterRefresh.onStarMapResizeGestureEnd}
             onUndo={undo}
             project={state.project}
+            revealCanvasSelectionRequest={selection.revealCanvasSelectionRequest}
             selectedElementIds={state.selectedElementIds}
           />
         </div>

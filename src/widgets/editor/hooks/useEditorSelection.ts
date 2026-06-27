@@ -9,13 +9,19 @@ type EditorSelectionParams = {
 };
 
 /**
- * Selection commands shared by the layer list, canvas clicks and marquee, plus the
- * "reveal in layer list" request raised after a canvas selection.
+ * Selection commands shared by the layer list, canvas clicks and marquee, plus reveal
+ * requests: layer list scroll after canvas selection, canvas pan after layer-list selection.
  */
 export function useEditorSelection({ stateRef, dispatchWithHistory }: EditorSelectionParams) {
   const revealLayerListSeqRef = useRef(0);
+  const revealCanvasSelectionSeqRef = useRef(0);
 
   const [revealLayerListRequest, setRevealLayerListRequest] = useState<null | {
+    elementId: string;
+    requestId: number;
+  }>(null);
+
+  const [revealCanvasSelectionRequest, setRevealCanvasSelectionRequest] = useState<null | {
     elementId: string;
     requestId: number;
   }>(null);
@@ -42,10 +48,19 @@ export function useEditorSelection({ stateRef, dispatchWithHistory }: EditorSele
     [dispatchWithHistory, stateRef],
   );
 
+  const requestRevealCanvasSelection = useCallback((elementId: string) => {
+    revealCanvasSelectionSeqRef.current += 1;
+    setRevealCanvasSelectionRequest({
+      elementId,
+      requestId: revealCanvasSelectionSeqRef.current,
+    });
+  }, []);
+
   const handleLayerSelect = useCallback(
     (elementId: string, additive: boolean) => {
       if (!additive) {
-        applySelection([elementId], elementId);
+        applySelection([elementId], null);
+        requestRevealCanvasSelection(elementId);
 
         return;
       }
@@ -61,7 +76,7 @@ export function useEditorSelection({ stateRef, dispatchWithHistory }: EditorSele
 
       applySelection([...next], null);
     },
-    [applySelection, stateRef],
+    [applySelection, requestRevealCanvasSelection, stateRef],
   );
 
   const handleCanvasSelect = useCallback(
@@ -120,6 +135,10 @@ export function useEditorSelection({ stateRef, dispatchWithHistory }: EditorSele
     [applySelection, stateRef],
   );
 
+  const handleRevealCanvasSelectionRequestHandled = useCallback(() => {
+    setRevealCanvasSelectionRequest(null);
+  }, []);
+
   const handleRevealLayerListRequestHandled = useCallback(() => {
     setRevealLayerListRequest(null);
   }, []);
@@ -129,7 +148,9 @@ export function useEditorSelection({ stateRef, dispatchWithHistory }: EditorSele
   }, [handleCanvasSelect]);
 
   return {
+    revealCanvasSelectionRequest,
     revealLayerListRequest,
+    handleRevealCanvasSelectionRequestHandled,
     handleRevealLayerListRequestHandled,
     handleLayerSelect,
     handleCanvasSelect,

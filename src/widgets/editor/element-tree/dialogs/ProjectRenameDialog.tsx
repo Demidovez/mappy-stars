@@ -49,6 +49,18 @@ export const ProjectRenameDialog = ({
     onSave();
   }, [onSave]);
 
+  const canSave = Boolean(name.trim()) && !saving;
+
+  const handleKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLInputElement>) => {
+      if (event.key === "Enter" && canSave) {
+        event.preventDefault();
+        handleSave();
+      }
+    },
+    [canSave, handleSave],
+  );
+
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent className={APP_DIALOG_SHELL_CLASS} showCloseButton={false}>
@@ -66,6 +78,7 @@ export const ProjectRenameDialog = ({
             id="editor-project-rename-input"
             maxLength={120}
             onChange={onNameChange}
+            onKeyDown={handleKeyDown}
             value={name}
           />
         </div>

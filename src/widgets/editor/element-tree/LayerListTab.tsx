@@ -14,6 +14,7 @@ import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable"
 
 import { type EditorElement } from "@/entities/project";
 
+import { useExclusiveLayerRowMenu } from "./hooks/useExclusiveLayerRowMenu";
 import { LayerRowDragOverlay } from "./LayerRowDragOverlay";
 import { SortableLayerRow } from "./SortableLayerRow";
 
@@ -54,6 +55,8 @@ export const LayerListTab = ({
   onDragCancel,
   t,
 }: LayerListTabProps) => {
+  const { createOpenChangeHandler, isMenuOpen } = useExclusiveLayerRowMenu();
+
   return (
     <DndContext
       collisionDetection={closestCenter}
@@ -67,8 +70,12 @@ export const LayerListTab = ({
         <div className="flex flex-col gap-1">
           {elements.map((element) => (
             <SortableLayerRow
+              contextMenuOpen={isMenuOpen(element.id, "context")}
+              dropdownMenuOpen={isMenuOpen(element.id, "dropdown")}
               element={element}
               key={element.id}
+              onContextMenuOpenChange={createOpenChangeHandler(element.id, "context")}
+              onDropdownMenuOpenChange={createOpenChangeHandler(element.id, "dropdown")}
               onDuplicateLayer={onDuplicateLayer}
               onOpenRename={onOpenRename}
               onRemove={onRemove}

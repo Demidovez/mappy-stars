@@ -9,6 +9,9 @@ import { cn } from "@/shared/lib/utils";
 import { shouldPreventDialogOutsideDismiss } from "@/shared/ui/dialog-outside-interaction";
 import { Button } from "@/shared/ui/shadcn/button";
 
+const DIALOG_CLOSE_BUTTON_CLASS =
+  "rounded-lg bg-transparent text-[#00373e] transition-colors duration-150 ease-out hover:bg-[#00373e]/10 active:translate-y-0 active:bg-[#00373e]/15 focus-visible:border-transparent focus-visible:ring-0 dark:text-foreground dark:hover:bg-foreground/10 dark:active:bg-foreground/15";
+
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />;
 }
@@ -109,10 +112,7 @@ function DialogContent({
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
             <Button
               variant="ghost"
-              className={cn(
-                "absolute top-4 right-4 hover:bg-transparent dark:hover:bg-transparent",
-                closeButtonClassName,
-              )}
+              className={cn("absolute top-4 right-4", DIALOG_CLOSE_BUTTON_CLASS, closeButtonClassName)}
               size="icon-sm"
             >
               <XIcon />
