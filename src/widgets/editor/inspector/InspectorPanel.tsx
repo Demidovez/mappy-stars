@@ -35,6 +35,7 @@ import { ProjectsPlusUpgradeDialog } from "@/widgets/page-projects/ProjectsPlusU
 import { InspectorCanvasSection } from "./InspectorCanvasSection";
 import { InspectorFooter } from "./InspectorFooter";
 import { InspectorMultiSelectionBlock } from "./InspectorMultiSelectionBlock";
+import { InspectorSectionCard } from "./InspectorSectionCard";
 import { InspectorSingleSelectionBlock } from "./InspectorSingleSelectionBlock";
 import {
   type InspectorColorPickerSession,
@@ -164,80 +165,76 @@ export const InspectorPanel = ({
 
   return (
     <InspectorColorPickerSessionProvider value={colorPickerSessionContextValue}>
-      <div
-        className={cn(
-          "flex h-full min-h-0 flex-col border-l border-border transition-colors bg-card text-card-foreground",
-        )}
-      >
-        <div className="flex w-full min-w-0 shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-2.5">
-          {user ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  aria-label={t("creditsBalanceAria")}
-                  className="min-w-0 shrink gap-1 px-2 tabular-nums"
-                  onClick={handleBuyCreditsClick}
-                  size="sm"
-                  type="button"
-                  variant="ghost"
+      <div className={cn("pointer-events-none flex h-full min-h-0 flex-col gap-4 bg-transparent text-card-foreground")}>
+        <InspectorSectionCard contentClassName="py-3">
+          <div className="flex w-full min-w-0 items-center justify-between gap-2">
+            {user ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    aria-label={t("creditsBalanceAria")}
+                    className="min-w-0 shrink gap-1.5 rounded-[13px] px-3 tabular-nums ml-[-5px]"
+                    onClick={handleBuyCreditsClick}
+                    size="sm"
+                    type="button"
+                    variant="ghost"
+                  >
+                    <CreditsIcon className="size-4 shrink-0" />
+                    <span className="truncate tabular-nums">{user.credits.toLocaleString()}</span>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent className="max-w-46 rounded-xl leading-snug">{t("creditsTooltipLine1")}</TooltipContent>
+              </Tooltip>
+            ) : (
+              <span />
+            )}
+            <div className="min-w-0 shrink-0">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <PrimaryButton
+                    ariaLabel={t("export")}
+                    className="h-8! min-w-0! gap-1! px-3! text-sm! font-normal!"
+                    disabled={isExporting}
+                    loading={isExporting}
+                    type="button"
+                  >
+                    <DownloadIcon aria-hidden className="size-3.5 shrink-0" />
+                    {t("export")}
+                    <ChevronDownIcon aria-hidden className="size-3.5 shrink-0 opacity-80" />
+                  </PrimaryButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className={cn(APP_DROPDOWN_PANEL_CLASS, "flex min-w-48 flex-col gap-0.5 ring-0")}
+                  sideOffset={8}
                 >
-                  <CreditsIcon className="size-4 shrink-0" />
-                  <span className="truncate">
-                    {user.credits.toLocaleString()} {t("credits")}
-                  </span>
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent className="max-w-46 rounded-xl leading-snug">{t("creditsTooltipLine1")}</TooltipContent>
-            </Tooltip>
-          ) : (
-            <span />
-          )}
-          <div className="min-w-0 shrink-0">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <PrimaryButton
-                  ariaLabel={t("export")}
-                  className="h-8! min-w-0! gap-1! px-3! text-sm! font-normal!"
-                  disabled={isExporting}
-                  loading={isExporting}
-                  type="button"
-                >
-                  <DownloadIcon aria-hidden className="size-3.5 shrink-0" />
-                  {t("export")}
-                  <ChevronDownIcon aria-hidden className="size-3.5 shrink-0 opacity-80" />
-                </PrimaryButton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                className={cn(APP_DROPDOWN_PANEL_CLASS, "flex min-w-48 flex-col gap-0.5 ring-0")}
-                sideOffset={8}
-              >
-                <DropdownMenuLabel className="flex items-center gap-1 px-3 py-2 text-[11px] font-normal leading-tight tracking-[0.3px] text-muted-foreground">
-                  <CreditsIcon className="size-3 shrink-0" />
-                  {exportCreditCostHeader}
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator className={APP_DROPDOWN_SEPARATOR_CLASS} />
-                <DropdownMenuItem
-                  className={exportMenuItemClassName}
-                  disabled={isExporting}
-                  onSelect={handleSelectExportPng}
-                >
-                  {t("exportPng")}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className={exportMenuItemClassName}
-                  disabled={isExporting}
-                  onSelect={handleSelectExportPdf}
-                >
-                  {t("exportPdf")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                  <DropdownMenuLabel className="flex items-center gap-1 px-3 py-2 text-[11px] font-normal leading-tight tracking-[0.3px] text-muted-foreground">
+                    <CreditsIcon className="size-3 shrink-0" />
+                    {exportCreditCostHeader}
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator className={APP_DROPDOWN_SEPARATOR_CLASS} />
+                  <DropdownMenuItem
+                    className={exportMenuItemClassName}
+                    disabled={isExporting}
+                    onSelect={handleSelectExportPng}
+                  >
+                    {t("exportPng")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className={exportMenuItemClassName}
+                    disabled={isExporting}
+                    onSelect={handleSelectExportPdf}
+                  >
+                    {t("exportPdf")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
-        </div>
+        </InspectorSectionCard>
 
-        <ScrollArea className="min-h-0 min-w-0 flex-1 overflow-hidden">
-          <div className="flex min-h-0 flex-1 flex-col gap-4 py-4">
+        <ScrollArea className="pointer-events-none min-h-0 min-w-0 flex-1 overflow-hidden">
+          <div className="flex w-full flex-col gap-4 py-4">
             {multiCount === 0 ? (
               <InspectorCanvasSection
                 onPosterCanvasSizeChange={onPosterCanvasSizeChange}
@@ -277,7 +274,9 @@ export const InspectorPanel = ({
           </div>
         </ScrollArea>
 
-        <InspectorFooter saveFooterPending={saveFooterPending} user={user} />
+        <InspectorSectionCard contentClassName="py-3">
+          <InspectorFooter saveFooterPending={saveFooterPending} user={user} />
+        </InspectorSectionCard>
       </div>
 
       <ProjectsPlusUpgradeDialog

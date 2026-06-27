@@ -9,7 +9,7 @@ import {
   elementTopFromCenterOffsetY,
   handlePosterRoundedPxArrowKey,
 } from "@/shared/lib/poster-dimension-cm";
-import { Button, CmBackedPosterPxInput, Separator, Input as ShadcnInput } from "@/shared/ui";
+import { Button, CmBackedPosterPxInput, Input as ShadcnInput } from "@/shared/ui";
 
 import { CanvasFrameFields } from "./fields/CanvasFrameFields";
 import { CoordinatesFields } from "./fields/CoordinatesFields";
@@ -19,12 +19,21 @@ import { ImageFields } from "./fields/ImageFields";
 import { StarMapFields } from "./fields/StarMapFields";
 import { TextFields } from "./fields/TextFields";
 import { InspectorLayerActionsMenu } from "./InspectorLayerActionsMenu";
+import { InspectorSectionCard } from "./InspectorSectionCard";
 import { StarMapRingDetailPanel } from "./rings/StarMapRingDetailPanel";
 import { StarMapRingsListSection } from "./rings/StarMapRingsListSection";
 import { Field } from "./ui/Field";
 
 import type { EditorElement } from "@/entities/project";
 import type { ApiUser } from "@/shared/api";
+
+const INSPECTOR_LAYER_SETTINGS_TYPES: ReadonlySet<EditorElement["type"]> = new Set([
+  "star-map",
+  "date",
+  "divider",
+  "text",
+  "coordinates",
+]);
 
 type InspectorSingleSelectionBlockProps = {
   mapRingFrameEditor: null | { elementId: string; frameId: string };
@@ -216,20 +225,113 @@ export const InspectorSingleSelectionBlock = ({
 
   if (ringDetailFrame && primaryElement.type === "star-map") {
     return (
-      <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col">
-        <StarMapRingDetailPanel
-          element={primaryElement}
-          frame={ringDetailFrame}
-          onBack={handleBack}
-          onConfigChange={onConfigChange}
-        />
-      </div>
+      <StarMapRingDetailPanel
+        element={primaryElement}
+        frame={ringDetailFrame}
+        onBack={handleBack}
+        onConfigChange={onConfigChange}
+      />
     );
   }
 
+  const hasTypeContent = INSPECTOR_LAYER_SETTINGS_TYPES.has(primaryElement.type);
+
+  const canvasFrameSection =
+    primaryElement.type === "canvas-frame" ? (
+      <InspectorSectionCard title={t("inspectorSectionLayerSettings")}>
+        <CanvasFrameFields element={primaryElement} onConfigChange={onConfigChange} />
+      </InspectorSectionCard>
+    ) : null;
+
+  const layoutSections = (
+    <>
+      <InspectorSectionCard title={t("inspectorSectionPosition")}>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label={t("positionX")}>
+            <CmBackedPosterPxInput
+              centerOffsetSnapMaxAbsPx={1}
+              onKeyDown={handlePositionXKeyDown}
+              onPxChange={handlePositionXChange}
+              px={elementCenterOffsetXFromPoster(primaryElement.x, primaryElement.width, posterWidth)}
+            />
+          </Field>
+
+          <Field label={t("positionY")}>
+            <CmBackedPosterPxInput
+              centerOffsetSnapMaxAbsPx={1}
+              onKeyDown={handlePositionYKeyDown}
+              onPxChange={handlePositionYChange}
+              px={elementCenterOffsetYFromPoster(primaryElement.y, primaryElement.height, posterHeight)}
+            />
+          </Field>
+        </div>
+      </InspectorSectionCard>
+
+      <InspectorSectionCard title={t("inspectorSectionSize")}>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label={t("width")}>
+            <CmBackedPosterPxInput
+              onKeyDown={handleWidthKeyDown}
+              onPxChange={handleWidthChange}
+              px={primaryElement.width}
+            />
+          </Field>
+
+          <Field label={t("height")}>
+            <CmBackedPosterPxInput
+              aria-disabled={primaryIsCircleStarMap}
+              disabled={primaryIsCircleStarMap}
+              onKeyDown={handleHeightKeyDown}
+              onPxChange={handleHeightChange}
+              px={primaryElement.height}
+            />
+          </Field>
+        </div>
+      </InspectorSectionCard>
+
+      <InspectorSectionCard title={t("inspectorSectionRotation")}>
+        <Field label={t("rotation")}>
+          <ShadcnInput onChange={handleRotationChange} type="number" value={primaryElement.rotation} />
+        </Field>
+      </InspectorSectionCard>
+
+      {hasTypeContent ? (
+        <InspectorSectionCard title={t("inspectorSectionLayerSettings")}>
+          {primaryElement.type === "star-map" && (
+            <StarMapFields element={primaryElement} onConfigChange={onConfigChange} />
+          )}
+          {primaryElement.type === "date" && <DateFields element={primaryElement} onConfigChange={onConfigChange} />}
+          {primaryElement.type === "divider" && (
+            <DividerFields element={primaryElement} onConfigChange={onConfigChange} />
+          )}
+          {primaryElement.type === "text" && <TextFields element={primaryElement} onConfigChange={onConfigChange} />}
+          {primaryElement.type === "coordinates" && (
+            <CoordinatesFields element={primaryElement} onConfigChange={onConfigChange} />
+          )}
+        </InspectorSectionCard>
+      ) : null}
+
+      {primaryElement.type === "star-map" ? (
+        <InspectorSectionCard title={t("starMapRingsSection")}>
+          <StarMapRingsListSection
+            element={primaryElement}
+            onConfigChange={onConfigChange}
+            onOpenRing={handleOpenRing}
+          />
+        </InspectorSectionCard>
+      ) : null}
+
+      {primaryElement.type === "image" ? (
+        <InspectorSectionCard title={t("inspectorImageLayerSectionLabel")}>
+          <ImageFields element={primaryElement} onConfigChange={onConfigChange} user={user} />
+        </InspectorSectionCard>
+      ) : null}
+    </>
+  );
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-4 px-4">
+    <>
+      <InspectorSectionCard contentClassName="gap-0">
         <div className="flex min-h-8 min-w-0 items-center gap-2">
           <Button
             aria-label={t("inspectorClearSelectionAria")}
@@ -251,97 +353,9 @@ export const InspectorSingleSelectionBlock = ({
             t={t}
           />
         </div>
+      </InspectorSectionCard>
 
-        {primaryElement.type !== "canvas-frame" ? (
-          <div className="grid grid-cols-2 gap-4">
-            <Field label={t("positionX")}>
-              <CmBackedPosterPxInput
-                centerOffsetSnapMaxAbsPx={1}
-                onKeyDown={handlePositionXKeyDown}
-                onPxChange={handlePositionXChange}
-                px={elementCenterOffsetXFromPoster(primaryElement.x, primaryElement.width, posterWidth)}
-              />
-            </Field>
-
-            <Field label={t("positionY")}>
-              <CmBackedPosterPxInput
-                centerOffsetSnapMaxAbsPx={1}
-                onKeyDown={handlePositionYKeyDown}
-                onPxChange={handlePositionYChange}
-                px={elementCenterOffsetYFromPoster(primaryElement.y, primaryElement.height, posterHeight)}
-              />
-            </Field>
-          </div>
-        ) : null}
-      </div>
-
-      {primaryElement.type !== "canvas-frame" ? (
-        <>
-          <Separator />
-
-          <div className="flex flex-col gap-4 px-4">
-            <div className="grid grid-cols-2 gap-4">
-              <Field label={t("width")}>
-                <CmBackedPosterPxInput
-                  onKeyDown={handleWidthKeyDown}
-                  onPxChange={handleWidthChange}
-                  px={primaryElement.width}
-                />
-              </Field>
-
-              <Field label={t("height")}>
-                <CmBackedPosterPxInput
-                  aria-disabled={primaryIsCircleStarMap}
-                  disabled={primaryIsCircleStarMap}
-                  onKeyDown={handleHeightKeyDown}
-                  onPxChange={handleHeightChange}
-                  px={primaryElement.height}
-                />
-              </Field>
-            </div>
-          </div>
-
-          <Separator />
-
-          <div className="flex flex-col gap-4 px-4">
-            <Field label={t("rotation")}>
-              <ShadcnInput onChange={handleRotationChange} type="number" value={primaryElement.rotation} />
-            </Field>
-
-            {primaryElement.type === "star-map" && (
-              <>
-                <StarMapFields element={primaryElement} onConfigChange={onConfigChange} />
-                <StarMapRingsListSection
-                  element={primaryElement}
-                  onConfigChange={onConfigChange}
-                  onOpenRing={handleOpenRing}
-                />
-              </>
-            )}
-            {primaryElement.type === "date" && <DateFields element={primaryElement} onConfigChange={onConfigChange} />}
-            {primaryElement.type === "divider" && (
-              <DividerFields element={primaryElement} onConfigChange={onConfigChange} />
-            )}
-            {primaryElement.type === "text" && <TextFields element={primaryElement} onConfigChange={onConfigChange} />}
-            {primaryElement.type === "coordinates" && (
-              <CoordinatesFields element={primaryElement} onConfigChange={onConfigChange} />
-            )}
-          </div>
-
-          {primaryElement.type === "image" ? (
-            <>
-              <Separator />
-              <div className="flex flex-col gap-4 px-4">
-                <ImageFields element={primaryElement} onConfigChange={onConfigChange} user={user} />
-              </div>
-            </>
-          ) : null}
-        </>
-      ) : (
-        <div className="flex flex-col gap-4 px-4">
-          <CanvasFrameFields element={primaryElement} onConfigChange={onConfigChange} />
-        </div>
-      )}
-    </div>
+      {canvasFrameSection ?? layoutSections}
+    </>
   );
 };

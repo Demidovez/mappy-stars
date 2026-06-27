@@ -36,6 +36,7 @@ export const projects = {
   projectsPlusTitle: "Перейти на Plus",
   projectsPlusDescription:
     "Free plan включает 1 проект. Получите Plus для неограниченного числа проектов и всех премиум-функций.",
+  plusUpgradeGeneralDescription: "Неограниченные проекты, кредиты в плане и полный доступ ко всем премиум-функциям.",
   projectsPlusFeatUnlimited: "Неограниченное число проектов",
   projectsPlusOpenCurrentProject: "Открыть текущий проект",
 };

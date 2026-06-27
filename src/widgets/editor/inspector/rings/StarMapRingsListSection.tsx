@@ -75,9 +75,8 @@ export const StarMapRingsListSection = ({ element, onConfigChange, onOpenRing }:
   }, [c.mapRingFrames, element.id, onConfigChange, onOpenRing, t]);
 
   return (
-    <div className="-mx-4 flex flex-col gap-2 border-t border-border px-4 pt-3">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-medium">{t("starMapRingsSection")}</span>
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-end gap-2">
         <Button
           aria-label={t("starMapRingAddAria")}
           className="size-8 shrink-0"

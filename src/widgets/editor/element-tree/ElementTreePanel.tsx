@@ -8,6 +8,8 @@ import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Card, Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui";
 
+import { EDITOR_PANEL_CARD_CLASS } from "../panel-card-styles";
+
 import { AddElementsTab } from "./AddElementsTab";
 import { DeleteProjectDialog } from "./dialogs/DeleteProjectDialog";
 import { LayerRenameDialog } from "./dialogs/LayerRenameDialog";
@@ -123,11 +125,9 @@ export const ElementTreePanel = ({
     [onAdd],
   );
 
-  const panelCardClassName = "gap-0 rounded-3xl py-0 shadow-none ring-0 data-[size=sm]:gap-0 data-[size=sm]:py-0";
-
   return (
     <div className={cn("flex flex-col gap-4 bg-transparent text-card-foreground")}>
-      <Card className={cn("shrink-0", panelCardClassName)} size="sm">
+      <Card className={cn("shrink-0", EDITOR_PANEL_CARD_CLASS)} size="sm">
         <ElementTreeHeader
           canDuplicateProject={onDuplicateProject !== undefined}
           deleteProjectSaving={projectMeta.deleteProjectSaving}
@@ -141,7 +141,7 @@ export const ElementTreePanel = ({
         />
       </Card>
 
-      <Card className={cn("flex flex-col", panelCardClassName)} size="sm">
+      <Card className={cn("flex flex-col", EDITOR_PANEL_CARD_CLASS)} size="sm">
         <Tabs className="flex flex-col" onValueChange={handleTabsValueChange} value={panelTabValue}>
           <div className="shrink-0 px-3 pt-3 pb-0">
             <TabsList className="grid w-full grid-cols-2 rounded-2xl">

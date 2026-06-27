@@ -4,10 +4,15 @@ import { Loader2Icon, MessageCircle } from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { type ApiUser } from "@/shared/api";
+import { userHasPlusPlan } from "@/shared/lib/billing-tier";
 import { useLocale } from "@/shared/lib/i18n";
+import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
-import { Badge, Button } from "@/shared/ui";
+import { Button } from "@/shared/ui";
 import { ContactSupportDialog } from "@/widgets/contact-support";
+import { ProjectsPlusUpgradeDialog } from "@/widgets/page-projects/ProjectsPlusUpgradeDialog";
+
+const INSPECTOR_FOOTER_PLAN_BUTTON_CLASS = "h-8 shrink-0 rounded-full px-3 text-sm font-semibold active:translate-y-0";
 
 type InspectorFooterProps = {
   saveFooterPending: boolean;
@@ -17,50 +22,94 @@ type InspectorFooterProps = {
 export const InspectorFooter = ({ saveFooterPending, user }: InspectorFooterProps) => {
   const { t } = useLocale();
   const [supportOpen, setSupportOpen] = useState(false);
+  const [plusUpgradeOpen, setPlusUpgradeOpen] = useState(false);
+  const hasPlusPlan = user !== null && userHasPlusPlan(user.subscriptionTier);
 
   const handleSupportOpen = useCallback(() => {
     setSupportOpen(true);
   }, []);
 
+  const handleUpgradeOpen = useCallback(() => {
+    trackUmamiEvent("plus_upgrade_prompt", { source: "inspector_footer" });
+    setPlusUpgradeOpen(true);
+  }, []);
+
+  const handleOurProductsClick = useCallback(() => {
+    trackUmamiEvent("nav_marketing_site", { source: "inspector_footer" });
+  }, []);
+
   return (
     <>
-      <footer className={cn("shrink-0 border-t border-border px-4 py-2 text-xs text-muted-foreground")}>
-        <div className="relative h-8 w-full">
-          <span
-            className={cn(
-              "absolute inset-0 flex items-center gap-2 transition-opacity duration-1000 ease-in-out motion-reduce:transition-none",
-              saveFooterPending ? "opacity-100" : "pointer-events-none opacity-0",
-            )}
-          >
-            <span className="min-w-0 truncate">{t("statusSaving")}</span>
-            <Loader2Icon
-              aria-hidden
-              className="size-3.5 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none"
-            />
-          </span>
-          <span
-            className={cn(
-              "absolute inset-0 flex items-center justify-between gap-2 transition-opacity duration-1000 ease-in-out motion-reduce:transition-none",
-              saveFooterPending ? "pointer-events-none opacity-0" : "opacity-100",
-            )}
-          >
-            {user ? (
-              <>
-                <Badge
-                  className="h-auto min-w-0 max-w-[55%] truncate border-border/60 bg-transparent px-1.5 py-1 text-[10px] font-normal leading-none text-muted-foreground"
+      <div className="relative h-8 w-full text-xs text-muted-foreground">
+        <span
+          className={cn(
+            "absolute inset-0 flex items-center gap-2 transition-opacity duration-1000 ease-in-out motion-reduce:transition-none",
+            saveFooterPending ? "opacity-100" : "pointer-events-none opacity-0",
+          )}
+        >
+          <span className="min-w-0 truncate">{t("statusSaving")}</span>
+          <Loader2Icon
+            aria-hidden
+            className="size-3.5 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none"
+          />
+        </span>
+        <span
+          className={cn(
+            "absolute inset-0 flex items-center justify-between gap-2 transition-opacity duration-1000 ease-in-out motion-reduce:transition-none",
+            saveFooterPending ? "pointer-events-none opacity-0" : "opacity-100",
+          )}
+        >
+          {user ? (
+            <>
+              {hasPlusPlan ? (
+                <Button
+                  asChild
+                  className={cn(
+                    INSPECTOR_FOOTER_PLAN_BUTTON_CLASS,
+                    "border-[#00373e] bg-transparent text-xs text-[#00373e] hover:bg-[#00373e]/10 hover:text-[#00373e]",
+                  )}
+                  size="sm"
+                  type="button"
                   variant="outline"
                 >
-                  {t("plan")}: {user.subscriptionTier}
-                </Badge>
-                <Button className="shrink-0" onClick={handleSupportOpen} size="sm" type="button" variant="secondary">
-                  <MessageCircle aria-hidden />
-                  {t("inspectorContactSupport")}
+                  <a
+                    data-umami-event="nav_marketing_site"
+                    href="https://shoomit.com"
+                    onClick={handleOurProductsClick}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    {t("inspectorFooterOurProducts")}
+                  </a>
                 </Button>
-              </>
-            ) : null}
-          </span>
-        </div>
-      </footer>
+              ) : (
+                <Button
+                  className={cn(
+                    INSPECTOR_FOOTER_PLAN_BUTTON_CLASS,
+                    "border-[#f5a623] bg-transparent text-[#f5a623] hover:bg-[#f5a623]/10 hover:text-[#e6951f]",
+                  )}
+                  onClick={handleUpgradeOpen}
+                  size="sm"
+                  type="button"
+                  variant="outline"
+                >
+                  {t("inspectorFooterUpgrade")}
+                </Button>
+              )}
+              <Button
+                className="shrink-0 rounded-full px-3"
+                onClick={handleSupportOpen}
+                size="sm"
+                type="button"
+                variant="secondary"
+              >
+                <MessageCircle aria-hidden />
+                {t("inspectorContactSupport")}
+              </Button>
+            </>
+          ) : null}
+        </span>
+      </div>
 
       <ContactSupportDialog
         onOpenChange={setSupportOpen}
@@ -68,6 +117,13 @@ export const InspectorFooter = ({ saveFooterPending, user }: InspectorFooterProp
         origin="editor"
         showDescription={false}
         source="inspector_footer"
+      />
+
+      <ProjectsPlusUpgradeDialog
+        onOpenChange={setPlusUpgradeOpen}
+        open={plusUpgradeOpen}
+        source="inspector_footer"
+        variant="upgrade"
       />
     </>
   );

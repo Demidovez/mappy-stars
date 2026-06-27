@@ -1,7 +1,7 @@
 import { ArrowLeftIcon } from "lucide-react";
 import { useCallback } from "react";
 
-import { Badge, Button, Separator } from "@/shared/ui";
+import { Badge, Button } from "@/shared/ui";
 
 import { CanvasFrameFieldsMulti } from "./fields/CanvasFrameFieldsMulti";
 import { CoordinatesFieldsMulti } from "./fields/CoordinatesFieldsMulti";
@@ -10,7 +10,8 @@ import { DividerFieldsMulti } from "./fields/DividerFieldsMulti";
 import { ImageFieldsMulti } from "./fields/ImageFieldsMulti";
 import { StarMapFieldsMulti } from "./fields/StarMapFieldsMulti";
 import { TextFieldsMulti } from "./fields/TextFieldsMulti";
-import { InspectorMultiLayoutFields } from "./InspectorMultiLayoutFields";
+import { useInspectorMultiLayoutFieldGroups } from "./InspectorMultiLayoutFields";
+import { InspectorSectionCard } from "./InspectorSectionCard";
 
 import type {
   CanvasFrameElement,
@@ -64,7 +65,7 @@ const InspectorMultiNonImageFields = ({
       return <TextFieldsMulti elements={elements as TextElement[]} onConfigChange={onConfigChange} />;
     case "coordinates":
       return <CoordinatesFieldsMulti elements={elements as CoordinatesElement[]} onConfigChange={onConfigChange} />;
-    // Image fields render after a separator, canvas-frame in its own branch.
+    // Image fields render in their own card, canvas-frame in its own branch.
     case "canvas-frame":
     case "image":
     case undefined:
@@ -86,13 +87,68 @@ export const InspectorMultiSelectionBlock = ({
   const sameType = firstElement !== undefined && elements.every((e) => e.type === firstElement.type);
   const layerType = firstElement?.type;
 
+  const layoutFieldGroups = useInspectorMultiLayoutFieldGroups({
+    elements,
+    layerType,
+    onElementChange,
+    posterHeight,
+    posterWidth,
+    t,
+  });
+
   const handleClearSelection = useCallback(() => {
     onClearSelection();
   }, [onClearSelection]);
 
+  const isCanvasFrame = layerType === "canvas-frame";
+  const showContentCard = !isCanvasFrame && layerType !== "image";
+  const showImageFieldsCard = sameType && layerType === "image";
+
+  const layoutSections = (
+    <>
+      <InspectorSectionCard title={t("inspectorSectionPosition")}>
+        {layoutFieldGroups.positionFields}
+      </InspectorSectionCard>
+
+      <InspectorSectionCard title={t("inspectorSectionSize")}>{layoutFieldGroups.sizeFields}</InspectorSectionCard>
+
+      <InspectorSectionCard title={t("inspectorSectionRotation")}>
+        {layoutFieldGroups.rotationField}
+      </InspectorSectionCard>
+
+      {showContentCard ? (
+        <InspectorSectionCard title={t("inspectorSectionLayerSettings")}>
+          <InspectorMultiNonImageFields
+            elements={elements}
+            layerType={layerType}
+            mixedHint={t("inspectorMultiMixedTypesHint")}
+            onConfigChange={onConfigChange}
+            sameType={sameType}
+          />
+        </InspectorSectionCard>
+      ) : null}
+
+      {showImageFieldsCard ? (
+        <InspectorSectionCard title={t("inspectorImageLayerSectionLabel")}>
+          <ImageFieldsMulti elements={elements as ImageElement[]} onConfigChange={onConfigChange} user={user} />
+        </InspectorSectionCard>
+      ) : null}
+    </>
+  );
+
+  const canvasFrameSection = (
+    <InspectorSectionCard title={t("inspectorSectionLayerSettings")}>
+      {sameType ? (
+        <CanvasFrameFieldsMulti elements={elements as CanvasFrameElement[]} onConfigChange={onConfigChange} />
+      ) : (
+        <p className="text-sm text-muted-foreground">{t("inspectorMultiMixedTypesHint")}</p>
+      )}
+    </InspectorSectionCard>
+  );
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-4 px-4">
+    <>
+      <InspectorSectionCard contentClassName="gap-0">
         <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-2">
           <Button
             aria-label={t("inspectorClearSelectionAria")}
@@ -109,47 +165,9 @@ export const InspectorMultiSelectionBlock = ({
             {elements.length}
           </Badge>
         </div>
-      </div>
+      </InspectorSectionCard>
 
-      {layerType !== "canvas-frame" ? (
-        <>
-          <InspectorMultiLayoutFields
-            elements={elements}
-            layerType={layerType}
-            onElementChange={onElementChange}
-            posterHeight={posterHeight}
-            posterWidth={posterWidth}
-            t={t}
-          />
-
-          <div className="flex flex-col gap-4 px-4">
-            <InspectorMultiNonImageFields
-              elements={elements}
-              layerType={layerType}
-              mixedHint={t("inspectorMultiMixedTypesHint")}
-              onConfigChange={onConfigChange}
-              sameType={sameType}
-            />
-          </div>
-
-          {sameType && layerType === "image" ? (
-            <>
-              <Separator />
-              <div className="flex flex-col gap-4 px-4">
-                <ImageFieldsMulti elements={elements as ImageElement[]} onConfigChange={onConfigChange} user={user} />
-              </div>
-            </>
-          ) : null}
-        </>
-      ) : (
-        <div className="flex flex-col gap-4 px-4">
-          {sameType ? (
-            <CanvasFrameFieldsMulti elements={elements as CanvasFrameElement[]} onConfigChange={onConfigChange} />
-          ) : null}
-
-          {!sameType ? <p className="text-sm text-muted-foreground">{t("inspectorMultiMixedTypesHint")}</p> : null}
-        </div>
-      )}
-    </div>
+      {isCanvasFrame ? canvasFrameSection : layoutSections}
+    </>
   );
 };
