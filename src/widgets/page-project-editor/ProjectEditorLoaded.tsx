@@ -25,8 +25,10 @@ export const ProjectEditorLoaded = ({ projectId, guestAccessToken }: ProjectEdit
   const localeRef = useRef(locale);
   const tRef = useRef(t);
 
-  localeRef.current = locale;
-  tRef.current = t;
+  useEffect(() => {
+    localeRef.current = locale;
+    tRef.current = t;
+  }, [locale, t]);
 
   useEffect(() => {
     let cancelled = false;
