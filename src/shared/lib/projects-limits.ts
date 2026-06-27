@@ -24,3 +24,11 @@ export function isProjectQuotaExceededError(err: unknown): boolean {
 
   return err.code === API_ERROR.PROJECT_QUOTA_EXCEEDED;
 }
+
+export function isExportPdfRequiresPlusError(err: unknown): boolean {
+  if (!(err instanceof ApiRequestError)) {
+    return false;
+  }
+
+  return err.code === API_ERROR.EXPORT_PDF_REQUIRES_PLUS;
+}

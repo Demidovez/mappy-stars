@@ -20,6 +20,7 @@ export const errors = {
   apiErrorExportTooManyRequests: "Слишком много запросов на экспорт. Попробуйте позже.",
   apiErrorExportFileNotReady: "Файл экспорта ещё не готов",
   apiErrorExportJobNotFound: "Задача экспорта не найдена",
+  apiErrorExportPdfRequiresPlus: "Экспорт в PDF доступен на тарифе Plus. Оформите Plus, чтобы скачать PDF.",
   apiErrorForbidden: "Нет доступа к этому ресурсу",
   apiErrorGuestSessionInvalid: "Гостевая сессия истекла или недействительна. Создайте новый проект на главной.",
   apiErrorImageDisplayNameEmpty: "Имя не может быть пустым",

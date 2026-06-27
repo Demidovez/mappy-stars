@@ -6,6 +6,7 @@ import * as creditsService from "@/server/modules/credits/credits-service";
 import { sendExportReadyEmail } from "@/server/modules/notifications/notifications-service";
 import * as projectsService from "@/server/modules/projects/projects-service";
 import * as usersService from "@/server/modules/users/users-service";
+import { userHasPlusPlan } from "@/shared/lib/billing-tier";
 import { API_ERROR } from "@/shared/lib/i18n/error-codes";
 
 import { generateArtifact } from "./artifact-generator";
@@ -52,6 +53,10 @@ export async function createJob(userId: string, projectId: string, format: Expor
 
   if (!user) {
     throw new NotFoundError(API_ERROR.USER_NOT_FOUND);
+  }
+
+  if (format === "pdf" && !userHasPlusPlan(user.subscriptionTier)) {
+    throw new BadRequestError(API_ERROR.EXPORT_PDF_REQUIRES_PLUS);
   }
 
   await assertExportRateLimit(userId);

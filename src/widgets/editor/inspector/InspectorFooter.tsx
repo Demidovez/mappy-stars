@@ -61,12 +61,22 @@ export const InspectorFooter = ({ saveFooterPending, user }: InspectorFooterProp
         >
           {user ? (
             <>
+              <Button
+                className="shrink-0 rounded-full px-3"
+                onClick={handleSupportOpen}
+                size="sm"
+                type="button"
+                variant="secondary"
+              >
+                <MessageCircle aria-hidden />
+                {t("inspectorContactSupport")}
+              </Button>
               {hasPlusPlan ? (
                 <Button
                   asChild
                   className={cn(
                     INSPECTOR_FOOTER_PLAN_BUTTON_CLASS,
-                    "border-[#00373e] bg-transparent text-xs text-[#00373e] hover:bg-[#00373e]/10 hover:text-[#00373e]",
+                    "border-[#00373e] bg-transparent text-xs text-[#00373e] opacity-50 hover:bg-[#00373e]/10 hover:text-[#00373e] hover:opacity-100",
                   )}
                   size="sm"
                   type="button"
@@ -96,16 +106,6 @@ export const InspectorFooter = ({ saveFooterPending, user }: InspectorFooterProp
                   {t("inspectorFooterUpgrade")}
                 </Button>
               )}
-              <Button
-                className="shrink-0 rounded-full px-3"
-                onClick={handleSupportOpen}
-                size="sm"
-                type="button"
-                variant="secondary"
-              >
-                <MessageCircle aria-hidden />
-                {t("inspectorContactSupport")}
-              </Button>
             </>
           ) : null}
         </span>

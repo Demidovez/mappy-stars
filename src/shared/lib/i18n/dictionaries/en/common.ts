@@ -10,7 +10,7 @@ export const common = {
   retry: "Retry",
   closeNotification: "Close",
   plan: "Plan",
-  inspectorContactSupport: "Support",
+  inspectorContactSupport: "Help",
   inspectorContactSupportAriaLabel: "Contact support",
   inspectorFooterUpgrade: "Upgrade",
   inspectorFooterOurProducts: "Our Products",

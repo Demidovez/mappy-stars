@@ -4,10 +4,11 @@
  * client via GET /billing/me so the UI never hardcodes amounts or prices.
  */
 
-import { DEFAULT_CREDITS_PRICING } from "@/shared/lib/credits-pricing-default";
+import { getEnvNumber } from "@/server/config/env";
+import { DEFAULT_CREDITS_PRICING, DEFAULT_EXPORT_CREDIT_COST } from "@/shared/lib/credits-pricing-default";
 
 /** Credits consumed by a single poster export (download). */
-export const EXPORT_CREDIT_COST = DEFAULT_CREDITS_PRICING.exportCost;
+export const EXPORT_CREDIT_COST = getEnvNumber("CREDITS_EXPORT_COST", DEFAULT_EXPORT_CREDIT_COST);
 
 /** Credits granted to a new Free user on signup. */
 export const FREE_SIGNUP_CREDITS = DEFAULT_CREDITS_PRICING.freeSignupCredits;
@@ -45,7 +46,7 @@ export interface CreditsPricing {
 }
 
 export function getCreditsPricingFallback(): CreditsPricing {
-  return { ...DEFAULT_CREDITS_PRICING };
+  return { ...DEFAULT_CREDITS_PRICING, exportCost: EXPORT_CREDIT_COST };
 }
 
 /** @deprecated Use {@link resolveCreditsPricing} for live Freemius prices. */
