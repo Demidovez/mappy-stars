@@ -4,10 +4,12 @@ import { Layers, Plus } from "lucide-react";
 import { type Dispatch, type SetStateAction, useCallback, useState } from "react";
 
 import { type EditorElement, type ElementType } from "@/entities/project";
+import { type ApiUser } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Card, Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui";
 
+import { InspectorFooter } from "../inspector/InspectorFooter";
 import { EDITOR_PANEL_CARD_CLASS } from "../panel-card-styles";
 
 import { AddElementsTab } from "./AddElementsTab";
@@ -29,8 +31,11 @@ interface ElementTreePanelProps {
   layerRename: null | { draft: string; elementId: string };
   projectId: string;
   projectName: string;
+  /** True while post-quiet persist countdown, or save request in flight */
+  saveFooterPending: boolean;
   selectedElementIds: readonly string[];
   setLayerRename: Dispatch<SetStateAction<null | { draft: string; elementId: string }>>;
+  user: ApiUser | null;
   /** When set after a canvas selection, switches to the Layers tab and scrolls the row into view. */
   revealLayerListRequest?: null | { elementId: string; requestId: number };
   onAdd: (elementType: ElementType) => void;
@@ -54,6 +59,8 @@ interface ElementTreePanelProps {
 export const ElementTreePanel = ({
   projectId,
   isAuthenticated,
+  saveFooterPending,
+  user,
   onProjectMetaPatched,
   projectName,
   elements,
@@ -126,7 +133,7 @@ export const ElementTreePanel = ({
   );
 
   return (
-    <div className={cn("flex flex-col gap-4 bg-transparent text-card-foreground")}>
+    <div className={cn("flex h-full min-h-0 flex-col gap-4 bg-transparent text-card-foreground")}>
       <Card className={cn("shrink-0", EDITOR_PANEL_CARD_CLASS)} size="sm">
         <ElementTreeHeader
           canDuplicateProject={onDuplicateProject !== undefined}
@@ -183,6 +190,12 @@ export const ElementTreePanel = ({
             </TabsContent>
           </div>
         </Tabs>
+      </Card>
+
+      <Card className={cn("mt-auto shrink-0", EDITOR_PANEL_CARD_CLASS)} size="sm">
+        <div className="flex flex-col gap-4 px-4 py-3">
+          <InspectorFooter saveFooterPending={saveFooterPending} user={user} />
+        </div>
       </Card>
 
       <LayerRenameDialog

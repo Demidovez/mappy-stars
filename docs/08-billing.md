@@ -13,18 +13,18 @@ Key files:
 
 `FREE` (default) and `PLUS` (`SubscriptionTier` in `common/enums.ts`). Plus is granted by a **one-time** Freemius purchase ($19 → 5000 credits + `PLUS` tier).
 
-Export is gated by **credits** (200 per download), not tier — see `05-export.md`.
+Export is gated by **credits** (100 per download by default, overridable via `CREDITS_EXPORT_COST`), not tier — see `05-export.md`.
 
 ## Pricing (server source of truth)
 
-Defined in `credits-config.ts`, exposed via `GET /api/billing/me` → `pricing`:
+Defined in `credits-config.ts` (reads `CREDITS_EXPORT_COST` from env), exposed via `GET /api/billing/me` → `pricing`:
 
 | Item            | Price | Credits                     |
 | --------------- | ----- | --------------------------- |
 | Signup (FREE)   | —     | 500                         |
 | Plus (one-time) | $19   | 5000                        |
 | Top-up unit     | $4    | 1000 per pack (1–100 packs) |
-| Export          | —     | 200 debited per job         |
+| Export          | —     | 100 debited per job         |
 
 ## Endpoints
 

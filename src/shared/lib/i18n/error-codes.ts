@@ -21,6 +21,7 @@ export const API_ERROR = {
   EXPORT_TOO_MANY_REQUESTS: "apiErrorExportTooManyRequests",
   EXPORT_FILE_NOT_READY: "apiErrorExportFileNotReady",
   EXPORT_JOB_NOT_FOUND: "apiErrorExportJobNotFound",
+  EXPORT_PDF_REQUIRES_PLUS: "apiErrorExportPdfRequiresPlus",
   FORBIDDEN: "apiErrorForbidden",
   GUEST_SESSION_INVALID: "apiErrorGuestSessionInvalid",
   IMAGE_DISPLAY_NAME_EMPTY: "apiErrorImageDisplayNameEmpty",

@@ -33,7 +33,6 @@ import { PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
 import { ProjectsPlusUpgradeDialog } from "@/widgets/page-projects/ProjectsPlusUpgradeDialog";
 
 import { InspectorCanvasSection } from "./InspectorCanvasSection";
-import { InspectorFooter } from "./InspectorFooter";
 import { InspectorMultiSelectionBlock } from "./InspectorMultiSelectionBlock";
 import { InspectorSectionCard } from "./InspectorSectionCard";
 import { InspectorSingleSelectionBlock } from "./InspectorSingleSelectionBlock";
@@ -46,8 +45,6 @@ interface InspectorPanelProps {
   isExporting: boolean;
   mapRingFrameEditor: null | { elementId: string; frameId: string };
   project: EditorProject;
-  /** True while post-quiet persist countdown, or save request in flight */
-  saveFooterPending: boolean;
   selectedElements: EditorElement[];
   user: ApiUser | null;
   onBuyCredits: () => void;
@@ -85,7 +82,6 @@ export const InspectorPanel = ({
   project,
   selectedElements,
   user,
-  saveFooterPending,
   onExportPng,
   onExportPdf,
   onBuyCredits,
@@ -106,7 +102,10 @@ export const InspectorPanel = ({
 }: InspectorPanelProps) => {
   const { t } = useLocale();
   const pricing = usePublicPricing();
-  const [plusUpgradeOpen, setPlusUpgradeOpen] = useState(false);
+  const [creditsPlusUpgradeOpen, setCreditsPlusUpgradeOpen] = useState(false);
+  const [exportPdfPlusUpgradeOpen, setExportPdfPlusUpgradeOpen] = useState(false);
+  const hasPlusPlan = user !== null && userHasPlusPlan(user.subscriptionTier);
+  const pdfExportLocked = user !== null && !hasPlusPlan;
 
   const exportCreditCostHeader = useMemo(
     () =>
@@ -146,7 +145,7 @@ export const InspectorPanel = ({
   const handleBuyCreditsClick = useCallback(() => {
     if (user && !userHasPlusPlan(user.subscriptionTier)) {
       trackUmamiEvent("plus_upgrade_prompt", { source: "editor_credits_balance" });
-      setPlusUpgradeOpen(true);
+      setCreditsPlusUpgradeOpen(true);
 
       return;
     }
@@ -160,8 +159,15 @@ export const InspectorPanel = ({
   }, [onExportPng]);
 
   const handleSelectExportPdf = useCallback(() => {
+    if (pdfExportLocked) {
+      trackUmamiEvent("plus_upgrade_prompt", { source: "editor_export_pdf" });
+      setExportPdfPlusUpgradeOpen(true);
+
+      return;
+    }
+
     onExportPdf();
-  }, [onExportPdf]);
+  }, [onExportPdf, pdfExportLocked]);
 
   return (
     <InspectorColorPickerSessionProvider value={colorPickerSessionContextValue}>
@@ -221,11 +227,18 @@ export const InspectorPanel = ({
                     {t("exportPng")}
                   </DropdownMenuItem>
                   <DropdownMenuItem
-                    className={exportMenuItemClassName}
+                    className={cn(exportMenuItemClassName, pdfExportLocked && "opacity-60")}
                     disabled={isExporting}
                     onSelect={handleSelectExportPdf}
                   >
-                    {t("exportPdf")}
+                    <span className="flex w-full items-center justify-between gap-2">
+                      <span>{t("exportPdf")}</span>
+                      {pdfExportLocked ? (
+                        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          Plus
+                        </span>
+                      ) : null}
+                    </span>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -273,17 +286,20 @@ export const InspectorPanel = ({
             )}
           </div>
         </ScrollArea>
-
-        <InspectorSectionCard contentClassName="py-3">
-          <InspectorFooter saveFooterPending={saveFooterPending} user={user} />
-        </InspectorSectionCard>
       </div>
 
       <ProjectsPlusUpgradeDialog
-        onOpenChange={setPlusUpgradeOpen}
-        open={plusUpgradeOpen}
+        onOpenChange={setCreditsPlusUpgradeOpen}
+        open={creditsPlusUpgradeOpen}
         source="editor_credits_balance"
         variant="credits"
+      />
+
+      <ProjectsPlusUpgradeDialog
+        onOpenChange={setExportPdfPlusUpgradeOpen}
+        open={exportPdfPlusUpgradeOpen}
+        source="editor_export_pdf"
+        variant="upgrade"
       />
     </InspectorColorPickerSessionProvider>
   );

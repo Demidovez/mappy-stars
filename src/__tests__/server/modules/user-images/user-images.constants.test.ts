@@ -7,6 +7,8 @@ import {
   USER_IMAGE_MAX_BYTES,
 } from "@/server/modules/user-images/user-images.constants";
 
+const IMAGE_SVG_XML_MIME = "image/svg+xml";
+
 describe("USER_IMAGE_MAX_BYTES", () => {
   it("is 300 MiB (Plus plan ceiling)", () => {
     expect(USER_IMAGE_MAX_BYTES).toBe(300 * 1024 * 1024);
@@ -19,7 +21,7 @@ describe("USER_IMAGE_ALLOWED_MIME_TYPES", () => {
     expect(USER_IMAGE_ALLOWED_MIME_TYPES.has("image/png")).toBe(true);
     expect(USER_IMAGE_ALLOWED_MIME_TYPES.has("image/webp")).toBe(true);
     expect(USER_IMAGE_ALLOWED_MIME_TYPES.has("image/gif")).toBe(true);
-    expect(USER_IMAGE_ALLOWED_MIME_TYPES.has("image/svg+xml")).toBe(true);
+    expect(USER_IMAGE_ALLOWED_MIME_TYPES.has(IMAGE_SVG_XML_MIME)).toBe(true);
   });
 
   it("does not include other types", () => {
@@ -33,7 +35,7 @@ describe("extensionForMime", () => {
     expect(extensionForMime("image/png")).toBe("png");
     expect(extensionForMime("image/webp")).toBe("webp");
     expect(extensionForMime("image/gif")).toBe("gif");
-    expect(extensionForMime("image/svg+xml")).toBe("svg");
+    expect(extensionForMime(IMAGE_SVG_XML_MIME)).toBe("svg");
   });
 
   it("returns null for unknown types", () => {
@@ -76,19 +78,19 @@ describe("matchesDeclaredMime", () => {
   it("matches SVG markup", () => {
     const buffer = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>', "utf8");
 
-    expect(matchesDeclaredMime(buffer, "image/svg+xml")).toBe(true);
+    expect(matchesDeclaredMime(buffer, IMAGE_SVG_XML_MIME)).toBe(true);
   });
 
   it("matches SVG with XML prolog", () => {
     const buffer = Buffer.from('<?xml version="1.0"?><svg></svg>', "utf8");
 
-    expect(matchesDeclaredMime(buffer, "image/svg+xml")).toBe(true);
+    expect(matchesDeclaredMime(buffer, IMAGE_SVG_XML_MIME)).toBe(true);
   });
 
   it("rejects non-SVG content for image/svg+xml", () => {
     const buffer = Buffer.from([0xff, 0xd8, 0xff]);
 
-    expect(matchesDeclaredMime(buffer, "image/svg+xml")).toBe(false);
+    expect(matchesDeclaredMime(buffer, IMAGE_SVG_XML_MIME)).toBe(false);
   });
 
   it("returns false for mismatched mime", () => {

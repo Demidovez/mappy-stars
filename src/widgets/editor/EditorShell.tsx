@@ -54,6 +54,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
   const [buyCreditsOpen, setBuyCreditsOpen] = useState(false);
   const [buyCreditsInsufficient, setBuyCreditsInsufficient] = useState(false);
   const [projectsPlusUpgradeOpen, setProjectsPlusUpgradeOpen] = useState(false);
+  const [exportPdfPlusUpgradeOpen, setExportPdfPlusUpgradeOpen] = useState(false);
 
   const openBuyCredits = useCallback(() => {
     if (!hasPlusPlan) {
@@ -79,6 +80,10 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
 
   const openProjectsPlusUpgrade = useCallback(() => {
     setProjectsPlusUpgradeOpen(true);
+  }, []);
+
+  const openExportPdfPlusUpgrade = useCallback(() => {
+    setExportPdfPlusUpgradeOpen(true);
   }, []);
 
   const [state, dispatchRaw] = useReducer(editorReducer, createInitialEditorState(initialProject));
@@ -130,6 +135,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     locale,
     router,
     exportPoster,
+    onExportPdfRequiresPlus: openExportPdfPlusUpgrade,
     onInsufficientCredits: openBuyCreditsInsufficient,
     onProjectQuotaExceeded: openProjectsPlusUpgrade,
     t,
@@ -189,8 +195,8 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
           />
         </div>
 
-        <div className="pointer-events-none order-1 z-20 shrink-0 py-3 pr-3 pl-4 xl:absolute xl:inset-y-0 xl:left-0 xl:w-[300px]">
-          <div className="pointer-events-auto">
+        <div className="pointer-events-none order-1 z-20 flex h-full min-h-0 shrink-0 flex-col py-3 pr-3 pl-4 xl:absolute xl:inset-y-0 xl:left-0 xl:w-[300px]">
+          <div className="pointer-events-auto flex h-full min-h-0 flex-col">
             <ElementTreePanel
               elements={state.project.elements}
               isAuthenticated={Boolean(session)}
@@ -211,13 +217,15 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
               projectId={state.project.id}
               projectName={state.project.name}
               revealLayerListRequest={selection.revealLayerListRequest}
+              saveFooterPending={autosave.autosaveFooterVisible || isSaving}
               selectedElementIds={state.selectedElementIds}
               setLayerRename={setLayerRename}
+              user={session?.user ?? null}
             />
           </div>
         </div>
 
-        <div className="pointer-events-none order-3 z-20 flex h-full min-h-0 shrink-0 flex-col py-3 pl-3 pr-4 xl:absolute xl:inset-y-0 xl:right-0 xl:w-[320px]">
+        <div className="pointer-events-none order-3 z-20 flex h-full min-h-0 shrink-0 flex-col pt-3 pl-3 pr-4 xl:absolute xl:inset-y-0 xl:right-0 xl:w-[320px]">
           <InspectorPanel
             isExporting={isExporting}
             key={state.project.id}
@@ -238,7 +246,6 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
             onRemoveLayer={commands.handleRemoveLayer}
             onToggleLayerVisibility={commands.handleToggleLayerVisibility}
             project={state.project}
-            saveFooterPending={autosave.autosaveFooterVisible || isSaving}
             selectedElements={selectedElements}
             user={session?.user ?? null}
           />
@@ -253,6 +260,13 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
         onOpenChange={setProjectsPlusUpgradeOpen}
         open={projectsPlusUpgradeOpen}
         source="editor_duplicate"
+      />
+
+      <ProjectsPlusUpgradeDialog
+        onOpenChange={setExportPdfPlusUpgradeOpen}
+        open={exportPdfPlusUpgradeOpen}
+        source="editor_export_pdf"
+        variant="upgrade"
       />
     </div>
   );

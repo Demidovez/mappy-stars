@@ -20,6 +20,7 @@ export const errors = {
   apiErrorExportTooManyRequests: "Too many export requests. Please try again later.",
   apiErrorExportFileNotReady: "Export file is not ready yet",
   apiErrorExportJobNotFound: "Export job not found",
+  apiErrorExportPdfRequiresPlus: "PDF export is available on the Plus plan. Upgrade to download PDF.",
   apiErrorForbidden: "You do not have access to this resource",
   apiErrorGuestSessionInvalid: "Guest session expired or invalid. Create a new project from the home page.",
   apiErrorImageDisplayNameEmpty: "Display name must not be empty",
