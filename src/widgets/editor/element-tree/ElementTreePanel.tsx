@@ -1,30 +1,21 @@
 "use client";
 
-import { Layers, Plus } from "lucide-react";
-import { type Dispatch, type SetStateAction, useCallback, useState } from "react";
+import { type Dispatch, type SetStateAction } from "react";
 
 import { type EditorElement, type ElementType } from "@/entities/project";
 import { type ApiUser } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
-import { Card, Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui";
+import { Card } from "@/shared/ui";
 
 import { InspectorFooter } from "../inspector/InspectorFooter";
 import { EDITOR_PANEL_CARD_CLASS } from "../panel-card-styles";
-import { EditorSimpleBarScroll } from "../ui/EditorSimpleBarScroll";
 
-import { AddElementsTab } from "./AddElementsTab";
 import { DeleteProjectDialog } from "./dialogs/DeleteProjectDialog";
-import { LayerRenameDialog } from "./dialogs/LayerRenameDialog";
 import { ProjectRenameDialog } from "./dialogs/ProjectRenameDialog";
 import { ElementTreeHeader } from "./ElementTreeHeader";
-import { useLayerDragAndDrop } from "./hooks/useLayerDragAndDrop";
+import { ElementTreePanelBody } from "./ElementTreePanelBody";
 import { useProjectMetaActions } from "./hooks/useProjectMetaActions";
-import { useRevealLayerRow } from "./hooks/useRevealLayerRow";
-import { LayerListTab } from "./LayerListTab";
-
-const panelTabTriggerClassName =
-  "flex-1 rounded-xl data-active:bg-[#00373e] data-active:text-white data-active:hover:text-white dark:data-active:border-transparent dark:data-active:bg-white dark:data-active:text-[#00373e] dark:data-active:hover:text-[#00373e]";
 
 interface ElementTreePanelProps {
   elements: EditorElement[];
@@ -83,9 +74,6 @@ export const ElementTreePanel = ({
   onLayerOrderDragActiveIdChange,
 }: ElementTreePanelProps) => {
   const { locale, t } = useLocale();
-  const hasLayers = elements.length > 0;
-  const [panelTab, setPanelTab] = useState<"add" | "layers">("layers");
-  const panelTabValue: "add" | "layers" = hasLayers ? panelTab : "add";
 
   const projectMeta = useProjectMetaActions({
     projectId,
@@ -96,42 +84,6 @@ export const ElementTreePanel = ({
     onDuplicateProject,
     t,
   });
-
-  const dnd = useLayerDragAndDrop({
-    elements,
-    onSelect,
-    onMoveLayerOrder,
-    onLayerOrderDragChange,
-    onLayerOrderPreviewChange,
-    onLayerOrderDragActiveIdChange,
-  });
-
-  const { registerLayerRowRef } = useRevealLayerRow({
-    revealLayerListRequest,
-    hasLayers,
-    panelTab,
-    setPanelTab,
-    onRevealLayerListRequestHandled,
-  });
-
-  const handleTabsValueChange = useCallback(
-    (value: string) => {
-      if (value === "layers" && !hasLayers) {
-        return;
-      }
-
-      setPanelTab(value as "add" | "layers");
-    },
-    [hasLayers],
-  );
-
-  const handleAddElement = useCallback(
-    (elementType: ElementType) => {
-      onAdd(elementType);
-      setPanelTab("layers");
-    },
-    [onAdd],
-  );
 
   return (
     <div className={cn("flex h-full min-h-0 flex-col gap-4 bg-transparent text-card-foreground")}>
@@ -157,51 +109,25 @@ export const ElementTreePanel = ({
           )}
           size="sm"
         >
-          <Tabs
-            className="grid h-full min-h-0 w-full grid-rows-[auto_minmax(0,1fr)]"
-            onValueChange={handleTabsValueChange}
-            value={panelTabValue}
-          >
-            <div className="px-3 pt-3 pb-0">
-              <TabsList className="grid w-full grid-cols-2 rounded-2xl">
-                <TabsTrigger className={panelTabTriggerClassName} disabled={!hasLayers} value="layers">
-                  <Layers aria-hidden className="size-4 shrink-0" />
-                  {t("layersPanel")}
-                </TabsTrigger>
-                <TabsTrigger className={panelTabTriggerClassName} value="add">
-                  <Plus aria-hidden className="size-4 shrink-0" />
-                  {t("editorTabAdd")}
-                </TabsTrigger>
-              </TabsList>
-            </div>
-
-            <EditorSimpleBarScroll className="editor-simplebar--layers overscroll-contain" fill="constrained">
-              <TabsContent className="mt-0 flex-none px-3 pt-1 pb-3 outline-none" value="layers">
-                <LayerListTab
-                  activeDragElement={dnd.activeDragElement}
-                  elements={elements}
-                  layerIds={dnd.layerIds}
-                  onDragCancel={dnd.handleLayerDragCancel}
-                  onDragEnd={dnd.handleLayerDragEnd}
-                  onDragOver={dnd.handleLayerDragOver}
-                  onDragStart={dnd.handleLayerDragStart}
-                  onDuplicateLayer={onDuplicateLayer}
-                  onOpenRename={setLayerRename}
-                  onRemove={onRemove}
-                  onSelect={onSelect}
-                  onToggleLayerVisibility={onToggleLayerVisibility}
-                  registerLayerRowRef={registerLayerRowRef}
-                  selectedElementIds={selectedElementIds}
-                  sensors={dnd.sensors}
-                  t={t}
-                />
-              </TabsContent>
-
-              <TabsContent className="mt-0 flex-none px-3 pt-1 pb-3 outline-none" value="add">
-                <AddElementsTab isAuthenticated={isAuthenticated} onAdd={handleAddElement} t={t} />
-              </TabsContent>
-            </EditorSimpleBarScroll>
-          </Tabs>
+          <ElementTreePanelBody
+            elements={elements}
+            isAuthenticated={isAuthenticated}
+            layerRename={layerRename}
+            onAdd={onAdd}
+            onDuplicateLayer={onDuplicateLayer}
+            onLayerOrderDragActiveIdChange={onLayerOrderDragActiveIdChange}
+            onLayerOrderDragChange={onLayerOrderDragChange}
+            onLayerOrderPreviewChange={onLayerOrderPreviewChange}
+            onMoveLayerOrder={onMoveLayerOrder}
+            onRemove={onRemove}
+            onRenameLayer={onRenameLayer}
+            onRevealLayerListRequestHandled={onRevealLayerListRequestHandled}
+            onSelect={onSelect}
+            onToggleLayerVisibility={onToggleLayerVisibility}
+            revealLayerListRequest={revealLayerListRequest}
+            selectedElementIds={selectedElementIds}
+            setLayerRename={setLayerRename}
+          />
         </Card>
       </div>
 
@@ -210,13 +136,6 @@ export const ElementTreePanel = ({
           <InspectorFooter saveFooterPending={saveFooterPending} user={user} />
         </div>
       </Card>
-
-      <LayerRenameDialog
-        layerRename={layerRename}
-        onRenameLayer={onRenameLayer}
-        setLayerRename={setLayerRename}
-        t={t}
-      />
 
       <ProjectRenameDialog
         error={projectMeta.projectDialogError}

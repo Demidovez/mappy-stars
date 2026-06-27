@@ -3,6 +3,7 @@ import { useCallback, useRef } from "react";
 import { type CanvasStageProps, type ViewState } from "../utils/types";
 
 import { useCanvasModel } from "./useCanvasModel";
+import { useCanvasTouchGestures } from "./useCanvasTouchGestures";
 import { useCanvasView } from "./useCanvasView";
 import { useCanvasZoomHud } from "./useCanvasZoomHud";
 import { useElementDrag } from "./useElementDrag";
@@ -32,6 +33,7 @@ export function useCanvasStageController(props: CanvasStageProps) {
     layerOrderDragActiveId = null,
     revealCanvasSelectionRequest = null,
     onRevealCanvasSelectionRequestHandled,
+    isMobile = false,
   } = props;
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -60,6 +62,17 @@ export function useCanvasStageController(props: CanvasStageProps) {
 
   const view = useCanvasView({ project, viewRef, viewportRef });
   const { setZoom, setPanX, setPanY } = view;
+
+  useCanvasTouchGestures({
+    enabled: isMobile,
+    viewportRef,
+    viewRef,
+    elementDragPointerIdRef,
+    setZoom,
+    setPanX,
+    setPanY,
+    project,
+  });
 
   useLayerOrderDragFit({ layerOrderDragPreview, project, viewRef, viewportRef, setZoom, setPanX, setPanY });
 
@@ -150,6 +163,7 @@ export function useCanvasStageController(props: CanvasStageProps) {
     suppressViewportLostCaptureRef,
     updateMarqueeBoxFromClient: marquee.updateMarqueeBoxFromClient,
     viewRef,
+    preferPanOverMarquee: isMobile,
   });
 
   const stageRouting = useStagePointerRouting({

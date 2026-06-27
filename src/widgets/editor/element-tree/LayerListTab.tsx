@@ -24,6 +24,7 @@ type LayerListTabProps = {
   layerIds: string[];
   selectedElementIds: readonly string[];
   sensors: Array<SensorDescriptor<SensorOptions>>;
+  showDragHandle?: boolean;
   onDragCancel: () => void;
   onDragEnd: (event: DragEndEvent) => void;
   onDragOver: (event: DragOverEvent) => void;
@@ -54,6 +55,7 @@ export const LayerListTab = ({
   onDragEnd,
   onDragCancel,
   t,
+  showDragHandle = false,
 }: LayerListTabProps) => {
   const { createOpenChangeHandler, isMenuOpen } = useExclusiveLayerRowMenu();
 
@@ -83,6 +85,7 @@ export const LayerListTab = ({
               onToggleLayerVisibility={onToggleLayerVisibility}
               registerLayerRowRef={registerLayerRowRef}
               selectedElementIds={selectedElementIds}
+              showDragHandle={showDragHandle}
               t={t}
             />
           ))}

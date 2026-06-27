@@ -7,6 +7,43 @@ import { cn } from "@/shared/lib/utils";
 import { RESIZE_HANDLE_ELEMENT_TYPES } from "./utils/constants";
 import { layerOuterFramePlacementStyle, resizeHandleLabelKey, selectionChromePadForElement } from "./utils/layer-style";
 
+type SelectionResizeHandleProps = {
+  elementType: EditorElement["type"];
+  selectionChromeLight: boolean;
+  touchFriendlyResize: boolean;
+  onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => void;
+  t: (key: string) => string;
+};
+
+const SelectionResizeHandle = ({
+  elementType,
+  selectionChromeLight,
+  touchFriendlyResize,
+  t,
+  onPointerDown,
+}: SelectionResizeHandleProps) => {
+  const borderClass = selectionChromeLight ? "border-neutral-900" : "border-[#2198ed]";
+
+  return (
+    <button
+      aria-label={t(resizeHandleLabelKey(elementType))}
+      className={cn(
+        "pointer-events-auto absolute bottom-0 right-0 z-2 translate-x-1/2 translate-y-1/2 touch-none cursor-nwse-resize",
+        touchFriendlyResize
+          ? "flex size-11 items-center justify-center bg-transparent"
+          : cn("size-2.5 rounded-full border-2 bg-white shadow-sm", borderClass),
+      )}
+      onPointerDown={onPointerDown}
+      title={t(resizeHandleLabelKey(elementType))}
+      type="button"
+    >
+      {touchFriendlyResize ? (
+        <span aria-hidden className={cn("size-2.5 rounded-full border-2 bg-white shadow-sm", borderClass)} />
+      ) : null}
+    </button>
+  );
+};
+
 interface CanvasSelectionChromeProps {
   committedVisibleStackIndexById: Map<string, number>;
   element: EditorElement;
@@ -16,6 +53,7 @@ interface CanvasSelectionChromeProps {
   selectionChromeLight: boolean;
   stackIndex: number;
   zoom: number;
+  touchFriendlyResize?: boolean;
   onDividerResizeHandlePointerDown: (element: DividerElement, event: ReactPointerEvent<HTMLButtonElement>) => void;
   onImageResizeHandlePointerDown: (element: ImageElement, event: ReactPointerEvent<HTMLButtonElement>) => void;
   onStarMapResizeHandlePointerDown: (element: StarMapElement, event: ReactPointerEvent<HTMLButtonElement>) => void;
@@ -30,6 +68,7 @@ export const CanvasSelectionChrome = ({
   committedVisibleStackIndexById,
   selectionChromeLight,
   selectedElementIdsLength,
+  touchFriendlyResize = false,
   onStarMapResizeHandlePointerDown,
   onImageResizeHandlePointerDown,
   onDividerResizeHandlePointerDown,
@@ -96,15 +135,12 @@ export const CanvasSelectionChrome = ({
           }
         >
           {showResizeHandle ? (
-            <button
-              aria-label={t(resizeHandleLabelKey(element.type))}
-              className={cn(
-                "pointer-events-auto absolute bottom-0 right-0 z-2 size-2.5 translate-x-1/2 translate-y-1/2 rounded-full border-2 bg-white shadow-sm touch-none cursor-nwse-resize",
-                selectionChromeLight ? "border-neutral-900" : "border-[#2198ed]",
-              )}
+            <SelectionResizeHandle
+              elementType={element.type}
               onPointerDown={handleResizeHandlePointerDown}
-              title={t(resizeHandleLabelKey(element.type))}
-              type="button"
+              selectionChromeLight={selectionChromeLight}
+              t={t}
+              touchFriendlyResize={touchFriendlyResize}
             />
           ) : null}
         </div>

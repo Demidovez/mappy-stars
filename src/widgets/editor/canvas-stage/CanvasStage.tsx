@@ -24,6 +24,8 @@ export const CanvasStage = (props: CanvasStageProps) => {
     onRedo,
     layerOrderDragPreview = false,
     layerOrderDragActiveId = null,
+    isMobile = false,
+    zoomHudBottomOffsetClassName,
   } = props;
 
   const { t } = useLocale();
@@ -185,6 +187,7 @@ export const CanvasStage = (props: CanvasStageProps) => {
                     selectedElementIdsLength={selectedElementIds.length}
                     selectionChromeLight={selectionChromeLight}
                     stackIndex={stackIndex}
+                    touchFriendlyResize={isMobile}
                     zoom={zoom}
                   />
                 );
@@ -218,6 +221,7 @@ export const CanvasStage = (props: CanvasStageProps) => {
           onZoomPercentButtonClick={handleZoomPercentButtonClick}
           onZoomSliderChange={handleZoomSliderChange}
           t={t}
+          zoomHudBottomOffsetClassName={zoomHudBottomOffsetClassName}
           zoomHudRef={zoomHudRef}
           zoomPercent={zoomPercentForHud}
           zoomSliderOpen={zoomSliderOpen}

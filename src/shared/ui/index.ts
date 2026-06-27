@@ -6,6 +6,7 @@ export * from "./shadcn/card";
 export * from "./shadcn/checkbox";
 export * from "./shadcn/context-menu";
 export * from "./shadcn/dialog";
+export * from "./shadcn/drawer";
 export * from "./shadcn/dropdown-menu";
 export * from "./shadcn/input";
 export * from "./shadcn/label";
