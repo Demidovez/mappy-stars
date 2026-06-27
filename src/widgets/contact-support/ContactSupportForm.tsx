@@ -9,11 +9,8 @@ import { useLocale } from "@/shared/lib/i18n";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { PrimaryButtonContent } from "@/shared/ui";
-import {
-  inputLandingUnderlineClass,
-  primarySubmitClass,
-  textareaLandingUnderlineClass,
-} from "@/shared/ui/landing-form-classes";
+import { inputLandingUnderlineClass, textareaLandingUnderlineClass } from "@/shared/ui/landing-form-classes";
+import { APP_DIALOG_CANCEL_BUTTON_CLASS, APP_DIALOG_PRIMARY_BUTTON_CLASS } from "@/widgets/header/app-dialog-styles";
 
 import { appendReportContext } from "./build-report-context";
 
@@ -47,6 +44,10 @@ export const ContactSupportForm = ({
   const handleFormMessageChange = useCallback((event: React.ChangeEvent<HTMLTextAreaElement>) => {
     setFormMessage(event.target.value);
   }, []);
+
+  const handleCancelClick = useCallback(() => {
+    onOpenChange(false);
+  }, [onOpenChange]);
 
   const handleSubmit = useCallback(
     async (event: React.SyntheticEvent<HTMLFormElement>) => {
@@ -125,10 +126,18 @@ export const ContactSupportForm = ({
         <p className="mt-2 text-sm tracking-[0.5px] text-[#00373e]/60">{t("homeFormMessageHint")}</p>
       </div>
 
-      <div className="pt-2">
+      <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:justify-center">
+        <button
+          className={`${APP_DIALOG_CANCEL_BUTTON_CLASS} flex-1`}
+          disabled={isSubmitting}
+          onClick={handleCancelClick}
+          type="button"
+        >
+          {t("cancel")}
+        </button>
         <button
           aria-busy={isSubmitting || undefined}
-          className={primarySubmitClass}
+          className={`${APP_DIALOG_PRIMARY_BUTTON_CLASS} flex-1 whitespace-nowrap`}
           disabled={isSubmitting}
           type="submit"
         >

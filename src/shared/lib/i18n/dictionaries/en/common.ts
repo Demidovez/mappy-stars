@@ -12,6 +12,8 @@ export const common = {
   plan: "Plan",
   inspectorContactSupport: "Support",
   inspectorContactSupportAriaLabel: "Contact support",
+  inspectorFooterUpgrade: "Upgrade",
+  inspectorFooterOurProducts: "Our Products",
   currentPlan: "Current plan",
   userProfile: "Profile",
   userSettings: "Settings",

@@ -29,6 +29,8 @@ import {
   Input as ShadcnInput,
 } from "@/shared/ui";
 
+import { InspectorSectionCard } from "../InspectorSectionCard";
+
 import { RingField } from "./RingField";
 
 type StarMapRingDetailPanelProps = {
@@ -183,42 +185,44 @@ export const StarMapRingDetailPanel = ({ element, frame, onConfigChange, onBack 
   ];
 
   return (
-    <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-4">
-      <div className="flex shrink-0 items-center gap-2 px-4">
-        <Button
-          aria-label={t("starMapRingBack")}
-          className="size-8 shrink-0"
-          onClick={onBack}
-          size="icon"
-          type="button"
-          variant="ghost"
-        >
-          <ArrowLeftIcon aria-hidden className="size-4" />
-        </Button>
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold">{frame.name}</span>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              aria-label={t("starMapRingDetailMenuAria")}
-              className="size-8 shrink-0"
-              size="icon"
-              type="button"
-              variant="ghost"
-            >
-              <MoreVerticalIcon aria-hidden className="size-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={handleOpenRename}>{t("starMapRingRename")}</DropdownMenuItem>
-            <DropdownMenuItem onSelect={duplicate}>{t("starMapRingDuplicate")}</DropdownMenuItem>
-            <DropdownMenuItem onSelect={remove} variant="destructive">
-              {t("starMapRingDelete")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+    <>
+      <InspectorSectionCard contentClassName="gap-0">
+        <div className="flex items-center gap-2">
+          <Button
+            aria-label={t("starMapRingBack")}
+            className="size-8 shrink-0"
+            onClick={onBack}
+            size="icon"
+            type="button"
+            variant="ghost"
+          >
+            <ArrowLeftIcon aria-hidden className="size-4" />
+          </Button>
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold">{frame.name}</span>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                aria-label={t("starMapRingDetailMenuAria")}
+                className="size-8 shrink-0"
+                size="icon"
+                type="button"
+                variant="ghost"
+              >
+                <MoreVerticalIcon aria-hidden className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={handleOpenRename}>{t("starMapRingRename")}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={duplicate}>{t("starMapRingDuplicate")}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={remove} variant="destructive">
+                {t("starMapRingDelete")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </InspectorSectionCard>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-y-contain px-4 py-2 pr-3 [scrollbar-gutter:stable]">
+      <InspectorSectionCard title={t("inspectorSectionRingSettings")}>
         <RingField label={t("frameColor")}>
           <ColorInput onChange={handleColorChange} value={frame.color} />
         </RingField>
@@ -249,7 +253,7 @@ export const StarMapRingDetailPanel = ({ element, frame, onConfigChange, onBack 
             px={frame.strokeWidth}
           />
         </RingField>
-      </div>
+      </InspectorSectionCard>
 
       <Dialog onOpenChange={setRenameOpen} open={renameOpen}>
         <DialogContent className="sm:max-w-md">
@@ -272,6 +276,6 @@ export const StarMapRingDetailPanel = ({ element, frame, onConfigChange, onBack 
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 };

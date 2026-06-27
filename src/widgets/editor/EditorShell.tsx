@@ -162,7 +162,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
       )}
     >
       <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden xl:block">
-        <div className="order-2 min-h-0 min-w-0 flex-1 xl:absolute xl:inset-0 xl:right-[320px] xl:z-0">
+        <div className="order-2 min-h-0 min-w-0 flex-1 xl:absolute xl:inset-0 xl:z-0">
           <CanvasStage
             canRedo={canRedo}
             canUndo={canUndo}
@@ -217,7 +217,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
           </div>
         </div>
 
-        <div className="order-3 z-20 max-h-[min(50dvh,28rem)] min-h-0 shrink-0 xl:absolute xl:inset-y-0 xl:right-0 xl:max-h-none xl:w-[320px]">
+        <div className="pointer-events-none order-3 z-20 flex h-full min-h-0 shrink-0 flex-col py-3 pl-3 pr-4 xl:absolute xl:inset-y-0 xl:right-0 xl:w-[320px]">
           <InspectorPanel
             isExporting={isExporting}
             key={state.project.id}

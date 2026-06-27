@@ -6,6 +6,11 @@ export const editor = {
   inspectorMultipleSelectionTitle: "Multiple selection",
   inspectorClearSelectionAria: "Clear layer selection",
   inspectorMixedValues: "Various",
+  inspectorSectionPosition: "Position",
+  inspectorSectionSize: "Size",
+  inspectorSectionRotation: "Rotation",
+  inspectorSectionLayerSettings: "Layer settings",
+  inspectorSectionRingSettings: "Ring settings",
   inspectorMultiMixedTypesHint:
     "Select layers of the same type to edit their shared settings here. Layout fields above still apply to every selected layer.",
   editorCanvasDeleteSelectedAria: "Delete selected elements",
@@ -198,7 +203,7 @@ export const editor = {
   creditsBalanceAria: "Credits balance",
   creditsTooltipLine1: "Credits are used for downloads and extended features.",
   editorCreditsPlusDescription:
-    "Need more credits for downloads? Upgrade to Plus — it includes credits with your plan and lets you top up anytime.",
+    "Need more credits for downloads or to lift other limits? Upgrade to Plus — it includes credits with your plan and lets you top up anytime.",
   creditsTooltipDownloadCost: "1 export =",
   buyCredits: "Buy credits",
   buyCreditsTitle: "Get more credits",

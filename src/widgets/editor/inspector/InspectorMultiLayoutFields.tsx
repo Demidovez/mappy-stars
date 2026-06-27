@@ -1,4 +1,4 @@
-import { type ChangeEvent, type KeyboardEvent, useCallback } from "react";
+import { type ChangeEvent, type KeyboardEvent, useCallback, useMemo } from "react";
 
 import { normalizeStarMapConfig, patchStarMapDimensionsForResize } from "@/shared/api";
 import {
@@ -8,7 +8,7 @@ import {
   elementTopFromCenterOffsetY,
   handlePosterRoundedPxArrowKey,
 } from "@/shared/lib/poster-dimension-cm";
-import { CmBackedPosterPxInput, Separator, Input as ShadcnInput } from "@/shared/ui";
+import { CmBackedPosterPxInput, Input as ShadcnInput } from "@/shared/ui";
 
 import { Field } from "./ui/Field";
 
@@ -23,8 +23,7 @@ type InspectorMultiLayoutFieldsProps = {
   t: (key: string) => string;
 };
 
-/** Position, size and rotation controls shared by every non-frame multi-selection. */
-export const InspectorMultiLayoutFields = ({
+const useInspectorMultiLayoutFieldGroups = ({
   elements,
   posterWidth,
   posterHeight,
@@ -41,17 +40,20 @@ export const InspectorMultiLayoutFields = ({
     [onElementChange, elements],
   );
 
-  const uniformNumber = (read: (e: EditorElement) => number) => {
-    const first = elements[0];
+  const uniformNumber = useCallback(
+    (read: (e: EditorElement) => number) => {
+      const first = elements[0];
 
-    if (first === undefined) {
-      return null;
-    }
+      if (first === undefined) {
+        return null;
+      }
 
-    const v0 = read(first);
+      const v0 = read(first);
 
-    return elements.every((e) => read(e) === v0) ? v0 : null;
-  };
+      return elements.every((e) => read(e) === v0) ? v0 : null;
+    },
+    [elements],
+  );
 
   const centerXU = uniformNumber((e) => elementCenterOffsetXFromPoster(e.x, e.width, posterWidth));
   const centerYU = uniformNumber((e) => elementCenterOffsetYFromPoster(e.y, e.height, posterHeight));
@@ -216,55 +218,31 @@ export const InspectorMultiLayoutFields = ({
     [patchAllLayout],
   );
 
-  return (
-    <>
-      <div className="grid grid-cols-2 gap-4 px-4">
-        <Field label={t("positionX")}>
-          <CmBackedPosterPxInput
-            centerOffsetSnapMaxAbsPx={1}
-            mixedPlaceholder={centerXU === null ? t("inspectorMixedValues") : undefined}
-            onKeyDown={handlePositionXKeyDown}
-            onPxChange={handlePositionXChange}
-            px={centerXU}
-          />
-        </Field>
-        <Field label={t("positionY")}>
-          <CmBackedPosterPxInput
-            centerOffsetSnapMaxAbsPx={1}
-            mixedPlaceholder={centerYU === null ? t("inspectorMixedValues") : undefined}
-            onKeyDown={handlePositionYKeyDown}
-            onPxChange={handlePositionYChange}
-            px={centerYU}
-          />
-        </Field>
-      </div>
-
-      <Separator />
-
-      <div className="grid grid-cols-2 gap-4 px-4">
-        <Field label={t("width")}>
-          <CmBackedPosterPxInput
-            mixedPlaceholder={wU === null ? t("inspectorMixedValues") : undefined}
-            onKeyDown={handleWidthKeyDown}
-            onPxChange={handleWidthChange}
-            px={wU}
-          />
-        </Field>
-        <Field label={t("height")}>
-          <CmBackedPosterPxInput
-            aria-disabled={allSelectedAreCircleStarMaps}
-            disabled={allSelectedAreCircleStarMaps}
-            mixedPlaceholder={hU === null ? t("inspectorMixedValues") : undefined}
-            onKeyDown={handleHeightKeyDown}
-            onPxChange={handleHeightChange}
-            px={hU}
-          />
-        </Field>
-      </div>
-
-      <Separator />
-
-      <div className="flex flex-col gap-4 px-4">
+  return useMemo(
+    () => ({
+      positionFields: (
+        <div className="grid grid-cols-2 gap-4">
+          <Field label={t("positionX")}>
+            <CmBackedPosterPxInput
+              centerOffsetSnapMaxAbsPx={1}
+              mixedPlaceholder={centerXU === null ? t("inspectorMixedValues") : undefined}
+              onKeyDown={handlePositionXKeyDown}
+              onPxChange={handlePositionXChange}
+              px={centerXU}
+            />
+          </Field>
+          <Field label={t("positionY")}>
+            <CmBackedPosterPxInput
+              centerOffsetSnapMaxAbsPx={1}
+              mixedPlaceholder={centerYU === null ? t("inspectorMixedValues") : undefined}
+              onKeyDown={handlePositionYKeyDown}
+              onPxChange={handlePositionYChange}
+              px={centerYU}
+            />
+          </Field>
+        </div>
+      ),
+      rotationField: (
         <Field label={t("rotation")}>
           <ShadcnInput
             onChange={handleRotationChange}
@@ -273,7 +251,49 @@ export const InspectorMultiLayoutFields = ({
             value={rU ?? ""}
           />
         </Field>
-      </div>
-    </>
+      ),
+      sizeFields: (
+        <div className="grid grid-cols-2 gap-4">
+          <Field label={t("width")}>
+            <CmBackedPosterPxInput
+              mixedPlaceholder={wU === null ? t("inspectorMixedValues") : undefined}
+              onKeyDown={handleWidthKeyDown}
+              onPxChange={handleWidthChange}
+              px={wU}
+            />
+          </Field>
+          <Field label={t("height")}>
+            <CmBackedPosterPxInput
+              aria-disabled={allSelectedAreCircleStarMaps}
+              disabled={allSelectedAreCircleStarMaps}
+              mixedPlaceholder={hU === null ? t("inspectorMixedValues") : undefined}
+              onKeyDown={handleHeightKeyDown}
+              onPxChange={handleHeightChange}
+              px={hU}
+            />
+          </Field>
+        </div>
+      ),
+    }),
+    [
+      allSelectedAreCircleStarMaps,
+      centerXU,
+      centerYU,
+      hU,
+      handleHeightChange,
+      handleHeightKeyDown,
+      handlePositionXChange,
+      handlePositionXKeyDown,
+      handlePositionYChange,
+      handlePositionYKeyDown,
+      handleRotationChange,
+      handleWidthChange,
+      handleWidthKeyDown,
+      rU,
+      t,
+      wU,
+    ],
   );
 };
+
+export { useInspectorMultiLayoutFieldGroups };

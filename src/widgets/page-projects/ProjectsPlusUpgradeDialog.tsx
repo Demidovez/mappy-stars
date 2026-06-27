@@ -39,7 +39,7 @@ type ProjectsPlusUpgradeDialogProps = {
   open: boolean;
   soleProjectId?: null | string;
   source?: string;
-  variant?: "credits" | "projects";
+  variant?: "credits" | "projects" | "upgrade";
   onOpenChange: (open: boolean) => void;
 };
 
@@ -75,7 +75,13 @@ export const ProjectsPlusUpgradeDialog = ({
   const isEditorPage = /^\/projects\/[^/]+$/.test(pathname);
   const resolvedCurrentProjectId = backToEditorProjectId ?? readLastEditorProjectId() ?? soleProjectId;
   const showOpenCurrentProjectLink = variant === "projects" && !isEditorPage && resolvedCurrentProjectId !== null;
-  const description = variant === "credits" ? t("editorCreditsPlusDescription") : t("projectsPlusDescription");
+
+  const description =
+    variant === "credits"
+      ? t("editorCreditsPlusDescription")
+      : variant === "upgrade"
+        ? t("plusUpgradeGeneralDescription")
+        : t("projectsPlusDescription");
 
   const handleOpenCurrentProject = useCallback(() => {
     if (!resolvedCurrentProjectId) {

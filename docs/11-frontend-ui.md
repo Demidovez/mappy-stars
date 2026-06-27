@@ -32,8 +32,9 @@ Delete / Esc), and the autosave lifecycle. It lays out three panes
   zoom HUD. Handles drag/move, free or aspect-locked resize (with type-specific resize math
   for star-maps, images, dividers), wheel zoom, and spacebar/right-drag pan. It renders a 3D
   tilt preview while a layer is being reordered.
-- **`InspectorPanel`** (right) — context-sensitive controls for the selection: poster size
-  (A0–A5 presets / custom cm), poster background fit & position, and per-element controls
+- **`InspectorPanel`** (right) — context-sensitive controls split into floating `Card` sections
+  (credits/export header, scrollable setting groups, status footer), mirroring the left panel layout.
+  Poster size (A0–A5 presets / custom cm), poster background fit & position, and per-element controls
   (star-map shape/date/colors/theme/ring frames, text, image picker + crop, date, divider,
   coordinates), plus shared layout controls (x/y/w/h in cm, rotation, opacity, visibility).
   Opening the color picker holds autosave. Includes PNG/PDF export buttons (redirecting guests

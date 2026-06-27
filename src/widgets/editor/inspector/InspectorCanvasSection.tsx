@@ -5,7 +5,7 @@ import { ColorInput } from "@/shared/ui";
 
 import { InspectorPosterBackgroundFields, type PosterProjectField } from "./InspectorPosterBackgroundFields";
 import { InspectorPosterSizeFields } from "./InspectorPosterSizeFields";
-import { Field } from "./ui/Field";
+import { InspectorSectionCard } from "./InspectorSectionCard";
 import { useInspectorColorPickerSession } from "./ui/InspectorColorPickerSessionProvider";
 
 import type { EditorProject } from "@/entities/project";
@@ -35,27 +35,23 @@ export const InspectorCanvasSection = ({
   );
 
   return (
-    <div className="flex flex-col gap-4 px-4">
-      <div className="flex min-h-8 min-w-0 items-center gap-2">
-        <h3 className="font-semibold leading-none text-foreground">{t("inspectorCanvasSection")}</h3>
-      </div>
+    <>
+      <InspectorSectionCard title={t("posterSizePresetLabel")}>
+        <InspectorPosterSizeFields onPosterCanvasSizeChange={onPosterCanvasSizeChange} project={project} />
+      </InspectorSectionCard>
 
-      <InspectorPosterSizeFields onPosterCanvasSizeChange={onPosterCanvasSizeChange} project={project} />
+      <InspectorSectionCard title={t("posterBackgroundImageLabel")}>
+        <InspectorPosterBackgroundFields onProjectFieldChange={onProjectFieldChange} project={project} user={user} />
+      </InspectorSectionCard>
 
-      <div aria-hidden className="-mx-4 h-px shrink-0 bg-border" />
-
-      <InspectorPosterBackgroundFields onProjectFieldChange={onProjectFieldChange} project={project} user={user} />
-
-      <div aria-hidden className="-mx-4 h-px shrink-0 bg-border" />
-
-      <Field label={t("backgroundColor")}>
+      <InspectorSectionCard title={t("backgroundColor")}>
         <ColorInput
           {...colorPickerSessionProps}
           hideOpacity
           onChange={handleBackgroundColorChange}
           value={project.backgroundColor}
         />
-      </Field>
-    </div>
+      </InspectorSectionCard>
+    </>
   );
 };

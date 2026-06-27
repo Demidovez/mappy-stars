@@ -6,6 +6,11 @@ export const editor = {
   inspectorMultipleSelectionTitle: "Несколько элементов",
   inspectorClearSelectionAria: "Снять выделение со слоя",
   inspectorMixedValues: "Разные значения",
+  inspectorSectionPosition: "Позиция",
+  inspectorSectionSize: "Размер",
+  inspectorSectionRotation: "Поворот",
+  inspectorSectionLayerSettings: "Настройки слоя",
+  inspectorSectionRingSettings: "Настройки кольца",
   inspectorMultiMixedTypesHint:
     "Чтобы править общие настройки типа, выберите слои одного типа. Поля расположения выше применяются ко всем выбранным слоям.",
   editorCanvasDeleteSelectedAria: "Удалить выбранные элементы",
@@ -201,7 +206,7 @@ export const editor = {
   creditsBalanceAria: "Баланс кредитов",
   creditsTooltipLine1: "Кредиты нужны для скачиваний и расширенных функций.",
   editorCreditsPlusDescription:
-    "Нужно больше кредитов для скачиваний? Перейдите на Plus — в план входят кредиты, а при необходимости их можно докупить.",
+    "Нужно больше кредитов для скачиваний или чтобы снять другие ограничения? Перейдите на Plus — в план входят кредиты, а при необходимости их можно докупить.",
   creditsTooltipDownloadCost: "1 экспорт =",
   buyCredits: "Купить кредиты",
   buyCreditsTitle: "Пополнить кредиты",
