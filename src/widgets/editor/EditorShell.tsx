@@ -17,7 +17,6 @@ import { cn } from "@/shared/lib/utils";
 import { ProjectsPlusUpgradeDialog } from "@/widgets/page-projects/ProjectsPlusUpgradeDialog";
 
 import { CanvasStage } from "./canvas-stage";
-import { EDITOR_WORKSPACE_BG_CLASS } from "./canvas-stage/utils/constants";
 import { ElementTreePanel } from "./element-tree";
 import { useEditorAutosave } from "./hooks/useEditorAutosave";
 import { useEditorCommands } from "./hooks/useEditorCommands";
@@ -162,63 +161,63 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
         "flex h-full min-h-0 flex-col overflow-hidden bg-background text-foreground transition-colors duration-200",
       )}
     >
-      <div
-        className={cn("grid min-h-0 flex-1 grid-cols-1 gap-0 xl:grid-cols-[300px_minmax(0,1fr)_320px] xl:grid-rows-1")}
-      >
-        <div className={cn("min-h-0 p-2 xl:h-full", EDITOR_WORKSPACE_BG_CLASS)}>
-          <ElementTreePanel
-            elements={state.project.elements}
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden xl:block">
+        <div className="order-2 min-h-0 min-w-0 flex-1 xl:absolute xl:inset-0 xl:right-[320px] xl:z-0">
+          <CanvasStage
+            canRedo={canRedo}
+            canUndo={canUndo}
+            historyHudVisible={hasUndoRedo}
             isAuthenticated={Boolean(session)}
-            layerRename={layerRename}
-            onAdd={commands.handleAddElement}
-            onDuplicateLayer={commands.handleDuplicateLayer}
-            onDuplicateProject={projectActions.handleDuplicateProject}
-            onLayerOrderDragActiveIdChange={setLayerOrderDragActiveId}
-            onLayerOrderDragChange={setLayerOrderDragPreview}
-            onLayerOrderPreviewChange={setLayerOrderPreviewElements}
-            onMoveLayerOrder={commands.handleMoveLayerOrder}
-            onProjectMetaPatched={commands.handleProjectMetaPatched}
-            onRemove={commands.handleRemoveLayer}
-            onRenameLayer={commands.handleRenameLayer}
-            onRevealLayerListRequestHandled={selection.handleRevealLayerListRequestHandled}
-            onSelect={selection.handleLayerSelect}
-            onToggleLayerVisibility={commands.handleToggleLayerVisibility}
-            projectId={state.project.id}
-            projectName={state.project.name}
-            revealLayerListRequest={selection.revealLayerListRequest}
+            layerOrderDragActiveId={layerOrderDragActiveId}
+            layerOrderDragPreview={layerOrderDragPreview}
+            layerOrderPreviewElements={layerOrderPreviewElements}
+            onCanvasElementDragEnd={autosave.onCanvasElementDragEnd}
+            onCanvasElementDragStart={autosave.onCanvasElementDragStart}
+            onMarqueeSelect={selection.handleMarqueeSelect}
+            onMoveElements={commands.handleMoveElements}
+            onMoveGestureStart={history.onMoveGestureStart}
+            onRedo={redo}
+            onRemoveSelected={commands.handleRemoveSelected}
+            onRevealCanvasSelectionRequestHandled={selection.handleRevealCanvasSelectionRequestHandled}
+            onSelect={selection.handleCanvasSelect}
+            onStarMapResize={rasterRefresh.onStarMapResize}
+            onStarMapResizeGestureEnd={rasterRefresh.onStarMapResizeGestureEnd}
+            onUndo={undo}
+            project={state.project}
+            revealCanvasSelectionRequest={selection.revealCanvasSelectionRequest}
             selectedElementIds={state.selectedElementIds}
-            setLayerRename={setLayerRename}
           />
         </div>
 
-        <div className="flex min-h-0 min-w-0 flex-col xl:h-full">
-          <div className="min-h-0 flex-1">
-            <CanvasStage
-              canRedo={canRedo}
-              canUndo={canUndo}
-              historyHudVisible={hasUndoRedo}
+        <div className="pointer-events-none order-1 z-20 shrink-0 py-3 pr-3 pl-4 xl:absolute xl:inset-y-0 xl:left-0 xl:w-[300px]">
+          <div className="pointer-events-auto">
+            <ElementTreePanel
+              elements={state.project.elements}
               isAuthenticated={Boolean(session)}
-              layerOrderDragActiveId={layerOrderDragActiveId}
-              layerOrderDragPreview={layerOrderDragPreview}
-              layerOrderPreviewElements={layerOrderPreviewElements}
-              onCanvasElementDragEnd={autosave.onCanvasElementDragEnd}
-              onCanvasElementDragStart={autosave.onCanvasElementDragStart}
-              onMarqueeSelect={selection.handleMarqueeSelect}
-              onMoveElements={commands.handleMoveElements}
-              onMoveGestureStart={history.onMoveGestureStart}
-              onRedo={redo}
-              onRemoveSelected={commands.handleRemoveSelected}
-              onSelect={selection.handleCanvasSelect}
-              onStarMapResize={rasterRefresh.onStarMapResize}
-              onStarMapResizeGestureEnd={rasterRefresh.onStarMapResizeGestureEnd}
-              onUndo={undo}
-              project={state.project}
+              layerRename={layerRename}
+              onAdd={commands.handleAddElement}
+              onDuplicateLayer={commands.handleDuplicateLayer}
+              onDuplicateProject={projectActions.handleDuplicateProject}
+              onLayerOrderDragActiveIdChange={setLayerOrderDragActiveId}
+              onLayerOrderDragChange={setLayerOrderDragPreview}
+              onLayerOrderPreviewChange={setLayerOrderPreviewElements}
+              onMoveLayerOrder={commands.handleMoveLayerOrder}
+              onProjectMetaPatched={commands.handleProjectMetaPatched}
+              onRemove={commands.handleRemoveLayer}
+              onRenameLayer={commands.handleRenameLayer}
+              onRevealLayerListRequestHandled={selection.handleRevealLayerListRequestHandled}
+              onSelect={selection.handleLayerSelect}
+              onToggleLayerVisibility={commands.handleToggleLayerVisibility}
+              projectId={state.project.id}
+              projectName={state.project.name}
+              revealLayerListRequest={selection.revealLayerListRequest}
               selectedElementIds={state.selectedElementIds}
+              setLayerRename={setLayerRename}
             />
           </div>
         </div>
 
-        <div className="min-h-0 xl:h-full">
+        <div className="order-3 z-20 max-h-[min(50dvh,28rem)] min-h-0 shrink-0 xl:absolute xl:inset-y-0 xl:right-0 xl:max-h-none xl:w-[320px]">
           <InspectorPanel
             isExporting={isExporting}
             key={state.project.id}

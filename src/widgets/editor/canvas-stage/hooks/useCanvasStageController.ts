@@ -9,6 +9,7 @@ import { useElementDrag } from "./useElementDrag";
 import { useElementResize } from "./useElementResize";
 import { useLayerOrderDragFit } from "./useLayerOrderDragFit";
 import { useMarqueeSelection } from "./useMarqueeSelection";
+import { useRevealCanvasSelection } from "./useRevealCanvasSelection";
 import { useStagePointerRouting } from "./useStagePointerRouting";
 import { useViewportPointerRouting } from "./useViewportPointerRouting";
 
@@ -29,6 +30,8 @@ export function useCanvasStageController(props: CanvasStageProps) {
     layerOrderDragPreview = false,
     layerOrderPreviewElements = null,
     layerOrderDragActiveId = null,
+    revealCanvasSelectionRequest = null,
+    onRevealCanvasSelectionRequestHandled,
   } = props;
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -59,6 +62,16 @@ export function useCanvasStageController(props: CanvasStageProps) {
   const { setZoom, setPanX, setPanY } = view;
 
   useLayerOrderDragFit({ layerOrderDragPreview, project, viewRef, viewportRef, setZoom, setPanX, setPanY });
+
+  useRevealCanvasSelection({
+    onRevealCanvasSelectionRequestHandled,
+    project,
+    revealCanvasSelectionRequest,
+    setPanX,
+    setPanY,
+    viewRef,
+    viewportRef,
+  });
 
   const zoomHud = useCanvasZoomHud({
     project,

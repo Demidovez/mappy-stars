@@ -6,6 +6,7 @@ import { useLocale } from "@/shared/lib/i18n";
 
 import { buildErrorReportContext } from "./build-report-context";
 import { ContactSupportDialog } from "./ContactSupportDialog";
+import { errorPageLinkClassName } from "./error-page-styles";
 
 type ErrorPageSupportLinkProps = {
   defaultMessage?: string;
@@ -33,11 +34,7 @@ export const ErrorPageSupportLink = ({ defaultMessage, digest, errorMessage }: E
 
   return (
     <>
-      <button
-        className="text-[15px] font-medium tracking-[0.2px] text-[#00373e]/75 underline underline-offset-2 transition-colors hover:text-[#00373e]"
-        onClick={handleOpen}
-        type="button"
-      >
+      <button className={errorPageLinkClassName} onClick={handleOpen} type="button">
         {t("errorPageContactSupportLink")}
       </button>
 

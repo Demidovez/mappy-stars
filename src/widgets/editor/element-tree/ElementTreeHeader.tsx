@@ -53,12 +53,12 @@ export const ElementTreeHeader = ({
     <div className="flex min-w-0 items-center gap-1.5 py-1.5 pl-1.5 pr-3">
       <Button
         asChild
-        className="-ml-0.5 size-7 shrink-0 bg-transparent hover:bg-transparent active:translate-y-0 active:bg-transparent focus-visible:border-transparent focus-visible:ring-0 dark:hover:bg-transparent"
+        className="-ml-0.5 size-7 shrink-0 rounded-full bg-transparent text-[#00373e] hover:bg-[#00373e]/10 active:translate-y-0 active:bg-[#00373e]/15 focus-visible:border-transparent focus-visible:ring-0 dark:text-foreground dark:hover:bg-foreground/10 dark:active:bg-foreground/15"
         size="icon"
         variant="ghost"
       >
         <Link aria-label={t("backToProjects")} href="/projects" onClick={handleNavProjects}>
-          <ArrowLeftIcon className="size-4" />
+          <ArrowLeftIcon className="size-4" strokeWidth={2.5} />
         </Link>
       </Button>
       <h1 className="min-w-0 flex-1 text-lg font-semibold leading-tight tracking-tight">

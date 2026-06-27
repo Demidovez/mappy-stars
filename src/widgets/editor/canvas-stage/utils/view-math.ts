@@ -93,3 +93,50 @@ export function clientToPoster(
 
   return { x, y };
 }
+
+/** Pan delta that centers poster-space bounds in the viewport at the current zoom. */
+export function computePanToCenterBoundsInViewport(args: {
+  boundsBottom: number;
+  boundsLeft: number;
+  boundsRight: number;
+  boundsTop: number;
+  panX: number;
+  panY: number;
+  viewportHeight: number;
+  viewportWidth: number;
+  zoom: number;
+}): { panX: number; panY: number } {
+  const { panX, panY, viewportHeight, viewportWidth, zoom: z } = args;
+  const elemCenterX = (args.boundsLeft + args.boundsRight) / 2;
+  const elemCenterY = (args.boundsTop + args.boundsBottom) / 2;
+  const viewportCenterX = viewportWidth / 2;
+  const viewportCenterY = viewportHeight / 2;
+  const screenCenterX = panX + elemCenterX * z;
+  const screenCenterY = panY + elemCenterY * z;
+
+  return {
+    panX: panX + (viewportCenterX - screenCenterX),
+    panY: panY + (viewportCenterY - screenCenterY),
+  };
+}
+
+/** True when poster-space bounds intersect the viewport at the current pan/zoom. */
+export function areBoundsVisibleInViewport(args: {
+  boundsBottom: number;
+  boundsLeft: number;
+  boundsRight: number;
+  boundsTop: number;
+  panX: number;
+  panY: number;
+  viewportHeight: number;
+  viewportWidth: number;
+  zoom: number;
+}): boolean {
+  const { panX, panY, viewportHeight, viewportWidth, zoom: z } = args;
+  const screenLeft = panX + args.boundsLeft * z;
+  const screenTop = panY + args.boundsTop * z;
+  const screenRight = panX + args.boundsRight * z;
+  const screenBottom = panY + args.boundsBottom * z;
+
+  return screenRight > 0 && screenLeft < viewportWidth && screenBottom > 0 && screenTop < viewportHeight;
+}

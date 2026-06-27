@@ -1,6 +1,6 @@
 import { type EditorElement } from "@/entities/project";
 
-/** Shared workspace backdrop for the canvas and left editor column gaps. */
+/** Shared workspace backdrop behind the poster on the canvas stage. */
 export const EDITOR_WORKSPACE_BG_CLASS = "bg-[#ebebeb] dark:bg-[#232323]";
 
 export const CANVAS_FRAME = "canvas-frame";

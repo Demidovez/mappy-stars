@@ -14,6 +14,8 @@ export const APP_DROPDOWN_ITEM_CLASS =
 export const APP_DROPDOWN_ITEM_INTERACTION_CLASS =
   "hover:bg-accent focus:bg-accent focus:text-accent-foreground data-highlighted:bg-accent data-highlighted:text-accent-foreground";
 
+export const APP_DROPDOWN_ITEM_SELECTED_CLASS = "bg-accent font-medium";
+
 export const APP_DROPDOWN_SEPARATOR_CLASS = "mx-0 my-0.5 h-px bg-border";
 
 export const APP_DROPDOWN_MENU_ITEM_CLASS = cn(

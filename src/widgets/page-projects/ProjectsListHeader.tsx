@@ -27,7 +27,7 @@ export const ProjectsListHeader = ({
         {showBackToEditor ? (
           <Button
             aria-label={t("backToEditor")}
-            className="size-9 shrink-0 text-foreground hover:bg-foreground/10"
+            className="size-9 shrink-0 rounded-xl text-foreground hover:bg-foreground/10"
             onClick={onBackToEditor}
             size="icon"
             type="button"

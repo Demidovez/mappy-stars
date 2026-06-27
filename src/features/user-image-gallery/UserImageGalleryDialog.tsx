@@ -21,7 +21,11 @@ export const UserImageGalleryDialog = ({ open, onOpenChange, onSelectImage }: Us
   return (
     <>
       <Dialog onOpenChange={gallery.handleDialogOpenChange} open={open}>
-        <DialogContent className={APP_DIALOG_GALLERY_SHELL_CLASS} closeButtonClassName="top-5" showCloseButton>
+        <DialogContent
+          className={APP_DIALOG_GALLERY_SHELL_CLASS}
+          closeButtonClassName="top-5 right-6 sm:right-8"
+          showCloseButton
+        >
           <GalleryDialogHeader
             description={dialogTitle}
             fileInputRef={gallery.fileInputRef}

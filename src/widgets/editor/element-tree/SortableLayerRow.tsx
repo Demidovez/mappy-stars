@@ -28,23 +28,28 @@ import {
 import { LAYER_TYPE_ICONS } from "../constants";
 
 import {
-  LAYER_ROW_COLOR_TRANSITION_CLASS,
-  LAYER_ROW_FILL_TRANSITION_CLASS,
   LAYER_ROW_HEIGHT_PX,
+  LAYER_ROW_HOVER_COLOR_TRANSITION_CLASS,
+  LAYER_ROW_HOVER_FILL_TRANSITION_CLASS,
 } from "./layer-row-metrics";
 
 import type { CSSProperties } from "react";
 
-/**
- * Ghost buttons use `transition-all` by default; keep hover feedback on the row via `group`
- * and suppress the extra hover fill on icons so it doesn't stack with the card hover layer.
- */
-const LAYER_ROW_TOOLBAR_BUTTON_CLASS =
-  "shrink-0 transition-colors duration-150 ease-out hover:bg-transparent aria-expanded:bg-transparent dark:hover:bg-transparent dark:aria-expanded:bg-transparent active:translate-y-0";
+const LAYER_ROW_TOOLBAR_BUTTON_BASE_CLASS = "shrink-0 rounded-lg active:translate-y-0";
+
+const LAYER_ROW_TOOLBAR_BUTTON_SELECTED_CLASS =
+  "text-primary-foreground/80 hover:bg-primary-foreground/10 hover:text-primary-foreground active:bg-primary-foreground/15 aria-expanded:bg-primary-foreground/10 group-hover:text-primary-foreground aria-expanded:text-primary-foreground";
+
+const LAYER_ROW_TOOLBAR_BUTTON_DEFAULT_CLASS =
+  "text-muted-foreground hover:bg-[#00373e]/10 hover:text-foreground active:bg-[#00373e]/15 aria-expanded:bg-[#00373e]/10 group-hover:text-foreground dark:hover:bg-foreground/10 dark:active:bg-foreground/15 dark:aria-expanded:bg-foreground/10";
 
 export type SortableLayerRowProps = {
+  contextMenuOpen: boolean;
+  dropdownMenuOpen: boolean;
   element: EditorElement;
   selectedElementIds: readonly string[];
+  onContextMenuOpenChange: (open: boolean) => void;
+  onDropdownMenuOpenChange: (open: boolean) => void;
   onDuplicateLayer: (elementId: string) => void;
   onOpenRename: (payload: { draft: string; elementId: string }) => void;
   onRemove: (elementId: string) => void;
@@ -64,8 +69,10 @@ type LayerRowActions = {
 };
 
 const LayerRowToolbar = ({
+  dropdownMenuOpen,
   isSelected,
   layerVisible,
+  onDropdownMenuOpenChange,
   onDuplicate,
   onOpenRename,
   onPointerDownStop,
@@ -74,18 +81,18 @@ const LayerRowToolbar = ({
   onVisibilityButtonClick,
   t,
 }: LayerRowActions & {
+  dropdownMenuOpen: boolean;
   isSelected: boolean;
+  onDropdownMenuOpenChange: (open: boolean) => void;
   onPointerDownStop: (event: React.PointerEvent) => void;
   onVisibilityButtonClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
 }) => (
-  <div className="relative z-10 flex shrink-0 items-center pr-1">
+  <div className="relative z-10 flex shrink-0 items-center gap-0 pr-1">
     <Button
       aria-label={layerVisible ? t("layerVisibilityHideAriaLabel") : t("layerVisibilityShowAriaLabel")}
       className={cn(
-        LAYER_ROW_TOOLBAR_BUTTON_CLASS,
-        isSelected
-          ? "text-primary-foreground/80 group-hover:text-primary-foreground"
-          : "text-muted-foreground group-hover:text-foreground",
+        LAYER_ROW_TOOLBAR_BUTTON_BASE_CLASS,
+        isSelected ? LAYER_ROW_TOOLBAR_BUTTON_SELECTED_CLASS : LAYER_ROW_TOOLBAR_BUTTON_DEFAULT_CLASS,
       )}
       onClick={onVisibilityButtonClick}
       onPointerDown={onPointerDownStop}
@@ -95,15 +102,13 @@ const LayerRowToolbar = ({
     >
       {layerVisible ? <Eye aria-hidden className="size-3.5" /> : <EyeOff aria-hidden className="size-3.5" />}
     </Button>
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={onDropdownMenuOpenChange} open={dropdownMenuOpen}>
       <DropdownMenuTrigger asChild>
         <Button
           aria-label={t("layerActionsMenuAriaLabel")}
           className={cn(
-            LAYER_ROW_TOOLBAR_BUTTON_CLASS,
-            isSelected
-              ? "text-primary-foreground/80 group-hover:text-primary-foreground"
-              : "text-muted-foreground group-hover:text-foreground",
+            LAYER_ROW_TOOLBAR_BUTTON_BASE_CLASS,
+            isSelected ? LAYER_ROW_TOOLBAR_BUTTON_SELECTED_CLASS : LAYER_ROW_TOOLBAR_BUTTON_DEFAULT_CLASS,
           )}
           onPointerDown={onPointerDownStop}
           size="icon-xs"
@@ -168,9 +173,13 @@ const LayerRowContextItems = ({
 );
 
 export const SortableLayerRow = ({
+  contextMenuOpen,
+  dropdownMenuOpen,
   element,
   selectedElementIds,
   registerLayerRowRef,
+  onContextMenuOpenChange,
+  onDropdownMenuOpenChange,
   onSelect,
   onToggleLayerVisibility,
   onDuplicateLayer,
@@ -266,12 +275,13 @@ export const SortableLayerRow = ({
           }}
         />
       ) : (
-        <ContextMenu>
+        <ContextMenu onOpenChange={onContextMenuOpenChange} open={contextMenuOpen}>
           <ContextMenuTrigger asChild>
             <Card
               className={cn(
-                "group relative isolate flex shrink-0 flex-row items-stretch gap-0 overflow-hidden bg-transparent py-0",
+                "group relative isolate flex min-w-0 w-full flex-row items-stretch gap-0 overflow-hidden py-0",
                 "shadow-none ring-0",
+                isSelected ? "bg-primary hover:bg-primary" : "bg-transparent",
                 !layerVisible && "opacity-60",
               )}
               style={{
@@ -279,29 +289,18 @@ export const SortableLayerRow = ({
                 minHeight: LAYER_ROW_HEIGHT_PX,
               }}
             >
-              <div
-                aria-hidden
-                className={cn(
-                  "pointer-events-none absolute inset-0 z-0 rounded-[inherit] bg-primary",
-                  LAYER_ROW_FILL_TRANSITION_CLASS,
-                  isSelected ? "opacity-100" : "opacity-0",
-                )}
-              />
               {!isSelected ? (
                 <div
                   aria-hidden
                   className={cn(
                     "pointer-events-none absolute inset-0 z-0 rounded-[inherit] bg-black/5 opacity-0 group-hover:opacity-100",
-                    LAYER_ROW_FILL_TRANSITION_CLASS,
+                    LAYER_ROW_HOVER_FILL_TRANSITION_CLASS,
                   )}
                 />
               ) : null}
               <div
                 aria-label={element.name}
-                className={cn(
-                  "relative z-10 flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-2.5 py-1.5 pr-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-                  LAYER_ROW_COLOR_TRANSITION_CLASS,
-                )}
+                className="relative z-10 flex min-w-0 flex-1 cursor-pointer items-center gap-2 overflow-hidden px-2.5 py-1.5 pr-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                 onClick={handleRowClick}
                 onKeyDown={handleRowKeyDown}
                 role="button"
@@ -311,23 +310,29 @@ export const SortableLayerRow = ({
                   aria-hidden
                   className={cn(
                     "size-4 shrink-0",
-                    LAYER_ROW_COLOR_TRANSITION_CLASS,
-                    isSelected ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground",
+                    isSelected
+                      ? "text-primary-foreground"
+                      : cn("text-muted-foreground group-hover:text-foreground", LAYER_ROW_HOVER_COLOR_TRANSITION_CLASS),
                   )}
+                  {...(element.type === "star-map" ? { selected: isSelected } : {})}
                 />
                 <p
                   className={cn(
-                    "min-w-0 flex-1 truncate text-sm font-medium leading-tight",
-                    LAYER_ROW_COLOR_TRANSITION_CLASS,
-                    isSelected ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground",
+                    "min-w-0 flex-1 truncate text-sm font-medium leading-tight select-none",
+                    isSelected
+                      ? "text-primary-foreground"
+                      : cn("text-muted-foreground group-hover:text-foreground", LAYER_ROW_HOVER_COLOR_TRANSITION_CLASS),
                   )}
+                  title={element.name}
                 >
                   {element.name}
                 </p>
               </div>
               <LayerRowToolbar
+                dropdownMenuOpen={dropdownMenuOpen}
                 isSelected={isSelected}
                 layerVisible={layerVisible}
+                onDropdownMenuOpenChange={onDropdownMenuOpenChange}
                 onDuplicate={handleDuplicateLayerSelect}
                 onOpenRename={handleOpenRenameSelect}
                 onPointerDownStop={handlePointerDownStopPropagation}

@@ -68,6 +68,7 @@ export interface CanvasStageProps {
   layerOrderDragPreview?: boolean;
   /** While reordering layers in the tree, draw stack using this order (null = project.elements). */
   layerOrderPreviewElements?: null | readonly EditorElement[];
+  revealCanvasSelectionRequest?: null | { elementId: string; requestId: number };
   onMarqueeSelect: (
     elementIds: readonly string[],
     additive: boolean,
@@ -89,6 +90,8 @@ export interface CanvasStageProps {
   /** Called once when the user starts dragging an element (for undo grouping). */
   onMoveGestureStart?: () => void;
   onRedo?: () => void;
+  /** Pan the canvas to a layer after it was selected from the layer list. */
+  onRevealCanvasSelectionRequestHandled?: () => void;
   /** After pointer-up commit; e.g. flag server star-map raster refresh after save. */
   onStarMapResizeGestureEnd?: () => void;
   onUndo?: () => void;
