@@ -19,6 +19,8 @@ interface UseViewportPointerRoutingArgs {
   starMapResizeRef: RefObject<null | StarMapResizeGesture>;
   suppressViewportLostCaptureRef: RefObject<boolean>;
   viewRef: RefObject<ViewState>;
+  /** On mobile, one-finger drag on empty viewport pans instead of marquee. */
+  preferPanOverMarquee?: boolean;
   abortMarqueeSession: () => void;
   endElementDrag: (scheduleAutosave?: boolean) => void;
   endStarMapResize: (scheduleAutosave: boolean) => void;
@@ -56,6 +58,7 @@ export function useViewportPointerRouting(args: UseViewportPointerRoutingArgs) {
     suppressViewportLostCaptureRef,
     updateMarqueeBoxFromClient,
     viewRef,
+    preferPanOverMarquee = false,
   } = args;
 
   const handleViewportPointerMove = useCallback(
@@ -242,6 +245,25 @@ export function useViewportPointerRouting(args: UseViewportPointerRoutingArgs) {
       }
 
       if (event.target === event.currentTarget && event.button === 0 && !spaceHeld) {
+        if (preferPanOverMarquee) {
+          event.preventDefault();
+          event.stopPropagation();
+
+          const v = viewRef.current;
+
+          panDragRef.current = {
+            pointerId: event.pointerId,
+            startClientX: event.clientX,
+            startClientY: event.clientY,
+            startPanX: v.panX,
+            startPanY: v.panY,
+          };
+          setViewportPanPointerId(event.pointerId);
+          event.currentTarget.setPointerCapture(event.pointerId);
+
+          return;
+        }
+
         marqueeAdditiveBaseRef.current = selectedElementIds;
         marqueeSessionRef.current = {
           pointerId: event.pointerId,
@@ -261,6 +283,7 @@ export function useViewportPointerRouting(args: UseViewportPointerRoutingArgs) {
     },
     [
       spaceHeld,
+      preferPanOverMarquee,
       selectedElementIds,
       viewRef,
       panDragRef,

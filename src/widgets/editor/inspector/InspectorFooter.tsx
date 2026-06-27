@@ -14,6 +14,9 @@ import { ProjectsPlusUpgradeDialog } from "@/widgets/page-projects/ProjectsPlusU
 
 const INSPECTOR_FOOTER_PLAN_BUTTON_CLASS = "h-8 shrink-0 rounded-full px-3 text-sm font-semibold active:translate-y-0";
 
+const INSPECTOR_FOOTER_LEFT_TRANSITION_CLASS =
+  "transition-opacity duration-1000 ease-in-out motion-reduce:transition-none";
+
 type InspectorFooterProps = {
   saveFooterPending: boolean;
   user: ApiUser | null;
@@ -40,27 +43,29 @@ export const InspectorFooter = ({ saveFooterPending, user }: InspectorFooterProp
 
   return (
     <>
-      <div className="relative h-8 w-full text-xs text-muted-foreground">
-        <span
-          className={cn(
-            "absolute inset-0 flex items-center gap-2 transition-opacity duration-1000 ease-in-out motion-reduce:transition-none",
-            saveFooterPending ? "opacity-100" : "pointer-events-none opacity-0",
-          )}
-        >
-          <span className="min-w-0 truncate">{t("statusSaving")}</span>
-          <Loader2Icon
-            aria-hidden
-            className="size-3.5 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none"
-          />
-        </span>
-        <span
-          className={cn(
-            "absolute inset-0 flex items-center justify-between gap-2 transition-opacity duration-1000 ease-in-out motion-reduce:transition-none",
-            saveFooterPending ? "pointer-events-none opacity-0" : "opacity-100",
-          )}
-        >
-          {user ? (
-            <>
+      <div className="flex h-8 w-full items-center justify-between gap-2 text-xs text-muted-foreground">
+        {user ? (
+          <div className="grid shrink-0 [grid-template-areas:'stack']">
+            <span
+              className={cn(
+                "[grid-area:stack] flex h-8 items-center gap-2",
+                INSPECTOR_FOOTER_LEFT_TRANSITION_CLASS,
+                saveFooterPending ? "opacity-100" : "pointer-events-none opacity-0",
+              )}
+            >
+              <span className="min-w-0 truncate">{t("statusSaving")}</span>
+              <Loader2Icon
+                aria-hidden
+                className="size-3.5 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none"
+              />
+            </span>
+            <span
+              className={cn(
+                "[grid-area:stack] flex h-8 items-center",
+                INSPECTOR_FOOTER_LEFT_TRANSITION_CLASS,
+                saveFooterPending ? "pointer-events-none opacity-0" : "opacity-100",
+              )}
+            >
               <Button
                 className="shrink-0 rounded-full px-3"
                 onClick={handleSupportOpen}
@@ -71,44 +76,46 @@ export const InspectorFooter = ({ saveFooterPending, user }: InspectorFooterProp
                 <MessageCircle aria-hidden />
                 {t("inspectorContactSupport")}
               </Button>
-              {hasPlusPlan ? (
-                <Button
-                  asChild
-                  className={cn(
-                    INSPECTOR_FOOTER_PLAN_BUTTON_CLASS,
-                    "border-[#00373e] bg-transparent text-xs text-[#00373e] opacity-50 hover:bg-[#00373e]/10 hover:text-[#00373e] hover:opacity-100",
-                  )}
-                  size="sm"
-                  type="button"
-                  variant="outline"
-                >
-                  <a
-                    data-umami-event="nav_marketing_site"
-                    href="https://shoomit.com"
-                    onClick={handleOurProductsClick}
-                    rel="noopener noreferrer"
-                    target="_blank"
-                  >
-                    {t("inspectorFooterOurProducts")}
-                  </a>
-                </Button>
-              ) : (
-                <Button
-                  className={cn(
-                    INSPECTOR_FOOTER_PLAN_BUTTON_CLASS,
-                    "border-[#f5a623] bg-transparent text-[#f5a623] hover:bg-[#f5a623]/10 hover:text-[#e6951f]",
-                  )}
-                  onClick={handleUpgradeOpen}
-                  size="sm"
-                  type="button"
-                  variant="outline"
-                >
-                  {t("inspectorFooterUpgrade")}
-                </Button>
+            </span>
+          </div>
+        ) : null}
+        {user ? (
+          hasPlusPlan ? (
+            <Button
+              asChild
+              className={cn(
+                INSPECTOR_FOOTER_PLAN_BUTTON_CLASS,
+                "border-[#00373e] bg-transparent text-xs text-[#00373e] opacity-50 hover:bg-[#00373e]/10 hover:text-[#00373e] hover:opacity-100",
               )}
-            </>
-          ) : null}
-        </span>
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              <a
+                data-umami-event="nav_marketing_site"
+                href="https://shoomit.com"
+                onClick={handleOurProductsClick}
+                rel="noopener noreferrer"
+                target="_blank"
+              >
+                {t("inspectorFooterOurProducts")}
+              </a>
+            </Button>
+          ) : (
+            <Button
+              className={cn(
+                INSPECTOR_FOOTER_PLAN_BUTTON_CLASS,
+                "border-[#f5a623] bg-transparent text-[#f5a623] hover:bg-[#f5a623]/10 hover:text-[#e6951f]",
+              )}
+              onClick={handleUpgradeOpen}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              {t("inspectorFooterUpgrade")}
+            </Button>
+          )
+        ) : null}
       </div>
 
       <ContactSupportDialog

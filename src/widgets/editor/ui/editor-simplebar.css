@@ -1,0 +1,55 @@
+@import "simplebar-react/dist/simplebar.min.css";
+
+.editor-simplebar {
+  --editor-simplebar-gutter: 10px;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.editor-simplebar .simplebar-track.simplebar-vertical {
+  width: 8px;
+  right: 2px;
+  pointer-events: auto;
+}
+
+/* Left layers panel: nudge track toward the card edge without changing content width. */
+.editor-simplebar.editor-simplebar--layers {
+  --editor-simplebar-layers-offset: 12px;
+  margin-right: calc(-1 * var(--editor-simplebar-layers-offset));
+  overflow: visible;
+}
+
+.editor-simplebar.editor-simplebar--layers .simplebar-track.simplebar-vertical {
+  right: calc(2px - var(--editor-simplebar-layers-offset));
+  z-index: 2;
+}
+
+/* Right inspector: shift track into the panel side padding without changing content width. */
+.editor-simplebar.editor-simplebar--gutter {
+  margin-right: calc(-1 * var(--editor-simplebar-gutter));
+}
+
+.editor-simplebar.editor-simplebar--gutter .simplebar-track.simplebar-vertical {
+  right: calc(-1 * var(--editor-simplebar-gutter));
+}
+
+.editor-simplebar .simplebar-scrollbar::before {
+  background: #00373e;
+  border-radius: 9999px;
+  opacity: 0.35;
+}
+
+.editor-simplebar:hover .simplebar-scrollbar::before,
+.editor-simplebar .simplebar-scrollbar.simplebar-visible::before {
+  opacity: 0.65;
+}
+
+.dark .editor-simplebar .simplebar-scrollbar::before {
+  background: #ffffff;
+  opacity: 0.28;
+}
+
+.dark .editor-simplebar:hover .simplebar-scrollbar::before,
+.dark .editor-simplebar .simplebar-scrollbar.simplebar-visible::before {
+  opacity: 0.5;
+}

@@ -14,6 +14,7 @@ import { type EditorElement, normalizeElementsOrder } from "@/entities/project";
 
 type LayerDragAndDropParams = {
   elements: EditorElement[];
+  touchFriendlyDrag?: boolean;
   onMoveLayerOrder: (activeIndex: number, overIndex: number) => void;
   onSelect: (elementId: string, additive: boolean) => void;
   onLayerOrderDragActiveIdChange?: (elementId: null | string) => void;
@@ -32,12 +33,13 @@ export function useLayerDragAndDrop({
   onLayerOrderDragChange,
   onLayerOrderPreviewChange,
   onLayerOrderDragActiveIdChange,
+  touchFriendlyDrag = false,
 }: LayerDragAndDropParams) {
   const [activeDragId, setActiveDragId] = useState<null | string>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
-      activationConstraint: { distance: 8 },
+      activationConstraint: touchFriendlyDrag ? { delay: 200, tolerance: 5 } : { distance: 8 },
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,

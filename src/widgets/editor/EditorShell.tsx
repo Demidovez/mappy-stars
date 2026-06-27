@@ -16,19 +16,21 @@ import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { ProjectsPlusUpgradeDialog } from "@/widgets/page-projects/ProjectsPlusUpgradeDialog";
 
-import { CanvasStage } from "./canvas-stage";
-import { ElementTreePanel } from "./element-tree";
 import { useEditorAutosave } from "./hooks/useEditorAutosave";
 import { useEditorCommands } from "./hooks/useEditorCommands";
 import { useEditorHistory } from "./hooks/useEditorHistory";
 import { useEditorKeyboardShortcuts } from "./hooks/useEditorKeyboardShortcuts";
+import { useEditorLayoutMode } from "./hooks/useEditorLayoutMode";
 import { useEditorSelection } from "./hooks/useEditorSelection";
 import { useMapRingFrameEditor } from "./hooks/useMapRingFrameEditor";
 import { useProjectActions } from "./hooks/useProjectActions";
 import { useProjectSave } from "./hooks/useProjectSave";
 import { useStarMapRasterRefresh } from "./hooks/useStarMapRasterRefresh";
-import { InspectorPanel } from "./inspector";
+import { type EditorLayoutSharedProps } from "./layout/editor-layout-types";
+import { EditorDesktopLayout } from "./layout/EditorDesktopLayout";
+import { EditorMobileLayout } from "./layout/EditorMobileLayout";
 import { BuyCreditsModal } from "./ui/BuyCreditsModal";
+import "./ui/editor-simplebar.css";
 
 interface EditorShellProps {
   initialProject: EditorProject;
@@ -42,6 +44,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
   const sessionRef = useRef(session);
   const hasPlusPlan = userHasPlusPlan(session?.user.subscriptionTier);
   const { startPlusCheckout } = usePlusCheckout({ source: "editor" });
+  const { isMobile } = useEditorLayoutMode();
 
   useLayoutEffect(() => {
     sessionRef.current = session;
@@ -49,7 +52,6 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
 
   const { t, locale } = useLocale();
   const { save, isSaving } = useSaveProject(guestToken);
-  // Refresh the profile after a successful export so the credit balance updates.
   const { exportPoster, isExporting } = useExportPoster(() => void refreshProfile());
   const [buyCreditsOpen, setBuyCreditsOpen] = useState(false);
   const [buyCreditsInsufficient, setBuyCreditsInsufficient] = useState(false);
@@ -161,96 +163,106 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
   const selectedElements = useMemo(() => getSelectedElements(state), [state]);
   const hasUndoRedo = canUndo || canRedo;
 
+  const layoutProps = useMemo((): EditorLayoutSharedProps => {
+    return {
+      canvas: {
+        canRedo,
+        canUndo,
+        historyHudVisible: hasUndoRedo,
+        isAuthenticated: Boolean(session),
+        layerOrderDragActiveId,
+        layerOrderDragPreview: isMobile ? false : layerOrderDragPreview,
+        layerOrderPreviewElements: isMobile ? null : layerOrderPreviewElements,
+        onCanvasElementDragEnd: autosave.onCanvasElementDragEnd,
+        onCanvasElementDragStart: autosave.onCanvasElementDragStart,
+        onMarqueeSelect: selection.handleMarqueeSelect,
+        onMoveElements: commands.handleMoveElements,
+        onMoveGestureStart: history.onMoveGestureStart,
+        onRedo: redo,
+        onRemoveSelected: commands.handleRemoveSelected,
+        onRevealCanvasSelectionRequestHandled: selection.handleRevealCanvasSelectionRequestHandled,
+        onSelect: selection.handleCanvasSelect,
+        onStarMapResize: rasterRefresh.onStarMapResize,
+        onStarMapResizeGestureEnd: rasterRefresh.onStarMapResizeGestureEnd,
+        onUndo: undo,
+        project: state.project,
+        revealCanvasSelectionRequest: selection.revealCanvasSelectionRequest,
+        selectedElementIds: state.selectedElementIds,
+      },
+      elements: state.project.elements,
+      isAuthenticated: Boolean(session),
+      isExporting,
+      isMobile,
+      layerRename,
+      mapRingFrameEditor,
+      project: state.project,
+      saveFooterPending: autosave.autosaveFooterVisible || isSaving,
+      selectedElementIds: state.selectedElementIds,
+      selectedElements,
+      setLayerRename,
+      user: session?.user ?? null,
+      revealLayerListRequest: selection.revealLayerListRequest,
+      onAdd: commands.handleAddElement,
+      onBuyCredits: openBuyCredits,
+      onClearSelection: selection.handleClearSelection,
+      onColorPickerDismiss: autosave.handleInspectorColorPickerDismiss,
+      onColorPickerOpen: autosave.handleInspectorColorPickerOpen,
+      onConfigChange: commands.handleConfigChange,
+      onDuplicateLayer: commands.handleDuplicateLayer,
+      onDuplicateProject: projectActions.handleDuplicateProject,
+      onElementChange: commands.handleElementChange,
+      onExportPdf: projectActions.handleExportPdf,
+      onExportPng: projectActions.handleExportPng,
+      onLayerOrderDragActiveIdChange: setLayerOrderDragActiveId,
+      onLayerOrderDragChange: isMobile ? undefined : setLayerOrderDragPreview,
+      onLayerOrderPreviewChange: isMobile ? undefined : setLayerOrderPreviewElements,
+      onMapRingFrameEditorChange: setMapRingFrameEditor,
+      onMoveLayerOrder: commands.handleMoveLayerOrder,
+      onOpenLayerRename: setLayerRename,
+      onPosterCanvasSizeChange: commands.handlePosterCanvasSizeChange,
+      onProjectFieldChange: commands.handleProjectFieldChange,
+      onProjectMetaPatched: commands.handleProjectMetaPatched,
+      onRemoveLayer: commands.handleRemoveLayer,
+      onRenameLayer: commands.handleRenameLayer,
+      onRevealLayerListRequestHandled: selection.handleRevealLayerListRequestHandled,
+      onSelectLayer: selection.handleLayerSelect,
+      onToggleLayerVisibility: commands.handleToggleLayerVisibility,
+    };
+  }, [
+    autosave,
+    canRedo,
+    canUndo,
+    commands,
+    hasUndoRedo,
+    history,
+    isExporting,
+    isMobile,
+    isSaving,
+    layerOrderDragActiveId,
+    layerOrderDragPreview,
+    layerOrderPreviewElements,
+    layerRename,
+    mapRingFrameEditor,
+    openBuyCredits,
+    projectActions,
+    rasterRefresh,
+    redo,
+    selection,
+    selectedElements,
+    session,
+    state.project,
+    state.selectedElementIds,
+    undo,
+    setMapRingFrameEditor,
+  ]);
+
   return (
     <div
       className={cn(
         "flex h-full min-h-0 flex-col overflow-hidden bg-background text-foreground transition-colors duration-200",
       )}
     >
-      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden xl:block">
-        <div className="order-2 min-h-0 min-w-0 flex-1 xl:absolute xl:inset-0 xl:z-0">
-          <CanvasStage
-            canRedo={canRedo}
-            canUndo={canUndo}
-            historyHudVisible={hasUndoRedo}
-            isAuthenticated={Boolean(session)}
-            layerOrderDragActiveId={layerOrderDragActiveId}
-            layerOrderDragPreview={layerOrderDragPreview}
-            layerOrderPreviewElements={layerOrderPreviewElements}
-            onCanvasElementDragEnd={autosave.onCanvasElementDragEnd}
-            onCanvasElementDragStart={autosave.onCanvasElementDragStart}
-            onMarqueeSelect={selection.handleMarqueeSelect}
-            onMoveElements={commands.handleMoveElements}
-            onMoveGestureStart={history.onMoveGestureStart}
-            onRedo={redo}
-            onRemoveSelected={commands.handleRemoveSelected}
-            onRevealCanvasSelectionRequestHandled={selection.handleRevealCanvasSelectionRequestHandled}
-            onSelect={selection.handleCanvasSelect}
-            onStarMapResize={rasterRefresh.onStarMapResize}
-            onStarMapResizeGestureEnd={rasterRefresh.onStarMapResizeGestureEnd}
-            onUndo={undo}
-            project={state.project}
-            revealCanvasSelectionRequest={selection.revealCanvasSelectionRequest}
-            selectedElementIds={state.selectedElementIds}
-          />
-        </div>
-
-        <div className="pointer-events-none order-1 z-20 flex h-full min-h-0 shrink-0 flex-col py-3 pr-3 pl-4 xl:absolute xl:inset-y-0 xl:left-0 xl:w-[300px]">
-          <div className="pointer-events-auto flex h-full min-h-0 flex-col">
-            <ElementTreePanel
-              elements={state.project.elements}
-              isAuthenticated={Boolean(session)}
-              layerRename={layerRename}
-              onAdd={commands.handleAddElement}
-              onDuplicateLayer={commands.handleDuplicateLayer}
-              onDuplicateProject={projectActions.handleDuplicateProject}
-              onLayerOrderDragActiveIdChange={setLayerOrderDragActiveId}
-              onLayerOrderDragChange={setLayerOrderDragPreview}
-              onLayerOrderPreviewChange={setLayerOrderPreviewElements}
-              onMoveLayerOrder={commands.handleMoveLayerOrder}
-              onProjectMetaPatched={commands.handleProjectMetaPatched}
-              onRemove={commands.handleRemoveLayer}
-              onRenameLayer={commands.handleRenameLayer}
-              onRevealLayerListRequestHandled={selection.handleRevealLayerListRequestHandled}
-              onSelect={selection.handleLayerSelect}
-              onToggleLayerVisibility={commands.handleToggleLayerVisibility}
-              projectId={state.project.id}
-              projectName={state.project.name}
-              revealLayerListRequest={selection.revealLayerListRequest}
-              saveFooterPending={autosave.autosaveFooterVisible || isSaving}
-              selectedElementIds={state.selectedElementIds}
-              setLayerRename={setLayerRename}
-              user={session?.user ?? null}
-            />
-          </div>
-        </div>
-
-        <div className="pointer-events-none order-3 z-20 flex h-full min-h-0 shrink-0 flex-col pt-3 pl-3 pr-4 xl:absolute xl:inset-y-0 xl:right-0 xl:w-[320px]">
-          <InspectorPanel
-            isExporting={isExporting}
-            key={state.project.id}
-            mapRingFrameEditor={mapRingFrameEditor}
-            onBuyCredits={openBuyCredits}
-            onClearSelection={selection.handleClearSelection}
-            onColorPickerDismiss={autosave.handleInspectorColorPickerDismiss}
-            onColorPickerOpen={autosave.handleInspectorColorPickerOpen}
-            onConfigChange={commands.handleConfigChange}
-            onDuplicateLayer={commands.handleDuplicateLayer}
-            onElementChange={commands.handleElementChange}
-            onExportPdf={projectActions.handleExportPdf}
-            onExportPng={projectActions.handleExportPng}
-            onMapRingFrameEditorChange={setMapRingFrameEditor}
-            onOpenLayerRename={setLayerRename}
-            onPosterCanvasSizeChange={commands.handlePosterCanvasSizeChange}
-            onProjectFieldChange={commands.handleProjectFieldChange}
-            onRemoveLayer={commands.handleRemoveLayer}
-            onToggleLayerVisibility={commands.handleToggleLayerVisibility}
-            project={state.project}
-            selectedElements={selectedElements}
-            user={session?.user ?? null}
-          />
-        </div>
-      </div>
+      {isMobile ? <EditorMobileLayout {...layoutProps} /> : <EditorDesktopLayout {...layoutProps} />}
 
       {hasPlusPlan ? (
         <BuyCreditsModal insufficient={buyCreditsInsufficient} onOpenChange={setBuyCreditsOpen} open={buyCreditsOpen} />

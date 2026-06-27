@@ -20,8 +20,9 @@ stack (theme → tooltip → locale → toaster), `AuthProvider`, and `AuthModal
 
 `EditorShell` (`editor-shell.tsx`) is the orchestrator. It owns the editor reducer,
 undo/redo history (past/future snapshot refs), selection, keyboard shortcuts (⌘Z / ⌘⇧Z /
-Delete / Esc), and the autosave lifecycle. It lays out three panes
-(`300px | flex | 320px`, collapsing to one column on mobile):
+Delete / Esc), and the autosave lifecycle.
+
+**Desktop (`≥ xl` / 1280px)** — three overlay panes (`300px | flex | 320px`):
 
 - **`ElementTreePanel`** (left) — project menu (rename, duplicate, delete), "add element" buttons, and
   the **layers list**. Reordering uses `@dnd-kit` (`SortableContext`, pointer + keyboard
@@ -33,14 +34,24 @@ Delete / Esc), and the autosave lifecycle. It lays out three panes
   for star-maps, images, dividers), wheel zoom, and spacebar/right-drag pan. It renders a 3D
   tilt preview while a layer is being reordered.
 - **`InspectorPanel`** (right) — context-sensitive controls split into floating `Card` sections
-  (credits/export header, scrollable setting groups, status footer), mirroring the left panel layout.
-  Poster size (A0–A5 presets / custom cm), poster background fit & position, and per-element controls
+  (credits/export header, scrollable setting groups). Poster size (A0–A5 presets / custom cm),
+  poster background fit & position, and per-element controls
   (star-map shape/date/colors/theme/ring frames, text, image picker + crop, date, divider,
   coordinates), plus shared layout controls (x/y/w/h in cm, rotation, opacity, visibility).
   Opening the color picker holds autosave. Includes PNG/PDF export buttons (redirecting guests
   to sign in).
-- **`InspectorChangelogFooter`** — the "Saving…" status, the plan badge, and the changelog
-  dialog (see below).
+- **`InspectorChangelogFooter`** — the "Saving…" status, the plan badge, and support links
+  (in the left panel footer on desktop).
+
+**Mobile (`< xl`)** — canvas-first layout (`EditorMobileLayout`):
+
+- **Top bar** — back to projects, project menu, save indicator, credits, export.
+- **Canvas** — full remaining height; pinch-to-zoom and two-finger pan; one-finger pan on empty
+  viewport; larger resize touch targets; zoom HUD offset above the bottom nav.
+- **Bottom nav** — Canvas | Layers | Add | Properties; tapping opens a **vaul** bottom sheet.
+- **Properties sheet** auto-opens when a layer is selected; shows the same `InspectorPanel`
+  body without the export header (export lives in the top bar).
+- **Side rail** is hidden on `/projects/[id]` to maximize canvas width.
 
 `src/widgets/workspace` provides the surrounding shell: `ProjectsWorkspaceLayout` and
 `AppSideRail` (icon nav with theme toggle, locale switcher, gallery toggle, account menu).

@@ -62,6 +62,8 @@ export interface CanvasStageProps {
   canUndo?: boolean;
   /** Undo/redo in the bottom floating HUD; hidden when false. */
   historyHudVisible?: boolean;
+  /** Mobile layout: touch gestures and pan-over-marquee routing. */
+  isMobile?: boolean;
   /** Layer being reordered in the tree; only this layer uses preview depth in 3D mode. */
   layerOrderDragActiveId?: null | string;
   /** Rotate the poster horizontally and separate layers in Z while reordering in the left panel. */
@@ -69,6 +71,8 @@ export interface CanvasStageProps {
   /** While reordering layers in the tree, draw stack using this order (null = project.elements). */
   layerOrderPreviewElements?: null | readonly EditorElement[];
   revealCanvasSelectionRequest?: null | { elementId: string; requestId: number };
+  /** Extra bottom offset for zoom HUD (e.g. above mobile bottom nav). */
+  zoomHudBottomOffsetClassName?: string;
   onMarqueeSelect: (
     elementIds: readonly string[],
     additive: boolean,

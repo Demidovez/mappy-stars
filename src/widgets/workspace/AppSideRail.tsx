@@ -14,6 +14,7 @@ import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import { Button, Skeleton, ThemeToggle, Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui";
 import { useAuthModal } from "@/widgets/auth-modal";
+import { useEditorLayoutMode } from "@/widgets/editor/hooks/useEditorLayoutMode";
 import { HeaderAccountMenu } from "@/widgets/header/HeaderAccountMenu";
 import { HeaderLocaleMenu } from "@/widgets/header/HeaderLocaleMenu";
 
@@ -53,6 +54,7 @@ export const AppSideRail = () => {
   const { session, logout, isLoading: authLoading, authHint, isAuthHintReady } = useAuth();
   const { openAuthModal } = useAuthModal();
   const { t, locale } = useLocale();
+  const { isMobile } = useEditorLayoutMode();
   const railNavIconOnly = locale === "ru";
 
   useSyncProjectsBackToEditorNavigation();
@@ -109,6 +111,11 @@ export const AppSideRail = () => {
   const railIconButtonBase = "size-8 shrink-0 p-0 text-muted-foreground hover:text-foreground";
   const railFooterIconClass = cn(railIconButtonBase, "rounded-md");
   const homeLogoButtonClass = cn(railIconButtonBase, "rounded-full p-0 hover:opacity-90");
+  const isMobileEditorRoute = isMobile && /^\/projects\/[^/]+$/.test(pathname);
+
+  if (isMobileEditorRoute) {
+    return null;
+  }
 
   const railNavItemClass = cn(
     railNavIconOnly

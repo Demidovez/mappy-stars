@@ -16,6 +16,7 @@ interface CanvasZoomHudProps {
   zoomHudRef: RefObject<HTMLDivElement | null>;
   zoomPercent: number;
   zoomSliderOpen: boolean;
+  zoomHudBottomOffsetClassName?: string;
   onDeleteSelected: () => void;
   onFit: () => void;
   onZoomPanelWheel: (event: React.WheelEvent<HTMLDivElement>) => void;
@@ -43,6 +44,7 @@ export const CanvasZoomHud = ({
   zoomHudRef,
   zoomPercent,
   zoomSliderOpen,
+  zoomHudBottomOffsetClassName,
 }: CanvasZoomHudProps) => {
   const handleUndoClick = useCallback(() => {
     trackUmamiEvent("editor_undo");
@@ -69,7 +71,10 @@ export const CanvasZoomHud = ({
 
   return (
     <div
-      className="pointer-events-none absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center"
+      className={cn(
+        "pointer-events-none absolute left-1/2 z-20 flex -translate-x-1/2 flex-col items-center",
+        zoomHudBottomOffsetClassName ?? "bottom-4",
+      )}
       ref={zoomHudRef}
       role="status"
     >
