@@ -54,6 +54,7 @@ export const CanvasStage = (props: CanvasStageProps) => {
     handleZoomPanelWheel,
     handleZoomPercentButtonClick,
     handleZoomSliderChange,
+    isViewReady,
     marqueeBox,
     marqueeStroke,
     panX,
@@ -90,7 +91,10 @@ export const CanvasStage = (props: CanvasStageProps) => {
       ref={viewportRef}
     >
       <div
-        className="pointer-events-none absolute left-0 top-0 origin-top-left will-change-transform"
+        className={cn(
+          "pointer-events-none absolute left-0 top-0 origin-top-left will-change-transform",
+          !isViewReady && "invisible",
+        )}
         style={{
           transform: `translate(${panX}px, ${panY}px)`,
         }}
@@ -199,24 +203,26 @@ export const CanvasStage = (props: CanvasStageProps) => {
 
       <MarqueeOverlay box={marqueeBox} selectionChromeLight={selectionChromeLight} stroke={marqueeStroke} />
 
-      <CanvasZoomHud
-        canRedo={canRedo}
-        canUndo={canUndo}
-        hasSelection={selectedElementIds.length > 0}
-        historyControlsVisible={historyHudVisible}
-        isMultiSelection={selectedElementIds.length > 1}
-        onDeleteSelected={handleDeleteSelectedClick}
-        onFit={applyFitToViewport}
-        onRedo={onRedo}
-        onUndo={onUndo}
-        onZoomPanelWheel={handleZoomPanelWheel}
-        onZoomPercentButtonClick={handleZoomPercentButtonClick}
-        onZoomSliderChange={handleZoomSliderChange}
-        t={t}
-        zoomHudRef={zoomHudRef}
-        zoomPercent={zoomPercentForHud}
-        zoomSliderOpen={zoomSliderOpen}
-      />
+      {isViewReady ? (
+        <CanvasZoomHud
+          canRedo={canRedo}
+          canUndo={canUndo}
+          hasSelection={selectedElementIds.length > 0}
+          historyControlsVisible={historyHudVisible}
+          isMultiSelection={selectedElementIds.length > 1}
+          onDeleteSelected={handleDeleteSelectedClick}
+          onFit={applyFitToViewport}
+          onRedo={onRedo}
+          onUndo={onUndo}
+          onZoomPanelWheel={handleZoomPanelWheel}
+          onZoomPercentButtonClick={handleZoomPercentButtonClick}
+          onZoomSliderChange={handleZoomSliderChange}
+          t={t}
+          zoomHudRef={zoomHudRef}
+          zoomPercent={zoomPercentForHud}
+          zoomSliderOpen={zoomSliderOpen}
+        />
+      ) : null}
     </div>
   );
 };

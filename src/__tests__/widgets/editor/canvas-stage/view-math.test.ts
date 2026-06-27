@@ -2,8 +2,33 @@ import { describe, expect, it } from "vitest";
 
 import {
   areBoundsVisibleInViewport,
+  clampZoomToFitHudRange,
+  computeFitZoom,
   computePanToCenterBoundsInViewport,
 } from "@/widgets/editor/canvas-stage/utils/view-math";
+
+describe("initial fit zoom on narrow viewport", () => {
+  const posterWidth = 3508;
+  const posterHeight = 4961;
+  const viewportWidth = 300;
+  const viewportHeight = 700;
+
+  it("leaves fit zoom unchanged when clamp runs after tryFit", () => {
+    const fitZoom = computeFitZoom(viewportWidth, viewportHeight, posterWidth, posterHeight);
+    const clamped = clampZoomToFitHudRange(fitZoom, viewportWidth, viewportHeight, posterWidth, posterHeight);
+
+    expect(clamped).toBeCloseTo(fitZoom);
+  });
+
+  it("would clamp stale default zoom=1 to HUD max on a narrow viewport", () => {
+    const fitZoom = computeFitZoom(viewportWidth, viewportHeight, posterWidth, posterHeight);
+    const clamped = clampZoomToFitHudRange(1, viewportWidth, viewportHeight, posterWidth, posterHeight);
+
+    expect(fitZoom).toBeLessThan(0.2);
+    expect(clamped).toBeCloseTo(fitZoom * 10);
+    expect(clamped).toBeGreaterThan(fitZoom);
+  });
+});
 
 describe("computePanToCenterBoundsInViewport", () => {
   it("centers poster-space bounds in the viewport at the current zoom", () => {

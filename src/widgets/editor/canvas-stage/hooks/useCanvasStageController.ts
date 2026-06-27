@@ -188,6 +188,7 @@ export function useCanvasStageController(props: CanvasStageProps) {
     handleImageResizeHandlePointerDown: resize.handleImageResizeHandlePointerDown,
     handleLayerPointerDown: drag.handleLayerPointerDown,
     handleStarMapResizeHandlePointerDown: resize.handleStarMapResizeHandlePointerDown,
+    isViewReady: view.isViewReady,
     marqueeBox: marquee.marqueeBox,
     panX: view.panX,
     panY: view.panY,
