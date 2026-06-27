@@ -11,6 +11,7 @@ import { Card, Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui";
 
 import { InspectorFooter } from "../inspector/InspectorFooter";
 import { EDITOR_PANEL_CARD_CLASS } from "../panel-card-styles";
+import { EditorSimpleBarScroll } from "../ui/EditorSimpleBarScroll";
 
 import { AddElementsTab } from "./AddElementsTab";
 import { DeleteProjectDialog } from "./dialogs/DeleteProjectDialog";
@@ -148,51 +149,63 @@ export const ElementTreePanel = ({
         />
       </Card>
 
-      <Card className={cn("flex flex-col", EDITOR_PANEL_CARD_CLASS)} size="sm">
-        <Tabs className="flex flex-col" onValueChange={handleTabsValueChange} value={panelTabValue}>
-          <div className="shrink-0 px-3 pt-3 pb-0">
-            <TabsList className="grid w-full grid-cols-2 rounded-2xl">
-              <TabsTrigger className={panelTabTriggerClassName} disabled={!hasLayers} value="layers">
-                <Layers aria-hidden className="size-4 shrink-0" />
-                {t("layersPanel")}
-              </TabsTrigger>
-              <TabsTrigger className={panelTabTriggerClassName} value="add">
-                <Plus aria-hidden className="size-4 shrink-0" />
-                {t("editorTabAdd")}
-              </TabsTrigger>
-            </TabsList>
-          </div>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <Card
+          className={cn(
+            "flex h-[min(100%,max-content)] max-h-full min-h-0 w-full flex-col overflow-visible",
+            EDITOR_PANEL_CARD_CLASS,
+          )}
+          size="sm"
+        >
+          <Tabs
+            className="grid h-full min-h-0 w-full grid-rows-[auto_minmax(0,1fr)]"
+            onValueChange={handleTabsValueChange}
+            value={panelTabValue}
+          >
+            <div className="px-3 pt-3 pb-0">
+              <TabsList className="grid w-full grid-cols-2 rounded-2xl">
+                <TabsTrigger className={panelTabTriggerClassName} disabled={!hasLayers} value="layers">
+                  <Layers aria-hidden className="size-4 shrink-0" />
+                  {t("layersPanel")}
+                </TabsTrigger>
+                <TabsTrigger className={panelTabTriggerClassName} value="add">
+                  <Plus aria-hidden className="size-4 shrink-0" />
+                  {t("editorTabAdd")}
+                </TabsTrigger>
+              </TabsList>
+            </div>
 
-          <div className="max-h-[calc(100dvh-11rem)] overflow-y-auto overscroll-contain">
-            <TabsContent className="mt-0 flex-none px-3 pt-1 pb-3 outline-none" value="layers">
-              <LayerListTab
-                activeDragElement={dnd.activeDragElement}
-                elements={elements}
-                layerIds={dnd.layerIds}
-                onDragCancel={dnd.handleLayerDragCancel}
-                onDragEnd={dnd.handleLayerDragEnd}
-                onDragOver={dnd.handleLayerDragOver}
-                onDragStart={dnd.handleLayerDragStart}
-                onDuplicateLayer={onDuplicateLayer}
-                onOpenRename={setLayerRename}
-                onRemove={onRemove}
-                onSelect={onSelect}
-                onToggleLayerVisibility={onToggleLayerVisibility}
-                registerLayerRowRef={registerLayerRowRef}
-                selectedElementIds={selectedElementIds}
-                sensors={dnd.sensors}
-                t={t}
-              />
-            </TabsContent>
+            <EditorSimpleBarScroll className="editor-simplebar--layers overscroll-contain" fill="constrained">
+              <TabsContent className="mt-0 flex-none px-3 pt-1 pb-3 outline-none" value="layers">
+                <LayerListTab
+                  activeDragElement={dnd.activeDragElement}
+                  elements={elements}
+                  layerIds={dnd.layerIds}
+                  onDragCancel={dnd.handleLayerDragCancel}
+                  onDragEnd={dnd.handleLayerDragEnd}
+                  onDragOver={dnd.handleLayerDragOver}
+                  onDragStart={dnd.handleLayerDragStart}
+                  onDuplicateLayer={onDuplicateLayer}
+                  onOpenRename={setLayerRename}
+                  onRemove={onRemove}
+                  onSelect={onSelect}
+                  onToggleLayerVisibility={onToggleLayerVisibility}
+                  registerLayerRowRef={registerLayerRowRef}
+                  selectedElementIds={selectedElementIds}
+                  sensors={dnd.sensors}
+                  t={t}
+                />
+              </TabsContent>
 
-            <TabsContent className="mt-0 flex-none px-3 pt-1 pb-3 outline-none" value="add">
-              <AddElementsTab isAuthenticated={isAuthenticated} onAdd={handleAddElement} t={t} />
-            </TabsContent>
-          </div>
-        </Tabs>
-      </Card>
+              <TabsContent className="mt-0 flex-none px-3 pt-1 pb-3 outline-none" value="add">
+                <AddElementsTab isAuthenticated={isAuthenticated} onAdd={handleAddElement} t={t} />
+              </TabsContent>
+            </EditorSimpleBarScroll>
+          </Tabs>
+        </Card>
+      </div>
 
-      <Card className={cn("mt-auto shrink-0", EDITOR_PANEL_CARD_CLASS)} size="sm">
+      <Card className={cn("shrink-0", EDITOR_PANEL_CARD_CLASS)} size="sm">
         <div className="flex flex-col gap-4 px-4 py-3">
           <InspectorFooter saveFooterPending={saveFooterPending} user={user} />
         </div>

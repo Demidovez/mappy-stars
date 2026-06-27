@@ -17,7 +17,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  ScrollArea,
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -31,6 +30,8 @@ import {
 } from "@/widgets/header/app-dropdown-styles";
 import { PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
 import { ProjectsPlusUpgradeDialog } from "@/widgets/page-projects/ProjectsPlusUpgradeDialog";
+
+import { EditorSimpleBarScroll } from "../ui/EditorSimpleBarScroll";
 
 import { InspectorCanvasSection } from "./InspectorCanvasSection";
 import { InspectorMultiSelectionBlock } from "./InspectorMultiSelectionBlock";
@@ -246,8 +247,8 @@ export const InspectorPanel = ({
           </div>
         </InspectorSectionCard>
 
-        <ScrollArea className="pointer-events-none min-h-0 min-w-0 flex-1 overflow-hidden">
-          <div className="flex w-full flex-col gap-4 py-4">
+        <EditorSimpleBarScroll className="editor-simplebar--gutter pointer-events-auto">
+          <div className="pointer-events-none flex w-full flex-col gap-4 pb-4">
             {multiCount === 0 ? (
               <InspectorCanvasSection
                 onPosterCanvasSizeChange={onPosterCanvasSizeChange}
@@ -285,7 +286,7 @@ export const InspectorPanel = ({
               />
             )}
           </div>
-        </ScrollArea>
+        </EditorSimpleBarScroll>
       </div>
 
       <ProjectsPlusUpgradeDialog

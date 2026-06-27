@@ -29,6 +29,7 @@ import { useProjectSave } from "./hooks/useProjectSave";
 import { useStarMapRasterRefresh } from "./hooks/useStarMapRasterRefresh";
 import { InspectorPanel } from "./inspector";
 import { BuyCreditsModal } from "./ui/BuyCreditsModal";
+import "./ui/editor-simplebar.css";
 
 interface EditorShellProps {
   initialProject: EditorProject;
