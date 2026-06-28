@@ -5,9 +5,11 @@ import { useAuth } from "@/entities/user";
 import { readGuestProjectToken } from "@/shared/lib/guest-project-token";
 import { useLocale } from "@/shared/lib/i18n";
 import { syncProjectsBackToEditorPath } from "@/shared/lib/projects-back-to-editor";
-import { Skeleton } from "@/shared/ui";
+import { DocumentTitle } from "@/shared/ui/DocumentTitle";
+import { EditorSkeleton } from "@/widgets/editor/EditorSkeleton";
 
 import { ProjectEditorLoaded } from "./ProjectEditorLoaded";
+import { ProjectEditorNoSelection } from "./ProjectEditorNoSelection";
 
 export const ProjectEditorContent = () => {
   const params = useParams();
@@ -43,19 +45,15 @@ export const ProjectEditorContent = () => {
   }, [projectId, session]);
 
   if (!projectId) {
-    return (
-      <div className="flex h-full min-h-0 flex-1 items-center justify-center p-8">
-        <p className="text-muted-foreground">{t("noSelection")}</p>
-      </div>
-    );
+    return <ProjectEditorNoSelection />;
   }
 
   if (!guestTokenResolved) {
     return (
-      <div className="flex h-full min-h-0 flex-1 flex-col items-center justify-center gap-4 p-8">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-4 w-64 max-w-full" />
-      </div>
+      <>
+        <DocumentTitle title={t("loading")} />
+        <EditorSkeleton />
+      </>
     );
   }
 

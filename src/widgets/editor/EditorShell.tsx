@@ -10,6 +10,7 @@ import {
 } from "@/entities/project";
 import { useAuth } from "@/entities/user";
 import { useExportPoster, useSaveProject } from "@/features/save-project";
+import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 import { usePlusCheckout } from "@/shared/hooks/usePlusCheckout";
 import { userHasPlusPlan } from "@/shared/lib/billing-tier";
 import { useLocale } from "@/shared/lib/i18n";
@@ -156,9 +157,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     dispatchWithHistory({ type: "load", project: initialProject });
   }, [initialProject, dispatchWithHistory]);
 
-  useEffect(() => {
-    document.title = `${state.project.name} | Mappy-Stars`;
-  }, [state.project.name]);
+  useDocumentTitle(state.project.name);
 
   const selectedElements = useMemo(() => getSelectedElements(state), [state]);
   const hasUndoRedo = canUndo || canRedo;
