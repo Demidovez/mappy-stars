@@ -1,11 +1,13 @@
 "use client";
 
-import { Loader2Icon } from "lucide-react";
 import { useParams } from "next/navigation";
 
 import { useRequireAuth } from "@/shared/hooks/useRequireAuth";
 import { useLocale } from "@/shared/lib/i18n";
+import { DocumentTitle } from "@/shared/ui/DocumentTitle";
+import { EditorSkeleton } from "@/widgets/editor/EditorSkeleton";
 import { ProjectEditorContent } from "@/widgets/page-project-editor/ProjectEditorContent";
+import { ProjectEditorNoSelection } from "@/widgets/page-project-editor/ProjectEditorNoSelection";
 
 export default function ProjectEditorPage() {
   const params = useParams();
@@ -13,15 +15,16 @@ export default function ProjectEditorPage() {
   const { isAuthorized, isChecking } = useRequireAuth({ projectId });
   const { t } = useLocale();
 
+  if (!projectId) {
+    return <ProjectEditorNoSelection />;
+  }
+
   if (isChecking || !isAuthorized) {
     return (
-      <div
-        aria-label={t("loading")}
-        className="flex h-full min-h-0 flex-1 items-center justify-center overflow-y-auto scrollbar-thin"
-        role="status"
-      >
-        <Loader2Icon aria-hidden className="size-8 animate-spin text-muted-foreground motion-reduce:animate-none" />
-      </div>
+      <>
+        <DocumentTitle title={t("loading")} />
+        <EditorSkeleton />
+      </>
     );
   }
 
