@@ -18,7 +18,9 @@ import { DividerFields } from "./fields/DividerFields";
 import { ImageFields } from "./fields/ImageFields";
 import { StarMapFields } from "./fields/StarMapFields";
 import { TextFields } from "./fields/TextFields";
+import { INSPECTOR_SELECTION_BACK_BUTTON_CLASS } from "./inspector-panel-header-styles";
 import { InspectorLayerActionsMenu } from "./InspectorLayerActionsMenu";
+import { InspectorPanelHeaderCard } from "./InspectorPanelHeaderCard";
 import { InspectorSectionCard } from "./InspectorSectionCard";
 import { StarMapRingDetailPanel } from "./rings/StarMapRingDetailPanel";
 import { StarMapRingsListSection } from "./rings/StarMapRingsListSection";
@@ -41,6 +43,7 @@ type InspectorSingleSelectionBlockProps = {
   posterWidth: number;
   primaryElement: EditorElement;
   user: ApiUser | null;
+  hideHeader?: boolean;
   onClearSelection: () => void;
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
   onDuplicateLayer: (elementId: string) => void;
@@ -53,6 +56,7 @@ type InspectorSingleSelectionBlockProps = {
 };
 
 export const InspectorSingleSelectionBlock = ({
+  hideHeader = false,
   primaryElement,
   posterWidth,
   posterHeight,
@@ -228,6 +232,7 @@ export const InspectorSingleSelectionBlock = ({
       <StarMapRingDetailPanel
         element={primaryElement}
         frame={ringDetailFrame}
+        hideHeader={hideHeader}
         onBack={handleBack}
         onConfigChange={onConfigChange}
       />
@@ -331,29 +336,35 @@ export const InspectorSingleSelectionBlock = ({
 
   return (
     <>
-      <InspectorSectionCard contentClassName="gap-0">
-        <div className="flex min-h-8 min-w-0 items-center gap-2">
-          <Button
-            aria-label={t("inspectorClearSelectionAria")}
-            className="size-8 shrink-0"
-            onClick={handleClearSelection}
-            size="icon"
-            type="button"
-            variant="secondary"
-          >
-            <ArrowLeftIcon aria-hidden className="size-4" />
-          </Button>
-          <h3 className="min-w-0 flex-1 truncate font-semibold leading-none text-foreground">{primaryElement.name}</h3>
-          <InspectorLayerActionsMenu
-            element={primaryElement}
-            onDuplicateLayer={onDuplicateLayer}
-            onOpenLayerRename={onOpenLayerRename}
-            onRemoveLayer={onRemoveLayer}
-            onToggleLayerVisibility={onToggleLayerVisibility}
-            t={t}
-          />
-        </div>
-      </InspectorSectionCard>
+      {hideHeader ? null : (
+        <InspectorPanelHeaderCard
+          selectionRow={
+            <>
+              <Button
+                aria-label={t("inspectorClearSelectionAria")}
+                className={INSPECTOR_SELECTION_BACK_BUTTON_CLASS}
+                onClick={handleClearSelection}
+                size="icon"
+                type="button"
+                variant="ghost"
+              >
+                <ArrowLeftIcon aria-hidden className="size-4" />
+              </Button>
+              <h3 className="min-w-0 flex-1 truncate text-base font-semibold leading-none text-foreground">
+                {primaryElement.name}
+              </h3>
+              <InspectorLayerActionsMenu
+                element={primaryElement}
+                onDuplicateLayer={onDuplicateLayer}
+                onOpenLayerRename={onOpenLayerRename}
+                onRemoveLayer={onRemoveLayer}
+                onToggleLayerVisibility={onToggleLayerVisibility}
+                t={t}
+              />
+            </>
+          }
+        />
+      )}
 
       {canvasFrameSection ?? layoutSections}
     </>

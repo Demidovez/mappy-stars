@@ -55,7 +55,7 @@ export const EditorDesktopLayout = ({
       </div>
 
       <div className="pointer-events-none absolute inset-y-0 left-0 z-20 flex h-full w-[300px] min-h-0 shrink-0 flex-col py-3 pr-3 pl-4">
-        <div className="pointer-events-auto flex h-full min-h-0 flex-col">
+        <div className="flex h-full min-h-0 flex-col">
           <ElementTreePanel
             elements={elements}
             isAuthenticated={isAuthenticated}

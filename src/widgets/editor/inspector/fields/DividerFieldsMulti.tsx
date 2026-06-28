@@ -55,8 +55,6 @@ export const DividerFieldsMulti = ({ elements, onConfigChange }: DividerFieldsMu
 
   return (
     <div className="flex flex-col gap-3">
-      <div aria-hidden className="-mx-4 h-px shrink-0 bg-border" />
-
       <Field label={t("dividerShape")}>
         <SelectFieldMixed
           mixedLabel={t("inspectorMixedValues")}
@@ -68,8 +66,6 @@ export const DividerFieldsMulti = ({ elements, onConfigChange }: DividerFieldsMu
           value={lineStyleU}
         />
       </Field>
-
-      <div aria-hidden className="-mx-4 h-px shrink-0 bg-border" />
 
       <Field label={t("elementColor")}>
         <ColorInput {...colorPickerSessionProps} onChange={handleColorChange} value={mergedColorValue} />

@@ -79,8 +79,6 @@ export const CanvasFrameFields = ({ element, onConfigChange }: CanvasFrameFields
         <ColorInput {...colorPickerSessionProps} onChange={handleColorChange} value={element.config.color} />
       </Field>
 
-      <div aria-hidden className="-mx-4 h-px shrink-0 bg-border" />
-
       <Field label={t("frameStrokeWidth")}>
         <CmBackedPosterPxInput
           onKeyDown={handleStrokeWidthKeyDown}

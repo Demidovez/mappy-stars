@@ -213,7 +213,7 @@ export const ColorInput = ({
           aria-expanded={pickerOpen}
           aria-label={t("colorSwatchOpenPicker")}
           className={cn(
-            "relative h-9 w-9 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-input shadow-xs outline-none transition-opacity",
+            "relative h-9 w-9 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-input outline-none transition-opacity",
             "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
             "disabled:pointer-events-none disabled:opacity-50",
           )}
@@ -232,7 +232,7 @@ export const ColorInput = ({
         </button>
         <div
           className={cn(
-            "flex h-9 min-w-0 flex-1 items-stretch overflow-hidden rounded-xl border border-input bg-transparent shadow-xs dark:bg-transparent",
+            "flex h-9 min-w-0 flex-1 items-stretch overflow-hidden rounded-xl border border-input bg-transparent dark:bg-transparent",
             disabled && "pointer-events-none opacity-50",
           )}
         >
@@ -259,7 +259,7 @@ export const ColorInput = ({
       {typeof document !== "undefined" && pickerPanel ? createPortal(pickerPanel, document.body) : null}
 
       {!hideOpacity ? (
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-1.5 pb-1.5">
           <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
             <span>{t("colorOpacityPercent")}</span>
             <span className="tabular-nums">{opacityPercent}%</span>

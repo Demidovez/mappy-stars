@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 
 import { type EditorElement, type EditorProject } from "@/entities/project";
+import { normalizeStarMapConfig } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
@@ -11,8 +12,10 @@ import { EditorSimpleBarScroll } from "../ui/EditorSimpleBarScroll";
 import { InspectorCanvasSection } from "./InspectorCanvasSection";
 import { InspectorExportHeader } from "./InspectorExportHeader";
 import { InspectorMultiSelectionBlock } from "./InspectorMultiSelectionBlock";
-import { InspectorSectionCard } from "./InspectorSectionCard";
+import { InspectorPanelHeaderCard } from "./InspectorPanelHeaderCard";
+import { InspectorMultiSelectionToolbar, InspectorSingleSelectionToolbar } from "./InspectorPanelSelectionToolbar";
 import { InspectorSingleSelectionBlock } from "./InspectorSingleSelectionBlock";
+import { StarMapRingDetailHeaderSection } from "./rings/StarMapRingDetailHeaderSection";
 import {
   type InspectorColorPickerSession,
   InspectorColorPickerSessionProvider,
@@ -98,20 +101,105 @@ export const InspectorPanel = ({
   const primaryElement = selectedElements[0] ?? null;
   const multiCount = selectedElements.length;
 
+  const ringDetailFrame = useMemo(() => {
+    if (multiCount !== 1 || primaryElement?.type !== "star-map") {
+      return undefined;
+    }
+
+    if (mapRingFrameEditor?.elementId !== primaryElement.id) {
+      return undefined;
+    }
+
+    return normalizeStarMapConfig(primaryElement.config).mapRingFrames.find(
+      (frame) => frame.id === mapRingFrameEditor.frameId,
+    );
+  }, [mapRingFrameEditor, multiCount, primaryElement]);
+
+  const handleRingDetailBack = useCallback(() => {
+    onMapRingFrameEditorChange(null);
+  }, [onMapRingFrameEditorChange]);
+
+  const fixedHeader = useMemo(() => {
+    const exportHeader = showExportHeader ? (
+      <InspectorExportHeader
+        isExporting={isExporting}
+        onBuyCredits={onBuyCredits}
+        onExportPdf={onExportPdf}
+        onExportPng={onExportPng}
+        user={user}
+      />
+    ) : undefined;
+
+    if (multiCount === 0) {
+      if (exportHeader === undefined) {
+        return null;
+      }
+
+      return <InspectorPanelHeaderCard exportRow={exportHeader} />;
+    }
+
+    if (ringDetailFrame !== undefined && primaryElement?.type === "star-map") {
+      return (
+        <StarMapRingDetailHeaderSection
+          element={primaryElement}
+          exportHeader={exportHeader}
+          frame={ringDetailFrame}
+          onBack={handleRingDetailBack}
+          onConfigChange={onConfigChange}
+        />
+      );
+    }
+
+    if (multiCount === 1 && primaryElement !== null) {
+      return (
+        <InspectorPanelHeaderCard
+          exportRow={exportHeader}
+          selectionRow={
+            <InspectorSingleSelectionToolbar
+              element={primaryElement}
+              onClearSelection={onClearSelection}
+              onDuplicateLayer={onDuplicateLayer}
+              onOpenLayerRename={onOpenLayerRename}
+              onRemoveLayer={onRemoveLayer}
+              onToggleLayerVisibility={onToggleLayerVisibility}
+              t={t}
+            />
+          }
+        />
+      );
+    }
+
+    return (
+      <InspectorPanelHeaderCard
+        exportRow={exportHeader}
+        selectionRow={<InspectorMultiSelectionToolbar count={multiCount} onClearSelection={onClearSelection} t={t} />}
+        selectionRowClassName="flex-wrap"
+      />
+    );
+  }, [
+    handleRingDetailBack,
+    isExporting,
+    multiCount,
+    onBuyCredits,
+    onClearSelection,
+    onConfigChange,
+    onDuplicateLayer,
+    onExportPdf,
+    onExportPng,
+    onOpenLayerRename,
+    onRemoveLayer,
+    onToggleLayerVisibility,
+    primaryElement,
+    ringDetailFrame,
+    showExportHeader,
+    t,
+    user,
+  ]);
+
   return (
     <InspectorColorPickerSessionProvider value={colorPickerSessionContextValue}>
       <div className={cn("pointer-events-none flex h-full min-h-0 flex-col gap-4 bg-transparent text-card-foreground")}>
-        {showExportHeader ? (
-          <InspectorSectionCard contentClassName="py-3">
-            <InspectorExportHeader
-              isExporting={isExporting}
-              onBuyCredits={onBuyCredits}
-              onExportPdf={onExportPdf}
-              onExportPng={onExportPng}
-              user={user}
-            />
-          </InspectorSectionCard>
-        ) : null}
+        {fixedHeader !== null ? <div className="pointer-events-auto shrink-0">{fixedHeader}</div> : null}
 
         <EditorSimpleBarScroll className="editor-simplebar--gutter pointer-events-auto">
           <div className="pointer-events-none flex w-full flex-col gap-4 pb-4">
@@ -124,6 +212,7 @@ export const InspectorPanel = ({
               />
             ) : multiCount === 1 && primaryElement !== null ? (
               <InspectorSingleSelectionBlock
+                hideHeader
                 mapRingFrameEditor={mapRingFrameEditor}
                 onClearSelection={onClearSelection}
                 onConfigChange={onConfigChange}
@@ -142,6 +231,7 @@ export const InspectorPanel = ({
             ) : (
               <InspectorMultiSelectionBlock
                 elements={selectedElements}
+                hideHeader
                 onClearSelection={onClearSelection}
                 onConfigChange={onConfigChange}
                 onElementChange={onElementChange}

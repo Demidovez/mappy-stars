@@ -1,7 +1,14 @@
-import { Copy, EllipsisVerticalIcon, Eye, EyeOff, PencilLine, Trash2 } from "lucide-react";
+import { Copy, Eye, EyeOff, PencilLine, Settings, Trash2 } from "lucide-react";
 import { useCallback } from "react";
 
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui";
+import {
+  APP_DROPDOWN_CONTENT_CLASS,
+  APP_DROPDOWN_DESTRUCTIVE_MENU_ITEM_CLASS,
+  APP_DROPDOWN_MENU_ITEM_CLASS,
+} from "@/widgets/header/app-dropdown-styles";
+
+import { INSPECTOR_LAYER_HEADER_ICON_BUTTON_CLASS } from "./inspector-panel-header-styles";
 
 import type { EditorElement } from "@/entities/project";
 
@@ -45,28 +52,32 @@ export const InspectorLayerActionsMenu = ({
       <DropdownMenuTrigger asChild>
         <Button
           aria-label={t("layerActionsMenuAriaLabel")}
-          className="size-8 shrink-0 text-muted-foreground"
+          className={INSPECTOR_LAYER_HEADER_ICON_BUTTON_CLASS}
           size="icon"
           type="button"
           variant="ghost"
         >
-          <EllipsisVerticalIcon aria-hidden className="size-4" />
+          <Settings aria-hidden className="size-4" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-40">
-        <DropdownMenuItem onSelect={handleDuplicate}>
+      <DropdownMenuContent align="end" className={APP_DROPDOWN_CONTENT_CLASS} sideOffset={8}>
+        <DropdownMenuItem className={APP_DROPDOWN_MENU_ITEM_CLASS} onSelect={handleDuplicate}>
           <Copy aria-hidden className="size-4" />
           {t("duplicateLayer")}
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={handleRename}>
+        <DropdownMenuItem className={APP_DROPDOWN_MENU_ITEM_CLASS} onSelect={handleRename}>
           <PencilLine aria-hidden className="size-4" />
           {t("renameLayer")}
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={handleToggleVisibility}>
+        <DropdownMenuItem className={APP_DROPDOWN_MENU_ITEM_CLASS} onSelect={handleToggleVisibility}>
           {layerVisible ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
           {layerVisible ? t("layerHideFromCanvas") : t("layerShowOnCanvas")}
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={handleRemove} variant="destructive">
+        <DropdownMenuItem
+          className={APP_DROPDOWN_DESTRUCTIVE_MENU_ITEM_CLASS}
+          onSelect={handleRemove}
+          variant="destructive"
+        >
           <Trash2 aria-hidden className="size-4" />
           {t("delete")}
         </DropdownMenuItem>

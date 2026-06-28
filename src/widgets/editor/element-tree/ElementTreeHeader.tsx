@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftIcon, Copy, PencilLine, Settings, Trash2 } from "lucide-react";
+import { ArrowLeftIcon, Copy, PencilLine, Settings2, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback } from "react";
 
@@ -76,7 +76,7 @@ export const ElementTreeHeader = ({
             type="button"
             variant="ghost"
           >
-            <Settings aria-hidden className="size-4" />
+            <Settings2 aria-hidden className="size-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className={APP_DROPDOWN_CONTENT_CLASS} sideOffset={8}>

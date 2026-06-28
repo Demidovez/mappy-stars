@@ -103,7 +103,7 @@ export const InspectorExportHeader = ({
 
   return (
     <>
-      <div className={cn("flex min-w-0 shrink-0 items-center gap-1", compact ? "gap-0.5" : "gap-2")}>
+      <div className={cn("flex min-w-0 items-center", compact ? "shrink-0 gap-0.5" : "w-full justify-between gap-2")}>
         {user ? (
           <Tooltip>
             <TooltipTrigger asChild>

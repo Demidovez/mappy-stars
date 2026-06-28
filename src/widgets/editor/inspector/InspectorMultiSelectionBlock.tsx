@@ -10,7 +10,9 @@ import { DividerFieldsMulti } from "./fields/DividerFieldsMulti";
 import { ImageFieldsMulti } from "./fields/ImageFieldsMulti";
 import { StarMapFieldsMulti } from "./fields/StarMapFieldsMulti";
 import { TextFieldsMulti } from "./fields/TextFieldsMulti";
+import { INSPECTOR_SELECTION_BACK_BUTTON_CLASS } from "./inspector-panel-header-styles";
 import { useInspectorMultiLayoutFieldGroups } from "./InspectorMultiLayoutFields";
+import { InspectorPanelHeaderCard } from "./InspectorPanelHeaderCard";
 import { InspectorSectionCard } from "./InspectorSectionCard";
 
 import type {
@@ -30,6 +32,7 @@ type InspectorMultiSelectionBlockProps = {
   posterHeight: number;
   posterWidth: number;
   user: ApiUser | null;
+  hideHeader?: boolean;
   onClearSelection: () => void;
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
   onElementChange: (elementId: string, patch: Partial<EditorElement>) => void;
@@ -75,6 +78,7 @@ const InspectorMultiNonImageFields = ({
 
 export const InspectorMultiSelectionBlock = ({
   elements,
+  hideHeader = false,
   posterWidth,
   posterHeight,
   user,
@@ -148,24 +152,31 @@ export const InspectorMultiSelectionBlock = ({
 
   return (
     <>
-      <InspectorSectionCard contentClassName="gap-0">
-        <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-2">
-          <Button
-            aria-label={t("inspectorClearSelectionAria")}
-            className="size-8 shrink-0"
-            onClick={handleClearSelection}
-            size="icon"
-            type="button"
-            variant="secondary"
-          >
-            <ArrowLeftIcon aria-hidden className="size-4" />
-          </Button>
-          <h3 className="font-semibold leading-none text-foreground">{t("inspectorMultipleSelectionTitle")}</h3>
-          <Badge className="tabular-nums" variant="secondary">
-            {elements.length}
-          </Badge>
-        </div>
-      </InspectorSectionCard>
+      {hideHeader ? null : (
+        <InspectorPanelHeaderCard
+          selectionRow={
+            <>
+              <Button
+                aria-label={t("inspectorClearSelectionAria")}
+                className={INSPECTOR_SELECTION_BACK_BUTTON_CLASS}
+                onClick={handleClearSelection}
+                size="icon"
+                type="button"
+                variant="ghost"
+              >
+                <ArrowLeftIcon aria-hidden className="size-4" />
+              </Button>
+              <h3 className="text-base font-semibold leading-none text-foreground">
+                {t("inspectorMultipleSelectionTitle")}
+              </h3>
+              <Badge className="tabular-nums" variant="secondary">
+                {elements.length}
+              </Badge>
+            </>
+          }
+          selectionRowClassName="flex-wrap"
+        />
+      )}
 
       {isCanvasFrame ? canvasFrameSection : layoutSections}
     </>

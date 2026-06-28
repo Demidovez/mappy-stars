@@ -86,8 +86,8 @@ export const ElementTreePanel = ({
   });
 
   return (
-    <div className={cn("flex h-full min-h-0 flex-col gap-4 bg-transparent text-card-foreground")}>
-      <Card className={cn("shrink-0", EDITOR_PANEL_CARD_CLASS)} size="sm">
+    <div className={cn("pointer-events-none flex h-full min-h-0 flex-col gap-4 bg-transparent text-card-foreground")}>
+      <Card className={cn("pointer-events-auto shrink-0", EDITOR_PANEL_CARD_CLASS)} size="sm">
         <ElementTreeHeader
           canDuplicateProject={onDuplicateProject !== undefined}
           deleteProjectSaving={projectMeta.deleteProjectSaving}
@@ -101,10 +101,10 @@ export const ElementTreePanel = ({
         />
       </Card>
 
-      <div className="flex min-h-0 flex-1 flex-col">
+      <div className="pointer-events-none flex min-h-0 flex-1 flex-col">
         <Card
           className={cn(
-            "flex h-[min(100%,max-content)] max-h-full min-h-0 w-full flex-col overflow-visible",
+            "pointer-events-auto flex h-[min(100%,max-content)] max-h-full min-h-0 w-full flex-col overflow-visible",
             EDITOR_PANEL_CARD_CLASS,
           )}
           size="sm"
@@ -131,7 +131,7 @@ export const ElementTreePanel = ({
         </Card>
       </div>
 
-      <Card className={cn("shrink-0", EDITOR_PANEL_CARD_CLASS)} size="sm">
+      <Card className={cn("pointer-events-auto shrink-0", EDITOR_PANEL_CARD_CLASS)} size="sm">
         <div className="flex flex-col gap-4 px-4 py-3">
           <InspectorFooter saveFooterPending={saveFooterPending} user={user} />
         </div>

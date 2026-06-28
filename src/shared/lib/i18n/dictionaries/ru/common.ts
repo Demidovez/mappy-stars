@@ -30,4 +30,6 @@ export const common = {
   dialogPlaceholderBody: "Раздел появится позже.",
   settingsTheme: "Тема",
   settingsDialogDescription: "Настройки интерфейса",
+  numberInputIncrease: "Увеличить значение",
+  numberInputDecrease: "Уменьшить значение",
 };

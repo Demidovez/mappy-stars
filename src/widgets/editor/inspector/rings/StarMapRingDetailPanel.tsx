@@ -1,13 +1,10 @@
 "use client";
 
-import { ArrowLeftIcon, MoreVerticalIcon } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 
 import { type StarMapElement, type StarMapRingFrame, type StarMapRingLineStyle } from "@/entities/project";
-import { normalizeStarMapConfig } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
-import { trackUmamiEvent } from "@/shared/lib/umami";
 import {
   Button,
   CmBackedPosterPxInput,
@@ -17,10 +14,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
   Select,
   SelectContent,
   SelectItem,
@@ -29,67 +22,49 @@ import {
   Input as ShadcnInput,
 } from "@/shared/ui";
 
+import { InspectorPanelHeaderCard } from "../InspectorPanelHeaderCard";
 import { InspectorSectionCard } from "../InspectorSectionCard";
 
 import { RingField } from "./RingField";
+import { StarMapRingDetailToolbar } from "./StarMapRingDetailToolbar";
+import { useStarMapRingFrameActions } from "./useStarMapRingFrameActions";
 
 type StarMapRingDetailPanelProps = {
   element: StarMapElement;
   frame: StarMapRingFrame;
+  hideHeader?: boolean;
   onBack: () => void;
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
 };
 
-export const StarMapRingDetailPanel = ({ element, frame, onConfigChange, onBack }: StarMapRingDetailPanelProps) => {
+export const StarMapRingDetailPanel = ({
+  element,
+  frame,
+  hideHeader = false,
+  onConfigChange,
+  onBack,
+}: StarMapRingDetailPanelProps) => {
   const { t } = useLocale();
-  const [renameOpen, setRenameOpen] = useState(false);
-  const [renameDraft, setRenameDraft] = useState(frame.name);
 
-  const patchFrame = useCallback(
-    (patch: Partial<StarMapRingFrame>) => {
-      trackUmamiEvent("star_map_ring_edit");
-
-      const c = normalizeStarMapConfig(element.config);
-      const next = c.mapRingFrames.map((f) => (f.id === frame.id ? { ...f, ...patch } : f));
-
-      onConfigChange(element.id, { mapRingFrames: next });
-    },
-    [element, frame.id, onConfigChange],
-  );
-
-  const duplicate = useCallback(() => {
-    trackUmamiEvent("star_map_ring_edit", { action: "duplicate" });
-
-    const c = normalizeStarMapConfig(element.config);
-    const id = crypto.randomUUID();
-
-    const copy: StarMapRingFrame = {
-      ...frame,
-      id,
-      name: `${frame.name} (${t("starMapRingCopySuffix")})`,
-    };
-
-    const idx = c.mapRingFrames.findIndex((f) => f.id === frame.id);
-    const next = [...c.mapRingFrames];
-
-    next.splice(idx + 1, 0, copy);
-    onConfigChange(element.id, { mapRingFrames: next });
-  }, [element, frame, onConfigChange, t]);
-
-  const remove = useCallback(() => {
-    trackUmamiEvent("star_map_ring_edit", { action: "delete" });
-
-    const c = normalizeStarMapConfig(element.config);
-    const next = c.mapRingFrames.filter((f) => f.id !== frame.id);
-
-    onConfigChange(element.id, { mapRingFrames: next });
-    onBack();
-  }, [element, frame.id, onBack, onConfigChange]);
-
-  const handleOpenRename = useCallback(() => {
-    setRenameDraft(frame.name);
-    setRenameOpen(true);
-  }, [frame.name]);
+  const {
+    closeRename,
+    duplicate,
+    handleRenameDraftChange,
+    handleRenameKeyDown,
+    openRename,
+    patchFrame,
+    remove,
+    renameDraft,
+    renameOpen,
+    saveRename,
+    setRenameOpen,
+  } = useStarMapRingFrameActions({
+    element,
+    frame,
+    onBack,
+    onConfigChange,
+    t,
+  });
 
   const handleColorChange = useCallback(
     (next: string) => {
@@ -117,8 +92,8 @@ export const StarMapRingDetailPanel = ({ element, frame, onConfigChange, onBack 
   );
 
   const handleLineStyleChange = useCallback(
-    (v: string) => {
-      patchFrame({ lineStyle: v as StarMapRingLineStyle });
+    (value: string) => {
+      patchFrame({ lineStyle: value as StarMapRingLineStyle });
     },
     [patchFrame],
   );
@@ -145,39 +120,6 @@ export const StarMapRingDetailPanel = ({ element, frame, onConfigChange, onBack 
     [frame.strokeWidth, patchFrame],
   );
 
-  const handleRenameDraftChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setRenameDraft(e.target.value);
-  }, []);
-
-  const handleRenameKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === "Enter") {
-        const trimmed = renameDraft.trim();
-
-        if (trimmed) {
-          patchFrame({ name: trimmed });
-        }
-
-        setRenameOpen(false);
-      }
-    },
-    [patchFrame, renameDraft],
-  );
-
-  const handleCloseRename = useCallback(() => {
-    setRenameOpen(false);
-  }, []);
-
-  const handleSaveRename = useCallback(() => {
-    const trimmed = renameDraft.trim();
-
-    if (trimmed) {
-      patchFrame({ name: trimmed });
-    }
-
-    setRenameOpen(false);
-  }, [patchFrame, renameDraft]);
-
   const lineOptions: Array<{ label: string; value: StarMapRingLineStyle }> = [
     { value: "solid", label: t("starMapRingLineSolid") },
     { value: "dashed", label: t("starMapRingLineDashed") },
@@ -186,41 +128,44 @@ export const StarMapRingDetailPanel = ({ element, frame, onConfigChange, onBack 
 
   return (
     <>
-      <InspectorSectionCard contentClassName="gap-0">
-        <div className="flex items-center gap-2">
-          <Button
-            aria-label={t("starMapRingBack")}
-            className="size-8 shrink-0"
-            onClick={onBack}
-            size="icon"
-            type="button"
-            variant="ghost"
-          >
-            <ArrowLeftIcon aria-hidden className="size-4" />
-          </Button>
-          <span className="min-w-0 flex-1 truncate text-sm font-semibold">{frame.name}</span>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                aria-label={t("starMapRingDetailMenuAria")}
-                className="size-8 shrink-0"
-                size="icon"
-                type="button"
-                variant="ghost"
-              >
-                <MoreVerticalIcon aria-hidden className="size-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={handleOpenRename}>{t("starMapRingRename")}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={duplicate}>{t("starMapRingDuplicate")}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={remove} variant="destructive">
-                {t("starMapRingDelete")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </InspectorSectionCard>
+      {hideHeader ? null : (
+        <>
+          <InspectorPanelHeaderCard
+            selectionRow={
+              <StarMapRingDetailToolbar
+                frame={frame}
+                onBack={onBack}
+                onDuplicate={duplicate}
+                onOpenRename={openRename}
+                onRemove={remove}
+                t={t}
+              />
+            }
+          />
+
+          <Dialog onOpenChange={setRenameOpen} open={renameOpen}>
+            <DialogContent className="sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle>{t("starMapRingRenameTitle")}</DialogTitle>
+              </DialogHeader>
+              <ShadcnInput
+                onChange={handleRenameDraftChange}
+                onKeyDown={handleRenameKeyDown}
+                placeholder={t("starMapRingNamePlaceholder")}
+                value={renameDraft}
+              />
+              <DialogFooter>
+                <Button onClick={closeRename} type="button" variant="outline">
+                  {t("closeNotification")}
+                </Button>
+                <Button onClick={saveRename} type="button">
+                  {t("save")}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </>
+      )}
 
       <InspectorSectionCard title={t("inspectorSectionRingSettings")}>
         <RingField label={t("frameColor")}>
@@ -237,9 +182,9 @@ export const StarMapRingDetailPanel = ({ element, frame, onConfigChange, onBack 
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {lineOptions.map((o) => (
-                <SelectItem key={o.value} value={o.value}>
-                  {o.label}
+              {lineOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -254,28 +199,6 @@ export const StarMapRingDetailPanel = ({ element, frame, onConfigChange, onBack 
           />
         </RingField>
       </InspectorSectionCard>
-
-      <Dialog onOpenChange={setRenameOpen} open={renameOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{t("starMapRingRenameTitle")}</DialogTitle>
-          </DialogHeader>
-          <ShadcnInput
-            onChange={handleRenameDraftChange}
-            onKeyDown={handleRenameKeyDown}
-            placeholder={t("starMapRingNamePlaceholder")}
-            value={renameDraft}
-          />
-          <DialogFooter>
-            <Button onClick={handleCloseRename} type="button" variant="outline">
-              {t("closeNotification")}
-            </Button>
-            <Button onClick={handleSaveRename} type="button">
-              {t("save")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </>
   );
 };

@@ -45,8 +45,6 @@ export const DividerFields = ({ element, onConfigChange }: DividerFieldsProps) =
 
   return (
     <div className="flex flex-col gap-3">
-      <div aria-hidden className="-mx-4 h-px shrink-0 bg-border" />
-
       <Field label={t("dividerShape")}>
         <SelectField
           onBlur={handleBlur}
@@ -58,8 +56,6 @@ export const DividerFields = ({ element, onConfigChange }: DividerFieldsProps) =
           value={element.config.lineStyle}
         />
       </Field>
-
-      <div aria-hidden className="-mx-4 h-px shrink-0 bg-border" />
 
       <Field label={t("elementColor")}>
         <ColorInput
