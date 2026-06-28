@@ -102,8 +102,6 @@ export const CanvasFrameFieldsMulti = ({ elements, onConfigChange }: CanvasFrame
         />
       </Field>
 
-      <div aria-hidden className="-mx-4 h-px shrink-0 bg-border" />
-
       <Field label={t("frameStrokeWidth")}>
         <CmBackedPosterPxInput
           mixedPlaceholder={strokeU === null ? t("inspectorMixedValues") : undefined}

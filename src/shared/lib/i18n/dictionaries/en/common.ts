@@ -30,4 +30,6 @@ export const common = {
   dialogPlaceholderBody: "This section will be available soon.",
   settingsTheme: "Theme",
   settingsDialogDescription: "Interface preferences",
+  numberInputIncrease: "Increase value",
+  numberInputDecrease: "Decrease value",
 };

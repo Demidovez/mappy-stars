@@ -9,7 +9,10 @@ import { Input } from "./shadcn/input";
 
 type InputProps = ComponentProps<typeof Input>;
 
-export type CmBackedPosterPxInputProps = Omit<InputProps, "onChange" | "onKeyDown" | "type" | "value"> & {
+export type CmBackedPosterPxInputProps = Omit<
+  InputProps,
+  "onChange" | "onKeyDown" | "onNumberStep" | "type" | "value"
+> & {
   /** Poster px shown as cm; `null` when multiple selection has mixed values. */
   px: null | number;
   /**
@@ -103,6 +106,31 @@ export const CmBackedPosterPxInput = ({
     [onKeyDown],
   );
 
+  const handleNumberStep = useCallback(
+    (direction: "down" | "up") => {
+      if (!onKeyDown) {
+        return false;
+      }
+
+      const handled =
+        onKeyDown({
+          altKey: false,
+          ctrlKey: false,
+          key: direction === "up" ? "ArrowUp" : "ArrowDown",
+          metaKey: false,
+          preventDefault() {},
+          shiftKey: false,
+        } as KeyboardEvent<HTMLInputElement>) === true;
+
+      if (handled) {
+        setDraft(null);
+      }
+
+      return handled;
+    },
+    [onKeyDown],
+  );
+
   return (
     <Input
       {...rest}
@@ -112,6 +140,7 @@ export const CmBackedPosterPxInput = ({
       onChange={handleChange}
       onFocus={handleFocus}
       onKeyDown={handleKeyDown}
+      onNumberStep={onKeyDown ? handleNumberStep : undefined}
       placeholder={px === null ? mixedPlaceholder : undefined}
       step={step}
       type="number"
