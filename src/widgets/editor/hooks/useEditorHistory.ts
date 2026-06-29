@@ -1,6 +1,7 @@
 import { type RefObject, useCallback, useRef, useState } from "react";
 
 import { type EditorAction, type EditorProject, type EditorState } from "@/entities/project";
+import { editorReducer } from "@/entities/project/editor/reducer";
 
 const MERGE_HISTORY_MS = 450;
 
@@ -18,6 +19,46 @@ const HISTORY_RECORDING_ACTION_TYPES = new Set<EditorAction["type"]>([
   "moveElementLayerOrder",
   "patchProjectMeta",
 ]);
+
+const MERGE_COALESCE_ACTION_TYPES = new Set<EditorAction["type"]>(["setProjectField", "updateConfig", "updateElement"]);
+
+function isReducerNoOp(state: EditorState, action: EditorAction): boolean {
+  return editorReducer(state, action) === state;
+}
+
+function shouldPushHistorySnapshot(action: EditorAction, mergeCoalesceUntilRef: RefObject<number>): boolean {
+  if (action.type === "moveElement" || action.type === "moveElements") {
+    return false;
+  }
+
+  if (!MERGE_COALESCE_ACTION_TYPES.has(action.type)) {
+    return true;
+  }
+
+  const now = Date.now();
+
+  if (now < mergeCoalesceUntilRef.current) {
+    return false;
+  }
+
+  mergeCoalesceUntilRef.current = now + MERGE_HISTORY_MS;
+
+  return true;
+}
+
+function pushHistorySnapshot(
+  state: EditorState,
+  pastRef: RefObject<HistorySnapshot[]>,
+  futureRef: RefObject<HistorySnapshot[]>,
+  syncHistoryHud: () => void,
+): void {
+  pastRef.current.push({
+    project: structuredClone(state.project),
+    selectedElementIds: [...state.selectedElementIds],
+  });
+  futureRef.current = [];
+  syncHistoryHud();
+}
 
 interface HistorySnapshot {
   project: EditorProject;
@@ -75,35 +116,12 @@ export function useEditorHistory({ stateRef, dispatchRaw }: EditorHistoryParams)
 
       const recordsHistory = HISTORY_RECORDING_ACTION_TYPES.has(action.type);
 
-      if (recordsHistory) {
-        let shouldPush = true;
+      if (recordsHistory && isReducerNoOp(stateRef.current, action)) {
+        return;
+      }
 
-        if (action.type === "moveElement" || action.type === "moveElements") {
-          shouldPush = false;
-        } else if (
-          action.type === "updateElement" ||
-          action.type === "updateConfig" ||
-          action.type === "setProjectField"
-        ) {
-          const now = Date.now();
-
-          if (now < mergeCoalesceUntilRef.current) {
-            shouldPush = false;
-          } else {
-            mergeCoalesceUntilRef.current = now + MERGE_HISTORY_MS;
-          }
-        }
-
-        if (shouldPush) {
-          const s = stateRef.current;
-
-          pastRef.current.push({
-            project: structuredClone(s.project),
-            selectedElementIds: [...s.selectedElementIds],
-          });
-          futureRef.current = [];
-          syncHistoryHud();
-        }
+      if (recordsHistory && shouldPushHistorySnapshot(action, mergeCoalesceUntilRef)) {
+        pushHistorySnapshot(stateRef.current, pastRef, futureRef, syncHistoryHud);
       }
 
       dispatchRaw(action);

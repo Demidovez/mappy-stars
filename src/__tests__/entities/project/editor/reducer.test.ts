@@ -101,6 +101,19 @@ describe("editorReducer", () => {
       expect(next.project.backgroundColor).toBe("#ff0000");
       expect(next.isDirty).toBe(true);
     });
+
+    it("is a no-op when the field value is unchanged", () => {
+      const state = createInitialEditorState(mockProject({ backgroundColor: "#0F172A" }));
+
+      const next = editorReducer(state, {
+        type: "setProjectField",
+        field: "backgroundColor",
+        value: "#0f172a",
+      });
+
+      expect(next).toBe(state);
+      expect(next.isDirty).toBe(false);
+    });
   });
 
   describe("setPosterCanvasSize action", () => {
@@ -146,6 +159,19 @@ describe("editorReducer", () => {
 
       expect(el?.name).toBe("Updated Layer");
       expect(next.isDirty).toBe(true);
+    });
+
+    it("is a no-op when the patch does not change the element", () => {
+      const project = mockProject({ elements: [mockElement({ id: "e1", name: "Same" })] });
+      const state = createInitialEditorState(project);
+
+      const next = editorReducer(state, {
+        type: "updateElement",
+        elementId: "e1",
+        patch: { name: "Same" },
+      });
+
+      expect(next).toBe(state);
     });
   });
 
