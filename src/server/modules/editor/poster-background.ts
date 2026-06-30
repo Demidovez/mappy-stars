@@ -1,3 +1,5 @@
+import { isValidAppwriteId } from "@/server/http/uuid";
+
 export const POSTER_BACKGROUND_OBJECT_FITS = ["cover", "contain", "fill"] as const;
 export type PosterBackgroundObjectFit = (typeof POSTER_BACKGROUND_OBJECT_FITS)[number];
 
@@ -55,9 +57,7 @@ export function normalizePosterBackgroundUserImageId(value: unknown): null | str
     return null;
   }
 
-  const uuidOk = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(trimmed) && trimmed.length === 36;
-
-  return uuidOk ? trimmed : null;
+  return isValidAppwriteId(trimmed) ? trimmed : null;
 }
 
 export function normalizePosterBackgroundObjectFit(value: unknown): PosterBackgroundObjectFit {

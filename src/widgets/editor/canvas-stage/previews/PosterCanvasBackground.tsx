@@ -32,7 +32,7 @@ export const PosterCanvasBackground = ({
     // eslint-disable-next-line @next/next/no-img-element -- object/data URL from an authorized fetch; next/image can't optimize it
     <img
       alt=""
-      className="pointer-events-none absolute inset-0 z-1 size-full max-h-none max-w-none select-none"
+      className="pointer-events-none absolute inset-0 z-0 size-full max-h-none max-w-none select-none"
       src={url}
       style={{
         objectFit: cssObjectFit,

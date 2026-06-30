@@ -96,6 +96,18 @@ export function normalizeColorString(input: string, fallback: string): string {
   return formatHexColor(p.r, p.g, p.b, p.a);
 }
 
+/** True when both strings parse as the same RGBA hex (case / # / alpha form agnostic). */
+export function hexColorsEqual(a: string, b: string): boolean {
+  const pa = parseHexColor(a);
+  const pb = parseHexColor(b);
+
+  if (!pa || !pb) {
+    return a === b;
+  }
+
+  return formatHexColor(pa.r, pa.g, pa.b, pa.a) === formatHexColor(pb.r, pb.g, pb.b, pb.a);
+}
+
 /** Default editor selection accent (`#2198ed`). */
 export const EDITOR_SELECTION_ACCENT_RGB = {
   r: 33,

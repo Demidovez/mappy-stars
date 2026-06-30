@@ -11,6 +11,14 @@ import {
   LAYER_ORDER_DRAG_Z_STEP_POSTER,
 } from "./constants";
 
+/** Poster fill + background image use z-index 0 on the canvas stage. */
+export const POSTER_CANVAS_BACKGROUND_Z_INDEX = 0;
+
+/** Maps stack depth to a z-index strictly above {@link POSTER_CANVAS_BACKGROUND_Z_INDEX}. */
+export function canvasLayerZIndex(depthIndex: number): number {
+  return POSTER_CANVAS_BACKGROUND_Z_INDEX + 1 + Math.max(0, depthIndex);
+}
+
 export function selectionChromePadForElement(element: EditorElement): {
   padX: number;
   padY: number;
@@ -45,7 +53,8 @@ export function layerOuterFramePlacementStyle(
     layerOrderDragPreview && layerOrderDragActiveId !== null && element.id === layerOrderDragActiveId;
 
   const depthIndex = isActiveDragTarget ? stackIndex : (committedVisibleStackIndexById.get(element.id) ?? 0);
-  const zLiftPx = depthIndex * LAYER_ORDER_DRAG_Z_STEP_POSTER * zoom;
+  const stackDepth = Math.max(0, depthIndex);
+  const zLiftPx = stackDepth * LAYER_ORDER_DRAG_Z_STEP_POSTER * zoom;
 
   const layerTransform = layerOrderDragPreview
     ? `translateZ(${zLiftPx}px) rotate(${element.rotation}deg)`
@@ -56,6 +65,7 @@ export function layerOuterFramePlacementStyle(
     top: `${element.y * zoom}px`,
     width: `${element.width * zoom}px`,
     height: `${element.height * zoom}px`,
+    zIndex: canvasLayerZIndex(depthIndex),
     transform: layerTransform,
     transformOrigin: "center",
     ...(layerOrderDragPreview ? { filter: LAYER_ORDER_DRAG_LAYER_DROP_SHADOW } : {}),

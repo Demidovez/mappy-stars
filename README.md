@@ -92,7 +92,7 @@ The full list is in [`.env.example`](.env.example). Key ones:
 | `NEXT_PUBLIC_API_URL`                          | client‑side API base (empty = relative `/api`)             |
 | `NEXT_PUBLIC_EDITOR_AUTOSAVE_DEBOUNCE_SECONDS` | editor autosave debounce                                   |
 | `EXPORT_MAX_WIDTH`, `EXPORT_MAX_HEIGHT`        | export size limits (px)                                    |
-| `CREDITS_EXPORT_COST`                          | credits debited per poster export (default 100)            |
+| `CREDITS_EXPORT_COST`                          | credits debited per poster export (default 200)            |
 | `STAR_MAP_ASSETS_DIR`                          | override for the map engine assets path                    |
 
 ---

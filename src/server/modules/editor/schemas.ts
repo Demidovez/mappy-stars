@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { isValidAppwriteId } from "@/server/http/uuid";
+
 import { POSTER_BACKGROUND_OBJECT_FITS, POSTER_BACKGROUND_OBJECT_POSITIONS } from "./poster-background";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -7,12 +9,12 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 /** class-validator @IsHexColor accepts #RGB/#RGBA/#RRGGBB/#RRGGBBAA with optional `#`. */
 export const hexColor = z.string().regex(/^#?([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i);
 
-/** Mirrors ValidateIf + @IsUUID: only enforce uuid when a non-empty string is provided. */
+/** User gallery row ids are Appwrite `ID.unique()` values; allow null/empty to clear the background. */
 export const optionalBgImageId = z
   .union([z.null(), z.string()])
   .optional()
-  .refine((v) => v === null || v === undefined || v.trim() === "" || UUID_RE.test(v), {
-    message: "posterBackgroundUserImageId must be a UUID",
+  .refine((v) => v === null || v === undefined || v.trim() === "" || isValidAppwriteId(v), {
+    message: "posterBackgroundUserImageId must be a valid image id",
   });
 
 export const projectElementInputSchema = z

@@ -4,18 +4,20 @@ import { useCallback, useState } from "react";
 
 import { UserImageGalleryDialog } from "@/features/user-image-gallery";
 import { useLocale } from "@/shared/lib/i18n";
-import { POSTER_BACKGROUND_OBJECT_FITS, POSTER_BACKGROUND_OBJECT_POSITIONS } from "@/shared/lib/poster-background";
+import { POSTER_BACKGROUND_OBJECT_FITS } from "@/shared/lib/poster-background";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
 import { compactPrimaryButtonClass, PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
 
+import { ObjectPositionPicker } from "../ui/ObjectPositionPicker";
 import { InspectorImageFieldRow } from "../user-image/InspectorImageFieldRow";
 import { UserImageInspectorNameBar } from "../user-image/UserImageInspectorNameBar";
 import { UserImageInspectorSwatch } from "../user-image/UserImageInspectorSwatch";
-import { posterBackgroundFitTranslationKey, posterBackgroundPositionTranslationKey } from "../utils/poster-labels";
+import { posterBackgroundFitTranslationKey } from "../utils/poster-labels";
 
 import type { ImageElement } from "@/entities/project";
 import type { ApiUser } from "@/shared/api/types";
+import type { PosterBackgroundObjectPosition } from "@/shared/lib/poster-background";
 
 type ImageFieldsProps = {
   element: ImageElement;
@@ -53,7 +55,7 @@ export const ImageFields = ({ element, user, onConfigChange }: ImageFieldsProps)
   );
 
   const handleObjectPositionChange = useCallback(
-    (v: string) => {
+    (v: PosterBackgroundObjectPosition) => {
       onConfigChange(element.id, {
         objectPosition: v,
       });
@@ -129,18 +131,7 @@ export const ImageFields = ({ element, user, onConfigChange }: ImageFieldsProps)
       {fit !== "fill" ? (
         <div className="flex flex-col gap-1.5">
           <Label className="text-xs text-muted-foreground">{t("posterBackgroundPositionLabel")}</Label>
-          <Select disabled={!hasImage} onValueChange={handleObjectPositionChange} value={position}>
-            <SelectTrigger className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="start" avoidCollisions={false} position="popper" side="bottom" sideOffset={4}>
-              {POSTER_BACKGROUND_OBJECT_POSITIONS.map((p) => (
-                <SelectItem key={p} value={p}>
-                  {t(posterBackgroundPositionTranslationKey(p))}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <ObjectPositionPicker disabled={!hasImage} onValueChange={handleObjectPositionChange} value={position} />
         </div>
       ) : null}
 

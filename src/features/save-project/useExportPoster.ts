@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { createExportJob, downloadExportJob } from "@/shared/api";
+import { exportProjectPoster } from "@/shared/api";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
@@ -15,9 +15,7 @@ export function useExportPoster(onExported?: () => void) {
     setIsExporting(true);
 
     try {
-      const job = await createExportJob(projectId, format);
-
-      await downloadExportJob(job.id, `poster-${projectId}.${format}`);
+      await exportProjectPoster(projectId, format, `poster-${projectId}.${format}`);
       trackUmamiEvent("export_complete", { format });
       onExported?.();
     } catch (error) {

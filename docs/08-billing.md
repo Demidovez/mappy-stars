@@ -24,7 +24,7 @@ Defined in `credits-config.ts` (reads `CREDITS_EXPORT_COST` from env), exposed v
 | Signup (FREE)   | —     | 500                         |
 | Plus (one-time) | $19   | 5000                        |
 | Top-up unit     | $4    | 1000 per pack (1–100 packs) |
-| Export          | —     | 100 debited per job         |
+| Export          | —     | 200 debited per job         |
 
 ## Endpoints
 

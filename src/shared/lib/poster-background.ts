@@ -14,6 +14,13 @@ export const POSTER_BACKGROUND_OBJECT_POSITIONS = [
 ] as const;
 export type PosterBackgroundObjectPosition = (typeof POSTER_BACKGROUND_OBJECT_POSITIONS)[number];
 
+/** 3×3 grid order for object-position pickers (row-major, top-to-bottom). */
+export const POSTER_BACKGROUND_OBJECT_POSITION_GRID: ReadonlyArray<readonly PosterBackgroundObjectPosition[]> = [
+  ["topLeft", "top", "topRight"],
+  ["left", "center", "right"],
+  ["bottomLeft", "bottom", "bottomRight"],
+] as const;
+
 /** Maps poster anchor to CSS `object-position` (pairs with `object-fit`). */
 export function posterBackgroundCssObjectPosition(position: PosterBackgroundObjectPosition): string {
   switch (position) {

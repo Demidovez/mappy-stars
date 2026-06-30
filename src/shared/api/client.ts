@@ -6,7 +6,6 @@ import {
   type ApiUser,
   type AuthResponse,
   type EditorProject,
-  type ExportJob,
   type OtpSendResponse,
   type ProjectSummary,
   type UserImageSummary,
@@ -398,18 +397,20 @@ export async function purchaseCheckout(payload: {
   });
 }
 
-export async function createExportJob(projectId: string, format: "pdf" | "png") {
-  return authorizedJsonRequest<ExportJob>(`/exports/projects/${projectId}/jobs`, {
-    method: "POST",
+export async function exportProjectPoster(projectId: string, format: "pdf" | "png", fileName: string) {
+  const response = await authorizedFetch(`${API_BASE_URL}/exports/projects/${projectId}/jobs`, {
     body: JSON.stringify({ format }),
+    cache: "no-store",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    method: "POST",
   });
-}
-
-export async function downloadExportJob(jobId: string, fileName: string) {
-  const response = await authorizedFetch(`${API_BASE_URL}/exports/jobs/${jobId}/download`, { method: "GET" });
 
   if (!response.ok) {
-    throw new Error("Failed to download export");
+    const body = await parseJsonBody(response);
+
+    throw new ApiRequestError(toErrorMessage(body, "Export failed"), response.status, body);
   }
 
   const blob = await response.blob();

@@ -1,3 +1,4 @@
+import { hexColorsEqual } from "@/shared/lib/color";
 import { defaultPosterBackgroundFields } from "@/shared/lib/poster-background";
 
 import { type EditorElement, type EditorProject, type ElementType } from "../types";
@@ -14,6 +15,32 @@ import {
 import type { Locale } from "@/shared/lib/i18n/dictionaries";
 
 const CANVAS_FRAME = "canvas-frame";
+
+function isColorConfigKey(key: string): boolean {
+  return key === "color" || key.endsWith("Color");
+}
+
+function configPatchValueEqual(key: string, current: unknown, next: unknown): boolean {
+  if (typeof current === "string" && typeof next === "string" && isColorConfigKey(key)) {
+    return hexColorsEqual(current, next);
+  }
+
+  return Object.is(current, next);
+}
+
+function projectFieldValueEqual(field: string, current: unknown, next: unknown): boolean {
+  if (field === "backgroundColor" && typeof current === "string" && typeof next === "string") {
+    return hexColorsEqual(current, next);
+  }
+
+  return Object.is(current, next);
+}
+
+function elementPatchIsNoOp(element: EditorElement, patch: Partial<EditorElement>): boolean {
+  return Object.entries(patch).every(([key, next]) =>
+    Object.is((element as unknown as Record<string, unknown>)[key], next),
+  );
+}
 
 export interface EditorState {
   isDirty: boolean;
@@ -154,6 +181,10 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       };
 
     case "setProjectField": {
+      if (projectFieldValueEqual(action.field, state.project[action.field], action.value)) {
+        return state;
+      }
+
       const nextProject = {
         ...state.project,
         [action.field]: action.value,
@@ -182,6 +213,10 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       const nextH = Math.round(action.posterHeight);
 
       if (!Number.isFinite(nextW) || !Number.isFinite(nextH) || nextW <= 0 || nextH <= 0) {
+        return state;
+      }
+
+      if (nextW === state.project.posterWidth && nextH === state.project.posterHeight) {
         return state;
       }
 
@@ -284,7 +319,13 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       };
     }
 
-    case "updateElement":
+    case "updateElement": {
+      const element = state.project.elements.find((e) => e.id === action.elementId);
+
+      if (!element || elementPatchIsNoOp(element, action.patch)) {
+        return state;
+      }
+
       return {
         ...state,
         isDirty: true,
@@ -311,7 +352,15 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
           }),
         },
       };
-    case "resizeElement":
+    }
+
+    case "resizeElement": {
+      const element = state.project.elements.find((e) => e.id === action.elementId);
+
+      if (!element || elementPatchIsNoOp(element, action.patch)) {
+        return state;
+      }
+
       return {
         ...state,
         isDirty: true,
@@ -338,7 +387,26 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
           }),
         },
       };
-    case "updateConfig":
+    }
+
+    case "updateConfig": {
+      const element = state.project.elements.find((e) => e.id === action.elementId);
+
+      if (!element) {
+        return state;
+      }
+
+      const patchEntries = Object.entries(action.patch);
+
+      if (
+        patchEntries.length > 0 &&
+        patchEntries.every(([key, next]) =>
+          configPatchValueEqual(key, (element.config as unknown as Record<string, unknown>)[key], next),
+        )
+      ) {
+        return state;
+      }
+
       return {
         ...state,
         isDirty: true,
@@ -357,7 +425,15 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
           ),
         },
       };
-    case "moveElement":
+    }
+
+    case "moveElement": {
+      const element = state.project.elements.find((e) => e.id === action.elementId);
+
+      if (!element || element.type === CANVAS_FRAME || (element.x === action.x && element.y === action.y)) {
+        return state;
+      }
+
       return {
         ...state,
         isDirty: true,
@@ -380,9 +456,24 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
           }),
         },
       };
+    }
 
     case "moveElements": {
       const moveMap = new Map(action.moves.map((m) => [m.elementId, m] as const));
+
+      const hasPositionChange = state.project.elements.some((element) => {
+        const m = moveMap.get(element.id);
+
+        if (!m || element.type === CANVAS_FRAME) {
+          return false;
+        }
+
+        return element.x !== m.x || element.y !== m.y;
+      });
+
+      if (!hasPositionChange) {
+        return state;
+      }
 
       return {
         ...state,
@@ -480,7 +571,17 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         isDirty: false,
         lastSavedAt: new Date().toISOString(),
       };
-    case "patchProjectMeta":
+
+    case "patchProjectMeta": {
+      const patchEntries = Object.entries(action.patch);
+
+      if (
+        patchEntries.length > 0 &&
+        patchEntries.every(([key, next]) => Object.is((state.project as unknown as Record<string, unknown>)[key], next))
+      ) {
+        return state;
+      }
+
       return {
         ...state,
         isDirty: true,
@@ -489,6 +590,8 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
           ...action.patch,
         },
       };
+    }
+
     default:
       return state;
   }

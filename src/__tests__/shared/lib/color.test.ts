@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   formatHexColor,
+  hexColorsEqual,
   isPosterBackgroundSimilarToEditorSelectionAccent,
   normalizeColorString,
   parseHexColor,
@@ -73,6 +74,26 @@ describe("formatHexColor", () => {
 
   it("pads single-digit hex components", () => {
     expect(formatHexColor(0, 0, 0, 1)).toBe("#000000");
+  });
+});
+
+describe("hexColorsEqual", () => {
+  it("treats case and missing # as equal", () => {
+    expect(hexColorsEqual("#0F172A", "0f172a")).toBe(true);
+    expect(hexColorsEqual("#ff0000", "#FF0000")).toBe(true);
+  });
+
+  it("treats opaque 6-digit and 8-digit forms as equal", () => {
+    expect(hexColorsEqual("#ff0000", "#ff0000ff")).toBe(true);
+  });
+
+  it("returns false for different colors", () => {
+    expect(hexColorsEqual("#0F172A", "#0F172B")).toBe(false);
+  });
+
+  it("falls back to string equality for non-hex values", () => {
+    expect(hexColorsEqual("not-a-color", "not-a-color")).toBe(true);
+    expect(hexColorsEqual("not-a-color", "other")).toBe(false);
   });
 });
 

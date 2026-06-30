@@ -1,19 +1,20 @@
-import { Eye, EyeOff } from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { UserImageGalleryDialog } from "@/features/user-image-gallery";
 import { useLocale } from "@/shared/lib/i18n";
-import { POSTER_BACKGROUND_OBJECT_FITS, POSTER_BACKGROUND_OBJECT_POSITIONS } from "@/shared/lib/poster-background";
-import { Button, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
+import { POSTER_BACKGROUND_OBJECT_FITS } from "@/shared/lib/poster-background";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
 import { compactPrimaryButtonClass, PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
 
 import { Field } from "./ui/Field";
+import { ObjectPositionPicker } from "./ui/ObjectPositionPicker";
 import { UserImageInspectorNameBar } from "./user-image/UserImageInspectorNameBar";
 import { UserImageInspectorSwatch } from "./user-image/UserImageInspectorSwatch";
-import { posterBackgroundFitTranslationKey, posterBackgroundPositionTranslationKey } from "./utils/poster-labels";
+import { posterBackgroundFitTranslationKey } from "./utils/poster-labels";
 
 import type { EditorProject } from "@/entities/project";
 import type { ApiUser } from "@/shared/api";
+import type { PosterBackgroundObjectPosition } from "@/shared/lib/poster-background";
 
 export type PosterProjectField = keyof Pick<
   EditorProject,
@@ -41,10 +42,6 @@ export const InspectorPosterBackgroundFields = ({
   const [posterBackgroundGalleryOpen, setPosterBackgroundGalleryOpen] = useState(false);
   const hasPosterBackgroundImage = Boolean(project.posterBackgroundUserImageId?.trim());
 
-  const handleToggleVisibility = useCallback(() => {
-    onProjectFieldChange("posterBackgroundImageVisible", !(project.posterBackgroundImageVisible !== false));
-  }, [onProjectFieldChange, project.posterBackgroundImageVisible]);
-
   const handleOpenGallery = useCallback(() => {
     setPosterBackgroundGalleryOpen(true);
   }, []);
@@ -62,7 +59,7 @@ export const InspectorPosterBackgroundFields = ({
   );
 
   const handleObjectPositionChange = useCallback(
-    (v: string) => {
+    (v: PosterBackgroundObjectPosition) => {
       onProjectFieldChange("posterBackgroundObjectPosition", v);
     },
     [onProjectFieldChange],
@@ -78,32 +75,7 @@ export const InspectorPosterBackgroundFields = ({
 
   return (
     <>
-      <Field
-        label={t("posterBackgroundImageLabel")}
-        labelEnd={
-          hasPosterBackgroundImage ? (
-            <Button
-              aria-label={
-                project.posterBackgroundImageVisible !== false
-                  ? t("posterBackgroundImageVisibilityAriaHide")
-                  : t("posterBackgroundImageVisibilityAriaShow")
-              }
-              aria-pressed={project.posterBackgroundImageVisible !== false}
-              className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
-              onClick={handleToggleVisibility}
-              size="icon"
-              type="button"
-              variant="ghost"
-            >
-              {project.posterBackgroundImageVisible !== false ? (
-                <Eye aria-hidden className="size-4" />
-              ) : (
-                <EyeOff aria-hidden className="size-4" />
-              )}
-            </Button>
-          ) : null
-        }
-      >
+      <Field label={t("posterBackgroundImageLabel")}>
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
             <UserImageInspectorSwatch
@@ -162,22 +134,11 @@ export const InspectorPosterBackgroundFields = ({
 
       {project.posterBackgroundObjectFit !== "fill" ? (
         <Field label={t("posterBackgroundPositionLabel")}>
-          <Select
+          <ObjectPositionPicker
             disabled={!hasPosterBackgroundImage}
             onValueChange={handleObjectPositionChange}
             value={project.posterBackgroundObjectPosition}
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="start" avoidCollisions={false} position="popper" side="bottom" sideOffset={4}>
-              {POSTER_BACKGROUND_OBJECT_POSITIONS.map((position) => (
-                <SelectItem key={position} value={position}>
-                  {t(posterBackgroundPositionTranslationKey(position))}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          />
         </Field>
       ) : null}
 

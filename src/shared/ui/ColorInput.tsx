@@ -5,7 +5,7 @@ import { Color } from "react-beautiful-color";
 import { createPortal } from "react-dom";
 
 import { useColorPickerPopover } from "../hooks/useColorPickerPopover";
-import { formatHexColor, parseHexColor } from "../lib/color";
+import { formatHexColor, hexColorsEqual, parseHexColor } from "../lib/color";
 import { useLocale } from "../lib/i18n";
 import { cn } from "../lib/utils";
 import { FALLBACK, rgbToHexDigits } from "../utils/color-input-utils";
@@ -81,8 +81,12 @@ export const ColorInput = ({
       return;
     }
 
-    onChangeRef.current(formatHexColor(parsed.r, parsed.g, parsed.b, 1));
-  }, [hideOpacity, parsed.a, parsed.r, parsed.g, parsed.b]);
+    const next = formatHexColor(parsed.r, parsed.g, parsed.b, 1);
+
+    if (!hexColorsEqual(next, value)) {
+      onChangeRef.current(next);
+    }
+  }, [hideOpacity, parsed.a, parsed.r, parsed.g, parsed.b, value]);
 
   const commitHex = useCallback(
     (digits: string) => {
@@ -98,10 +102,15 @@ export const ColorInput = ({
       const r = parseInt(upper.slice(0, 2), 16);
       const g = parseInt(upper.slice(2, 4), 16);
       const b = parseInt(upper.slice(4, 6), 16);
+      const next = formatHexColor(r, g, b, hideOpacity ? 1 : parsed.a);
 
-      onChangeRef.current(formatHexColor(r, g, b, hideOpacity ? 1 : parsed.a));
+      if (hexColorsEqual(next, value)) {
+        return;
+      }
+
+      onChangeRef.current(next);
     },
-    [hideOpacity, parsed.a],
+    [hideOpacity, parsed.a, value],
   );
 
   const handleHexBlur = useCallback(() => {
@@ -134,10 +143,15 @@ export const ColorInput = ({
       setPickerColor(next);
 
       const { r, g, b } = next.getRgb();
+      const formatted = formatHexColor(r, g, b, hideOpacity ? 1 : pickerAlphaRef.current);
 
-      onChangeRef.current(formatHexColor(r, g, b, hideOpacity ? 1 : pickerAlphaRef.current));
+      if (hexColorsEqual(formatted, value)) {
+        return;
+      }
+
+      onChangeRef.current(formatted);
     },
-    [hideOpacity],
+    [hideOpacity, value],
   );
 
   const openPicker = useCallback(() => {
@@ -191,9 +205,15 @@ export const ColorInput = ({
         return;
       }
 
-      onChangeRef.current(formatHexColor(parsed.r, parsed.g, parsed.b, next / 100));
+      const formatted = formatHexColor(parsed.r, parsed.g, parsed.b, next / 100);
+
+      if (hexColorsEqual(formatted, value)) {
+        return;
+      }
+
+      onChangeRef.current(formatted);
     },
-    [parsed.r, parsed.g, parsed.b],
+    [parsed.r, parsed.g, parsed.b, value],
   );
 
   const pickerPanel =

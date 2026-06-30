@@ -26,7 +26,7 @@ export const StarMapBoolCheckbox = ({ label, checked, onCheckedChange }: StarMap
     <div className="flex items-center space-x-2">
       <Checkbox checked={checked} id={inputId} onCheckedChange={handleCheckedChange} />
       <Label
-        className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+        className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
         htmlFor={inputId}
       >
         {label}
