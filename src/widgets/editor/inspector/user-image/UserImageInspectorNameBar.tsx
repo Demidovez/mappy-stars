@@ -4,6 +4,7 @@ import { Loader2Icon, Trash2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { listUserImages } from "@/shared/api";
+import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui";
 
 import {
@@ -11,6 +12,8 @@ import {
   userImageDisplayFileLabelFromSummary,
   userImageFileNameWithExt,
 } from "../utils/user-image-file-name";
+
+import { USER_IMAGE_INSPECTOR_ICON_BUTTON_CLASS } from "./user-image-inspector-styles";
 
 type UserImageInspectorNameBarProps = {
   canFetch: boolean;
@@ -130,7 +133,10 @@ export const UserImageInspectorNameBar = ({
       </span>
       <Button
         aria-label={t(removeAriaKey)}
-        className="size-8 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+        className={cn(
+          USER_IMAGE_INSPECTOR_ICON_BUTTON_CLASS,
+          "size-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive",
+        )}
         onClick={onRemove}
         size="icon"
         type="button"

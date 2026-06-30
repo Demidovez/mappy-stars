@@ -1,5 +1,3 @@
-import { NextResponse } from "next/server";
-
 import { assertEmailVerified } from "@/server/http/auth";
 import { withErrorHandling } from "@/server/http/errors";
 import { parseJson } from "@/server/http/validate";
@@ -16,6 +14,12 @@ export const POST = withErrorHandling(async (req: Request, ctx: Ctx) => {
   const user = await assertEmailVerified(req);
   const { projectId } = await ctx.params;
   const dto = await parseJson(req, createExportSchema);
+  const { artifact } = await createJob(user.userId, projectId, dto.format);
 
-  return NextResponse.json(await createJob(user.userId, projectId, dto.format));
+  return new Response(new Uint8Array(artifact.buffer), {
+    headers: {
+      "Content-Disposition": `attachment; filename="${artifact.fileName}"`,
+      "Content-Type": artifact.mimeType,
+    },
+  });
 });

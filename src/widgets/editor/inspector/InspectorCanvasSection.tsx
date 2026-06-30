@@ -6,6 +6,7 @@ import { ColorInput } from "@/shared/ui";
 import { InspectorPosterBackgroundFields, type PosterProjectField } from "./InspectorPosterBackgroundFields";
 import { InspectorPosterSizeFields } from "./InspectorPosterSizeFields";
 import { InspectorSectionCard } from "./InspectorSectionCard";
+import { PosterBackgroundVisibilityButton } from "./PosterBackgroundVisibilityButton";
 import { useInspectorColorPickerSession } from "./ui/InspectorColorPickerSessionProvider";
 
 import type { EditorProject } from "@/entities/project";
@@ -34,13 +35,29 @@ export const InspectorCanvasSection = ({
     [onProjectFieldChange],
   );
 
+  const hasPosterBackgroundImage = Boolean(project.posterBackgroundUserImageId?.trim());
+  const posterBackgroundImageVisible = project.posterBackgroundImageVisible !== false;
+
+  const handleTogglePosterBackgroundVisibility = useCallback(() => {
+    onProjectFieldChange("posterBackgroundImageVisible", !posterBackgroundImageVisible);
+  }, [onProjectFieldChange, posterBackgroundImageVisible]);
+
   return (
     <>
       <InspectorSectionCard title={t("posterSizePresetLabel")}>
         <InspectorPosterSizeFields onPosterCanvasSizeChange={onPosterCanvasSizeChange} project={project} />
       </InspectorSectionCard>
 
-      <InspectorSectionCard title={t("posterBackgroundImageLabel")}>
+      <InspectorSectionCard
+        title={t("posterBackgroundImageLabel")}
+        titleEnd={
+          <PosterBackgroundVisibilityButton
+            hasImage={hasPosterBackgroundImage}
+            onToggle={handleTogglePosterBackgroundVisibility}
+            visible={posterBackgroundImageVisible}
+          />
+        }
+      >
         <InspectorPosterBackgroundFields onProjectFieldChange={onProjectFieldChange} project={project} user={user} />
       </InspectorSectionCard>
 

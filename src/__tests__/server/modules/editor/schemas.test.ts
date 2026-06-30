@@ -44,8 +44,14 @@ describe("optionalBgImageId", () => {
     expect(result.success).toBe(true);
   });
 
-  it("rejects invalid UUID string", () => {
-    const result = optionalBgImageId.safeParse("not-a-uuid");
+  it("accepts Appwrite gallery image id", () => {
+    const result = optionalBgImageId.safeParse("674a1b2c00123456789ab");
+
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects invalid image id string", () => {
+    const result = optionalBgImageId.safeParse("not-a-valid-id!");
 
     expect(result.success).toBe(false);
   });

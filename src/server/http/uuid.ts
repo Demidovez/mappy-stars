@@ -3,8 +3,13 @@ import { API_ERROR } from "@/shared/lib/i18n/error-codes";
 import { BadRequestError } from "./errors";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /** Appwrite row/file ids: up to 36 chars from [a-zA-Z0-9._-] (includes `ID.unique()` output). */
-const APPWRITE_ID_RE = /^[a-zA-Z0-9._-]{1,36}$/;
+export const APPWRITE_ID_RE = /^[a-zA-Z0-9._-]{1,36}$/;
+
+export function isValidAppwriteId(value: string): boolean {
+  return APPWRITE_ID_RE.test(value.trim());
+}
 
 /** Replaces NestJS ParseUUIDPipe (same 400 message). */
 export function parseUuidParam(value: string): string {

@@ -1,3 +1,4 @@
+import { isValidAppwriteId } from "@/server/http/uuid";
 import { ProjectElementType } from "@/server/modules/common/enums";
 import { mergeStarMapThemeDefaults } from "@/server/modules/map-theme/merge-defaults";
 
@@ -138,10 +139,9 @@ function normalizeTextConfigFields(config: Record<string, unknown>): Record<stri
 
 function normalizeImageConfigFields(config: Record<string, unknown>): Record<string, unknown> {
   const rawId = typeof config.userImageId === "string" ? config.userImageId.trim() : "";
-  const uuidOk = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(rawId) && rawId.length === 36;
 
   return {
-    userImageId: uuidOk ? rawId : "",
+    userImageId: isValidAppwriteId(rawId) ? rawId : "",
     objectFit: normalizePosterBackgroundObjectFit(config.objectFit),
     objectPosition: normalizePosterBackgroundObjectPosition(config.objectPosition),
   };

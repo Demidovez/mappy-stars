@@ -24,9 +24,9 @@ export async function generateArtifact(project: ProjectWithElements, format: Exp
 
   if (format === "png") {
     return {
+      buffer: pngBuffer,
       mimeType: "image/png",
       fileName: `${slugify(project.name)}.png`,
-      payloadBase64: pngBuffer.toString("base64"),
     };
   }
 
@@ -44,8 +44,8 @@ export async function generateArtifact(project: ProjectWithElements, format: Exp
   const pdfBuffer = Buffer.from(await pdfDocument.save());
 
   return {
+    buffer: pdfBuffer,
     mimeType: "application/pdf",
     fileName: `${slugify(project.name)}.pdf`,
-    payloadBase64: pdfBuffer.toString("base64"),
   };
 }
