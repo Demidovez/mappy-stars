@@ -71,10 +71,10 @@ export function useLayerOrderDragFit({
         return false;
       }
 
-      const next = computeFitFromViewportRect(r, project.posterWidth, project.posterHeight);
+      const next = computeFitFromViewportRect(r, project.config.width, project.config.height);
       const zoomFit = clamp(next.zoom * LAYER_ORDER_DRAG_FIT_ZOOM_FACTOR, MIN_ZOOM, MAX_ZOOM);
-      const panXFit = (r.width - project.posterWidth * zoomFit) / 2;
-      const panYFit = (r.height - project.posterHeight * zoomFit) / 2;
+      const panXFit = (r.width - project.config.width * zoomFit) / 2;
+      const panYFit = (r.height - project.config.height * zoomFit) / 2;
 
       layerOrderDragFitLatchRef.current = true;
       viewRef.current = { zoom: zoomFit, panX: panXFit, panY: panYFit };
@@ -98,8 +98,8 @@ export function useLayerOrderDragFit({
     };
   }, [
     layerOrderDragPreview,
-    project.posterHeight,
-    project.posterWidth,
+    project.config.height,
+    project.config.width,
     viewRef,
     viewportRef,
     setZoom,

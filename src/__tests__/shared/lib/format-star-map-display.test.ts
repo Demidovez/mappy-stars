@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { readStarMapSummaryFromElements } from "@/server/modules/projects/project-serializers";
 import { formatStarMapDisplayDate } from "@/shared/lib/format-star-map-display";
 
+import type { EditorElement } from "@/entities/project/types";
+
 describe("readStarMapSummaryFromElements", () => {
   it("reads date and coordinates from the first star map element", () => {
     const summary = readStarMapSummaryFromElements([
@@ -18,9 +20,14 @@ describe("readStarMapSummaryFromElements", () => {
         rotation: 0,
         locked: false,
         visible: true,
-        projectId: "project-1",
-        config: {},
-      },
+        config: {
+          text: "",
+          color: "#000000",
+          fontFamily: "Inter",
+          fontSize: 16,
+          align: "center",
+        },
+      } satisfies EditorElement,
       {
         id: "el-2",
         type: "star-map",
@@ -33,13 +40,12 @@ describe("readStarMapSummaryFromElements", () => {
         rotation: 0,
         locked: false,
         visible: true,
-        projectId: "project-1",
         config: {
           date: "2026-04-19",
           lat: 55.7558,
           lon: 37.6173,
         },
-      },
+      } as EditorElement,
     ]);
 
     expect(summary).toEqual({

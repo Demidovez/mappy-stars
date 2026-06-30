@@ -9,13 +9,14 @@ import { renderProjectSvg } from "./project-renderer";
 import { slugify } from "./svg-helpers";
 
 import type { ExportFormat } from "./schemas";
-import type { ProjectWithElements } from "./types";
+import type { ProjectRow } from "./types";
 
-export async function generateArtifact(project: ProjectWithElements, format: ExportFormat) {
+export async function generateArtifact(project: ProjectRow, format: ExportFormat) {
   const maxWidth = getEnvNumber("EXPORT_MAX_WIDTH", 100000);
   const maxHeight = getEnvNumber("EXPORT_MAX_HEIGHT", 100000);
+  const { width, height } = project.config;
 
-  if (project.posterWidth > maxWidth || project.posterHeight > maxHeight) {
+  if (width > maxWidth || height > maxHeight) {
     throw new BadRequestError(API_ERROR.EXPORT_DIMENSIONS_EXCEEDED);
   }
 
@@ -31,14 +32,14 @@ export async function generateArtifact(project: ProjectWithElements, format: Exp
   }
 
   const pdfDocument = await PDFDocument.create();
-  const page = pdfDocument.addPage([project.posterWidth, project.posterHeight]);
+  const page = pdfDocument.addPage([width, height]);
   const image = await pdfDocument.embedPng(pngBuffer);
 
   page.drawImage(image, {
     x: 0,
     y: 0,
-    width: project.posterWidth,
-    height: project.posterHeight,
+    width,
+    height,
   });
 
   const pdfBuffer = Buffer.from(await pdfDocument.save());

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { ProjectElementType } from "@/server/modules/common/enums";
 import { mergeStarMapThemeDefaults } from "@/server/modules/map-theme/merge-defaults";
+import { DEFAULT_DIVIDER_PATTERN } from "@/shared/lib/divider-line-style";
 
 import { dividerStrokeColorForCanvas, starMapContrastColorsFromPosterBackground } from "./contrast-colors";
 import { getElementDefaults } from "./element-defaults";
@@ -12,56 +13,85 @@ import {
   normalizePosterBackgroundObjectFit,
   normalizePosterBackgroundObjectPosition,
   normalizePosterBackgroundUserImageId,
-  type PosterBackgroundObjectFit,
-  type PosterBackgroundObjectPosition,
 } from "./poster-background";
 import { DEFAULT_NEW_PROJECT_POSTER_PX, POSTER_MAX_EDGE_PX, POSTER_MIN_EDGE_PX } from "./poster-dimensions";
 
 import type { NormalizedElement, ProjectElementInput } from "./types";
+import type { PosterBackground } from "@/entities/project/types";
 
-export interface NormalizedCanvasSettings {
-  backgroundColor: string;
-  posterBackgroundImageVisible: boolean;
-  posterBackgroundObjectFit: PosterBackgroundObjectFit;
-  posterBackgroundObjectPosition: PosterBackgroundObjectPosition;
-  posterBackgroundUserImageId: null | string;
-  posterHeight: number;
-  posterWidth: number;
+export interface NormalizedPosterCanvas {
+  background: PosterBackground;
+  height: number;
+  width: number;
 }
 
 const STARTER_LAYOUT_BASE_WIDTH = 900;
 const STARTER_LAYOUT_BASE_HEIGHT = 1200;
+
+/** @deprecated Use NormalizedPosterCanvas */
+export type NormalizedCanvasSettings = NormalizedPosterCanvas;
 
 /** Normalizes star-map element config (including `mapTheme`) for API and persistence. */
 export function normalizeStarMapElementConfig(config: Record<string, unknown>): Record<string, unknown> {
   return normalizeConfig(ProjectElementType.StarMap, config, 1000, 1000, undefined);
 }
 
+export function normalizeDimensions(input: {
+  height?: number;
+  width?: number;
+}): Pick<NormalizedPosterCanvas, "height" | "width"> {
+  return {
+    width: clamp(
+      Math.round(input.width ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterWidth),
+      POSTER_MIN_EDGE_PX,
+      POSTER_MAX_EDGE_PX,
+    ),
+    height: clamp(
+      Math.round(input.height ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterHeight),
+      POSTER_MIN_EDGE_PX,
+      POSTER_MAX_EDGE_PX,
+    ),
+  };
+}
+
+export function normalizeBackground(input: unknown): PosterBackground {
+  const record = input && typeof input === "object" ? (input as Record<string, unknown>) : {};
+
+  return {
+    color: normalizeColor(record.color, "#0f172a"),
+    imageId: normalizePosterBackgroundUserImageId(record.imageId),
+    objectFit: normalizePosterBackgroundObjectFit(record.objectFit),
+    objectPosition: normalizePosterBackgroundObjectPosition(record.objectPosition),
+    imageVisible: normalizePosterBackgroundImageVisible(record.imageVisible),
+  };
+}
+
+/** @deprecated Use normalizeDimensions + normalizeBackground */
 export function normalizeCanvasSettings(input: {
   backgroundColor?: string;
+  height?: number;
   posterBackgroundImageVisible?: unknown;
   posterBackgroundObjectFit?: unknown;
   posterBackgroundObjectPosition?: unknown;
   posterBackgroundUserImageId?: null | string;
   posterHeight?: number;
   posterWidth?: number;
-}): NormalizedCanvasSettings {
+  width?: number;
+}): NormalizedPosterCanvas {
+  const dimensions = normalizeDimensions({
+    width: input.width ?? input.posterWidth,
+    height: input.height ?? input.posterHeight,
+  });
+
   return {
-    posterWidth: clamp(
-      Math.round(input.posterWidth ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterWidth),
-      POSTER_MIN_EDGE_PX,
-      POSTER_MAX_EDGE_PX,
-    ),
-    posterHeight: clamp(
-      Math.round(input.posterHeight ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterHeight),
-      POSTER_MIN_EDGE_PX,
-      POSTER_MAX_EDGE_PX,
-    ),
-    backgroundColor: normalizeColor(input.backgroundColor, "#0f172a"),
-    posterBackgroundUserImageId: normalizePosterBackgroundUserImageId(input.posterBackgroundUserImageId),
-    posterBackgroundObjectFit: normalizePosterBackgroundObjectFit(input.posterBackgroundObjectFit),
-    posterBackgroundObjectPosition: normalizePosterBackgroundObjectPosition(input.posterBackgroundObjectPosition),
-    posterBackgroundImageVisible: normalizePosterBackgroundImageVisible(input.posterBackgroundImageVisible),
+    ...dimensions,
+    background: normalizeBackground({
+      color: input.backgroundColor,
+      imageId: input.posterBackgroundUserImageId,
+      objectFit: input.posterBackgroundObjectFit,
+      objectPosition: input.posterBackgroundObjectPosition,
+      imageVisible: input.posterBackgroundImageVisible,
+    }),
   };
 }
 
@@ -71,10 +101,10 @@ export function normalizeCanvasSettings(input: {
  */
 export function normalizeElements(
   elements: ProjectElementInput[],
-  canvas?: NormalizedCanvasSettings,
+  canvas?: NormalizedPosterCanvas,
 ): NormalizedElement[] {
-  const posterW = canvas?.posterWidth ?? POSTER_MAX_EDGE_PX;
-  const posterH = canvas?.posterHeight ?? POSTER_MAX_EDGE_PX;
+  const posterW = canvas?.width ?? POSTER_MAX_EDGE_PX;
+  const posterH = canvas?.height ?? POSTER_MAX_EDGE_PX;
   const margin = 120_000;
 
   return elements.map((element, index) => {
@@ -93,7 +123,7 @@ export function normalizeElements(
       element.config ?? defaults.config,
       posterW,
       posterH,
-      canvas?.backgroundColor,
+      canvas?.background.color,
     );
 
     if (element.type === ProjectElementType.CanvasFrame) {
@@ -130,15 +160,15 @@ export function normalizeElements(
   });
 }
 
-export function createStarterElements(canvas: NormalizedCanvasSettings): NormalizedElement[] {
+export function createStarterElements(canvas: NormalizedPosterCanvas): NormalizedElement[] {
   const w0 = STARTER_LAYOUT_BASE_WIDTH;
   const h0 = STARTER_LAYOUT_BASE_HEIGHT;
-  const sx = canvas.posterWidth / w0;
-  const sy = canvas.posterHeight / h0;
+  const sx = canvas.width / w0;
+  const sy = canvas.height / h0;
   const fontScale = Math.sqrt(sx * sy);
   const r = (n: number) => Math.round(n);
-  const { mapBackground, starColor } = starMapContrastColorsFromPosterBackground(canvas.backgroundColor);
-  const mapW = r(canvas.posterWidth * 0.7);
+  const { mapBackground, starColor } = starMapContrastColorsFromPosterBackground(canvas.background.color);
+  const mapW = r(canvas.width * 0.7);
   const mapH = mapW;
 
   return normalizeElements(
@@ -204,14 +234,15 @@ export function createStarterElements(canvas: NormalizedCanvasSettings): Normali
       {
         type: ProjectElementType.Divider,
         name: "Divider",
-        x: r(24 + Math.floor(canvas.posterWidth * (0.05 + Math.random() * 0.05))),
-        y: r(24 + Math.floor(canvas.posterHeight * (0.05 + Math.random() * 0.05))),
-        width: r(canvas.posterWidth * 0.5),
-        height: Math.max(1, r(canvas.posterWidth * 0.5 * 0.02)),
+        x: r(24 + Math.floor(canvas.width * (0.05 + Math.random() * 0.05))),
+        y: r(24 + Math.floor(canvas.height * (0.05 + Math.random() * 0.05))),
+        width: r(canvas.width * 0.5),
+        height: Math.max(1, r(canvas.width * 0.5 * 0.02)),
         config: {
-          color: dividerStrokeColorForCanvas(canvas.backgroundColor),
+          color: dividerStrokeColorForCanvas(canvas.background.color),
           lineStyle: "solid",
           opacity: 100,
+          pattern: { ...DEFAULT_DIVIDER_PATTERN },
         },
       },
       {

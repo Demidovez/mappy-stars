@@ -8,15 +8,16 @@ import * as userImagesService from "@/server/modules/user-images/user-images-ser
 import { renderElement } from "./element-renderers";
 import { escapeAttribute } from "./svg-helpers";
 
-import type { ProjectWithElements } from "./types";
+import type { ProjectRow } from "./types";
 
-async function renderPosterBackgroundLayer(project: ProjectWithElements): Promise<string> {
-  if (project.posterBackgroundImageVisible === false) {
+async function renderPosterBackgroundLayer(project: ProjectRow): Promise<string> {
+  const { background, width, height } = project.config;
+
+  if (background.imageVisible === false) {
     return "";
   }
 
-  const rawId = project.posterBackgroundUserImageId;
-  const userImageId = typeof rawId === "string" ? rawId.trim() : "";
+  const userImageId = background.imageId?.trim() ?? "";
   const ownerId = project.ownerId;
 
   if (!ownerId || !userImageId) {
@@ -29,27 +30,27 @@ async function renderPosterBackgroundLayer(project: ProjectWithElements): Promis
     return "";
   }
 
-  const fit = normalizePosterBackgroundObjectFit(project.posterBackgroundObjectFit);
-  const position = normalizePosterBackgroundObjectPosition(project.posterBackgroundObjectPosition);
+  const fit = normalizePosterBackgroundObjectFit(background.objectFit);
+  const position = normalizePosterBackgroundObjectPosition(background.objectPosition);
   const preserveAspectRatio = posterBackgroundSvgPreserveAspectRatio(fit, position);
   const href = `data:${loaded.mimeType};base64,${loaded.buffer.toString("base64")}`;
-  const w = project.posterWidth;
-  const h = project.posterHeight;
 
   return `
     <image
       x="0"
       y="0"
-      width="${w}"
-      height="${h}"
+      width="${width}"
+      height="${height}"
       href="${escapeAttribute(href)}"
       preserveAspectRatio="${escapeAttribute(preserveAspectRatio)}"
     />
   `.trim();
 }
 
-export async function renderProjectSvg(project: ProjectWithElements): Promise<string> {
-  const sortedElements = [...project.elements]
+export async function renderProjectSvg(project: ProjectRow): Promise<string> {
+  const { width, height, background, elements } = project.config;
+
+  const sortedElements = [...elements]
     .filter((element) => element.visible !== false)
     .sort((left, right) => left.layerOrder - right.layerOrder);
 
@@ -59,8 +60,8 @@ export async function renderProjectSvg(project: ProjectWithElements): Promise<st
   ]);
 
   return `
-    <svg xmlns="http://www.w3.org/2000/svg" width="${project.posterWidth}" height="${project.posterHeight}" viewBox="0 0 ${project.posterWidth} ${project.posterHeight}">
-      <rect width="100%" height="100%" fill="${escapeAttribute(project.backgroundColor)}" />
+    <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+      <rect width="100%" height="100%" fill="${escapeAttribute(background.color)}" />
       ${posterBackgroundLayer}
       ${renderedElementsParts.join("\n")}
     </svg>

@@ -37,8 +37,8 @@ export const EditorDesktopLayout = ({
   onMapRingFrameEditorChange,
   onMoveLayerOrder,
   onOpenLayerRename,
+  onBackgroundFieldChange,
   onPosterCanvasSizeChange,
-  onProjectFieldChange,
   onProjectMetaPatched,
   onRemoveLayer,
   onRenameLayer,
@@ -89,6 +89,7 @@ export const EditorDesktopLayout = ({
           isExporting={isExporting}
           key={project.id}
           mapRingFrameEditor={mapRingFrameEditor}
+          onBackgroundFieldChange={onBackgroundFieldChange}
           onBuyCredits={onBuyCredits}
           onClearSelection={onClearSelection}
           onColorPickerDismiss={onColorPickerDismiss}
@@ -101,7 +102,6 @@ export const EditorDesktopLayout = ({
           onMapRingFrameEditorChange={onMapRingFrameEditorChange}
           onOpenLayerRename={onOpenLayerRename}
           onPosterCanvasSizeChange={onPosterCanvasSizeChange}
-          onProjectFieldChange={onProjectFieldChange}
           onRemoveLayer={onRemoveLayer}
           onToggleLayerVisibility={onToggleLayerVisibility}
           project={project}

@@ -1,26 +1,13 @@
 import { normalizeStarMapConfig } from "@/shared/api/utils";
 
-import type { ProjectWithElements } from "./types";
-import type { ProjectElementRow } from "@/server/db/types";
-import type { NormalizedCanvasSettings } from "@/server/modules/editor/editor-service";
+import type { ProjectRow } from "./types";
+import type { EditorElement, EditorProject, ProjectSummary } from "@/entities/project/types";
 
 export function sortElements<T extends { layerOrder: number }>(elements: T[]): T[] {
   return [...elements].sort((a, b) => a.layerOrder - b.layerOrder);
 }
 
-export function canvasColumns(canvas: NormalizedCanvasSettings) {
-  return {
-    posterWidth: canvas.posterWidth,
-    posterHeight: canvas.posterHeight,
-    backgroundColor: canvas.backgroundColor,
-    posterBackgroundUserImageId: canvas.posterBackgroundUserImageId,
-    posterBackgroundObjectFit: canvas.posterBackgroundObjectFit,
-    posterBackgroundObjectPosition: canvas.posterBackgroundObjectPosition,
-    posterBackgroundImageVisible: canvas.posterBackgroundImageVisible,
-  };
-}
-
-export function readStarMapSummaryFromElements(elements: ProjectElementRow[]) {
+export function readStarMapSummaryFromElements(elements: EditorElement[]) {
   const starMap = elements.find((element) => element.type === "star-map");
 
   if (!starMap) {
@@ -40,47 +27,37 @@ export function readStarMapSummaryFromElements(elements: ProjectElementRow[]) {
   };
 }
 
-export function toProjectSummary(project: ProjectWithElements) {
+export function toProjectSummary(project: ProjectRow): ProjectSummary {
+  const elements = sortElements(project.config.elements);
+
   return {
     id: project.id,
     name: project.name,
-    posterWidth: project.posterWidth,
-    posterHeight: project.posterHeight,
-    backgroundColor: project.backgroundColor,
-    elementCount: project.elements.length,
-    createdAt: project.createdAt,
-    updatedAt: project.updatedAt,
-    ...readStarMapSummaryFromElements(project.elements),
+    width: project.config.width,
+    height: project.config.height,
+    backgroundColor: project.config.background.color,
+    elementCount: elements.length,
+    createdAt: project.createdAt.toISOString(),
+    updatedAt: project.updatedAt.toISOString(),
+    ...readStarMapSummaryFromElements(elements),
   };
 }
 
-export function toEditorState(project: ProjectWithElements) {
+export function toEditorState(project: ProjectRow): EditorProject {
+  const elements = sortElements(project.config.elements);
+
   return {
     id: project.id,
     name: project.name,
-    posterWidth: project.posterWidth,
-    posterHeight: project.posterHeight,
-    backgroundColor: project.backgroundColor,
-    posterBackgroundUserImageId: project.posterBackgroundUserImageId,
-    posterBackgroundObjectFit: project.posterBackgroundObjectFit,
-    posterBackgroundObjectPosition: project.posterBackgroundObjectPosition,
-    posterBackgroundImageVisible: project.posterBackgroundImageVisible !== false,
-    elements: sortElements(project.elements).map((element) => ({
-      id: element.id,
-      type: element.type,
-      name: element.name,
-      layerOrder: element.layerOrder,
-      x: element.x,
-      y: element.y,
-      width: element.width,
-      height: element.height,
-      rotation: element.rotation,
-      locked: element.locked,
-      visible: element.visible !== false,
-      projectId: project.id,
-      config: element.config,
-    })),
-    createdAt: project.createdAt,
-    updatedAt: project.updatedAt,
+    config: {
+      ...project.config,
+      elements: elements.map((element) => ({
+        ...element,
+        visible: element.visible !== false,
+        projectId: project.id,
+      })),
+    },
+    createdAt: project.createdAt.toISOString(),
+    updatedAt: project.updatedAt.toISOString(),
   };
 }

@@ -77,7 +77,7 @@ export function useElementDrag({
       const p = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
       const rawX = p.x - ds.offsetX;
       const rawY = p.y - ds.offsetY;
-      const dragged = project.elements.find((e) => e.id === ds.primaryId);
+      const dragged = project.config.elements.find((e) => e.id === ds.primaryId);
       const startPrimary = ds.initialPositions[ds.primaryId];
 
       if (!startPrimary) {
@@ -89,17 +89,17 @@ export function useElementDrag({
       let primaryX = rawX;
       let primaryY = rawY;
 
-      const pointerOnPoster = p.x >= 0 && p.x <= project.posterWidth && p.y >= 0 && p.y <= project.posterHeight;
+      const pointerOnPoster = p.x >= 0 && p.x <= project.config.width && p.y >= 0 && p.y <= project.config.height;
 
       if (dragged && pointerOnPoster) {
         const excludeDragGroup = new Set(ds.memberIds);
         const threshold = ALIGN_SNAP_SCREEN_PX / z;
 
         const { xs, ys } = buildAlignmentTargets(
-          project.elements,
+          project.config.elements,
           excludeDragGroup,
-          project.posterWidth,
-          project.posterHeight,
+          project.config.width,
+          project.config.height,
         );
 
         const sx = snapScalarAxis(rawX, dragged.width, xs, threshold);
@@ -134,9 +134,9 @@ export function useElementDrag({
     [
       onMoveGestureStart,
       onMoveElements,
-      project.elements,
-      project.posterWidth,
-      project.posterHeight,
+      project.config.elements,
+      project.config.width,
+      project.config.height,
       viewRef,
       viewportRef,
     ],
@@ -195,7 +195,7 @@ export function useElementDrag({
       const dragTargetElement =
         !additive && selectedElementIds.length > 0 && selectedIdSet.has(element.id)
           ? resolveDragTargetElement(element, p, {
-              elements: project.elements,
+              elements: project.config.elements,
               selectedElementIds,
               sortedElements,
             })
@@ -206,7 +206,7 @@ export function useElementDrag({
         dragTargetElement,
         additive,
         selectedElementIds,
-        project.elements,
+        project.config.elements,
         onSelect,
       );
 
@@ -218,7 +218,7 @@ export function useElementDrag({
         return;
       }
 
-      const initialPositions = collectInitialPositions(memberIds, project.elements);
+      const initialPositions = collectInitialPositions(memberIds, project.config.elements);
 
       const nextDrag: DragState = {
         primaryId: dragTargetElement.id,
@@ -244,7 +244,7 @@ export function useElementDrag({
       selectedElementIds,
       selectedIdSet,
       sortedElements,
-      project.elements,
+      project.config.elements,
       onSelect,
       onCanvasElementDragStart,
       elementDragPointerIdRef,

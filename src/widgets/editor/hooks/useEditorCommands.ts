@@ -11,13 +11,9 @@ import {
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { createDebouncedUmamiTrack } from "@/shared/lib/umami-debounce";
 
-const POSTER_BACKGROUND_FIELDS = new Set<string>([
-  "backgroundColor",
-  "posterBackgroundImageVisible",
-  "posterBackgroundObjectFit",
-  "posterBackgroundObjectPosition",
-  "posterBackgroundUserImageId",
-]);
+import type { OnBackgroundFieldChange } from "../layout/editor-layout-types";
+
+const POSTER_BACKGROUND_FIELDS = new Set<string>(["color", "imageId", "imageVisible", "objectFit", "objectPosition"]);
 
 function trackStarMapConfigPatch(
   patch: Record<string, unknown>,
@@ -38,6 +34,23 @@ function trackStarMapConfigPatch(
   }
 }
 
+/** Command handlers forwarded from the editor reducer to layout and inspector UI. */
+export type EditorCommands = {
+  handleBackgroundFieldChange: OnBackgroundFieldChange;
+  handleAddElement: (elementType: ElementType) => void;
+  handleConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
+  handleDuplicateLayer: (elementId: string) => void;
+  handleElementChange: (elementId: string, patch: Partial<EditorElement>) => void;
+  handleMoveElements: (moves: ReadonlyArray<{ elementId: string; x: number; y: number }>) => void;
+  handleMoveLayerOrder: (activeIndex: number, overIndex: number) => void;
+  handlePosterCanvasSizeChange: (width: number, height: number) => void;
+  handleProjectMetaPatched: (patch: Partial<Pick<EditorProject, "name" | "updatedAt">>) => void;
+  handleRemoveLayer: (elementId: string) => void;
+  handleRemoveSelected: () => void;
+  handleRenameLayer: (elementId: string, name: string) => void;
+  handleToggleLayerVisibility: (elementId: string) => void;
+};
+
 /** Locale accepted by the `addElement` reducer action (avoids guessing the i18n export). */
 type AddElementLocale = Extract<EditorAction, { type: "addElement" }>["locale"];
 
@@ -51,12 +64,12 @@ type EditorCommandsParams = {
  * Thin element/project mutation commands that record history. Each forwards a single reducer
  * action; the ones that need the latest element read it from `stateRef`.
  */
-export function useEditorCommands({ stateRef, dispatchWithHistory, locale }: EditorCommandsParams) {
+export function useEditorCommands({ stateRef, dispatchWithHistory, locale }: EditorCommandsParams): EditorCommands {
   const starMapConfigTrackRef = useRef(createDebouncedUmamiTrack());
 
   const handleDuplicateLayer = useCallback(
     (elementId: string) => {
-      const el = stateRef.current.project.elements.find((e) => e.id === elementId);
+      const el = stateRef.current.project.config.elements.find((e) => e.id === elementId);
 
       if (!el) {
         return;
@@ -83,7 +96,7 @@ export function useEditorCommands({ stateRef, dispatchWithHistory, locale }: Edi
 
   const handleToggleLayerVisibility = useCallback(
     (elementId: string) => {
-      const el = stateRef.current.project.elements.find((e) => e.id === elementId);
+      const el = stateRef.current.project.config.elements.find((e) => e.id === elementId);
 
       if (!el) {
         return;
@@ -152,33 +165,21 @@ export function useEditorCommands({ stateRef, dispatchWithHistory, locale }: Edi
     dispatchWithHistory({ type: "removeElements", elementIds: stateRef.current.selectedElementIds });
   }, [dispatchWithHistory, stateRef]);
 
-  const handleProjectFieldChange = useCallback(
-    (
-      field: keyof Pick<
-        EditorProject,
-        | "backgroundColor"
-        | "posterBackgroundImageVisible"
-        | "posterBackgroundObjectFit"
-        | "posterBackgroundObjectPosition"
-        | "posterBackgroundUserImageId"
-        | "posterHeight"
-        | "posterWidth"
-      >,
-      value: boolean | null | number | string,
-    ) => {
+  const handleBackgroundFieldChange = useCallback<OnBackgroundFieldChange>(
+    (field, value) => {
       if (POSTER_BACKGROUND_FIELDS.has(field)) {
         trackUmamiEvent("poster_background_change", { field });
       }
 
-      dispatchWithHistory({ type: "setProjectField", field, value });
+      dispatchWithHistory({ type: "setBackgroundField", field, value });
     },
     [dispatchWithHistory],
   );
 
   const handlePosterCanvasSizeChange = useCallback(
-    (posterWidth: number, posterHeight: number) => {
-      trackUmamiEvent("poster_size_change", { width: posterWidth, height: posterHeight });
-      dispatchWithHistory({ type: "setPosterCanvasSize", posterWidth, posterHeight });
+    (width: number, height: number) => {
+      trackUmamiEvent("poster_size_change", { width, height });
+      dispatchWithHistory({ type: "setCanvasSize", width, height });
     },
     [dispatchWithHistory],
   );
@@ -192,7 +193,7 @@ export function useEditorCommands({ stateRef, dispatchWithHistory, locale }: Edi
 
   const handleConfigChange = useCallback(
     (elementId: string, patch: Record<string, unknown>) => {
-      const el = stateRef.current.project.elements.find((e) => e.id === elementId);
+      const el = stateRef.current.project.config.elements.find((e) => e.id === elementId);
 
       if (el?.type === "star-map") {
         trackStarMapConfigPatch(patch, starMapConfigTrackRef.current);
@@ -213,7 +214,7 @@ export function useEditorCommands({ stateRef, dispatchWithHistory, locale }: Edi
     handleRenameLayer,
     handleMoveElements,
     handleRemoveSelected,
-    handleProjectFieldChange,
+    handleBackgroundFieldChange,
     handlePosterCanvasSizeChange,
     handleElementChange,
     handleConfigChange,

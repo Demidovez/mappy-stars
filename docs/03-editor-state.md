@@ -5,37 +5,71 @@ A project is a poster (a sized canvas with a background) plus an ordered list of
 periodically persists the whole document through an autosaving PUT.
 
 Key files:
+
 - Types: `src/entities/project/types.ts`, `src/shared/api/types.ts`
 - Reducer & defaults: `src/entities/project/editor/{reducer,defaults}.ts`
-- Server: `src/server/modules/editor/{editor-service,schemas,types,poster-background,poster-dimensions}.ts`
+- Server: `src/server/modules/editor/{editor-service,schemas,project-config,poster-background,poster-dimensions}.ts`
 - API: `src/app/api/projects/[projectId]/editor-state/route.ts`
 - Autosave wiring: `src/widgets/editor/editor-shell.tsx`, `src/features/save-project/index.ts`
+
+## The document model (`EditorProject`)
+
+The API and client use a **nested** shape:
+
+```ts
+interface EditorProject {
+  id: string;
+  name: string;
+  config: ProjectConfig;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+interface ProjectConfig {
+  version: 1;
+  width: number; // poster px (default A3 @ 300dpi: 3508)
+  height: number; // poster px (default: 4961)
+  background: PosterBackground;
+  elements: EditorElement[];
+}
+
+interface PosterBackground {
+  color: string; // canvas fill, e.g. "#0f172a"
+  imageId: string | null; // user_images.$id; null = no image
+  objectFit: "cover" | "contain" | "fill";
+  objectPosition: string; // 9-point: "center", "top left", …
+  imageVisible: boolean; // false keeps imageId but hides the image
+}
+```
+
+`ProjectSummary` (project list) stays **flat**: `width`, `height`, `backgroundColor`, star-map
+fields, etc. are derived from `config` on the server.
+
+> `config.background` is the **poster canvas** background. `element.config.backgroundColor` on
+> a `star-map` is the star-map layer background — a separate field.
 
 ## The element model
 
 Every element shares a base shape:
 
 ```ts
-{ id, type, name, layerOrder, x, y, width, height, rotation,
-  locked, visible, config /* type-specific */ }
+{
+  (id, type, name, layerOrder, x, y, width, height, rotation, locked, visible, config); /* type-specific */
+}
 ```
 
 `x/y/width/height` are in poster pixels; `layerOrder` is the z-stack (0 = back). The seven
 types and their `config`:
 
-| Type | `config` highlights |
-| --- | --- |
-| `star-map` | `date`, `time`, `lat`, `lon`, `timezone`, `lang`, `shape` (`circle`/`rect`), `width`, `starColor`, `backgroundColor`, `useSpectralColors`, a long set of `show*` layer toggles, `mapRingFrames[]`, `mapTheme` (per-layer style overrides) |
-| `date` | `date`, `format` (`long`/`short`/`numeric`), `color`, `fontFamily`, `fontSize`, `fontWeight` |
-| `text` | `text`, `color`, `fontFamily`, `fontSize`, `align` |
-| `coordinates` | `lat`, `lon`, `color`, `fontFamily`, `fontSize`, `align` |
-| `divider` | `color`, `lineStyle` (`solid`/`dashed`), `opacity` (0–100) |
-| `canvas-frame` | `color`, `strokeWidth`, `inset`, `borderRadius` — always pinned to fill the poster |
-| `image` | `userImageId`, `objectFit` (`cover`/`contain`/`fill`), `objectPosition` (9-point) |
-
-The document (`EditorProject`) also carries poster fields: `posterWidth`, `posterHeight`,
-`backgroundColor`, and the poster-background image fields
-(`posterBackgroundUserImageId`, `…ObjectFit`, `…ObjectPosition`, `…ImageVisible`).
+| Type           | `config` highlights                                                                                                                                                                                                                       |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `star-map`     | `date`, `time`, `lat`, `lon`, `timezone`, `lang`, `shape` (`circle`/`rect`), `width`, `starColor`, `backgroundColor`, `useSpectralColors`, a long set of `show*` layer toggles, `mapRingFrames[]`, `mapTheme` (per-layer style overrides) |
+| `date`         | `date`, `format` (`long`/`short`/`numeric`), `color`, `fontFamily`, `fontSize`, `fontWeight`                                                                                                                                              |
+| `text`         | `text`, `color`, `fontFamily`, `fontSize`, `align`                                                                                                                                                                                        |
+| `coordinates`  | `lat`, `lon`, `color`, `fontFamily`, `fontSize`, `align`                                                                                                                                                                                  |
+| `divider`      | `color`, `lineStyle` (`solid`/`dashed`), `opacity` (0–100)                                                                                                                                                                                |
+| `canvas-frame` | `color`, `strokeWidth`, `inset`, `borderRadius` — always pinned to fill the poster                                                                                                                                                        |
+| `image`        | `userImageId`, `objectFit` (`cover`/`contain`/`fill`), `objectPosition` (9-point)                                                                                                                                                         |
 
 ## The editor reducer
 
@@ -44,8 +78,8 @@ State: `{ project, selectedElementIds[], isDirty, lastSavedAt }`. Notable action
 - `load` / `syncProjectFromServer` / `restoreSnapshot` — replace document (after server
   load, after save, and for undo/redo respectively).
 - `setSelection` — multi-select.
-- `setProjectField` / `setPosterCanvasSize` — change poster props; both trigger
-  **center-locked rescaling** of non-frame elements when the poster resizes, and keep the
+- `setBackgroundField` / `setCanvasSize` — change poster background or dimensions; canvas
+  resize triggers **center-locked rescaling** of non-frame elements and keeps the
   `canvas-frame` flush to the new edges.
 - `addElement` / `duplicateElement` (nudges +16px) / `removeElement(s)`.
 - `updateElement` (with history) / `resizeElement` & `moveElement(s)` (live drag, no history
@@ -54,7 +88,7 @@ State: `{ project, selectedElementIds[], isDirty, lastSavedAt }`. Notable action
 - `markSaved` / `patchProjectMeta`.
 
 **`canvas-frame` is immutable in geometry**: position/size/rotation updates are ignored and
-it's re-pinned to `(0, 0, posterWidth, posterHeight)`. On load, elements are normalized
+it's re-pinned to `(0, 0, config.width, config.height)`. On load, elements are normalized
 (canvas-frame layout synced, divider/image configs coerced).
 
 History (undo/redo) is managed in `editor-shell.tsx` via past/future snapshot refs;
@@ -73,16 +107,22 @@ History (undo/redo) is managed in `editor-shell.tsx` via past/future snapshot re
 
 `src/app/api/projects/[projectId]/editor-state/route.ts` (owner-authenticated):
 
-- **GET** → returns the full `EditorProject` (elements sorted by `layerOrder`).
+- **GET** → returns the full `EditorProject` (`config.elements` sorted by `layerOrder`).
 - **PUT** → accepts a partial document validated by `updateEditorStateSchema` (strict zod):
-  poster fields plus an optional `elements[]`, each matching `projectElementInputSchema`
-  (`type` enum, numeric geometry, optional `config` record). `backgroundColor` is hex;
-  `posterBackground*` fields are enum/UUID-validated.
+
+```ts
+{ name?: string; config?: {
+    width?: number;
+    height?: number;
+    background?: Partial<PosterBackground>;
+    elements?: ProjectElementInput[];
+}}
+```
 
 The server **normalizes** every element (`editor-service.ts`): clamps positions/sizes to
 safe bounds, defaults `visible` to true, coerces per-type config, and re-pins the
-canvas-frame. Persistence replaces the project's element set atomically (delete + insert
-into `project_elements`).
+canvas-frame. Persistence merges into `projects.config` with a single row update
+(`mergeProjectConfig` + `serializeProjectConfig`).
 
 A guest variant exists at `…/projects/guest/[projectId]/editor-state` (see
 `06-projects-and-guests.md`).

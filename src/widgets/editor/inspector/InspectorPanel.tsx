@@ -7,6 +7,7 @@ import { normalizeStarMapConfig } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
+import { type OnBackgroundFieldChange } from "../layout/editor-layout-types";
 import { EditorSimpleBarScroll } from "../ui/EditorSimpleBarScroll";
 
 import { InspectorCanvasSection } from "./InspectorCanvasSection";
@@ -26,6 +27,7 @@ import type { ApiUser } from "@/shared/api";
 interface InspectorPanelProps {
   isExporting: boolean;
   mapRingFrameEditor: null | { elementId: string; frameId: string };
+  onBackgroundFieldChange: OnBackgroundFieldChange;
   project: EditorProject;
   selectedElements: EditorElement[];
   user: ApiUser | null;
@@ -39,20 +41,7 @@ interface InspectorPanelProps {
   onExportPng: () => void;
   onMapRingFrameEditorChange: (next: null | { elementId: string; frameId: string }) => void;
   onOpenLayerRename: (payload: { draft: string; elementId: string }) => void;
-  onPosterCanvasSizeChange: (posterWidth: number, posterHeight: number) => void;
-  onProjectFieldChange: (
-    field: keyof Pick<
-      EditorProject,
-      | "backgroundColor"
-      | "posterBackgroundImageVisible"
-      | "posterBackgroundObjectFit"
-      | "posterBackgroundObjectPosition"
-      | "posterBackgroundUserImageId"
-      | "posterHeight"
-      | "posterWidth"
-    >,
-    value: boolean | null | number | string,
-  ) => void;
+  onPosterCanvasSizeChange: (width: number, height: number) => void;
   onRemoveLayer: (elementId: string) => void;
   onToggleLayerVisibility: (elementId: string) => void;
   onColorPickerDismiss?: () => void;
@@ -68,7 +57,7 @@ export const InspectorPanel = ({
   onBuyCredits,
   isExporting,
   showExportHeader = true,
-  onProjectFieldChange,
+  onBackgroundFieldChange,
   onColorPickerOpen,
   onColorPickerDismiss,
   onPosterCanvasSizeChange,
@@ -205,8 +194,8 @@ export const InspectorPanel = ({
           <div className="pointer-events-none flex w-full flex-col gap-4 pb-4">
             {multiCount === 0 ? (
               <InspectorCanvasSection
+                onBackgroundFieldChange={onBackgroundFieldChange}
                 onPosterCanvasSizeChange={onPosterCanvasSizeChange}
-                onProjectFieldChange={onProjectFieldChange}
                 project={project}
                 user={user}
               />
@@ -222,8 +211,8 @@ export const InspectorPanel = ({
                 onOpenLayerRename={onOpenLayerRename}
                 onRemoveLayer={onRemoveLayer}
                 onToggleLayerVisibility={onToggleLayerVisibility}
-                posterHeight={project.posterHeight}
-                posterWidth={project.posterWidth}
+                posterHeight={project.config.height}
+                posterWidth={project.config.width}
                 primaryElement={primaryElement}
                 t={t}
                 user={user}
@@ -235,8 +224,8 @@ export const InspectorPanel = ({
                 onClearSelection={onClearSelection}
                 onConfigChange={onConfigChange}
                 onElementChange={onElementChange}
-                posterHeight={project.posterHeight}
-                posterWidth={project.posterWidth}
+                posterHeight={project.config.height}
+                posterWidth={project.config.width}
                 t={t}
                 user={user}
               />

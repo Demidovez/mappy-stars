@@ -36,7 +36,7 @@ export function useMapRingFrameEditor(state: EditorState) {
       return;
     }
 
-    const el = state.project.elements.find((e) => e.id === mapRingFrameEditor.elementId);
+    const el = state.project.config.elements.find((e) => e.id === mapRingFrameEditor.elementId);
 
     if (el?.type !== "star-map") {
       queueMicrotask(() => {
@@ -53,7 +53,7 @@ export function useMapRingFrameEditor(state: EditorState) {
         setMapRingFrameEditor(null);
       });
     }
-  }, [state.project.elements, mapRingFrameEditor]);
+  }, [state.project.config.elements, mapRingFrameEditor]);
 
   return { mapRingFrameEditor, setMapRingFrameEditor };
 }

@@ -1,7 +1,6 @@
 export const TableId = {
   users: "users",
   projects: "projects",
-  projectElements: "project_elements",
   userImages: "user_images",
   exportJobs: "export_jobs",
   subscriptions: "subscriptions",

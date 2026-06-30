@@ -2,15 +2,14 @@ import { ID, Query } from "node-appwrite";
 
 import { getServerTablesDb } from "@/server/appwrite/client";
 import { getAppwriteDatabaseId } from "@/server/appwrite/config";
-import { chunkArray, listAllRows } from "@/server/db/pagination";
+import { listAllRows } from "@/server/db/pagination";
 import * as exportJobsRepo from "@/server/db/repositories/export-jobs";
 import { type AppwriteRow, mapRow, rowParsers, toRowData } from "@/server/db/rows";
 import { TableId } from "@/server/db/tables";
+import { parseProjectConfig, serializeProjectConfig } from "@/server/modules/editor/project-config";
 
-import type { ProjectElementRow, ProjectRow, ProjectWithElements } from "@/server/db/types";
-import type { ProjectElementType } from "@/server/modules/common/enums";
-
-const CREATE_ROWS_BATCH_SIZE = 100;
+import type { ProjectConfig } from "@/entities/project/types";
+import type { ProjectRow } from "@/server/db/types";
 
 function databaseId(): string {
   return getAppwriteDatabaseId();
@@ -21,13 +20,7 @@ function parseProject(row: AppwriteRow): ProjectRow {
 
   return {
     ...base,
-    posterWidth: Number(row.posterWidth ?? 3508),
-    posterHeight: Number(row.posterHeight ?? 4961),
-    backgroundColor: String(row.backgroundColor ?? "#0f172a"),
-    posterBackgroundUserImageId: (row.posterBackgroundUserImageId as null | string | undefined) ?? null,
-    posterBackgroundObjectFit: String(row.posterBackgroundObjectFit ?? "cover"),
-    posterBackgroundObjectPosition: String(row.posterBackgroundObjectPosition ?? "center"),
-    posterBackgroundImageVisible: row.posterBackgroundImageVisible !== false,
+    config: parseProjectConfig(row.config),
     ownerId: (row.ownerId as null | string | undefined) ?? null,
     guestTokenHash: (row.guestTokenHash as null | string | undefined) ?? null,
     guestTokenExpiresAt: rowParsers.parseNullableDate(row.guestTokenExpiresAt),
@@ -36,54 +29,17 @@ function parseProject(row: AppwriteRow): ProjectRow {
   };
 }
 
-function parseProjectElement(row: AppwriteRow): ProjectElementRow {
-  const base = mapRow<ProjectElementRow>(row);
-
-  return {
-    ...base,
-    projectId: String(row.projectId ?? ""),
-    type: String(row.type) as ProjectElementType,
-    name: String(row.name ?? ""),
-    layerOrder: Number(row.layerOrder ?? 0),
-    x: Number(row.x ?? 0),
-    y: Number(row.y ?? 0),
-    width: Number(row.width ?? 0),
-    height: Number(row.height ?? 0),
-    rotation: Number(row.rotation ?? 0),
-    locked: Boolean(row.locked),
-    visible: row.visible !== false,
-    config: rowParsers.parseJsonObject(row.config),
-  };
-}
-
-function elementRowData(projectId: string, element: ProjectElementRow): Record<string, unknown> {
+function projectRowData(data: Omit<ProjectRow, "createdAt" | "id" | "updatedAt"> & { config: ProjectConfig }) {
   return toRowData({
-    projectId,
-    type: element.type,
-    name: element.name,
-    layerOrder: element.layerOrder,
-    x: element.x,
-    y: element.y,
-    width: element.width,
-    height: element.height,
-    rotation: element.rotation,
-    locked: element.locked,
-    visible: element.visible,
-    config: element.config,
+    name: data.name,
+    ownerId: data.ownerId,
+    guestTokenHash: data.guestTokenHash,
+    guestTokenExpiresAt: data.guestTokenExpiresAt,
+    config: serializeProjectConfig(data.config),
   });
 }
 
-async function listElements(projectId: string): Promise<ProjectElementRow[]> {
-  const rows = await listAllRows({
-    databaseId: databaseId(),
-    tableId: TableId.projectElements,
-    queries: [Query.equal("projectId", projectId)],
-  });
-
-  return rows.map(parseProjectElement);
-}
-
-export async function findById(projectId: string): Promise<null | ProjectWithElements> {
+export async function findById(projectId: string): Promise<null | ProjectRow> {
   try {
     const row = await getServerTablesDb().getRow({
       databaseId: databaseId(),
@@ -91,13 +47,13 @@ export async function findById(projectId: string): Promise<null | ProjectWithEle
       rowId: projectId,
     });
 
-    return { ...parseProject(row), elements: await listElements(projectId) };
+    return parseProject(row);
   } catch {
     return null;
   }
 }
 
-export async function findByIdAndOwner(projectId: string, ownerId: string): Promise<null | ProjectWithElements> {
+export async function findByIdAndOwner(projectId: string, ownerId: string): Promise<null | ProjectRow> {
   const project = await findById(projectId);
 
   if (project?.ownerId !== ownerId) {
@@ -107,7 +63,7 @@ export async function findByIdAndOwner(projectId: string, ownerId: string): Prom
   return project;
 }
 
-export async function findGuestProject(projectId: string): Promise<null | ProjectWithElements> {
+export async function findGuestProject(projectId: string): Promise<null | ProjectRow> {
   const project = await findById(projectId);
 
   if (project?.ownerId !== null) {
@@ -117,19 +73,14 @@ export async function findGuestProject(projectId: string): Promise<null | Projec
   return project;
 }
 
-export async function listByOwner(ownerId: string): Promise<ProjectWithElements[]> {
+export async function listByOwner(ownerId: string): Promise<ProjectRow[]> {
   const rows = await listAllRows({
     databaseId: databaseId(),
     tableId: TableId.projects,
     queries: [Query.equal("ownerId", ownerId), Query.orderDesc("$updatedAt")],
   });
 
-  return Promise.all(
-    rows.map(async (row) => ({
-      ...parseProject(row),
-      elements: await listElements(row.$id),
-    })),
-  );
+  return rows.map(parseProject);
 }
 
 export async function countByOwner(ownerId: string): Promise<number> {
@@ -150,7 +101,7 @@ export async function insert(data: Omit<ProjectRow, "createdAt" | "id" | "update
     tableId: TableId.projects,
     rowId: ID.unique(),
     data: toRowData({
-      ...data,
+      ...projectRowData(data),
       createdAt: now,
       updatedAt: now,
     }),
@@ -163,60 +114,77 @@ export async function update(
   projectId: string,
   patch: Partial<Omit<ProjectRow, "createdAt" | "id">>,
 ): Promise<ProjectRow> {
+  const data: Record<string, unknown> = {
+    updatedAt: new Date(),
+  };
+
+  if (patch.name !== undefined) {
+    data.name = patch.name;
+  }
+
+  if (patch.ownerId !== undefined) {
+    data.ownerId = patch.ownerId;
+  }
+
+  if (patch.guestTokenHash !== undefined) {
+    data.guestTokenHash = patch.guestTokenHash;
+  }
+
+  if (patch.guestTokenExpiresAt !== undefined) {
+    data.guestTokenExpiresAt = patch.guestTokenExpiresAt;
+  }
+
+  if (patch.config !== undefined) {
+    data.config = serializeProjectConfig(patch.config);
+  }
+
   const row = await getServerTablesDb().updateRow({
     databaseId: databaseId(),
     tableId: TableId.projects,
     rowId: projectId,
-    data: toRowData({
-      ...patch,
-      updatedAt: new Date(),
-    }),
+    data: toRowData(data),
   });
 
   return parseProject(row);
 }
 
-export async function clearPosterBackgroundImageReferences(imageId: string): Promise<void> {
-  const rows = await listAllRows({
-    databaseId: databaseId(),
-    tableId: TableId.projects,
-    queries: [Query.equal("posterBackgroundUserImageId", imageId)],
-  });
+export async function clearImageReferencesForOwner(userId: string, imageId: string): Promise<void> {
+  const projects = await listByOwner(userId);
 
   await Promise.all(
-    rows.map((row) =>
-      getServerTablesDb().updateRow({
-        databaseId: databaseId(),
-        tableId: TableId.projects,
-        rowId: row.$id,
-        data: toRowData({
-          posterBackgroundUserImageId: null,
-          updatedAt: new Date(),
-        }),
-      }),
-    ),
-  );
-}
+    projects.map(async (project) => {
+      let changed = false;
 
-async function deleteElementsByIds(elementIds: string[]): Promise<void> {
-  await Promise.all(
-    elementIds.map((rowId) =>
-      getServerTablesDb()
-        .deleteRow({
-          databaseId: databaseId(),
-          tableId: TableId.projectElements,
-          rowId,
-        })
-        .catch(() => undefined),
-    ),
+      const nextConfig = structuredClone(project.config);
+
+      if (nextConfig.background.imageId === imageId) {
+        nextConfig.background.imageId = null;
+        changed = true;
+      }
+
+      for (const element of nextConfig.elements) {
+        if (element.type !== "image") {
+          continue;
+        }
+
+        const cfg = element.config as { userImageId?: string };
+
+        if (cfg.userImageId === imageId) {
+          cfg.userImageId = "";
+          changed = true;
+        }
+      }
+
+      if (!changed) {
+        return;
+      }
+
+      await update(project.id, { config: nextConfig });
+    }),
   );
 }
 
 export async function remove(projectId: string): Promise<void> {
-  const elements = await listElements(projectId);
-
-  await deleteElementsByIds(elements.map((element) => element.id));
-
   const exportJobs = await listAllRows({
     databaseId: databaseId(),
     tableId: TableId.exportJobs,
@@ -246,53 +214,4 @@ export async function remove(projectId: string): Promise<void> {
     tableId: TableId.projects,
     rowId: projectId,
   });
-}
-
-async function upsertElement(projectId: string, element: ProjectElementRow): Promise<void> {
-  const data = elementRowData(projectId, element);
-
-  try {
-    await getServerTablesDb().updateRow({
-      databaseId: databaseId(),
-      tableId: TableId.projectElements,
-      rowId: element.id,
-      data,
-    });
-  } catch {
-    await getServerTablesDb().createRow({
-      databaseId: databaseId(),
-      tableId: TableId.projectElements,
-      rowId: element.id,
-      data,
-    });
-  }
-}
-
-export async function replaceElements(projectId: string, elements: ProjectElementRow[]): Promise<void> {
-  const existing = await listElements(projectId);
-  const nextIds = new Set(elements.map((element) => element.id));
-  const toDelete = existing.filter((element) => !nextIds.has(element.id));
-
-  for (const element of elements) {
-    await upsertElement(projectId, element);
-  }
-
-  await deleteElementsByIds(toDelete.map((element) => element.id));
-}
-
-export async function insertElements(projectId: string, elements: ProjectElementRow[]): Promise<void> {
-  if (elements.length === 0) {
-    return;
-  }
-
-  for (const batch of chunkArray(elements, CREATE_ROWS_BATCH_SIZE)) {
-    await getServerTablesDb().createRows({
-      databaseId: databaseId(),
-      tableId: TableId.projectElements,
-      rows: batch.map((element) => ({
-        $id: element.id,
-        ...elementRowData(projectId, element),
-      })),
-    });
-  }
 }

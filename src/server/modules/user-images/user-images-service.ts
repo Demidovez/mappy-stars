@@ -255,7 +255,7 @@ export async function remove(userId: string, imageId: string): Promise<void> {
   }
 
   await userImagesRepo.remove(imageId);
-  await projectsRepo.clearPosterBackgroundImageReferences(imageId);
+  await projectsRepo.clearImageReferencesForOwner(userId, imageId);
 
   await deleteStorageFile(row.storageFileId);
 

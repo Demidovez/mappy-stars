@@ -113,8 +113,8 @@ export const CanvasElementLayer = ({
               ? undefined
               : posterOverflowMaskStyle(
                   zoom,
-                  project.posterWidth,
-                  project.posterHeight,
+                  project.config.width,
+                  project.config.height,
                   element.x,
                   element.y,
                   element.width,

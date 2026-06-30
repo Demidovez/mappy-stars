@@ -14,8 +14,18 @@ export const optionalBgImageId = z
   .union([z.null(), z.string()])
   .optional()
   .refine((v) => v === null || v === undefined || v.trim() === "" || isValidAppwriteId(v), {
-    message: "posterBackgroundUserImageId must be a valid image id",
+    message: "background.imageId must be a valid image id",
   });
+
+export const posterBackgroundInputSchema = z
+  .object({
+    color: hexColor.optional(),
+    imageId: optionalBgImageId,
+    objectFit: z.enum(POSTER_BACKGROUND_OBJECT_FITS).optional(),
+    objectPosition: z.enum(POSTER_BACKGROUND_OBJECT_POSITIONS).optional(),
+    imageVisible: z.boolean().optional(),
+  })
+  .strict();
 
 export const projectElementInputSchema = z
   .object({
@@ -33,17 +43,19 @@ export const projectElementInputSchema = z
   })
   .strict();
 
+export const projectConfigInputSchema = z
+  .object({
+    width: z.number().int().min(1).max(100000).optional(),
+    height: z.number().int().min(1).max(100000).optional(),
+    background: posterBackgroundInputSchema.optional(),
+    elements: z.array(projectElementInputSchema).optional(),
+  })
+  .strict();
+
 export const updateEditorStateSchema = z
   .object({
     name: z.string().optional(),
-    posterWidth: z.number().int().min(1).max(100000).optional(),
-    posterHeight: z.number().int().min(1).max(100000).optional(),
-    backgroundColor: hexColor.optional(),
-    posterBackgroundUserImageId: optionalBgImageId,
-    posterBackgroundObjectFit: z.enum(POSTER_BACKGROUND_OBJECT_FITS).optional(),
-    posterBackgroundObjectPosition: z.enum(POSTER_BACKGROUND_OBJECT_POSITIONS).optional(),
-    posterBackgroundImageVisible: z.boolean().optional(),
-    elements: z.array(projectElementInputSchema).optional(),
+    config: projectConfigInputSchema.optional(),
   })
   .strict();
 

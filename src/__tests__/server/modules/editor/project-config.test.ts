@@ -1,0 +1,85 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  createDefaultProjectConfig,
+  mergeProjectConfig,
+  parseProjectConfig,
+  PROJECT_CONFIG_VERSION,
+} from "@/server/modules/editor/project-config";
+
+import type { ProjectConfig } from "@/entities/project/types";
+import type { ProjectConfigInput } from "@/server/modules/editor/project-config";
+
+function parseTestConfig(raw: unknown): ProjectConfig {
+  return parseProjectConfig(raw);
+}
+
+function createTestDefaultConfig(): ProjectConfig {
+  return createDefaultProjectConfig();
+}
+
+function mergeTestConfig(existing: ProjectConfig, input: ProjectConfigInput): ProjectConfig {
+  return mergeProjectConfig(existing, input);
+}
+
+describe("parseProjectConfig", () => {
+  it("parses JSON string and applies defaults", () => {
+    const config = parseTestConfig(
+      JSON.stringify({
+        width: 3000,
+        height: 4000,
+        background: { color: "#112233" },
+      }),
+    );
+
+    expect(config.version).toBe(PROJECT_CONFIG_VERSION);
+    expect(config.width).toBe(3000);
+    expect(config.height).toBe(4000);
+    expect(config.background.color).toBe("#112233");
+    expect(config.background.imageId).toBeNull();
+    expect(Array.isArray(config.elements)).toBe(true);
+  });
+
+  it("returns defaults for invalid input", () => {
+    const config = parseTestConfig(null);
+    const defaults = createTestDefaultConfig();
+
+    expect(config.version).toBe(PROJECT_CONFIG_VERSION);
+    expect(config.width).toBe(defaults.width);
+    expect(config.height).toBe(defaults.height);
+    expect(config.background.color).toBe(defaults.background.color);
+  });
+});
+
+describe("mergeProjectConfig", () => {
+  it("deep-merges background and replaces elements when provided", () => {
+    const existing = createTestDefaultConfig();
+
+    const merged = mergeTestConfig(existing, {
+      background: { imageVisible: false },
+      elements: [
+        {
+          type: "text",
+          x: 0,
+          y: 0,
+          width: 100,
+          height: 50,
+          name: "Title",
+        },
+      ],
+    });
+
+    expect(merged.background.imageVisible).toBe(false);
+    expect(merged.background.color).toBe(existing.background.color);
+    expect(merged.elements).toHaveLength(1);
+    expect(merged.elements[0]?.name).toBe("Title");
+  });
+
+  it("keeps existing elements when elements are omitted", () => {
+    const existing = createTestDefaultConfig();
+    const merged = mergeTestConfig(existing, { width: 2000 });
+
+    expect(merged.width).toBe(2000);
+    expect(merged.elements).toEqual(existing.elements);
+  });
+});

@@ -5,12 +5,12 @@ import { ApiRequestError, toErrorMessage } from "./http-error";
 import {
   type ApiUser,
   type AuthResponse,
-  type EditorProject,
   type OtpSendResponse,
   type ProjectSummary,
   type UserImageSummary,
 } from "./types";
 
+import type { EditorElement, EditorProject } from "@/entities/project/types";
 import type { ContactFormOrigin } from "@/shared/lib/contact-form-origin";
 
 const API_BASE_URL = getApiBaseUrl();
@@ -69,26 +69,24 @@ async function guestJsonRequest<T>(path: string, guestToken: string, init: Reque
 function serializeEditorStateBody(project: EditorProject) {
   return {
     name: project.name,
-    posterWidth: project.posterWidth,
-    posterHeight: project.posterHeight,
-    backgroundColor: project.backgroundColor,
-    posterBackgroundUserImageId: project.posterBackgroundUserImageId,
-    posterBackgroundObjectFit: project.posterBackgroundObjectFit,
-    posterBackgroundObjectPosition: project.posterBackgroundObjectPosition,
-    posterBackgroundImageVisible: project.posterBackgroundImageVisible,
-    elements: project.elements.map((element) => ({
-      id: element.id,
-      type: element.type,
-      name: element.name,
-      x: element.x,
-      y: element.y,
-      width: element.width,
-      height: element.height,
-      rotation: element.rotation,
-      locked: element.locked,
-      visible: element.visible !== false,
-      config: element.config,
-    })),
+    config: {
+      width: project.config.width,
+      height: project.config.height,
+      background: project.config.background,
+      elements: project.config.elements.map((element) => ({
+        id: element.id,
+        type: element.type,
+        name: element.name,
+        x: element.x,
+        y: element.y,
+        width: element.width,
+        height: element.height,
+        rotation: element.rotation,
+        locked: element.locked,
+        visible: element.visible !== false,
+        config: element.config,
+      })),
+    },
   };
 }
 
@@ -197,11 +195,13 @@ export async function claimGuestProject(projectId: string, guestToken: string) {
 
 const PROJECT_NAME_MAX_LENGTH = 120;
 
-function cloneElementsWithNewIds(project: EditorProject): EditorProject["elements"] {
-  return project.elements.map((element) => ({
-    ...element,
-    id: crypto.randomUUID(),
-  }));
+function cloneElementsWithNewIds(elements: EditorElement[]): EditorElement[] {
+  return elements.map(
+    (element): EditorElement => ({
+      ...element,
+      id: crypto.randomUUID(),
+    }),
+  );
 }
 
 export async function duplicateEditorProject(source: EditorProject, duplicateName: string): Promise<EditorProject> {
@@ -215,14 +215,10 @@ export async function duplicateEditorProject(source: EditorProject, duplicateNam
   const duplicated: EditorProject = {
     ...created,
     name: trimmedName,
-    posterWidth: source.posterWidth,
-    posterHeight: source.posterHeight,
-    backgroundColor: source.backgroundColor,
-    posterBackgroundUserImageId: source.posterBackgroundUserImageId,
-    posterBackgroundObjectFit: source.posterBackgroundObjectFit,
-    posterBackgroundObjectPosition: source.posterBackgroundObjectPosition,
-    posterBackgroundImageVisible: source.posterBackgroundImageVisible,
-    elements: cloneElementsWithNewIds(source),
+    config: {
+      ...source.config,
+      elements: cloneElementsWithNewIds(source.config.elements),
+    },
   };
 
   return saveEditorState(duplicated);

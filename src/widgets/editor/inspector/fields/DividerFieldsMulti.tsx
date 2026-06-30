@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 
+import { coerceDividerLineStyle, coerceDividerPattern } from "@/shared/lib/divider-line-style";
 import { useLocale } from "@/shared/lib/i18n";
 import { ColorInput } from "@/shared/ui";
 
@@ -7,9 +8,13 @@ import { Field } from "../ui/Field";
 import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
 import { SelectFieldMixed } from "../ui/SelectFieldMixed";
 import { dividerInspectorColorValue, dividerInspectorParseColorChange } from "../utils/divider-color";
+import { DIVIDER_LINE_STYLE_OPTIONS } from "../utils/divider-line-style-options";
 import { pickUniform } from "../utils/pick-uniform";
 
+import { DividerPatternFields } from "./DividerPatternFields";
+
 import type { DividerElement } from "@/entities/project";
+import type { DividerPattern } from "@/shared/lib/divider-line-style";
 
 type DividerFieldsMultiProps = {
   elements: DividerElement[];
@@ -33,6 +38,8 @@ export const DividerFieldsMulti = ({ elements, onConfigChange }: DividerFieldsMu
   const lineStyleU = pickUniform(elements, (e) => e.config.lineStyle);
   const opacityU = pickUniform(elements, (e) => e.config.opacity);
   const first = elements[0];
+  const lineStyle = coerceDividerLineStyle(lineStyleU ?? first?.config.lineStyle);
+  const pattern = coerceDividerPattern(first?.config.pattern);
 
   const mergedColorValue = dividerInspectorColorValue(
     colorU ?? first?.config.color ?? "#000000",
@@ -41,9 +48,20 @@ export const DividerFieldsMulti = ({ elements, onConfigChange }: DividerFieldsMu
 
   const handleLineStyleChange = useCallback(
     (value: string) => {
-      patchAll({ lineStyle: value === "dashed" ? "dashed" : "solid" });
+      patchAll({ lineStyle: coerceDividerLineStyle(value) });
     },
     [patchAll],
+  );
+
+  const handlePatternChange = useCallback(
+    (patch: Partial<DividerPattern>) => {
+      for (const element of elements) {
+        onConfigChange(element.id, {
+          pattern: { ...coerceDividerPattern(element.config.pattern), ...patch },
+        });
+      }
+    },
+    [elements, onConfigChange],
   );
 
   const handleColorChange = useCallback(
@@ -59,13 +77,17 @@ export const DividerFieldsMulti = ({ elements, onConfigChange }: DividerFieldsMu
         <SelectFieldMixed
           mixedLabel={t("inspectorMixedValues")}
           onChange={handleLineStyleChange}
-          options={[
-            { value: "solid", label: t("dividerLineSolidRounded") },
-            { value: "dashed", label: t("dividerLineDashedRounded") },
-          ]}
+          options={DIVIDER_LINE_STYLE_OPTIONS.map((option) => ({
+            value: option.value,
+            label: t(option.labelKey),
+          }))}
           value={lineStyleU}
         />
       </Field>
+
+      {lineStyleU ? (
+        <DividerPatternFields lineStyle={lineStyle} onPatternChange={handlePatternChange} pattern={pattern} />
+      ) : null}
 
       <Field label={t("elementColor")}>
         <ColorInput {...colorPickerSessionProps} onChange={handleColorChange} value={mergedColorValue} />

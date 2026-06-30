@@ -55,6 +55,14 @@ export function getElementDefaults(type: ProjectElementType): {
           color: "#000000",
           lineStyle: "solid",
           opacity: 100,
+          pattern: {
+            cornerRadius: 100,
+            dashLength: 8,
+            gap: 45,
+            dotSize: 35,
+            lineWeight: 30,
+            lineGap: 20,
+          },
         },
       };
     case ProjectElementType.CanvasFrame:

@@ -50,8 +50,8 @@ export const EditorMobileLayout = ({
   onMoveLayerOrder,
   onMapRingFrameEditorChange,
   onOpenLayerRename,
+  onBackgroundFieldChange,
   onPosterCanvasSizeChange,
-  onProjectFieldChange,
   onProjectMetaPatched,
   onRemoveLayer,
   onRenameLayer,
@@ -224,6 +224,7 @@ export const EditorMobileLayout = ({
               isExporting={isExporting}
               key={project.id}
               mapRingFrameEditor={mapRingFrameEditor}
+              onBackgroundFieldChange={onBackgroundFieldChange}
               onBuyCredits={onBuyCredits}
               onClearSelection={onClearSelection}
               onColorPickerDismiss={onColorPickerDismiss}
@@ -236,7 +237,6 @@ export const EditorMobileLayout = ({
               onMapRingFrameEditorChange={onMapRingFrameEditorChange}
               onOpenLayerRename={onOpenLayerRename}
               onPosterCanvasSizeChange={onPosterCanvasSizeChange}
-              onProjectFieldChange={onProjectFieldChange}
               onRemoveLayer={onRemoveLayer}
               onToggleLayerVisibility={onToggleLayerVisibility}
               project={project}

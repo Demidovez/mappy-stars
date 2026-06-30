@@ -112,17 +112,19 @@ describe("updateEditorStateSchema", () => {
   it("accepts full update", () => {
     const result = updateEditorStateSchema.safeParse({
       name: "Test",
-      posterWidth: 2480,
-      posterHeight: 3508,
-      backgroundColor: "#ffffff",
-      elements: [{ type: "star-map", x: 0, y: 0, width: 600, height: 600 }],
+      config: {
+        width: 2480,
+        height: 3508,
+        background: { color: "#ffffff" },
+        elements: [{ type: "star-map", x: 0, y: 0, width: 600, height: 600 }],
+      },
     });
 
     expect(result.success).toBe(true);
   });
 
   it("rejects poster dimensions out of range", () => {
-    const result = updateEditorStateSchema.safeParse({ posterWidth: 0 });
+    const result = updateEditorStateSchema.safeParse({ config: { width: 0 } });
 
     expect(result.success).toBe(false);
   });

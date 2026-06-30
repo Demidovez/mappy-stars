@@ -1,9 +1,16 @@
 import { type Dispatch, type SetStateAction } from "react";
 
-import { type EditorElement, type EditorProject, type ElementType } from "@/entities/project";
+import {
+  type EditorElement,
+  type EditorProject,
+  type ElementType,
+  type PosterBackgroundField,
+} from "@/entities/project/types";
 import { type ApiUser } from "@/shared/api";
 
 import { type CanvasStageProps } from "../canvas-stage/utils/types";
+
+export type OnBackgroundFieldChange = (field: PosterBackgroundField, value: boolean | null | number | string) => void;
 
 export type MobileEditorPanel = "add" | "layers" | "properties" | null;
 
@@ -75,6 +82,7 @@ export type EditorLayoutSharedProps = {
   isMobile: boolean;
   layerRename: null | { draft: string; elementId: string };
   mapRingFrameEditor: null | { elementId: string; frameId: string };
+  onBackgroundFieldChange: OnBackgroundFieldChange;
   project: EditorProject;
   saveFooterPending: boolean;
   selectedElementIds: readonly string[];
@@ -93,20 +101,7 @@ export type EditorLayoutSharedProps = {
   onMapRingFrameEditorChange: (next: null | { elementId: string; frameId: string }) => void;
   onMoveLayerOrder: (activeIndex: number, overIndex: number) => void;
   onOpenLayerRename: (payload: { draft: string; elementId: string }) => void;
-  onPosterCanvasSizeChange: (posterWidth: number, posterHeight: number) => void;
-  onProjectFieldChange: (
-    field: keyof Pick<
-      EditorProject,
-      | "backgroundColor"
-      | "posterBackgroundImageVisible"
-      | "posterBackgroundObjectFit"
-      | "posterBackgroundObjectPosition"
-      | "posterBackgroundUserImageId"
-      | "posterHeight"
-      | "posterWidth"
-    >,
-    value: boolean | null | number | string,
-  ) => void;
+  onPosterCanvasSizeChange: (width: number, height: number) => void;
   onProjectMetaPatched: (patch: { name?: string; updatedAt?: string }) => void;
   onRemoveLayer: (elementId: string) => void;
   onRenameLayer: (elementId: string, name: string) => void;

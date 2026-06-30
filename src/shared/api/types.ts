@@ -1,4 +1,5 @@
 import type { PosterBackgroundObjectFit, PosterBackgroundObjectPosition } from "../lib/poster-background";
+import type { DividerLineStyle, DividerPattern } from "@/shared/lib/divider-line-style";
 
 export type ElementType = "canvas-frame" | "coordinates" | "date" | "divider" | "image" | "star-map" | "text";
 
@@ -71,13 +72,14 @@ export interface DateConfig {
   format: "long" | "numeric" | "short";
 }
 
-export type DividerLineStyle = "dashed" | "solid";
+export type { DividerLineStyle, DividerPattern };
 
 export interface DividerConfig {
   color: string;
   lineStyle: DividerLineStyle;
   /** 0–100 */
   opacity: number;
+  pattern: DividerPattern;
 }
 
 export interface TextConfig {
@@ -163,34 +165,7 @@ export type EditorElement =
   | StarMapElement
   | TextElement;
 
-export interface EditorProject {
-  backgroundColor: string;
-  elements: EditorElement[];
-  id: string;
-  name: string;
-  posterBackgroundImageVisible: boolean;
-  posterBackgroundObjectFit: PosterBackgroundObjectFit;
-  posterBackgroundObjectPosition: PosterBackgroundObjectPosition;
-  posterBackgroundUserImageId: null | string;
-  posterHeight: number;
-  posterWidth: number;
-  createdAt?: string;
-  updatedAt?: string;
-}
-
-export interface ProjectSummary {
-  backgroundColor: string;
-  createdAt: string;
-  elementCount: number;
-  id: string;
-  name: string;
-  posterHeight: number;
-  posterWidth: number;
-  starMapDate: null | string;
-  starMapLat: null | number;
-  starMapLon: null | number;
-  updatedAt: string;
-}
+export type { EditorProject, PosterBackground, ProjectConfig, ProjectSummary } from "@/entities/project/types";
 
 export interface ExportJob {
   createdAt: string;

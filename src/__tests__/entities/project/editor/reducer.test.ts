@@ -7,16 +7,46 @@ import {
   getSelectedElements,
 } from "@/entities/project/editor/reducer";
 
-import type { EditorProject, TextElement } from "@/entities/project/types";
+import type { EditorProject, ProjectConfig, TextElement } from "@/entities/project/types";
 
 vi.mock("@/shared/lib/poster-background", () => ({
-  defaultPosterBackgroundFields: () => ({
-    posterBackgroundUserImageId: null,
-    posterBackgroundObjectFit: "cover",
-    posterBackgroundObjectPosition: "center",
-    posterBackgroundImageVisible: true,
+  defaultPosterBackground: () => ({
+    color: "#0f172a",
+    imageId: null,
+    objectFit: "cover",
+    objectPosition: "center",
+    imageVisible: true,
   }),
 }));
+
+const defaultConfig = (): ProjectConfig => ({
+  version: 1,
+  width: 2480,
+  height: 3508,
+  background: {
+    color: "#000000",
+    imageId: null,
+    objectFit: "cover",
+    objectPosition: "center",
+    imageVisible: true,
+  },
+  elements: [],
+});
+
+function mergeProjectConfig(overrides?: Partial<ProjectConfig>): ProjectConfig {
+  const base = defaultConfig();
+
+  return {
+    version: base.version,
+    width: overrides?.width ?? base.width,
+    height: overrides?.height ?? base.height,
+    background: {
+      ...base.background,
+      ...overrides?.background,
+    },
+    elements: overrides?.elements ?? base.elements,
+  };
+}
 
 const mockElement = (overrides: Partial<TextElement> = {}): TextElement => ({
   id: "elem-1",
@@ -40,23 +70,29 @@ const mockElement = (overrides: Partial<TextElement> = {}): TextElement => ({
   ...overrides,
 });
 
-const mockProject = (overrides: Partial<EditorProject> = {}): EditorProject => ({
-  id: "project-1",
-  name: "Test Project",
-  backgroundColor: "#000000",
-  posterWidth: 2480,
-  posterHeight: 3508,
-  posterBackgroundImageVisible: true,
-  posterBackgroundObjectFit: "cover",
-  posterBackgroundObjectPosition: "center",
-  posterBackgroundUserImageId: null,
-  elements: [],
-  ...overrides,
-});
+const mockProject = (overrides: Partial<EditorProject> = {}): EditorProject => {
+  const { config: configOverrides, ...projectFields } = overrides;
+
+  return {
+    id: "project-1",
+    name: "Test Project",
+    ...projectFields,
+    config: mergeProjectConfig(configOverrides),
+  };
+};
+
+const withElements = (elements: TextElement[], overrides: Partial<EditorProject> = {}): EditorProject => {
+  const { config: configOverrides, ...projectFields } = overrides;
+
+  return mockProject({
+    ...projectFields,
+    config: mergeProjectConfig({ ...configOverrides, elements }),
+  });
+};
 
 describe("createInitialEditorState", () => {
   it("creates state with normalized project", () => {
-    const project = mockProject({ elements: [mockElement()] });
+    const project = withElements([mockElement()]);
     const state = createInitialEditorState(project);
 
     expect(state.project.id).toBe("project-1");
@@ -88,26 +124,33 @@ describe("editorReducer", () => {
     });
   });
 
-  describe("setProjectField action", () => {
-    it("updates a project field", () => {
+  describe("setBackgroundField action", () => {
+    it("updates a background field", () => {
       const state = createInitialEditorState(mockProject());
 
       const next = editorReducer(state, {
-        type: "setProjectField",
-        field: "backgroundColor",
+        type: "setBackgroundField",
+        field: "color",
         value: "#ff0000",
       });
 
-      expect(next.project.backgroundColor).toBe("#ff0000");
+      expect(next.project.config.background.color).toBe("#ff0000");
       expect(next.isDirty).toBe(true);
     });
 
     it("is a no-op when the field value is unchanged", () => {
-      const state = createInitialEditorState(mockProject({ backgroundColor: "#0F172A" }));
+      const state = createInitialEditorState(
+        mockProject({
+          config: {
+            ...defaultConfig(),
+            background: { ...defaultConfig().background, color: "#0F172A" },
+          },
+        }),
+      );
 
       const next = editorReducer(state, {
-        type: "setProjectField",
-        field: "backgroundColor",
+        type: "setBackgroundField",
+        field: "color",
         value: "#0f172a",
       });
 
@@ -116,14 +159,14 @@ describe("editorReducer", () => {
     });
   });
 
-  describe("setPosterCanvasSize action", () => {
+  describe("setCanvasSize action", () => {
     it("validates positive dimensions", () => {
       const state = createInitialEditorState(mockProject());
 
       const next = editorReducer(state, {
-        type: "setPosterCanvasSize",
-        posterHeight: 0,
-        posterWidth: 0,
+        type: "setCanvasSize",
+        height: 0,
+        width: 0,
       });
 
       expect(next).toBe(state);
@@ -133,20 +176,20 @@ describe("editorReducer", () => {
       const state = createInitialEditorState(mockProject());
 
       const next = editorReducer(state, {
-        type: "setPosterCanvasSize",
-        posterHeight: 4000,
-        posterWidth: 3000,
+        type: "setCanvasSize",
+        height: 4000,
+        width: 3000,
       });
 
-      expect(next.project.posterWidth).toBe(3000);
-      expect(next.project.posterHeight).toBe(4000);
+      expect(next.project.config.width).toBe(3000);
+      expect(next.project.config.height).toBe(4000);
       expect(next.isDirty).toBe(true);
     });
   });
 
   describe("updateElement action", () => {
     it("updates an element by id", () => {
-      const project = mockProject({ elements: [mockElement({ id: "e1" })] });
+      const project = withElements([mockElement({ id: "e1" })]);
       const state = createInitialEditorState(project);
 
       const next = editorReducer(state, {
@@ -155,14 +198,14 @@ describe("editorReducer", () => {
         patch: { name: "Updated Layer" },
       });
 
-      const el = next.project.elements.find((e) => e.id === "e1");
+      const el = next.project.config.elements.find((e) => e.id === "e1");
 
       expect(el?.name).toBe("Updated Layer");
       expect(next.isDirty).toBe(true);
     });
 
     it("is a no-op when the patch does not change the element", () => {
-      const project = mockProject({ elements: [mockElement({ id: "e1", name: "Same" })] });
+      const project = withElements([mockElement({ id: "e1", name: "Same" })]);
       const state = createInitialEditorState(project);
 
       const next = editorReducer(state, {
@@ -177,7 +220,7 @@ describe("editorReducer", () => {
 
   describe("removeElement action", () => {
     it("removes element by id", () => {
-      const project = mockProject({ elements: [mockElement({ id: "e1" }), mockElement({ id: "e2" })] });
+      const project = withElements([mockElement({ id: "e1" }), mockElement({ id: "e2" })]);
       const state = createInitialEditorState(project);
 
       const next = editorReducer(state, {
@@ -185,17 +228,14 @@ describe("editorReducer", () => {
         elementId: "e1",
       });
 
-      expect(next.project.elements).toHaveLength(1);
-      expect(next.project.elements[0]?.id).toBe("e2");
+      expect(next.project.config.elements).toHaveLength(1);
+      expect(next.project.config.elements[0]?.id).toBe("e2");
     });
   });
 
   describe("removeElements action", () => {
     it("removes multiple elements", () => {
-      const project = mockProject({
-        elements: [mockElement({ id: "e1" }), mockElement({ id: "e2" }), mockElement({ id: "e3" })],
-      });
-
+      const project = withElements([mockElement({ id: "e1" }), mockElement({ id: "e2" }), mockElement({ id: "e3" })]);
       const state = createInitialEditorState(project);
 
       const next = editorReducer(state, {
@@ -203,12 +243,12 @@ describe("editorReducer", () => {
         elementIds: ["e1", "e3"],
       });
 
-      expect(next.project.elements).toHaveLength(1);
-      expect(next.project.elements[0]?.id).toBe("e2");
+      expect(next.project.config.elements).toHaveLength(1);
+      expect(next.project.config.elements[0]?.id).toBe("e2");
     });
 
     it("clears selected IDs that belong to removed elements", () => {
-      const project = mockProject({ elements: [mockElement({ id: "e1" }), mockElement({ id: "e2" })] });
+      const project = withElements([mockElement({ id: "e1" }), mockElement({ id: "e2" })]);
       const state = { ...createInitialEditorState(project), selectedElementIds: ["e1", "e2"] };
 
       const next = editorReducer(state, {
@@ -249,7 +289,7 @@ describe("editorReducer", () => {
 describe("getSelectedElement", () => {
   it("returns the first selected element", () => {
     const state = {
-      ...createInitialEditorState(mockProject({ elements: [mockElement({ id: "e1" }), mockElement({ id: "e2" })] })),
+      ...createInitialEditorState(withElements([mockElement({ id: "e1" }), mockElement({ id: "e2" })])),
       selectedElementIds: ["e2"],
     };
 
@@ -268,7 +308,7 @@ describe("getSelectedElements", () => {
     const elements = [mockElement({ id: "e1" }), mockElement({ id: "e2" })];
 
     const state = {
-      ...createInitialEditorState(mockProject({ elements })),
+      ...createInitialEditorState(withElements(elements)),
       selectedElementIds: ["e1", "e2"],
     };
 
@@ -283,7 +323,7 @@ describe("getSelectedElements", () => {
     const elements = [mockElement({ id: "e1" })];
 
     const state = {
-      ...createInitialEditorState(mockProject({ elements })),
+      ...createInitialEditorState(withElements(elements)),
       selectedElementIds: ["e1", "nonexistent"],
     };
 

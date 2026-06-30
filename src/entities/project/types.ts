@@ -1,3 +1,4 @@
+import type { DividerLineStyle, DividerPattern } from "@/shared/lib/divider-line-style";
 import type { PosterBackgroundObjectFit, PosterBackgroundObjectPosition } from "@/shared/lib/poster-background";
 
 export type ElementType = "canvas-frame" | "coordinates" | "date" | "divider" | "image" | "star-map" | "text";
@@ -69,13 +70,14 @@ export interface DateConfig {
   format: "long" | "numeric" | "short";
 }
 
-export type DividerLineStyle = "dashed" | "solid";
+export type { DividerLineStyle, DividerPattern };
 
 export interface DividerConfig {
   color: string;
   lineStyle: DividerLineStyle;
   /** 0–100 */
   opacity: number;
+  pattern: DividerPattern;
 }
 
 export interface TextConfig {
@@ -166,18 +168,28 @@ export type EditorElement =
   | StarMapElement
   | TextElement;
 
-export interface EditorProject {
-  backgroundColor: string;
+export interface PosterBackground {
+  color: string;
+  imageId: null | string;
+  imageVisible: boolean;
+  objectFit: PosterBackgroundObjectFit;
+  objectPosition: PosterBackgroundObjectPosition;
+}
+
+export type PosterBackgroundField = "color" | "imageId" | "imageVisible" | "objectFit" | "objectPosition";
+
+export interface ProjectConfig {
+  background: PosterBackground;
   elements: EditorElement[];
+  height: number;
+  version: 1;
+  width: number;
+}
+
+export interface EditorProject {
+  config: ProjectConfig;
   id: string;
   name: string;
-  /** When false, image id is kept but not drawn on canvas or export. */
-  posterBackgroundImageVisible: boolean;
-  posterBackgroundObjectFit: PosterBackgroundObjectFit;
-  posterBackgroundObjectPosition: PosterBackgroundObjectPosition;
-  posterBackgroundUserImageId: null | string;
-  posterHeight: number;
-  posterWidth: number;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -186,14 +198,14 @@ export interface ProjectSummary {
   backgroundColor: string;
   createdAt: string;
   elementCount: number;
+  height: number;
   id: string;
   name: string;
-  posterHeight: number;
-  posterWidth: number;
   starMapDate: null | string;
   starMapLat: null | number;
   starMapLon: null | number;
   updatedAt: string;
+  width: number;
 }
 
 export interface ExportJob {

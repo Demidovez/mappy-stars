@@ -52,7 +52,7 @@ export function useProjectSave({ stateRef, sessionRef, dispatchRaw, save, locale
     try {
       const saved = await saveRef.current(project);
       const selIds = stateRef.current.selectedElementIds;
-      const idSet = new Set(saved.elements.map((e) => e.id));
+      const idSet = new Set(saved.config.elements.map((e) => e.id));
       const restored = selIds.filter((id) => idSet.has(id));
 
       dispatchRaw({
