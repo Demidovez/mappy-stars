@@ -130,6 +130,8 @@ export function useCanvasStageController(props: CanvasStageProps) {
 
   const marquee = useMarqueeSelection({
     sortedElements: model.sortedElements,
+    posterWidth: project.config.width,
+    posterHeight: project.config.height,
     viewportRef,
     stageRef,
     viewRef,

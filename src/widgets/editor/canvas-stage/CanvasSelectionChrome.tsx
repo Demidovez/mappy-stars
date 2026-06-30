@@ -46,13 +46,13 @@ const SelectionResizeHandle = ({
 
 interface CanvasSelectionChromeProps {
   committedVisibleStackIndexById: Map<string, number>;
+  effectiveScale: number;
   element: EditorElement;
   layerOrderDragActiveId: null | string;
   layerOrderDragPreview: boolean;
   selectedElementIdsLength: number;
   selectionChromeLight: boolean;
   stackIndex: number;
-  zoom: number;
   touchFriendlyResize?: boolean;
   onDividerResizeHandlePointerDown: (element: DividerElement, event: ReactPointerEvent<HTMLButtonElement>) => void;
   onImageResizeHandlePointerDown: (element: ImageElement, event: ReactPointerEvent<HTMLButtonElement>) => void;
@@ -62,7 +62,7 @@ interface CanvasSelectionChromeProps {
 export const CanvasSelectionChrome = ({
   element,
   stackIndex,
-  zoom,
+  effectiveScale,
   layerOrderDragPreview,
   layerOrderDragActiveId,
   committedVisibleStackIndexById,
@@ -98,7 +98,7 @@ export const CanvasSelectionChrome = ({
       style={layerOuterFramePlacementStyle(
         element,
         stackIndex,
-        zoom,
+        effectiveScale,
         layerOrderDragPreview,
         layerOrderDragActiveId,
         committedVisibleStackIndexById,
@@ -110,8 +110,8 @@ export const CanvasSelectionChrome = ({
           selectionChromeLight ? "bg-white text-neutral-900" : "bg-[#2198ed] text-white",
         )}
         style={{
-          left: `${-selectionChromePad.padX * zoom}px`,
-          bottom: `calc(100% + ${selectionChromePad.padY * zoom}px)`,
+          left: `${-selectionChromePad.padX * effectiveScale}px`,
+          bottom: `calc(100% + ${selectionChromePad.padY * effectiveScale}px)`,
         }}
         title={element.name}
       >
@@ -126,10 +126,10 @@ export const CanvasSelectionChrome = ({
           style={
             selectionChromePad.padX > 0 || selectionChromePad.padY > 0
               ? {
-                  left: `${-selectionChromePad.padX * zoom}px`,
-                  top: `${-selectionChromePad.padY * zoom}px`,
-                  width: `calc(100% + ${2 * selectionChromePad.padX * zoom}px)`,
-                  height: `calc(100% + ${2 * selectionChromePad.padY * zoom}px)`,
+                  left: `${-selectionChromePad.padX * effectiveScale}px`,
+                  top: `${-selectionChromePad.padY * effectiveScale}px`,
+                  width: `calc(100% + ${2 * selectionChromePad.padX * effectiveScale}px)`,
+                  height: `calc(100% + ${2 * selectionChromePad.padY * effectiveScale}px)`,
                 }
               : { inset: 0 }
           }

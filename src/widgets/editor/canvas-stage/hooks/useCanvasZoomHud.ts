@@ -5,6 +5,7 @@ import { type EditorProject } from "@/entities/project";
 import { ZOOM_HUD_MAX_PERCENT_OF_FIT, ZOOM_HUD_MIN_PERCENT_OF_FIT } from "../utils/constants";
 import { type ViewState } from "../utils/types";
 import { clamp, computeFitZoom } from "../utils/view-math";
+import { panForZoomChangeAtViewportPivot } from "../utils/view-pivot-math";
 
 interface UseCanvasZoomHudArgs {
   hudViewportSize: { h: number; w: number };
@@ -91,17 +92,24 @@ export function useCanvasZoomHud({
       const { zoom: z, panX: px, panY: py } = viewRef.current;
       const cx = r.width / 2;
       const cy = r.height / 2;
-      const ox = (cx - px) / z;
-      const oy = (cy - py) / z;
-      const newPanX = cx - ox * newZoom;
-      const newPanY = cy - oy * newZoom;
 
-      viewRef.current = { zoom: newZoom, panX: newPanX, panY: newPanY };
+      const newPan = panForZoomChangeAtViewportPivot({
+        panX: px,
+        panY: py,
+        pivotX: cx,
+        pivotY: cy,
+        fromZoom: z,
+        toZoom: newZoom,
+        posterWidth: project.config.width,
+        posterHeight: project.config.height,
+      });
+
+      viewRef.current = { zoom: newZoom, panX: newPan.panX, panY: newPan.panY };
       setZoom(newZoom);
-      setPanX(newPanX);
-      setPanY(newPanY);
+      setPanX(newPan.panX);
+      setPanY(newPan.panY);
     },
-    [setPanX, setPanY, setZoom, viewRef, viewportRef],
+    [project.config.height, project.config.width, setPanX, setPanY, setZoom, viewRef, viewportRef],
   );
 
   const applyZoomFromHudPercentOfFit = useCallback(
@@ -129,15 +137,22 @@ export function useCanvasZoomHud({
       const { zoom: z, panX: px, panY: py } = viewRef.current;
       const cx = r.width / 2;
       const cy = r.height / 2;
-      const ox = (cx - px) / z;
-      const oy = (cy - py) / z;
-      const newPanX = cx - ox * newZoom;
-      const newPanY = cy - oy * newZoom;
 
-      viewRef.current = { zoom: newZoom, panX: newPanX, panY: newPanY };
+      const newPan = panForZoomChangeAtViewportPivot({
+        panX: px,
+        panY: py,
+        pivotX: cx,
+        pivotY: cy,
+        fromZoom: z,
+        toZoom: newZoom,
+        posterWidth: project.config.width,
+        posterHeight: project.config.height,
+      });
+
+      viewRef.current = { zoom: newZoom, panX: newPan.panX, panY: newPan.panY };
       setZoom(newZoom);
-      setPanX(newPanX);
-      setPanY(newPanY);
+      setPanX(newPan.panX);
+      setPanY(newPan.panY);
     },
     [project.config.height, project.config.width, setPanX, setPanY, setZoom, viewRef, viewportRef],
   );

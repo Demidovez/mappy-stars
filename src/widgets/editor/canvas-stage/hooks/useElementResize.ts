@@ -97,7 +97,18 @@ export function useElementResize({
 
       const rect = viewportRef.current.getBoundingClientRect();
       const { zoom: z, panX: px, panY: py } = viewRef.current;
-      const p = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
+
+      const p = clientToPoster(
+        event.clientX,
+        event.clientY,
+        rect,
+        z,
+        px,
+        py,
+        project.config.width,
+        project.config.height,
+      );
+
       const dpx = p.x - g.startPointerPoster.x;
       const dpy = p.y - g.startPointerPoster.y;
       const rad = (g.rotationDeg * Math.PI) / 180;
@@ -148,7 +159,17 @@ export function useElementResize({
       const normalized = normalizeStarMapConfig(element.config);
       const rect = viewportRef.current.getBoundingClientRect();
       const { zoom: z, panX: px, panY: py } = viewRef.current;
-      const p = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
+
+      const p = clientToPoster(
+        event.clientX,
+        event.clientY,
+        rect,
+        z,
+        px,
+        py,
+        project.config.width,
+        project.config.height,
+      );
 
       beginResizeGesture(
         {
@@ -164,7 +185,7 @@ export function useElementResize({
         event,
       );
     },
-    [spaceHeld, viewRef, viewportRef, beginResizeGesture],
+    [spaceHeld, project.config.width, project.config.height, viewRef, viewportRef, beginResizeGesture],
   );
 
   const handleImageResizeHandlePointerDown = useCallback(
@@ -178,7 +199,17 @@ export function useElementResize({
 
       const rect = viewportRef.current.getBoundingClientRect();
       const { zoom: z, panX: px, panY: py } = viewRef.current;
-      const p = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
+
+      const p = clientToPoster(
+        event.clientX,
+        event.clientY,
+        rect,
+        z,
+        px,
+        py,
+        project.config.width,
+        project.config.height,
+      );
 
       beginResizeGesture(
         {
@@ -194,7 +225,7 @@ export function useElementResize({
         event,
       );
     },
-    [spaceHeld, viewRef, viewportRef, beginResizeGesture],
+    [spaceHeld, project.config.width, project.config.height, viewRef, viewportRef, beginResizeGesture],
   );
 
   const handleDividerResizeHandlePointerDown = useCallback(
@@ -208,7 +239,17 @@ export function useElementResize({
 
       const rect = viewportRef.current.getBoundingClientRect();
       const { zoom: z, panX: px, panY: py } = viewRef.current;
-      const p = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
+
+      const p = clientToPoster(
+        event.clientX,
+        event.clientY,
+        rect,
+        z,
+        px,
+        py,
+        project.config.width,
+        project.config.height,
+      );
 
       beginResizeGesture(
         {
@@ -224,7 +265,7 @@ export function useElementResize({
         event,
       );
     },
-    [spaceHeld, viewRef, viewportRef, beginResizeGesture],
+    [spaceHeld, project.config.width, project.config.height, viewRef, viewportRef, beginResizeGesture],
   );
 
   return {

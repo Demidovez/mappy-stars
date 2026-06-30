@@ -12,6 +12,7 @@ import { type DragState } from "./utils/types";
 interface CanvasElementLayerProps {
   committedVisibleStackIndexById: Map<string, number>;
   dragState: DragState | null;
+  effectiveScale: number;
   element: EditorElement;
   isAuthenticated: boolean;
   isSelected: boolean;
@@ -20,7 +21,6 @@ interface CanvasElementLayerProps {
   project: EditorProject;
   spaceHeld: boolean;
   stackIndex: number;
-  zoom: number;
   onLayerPointerDown: (element: EditorElement, event: ReactPointerEvent<HTMLDivElement | SVGRectElement>) => void;
   onSelect: (elementId: null | string, additive?: boolean) => void;
 }
@@ -28,7 +28,7 @@ interface CanvasElementLayerProps {
 export const CanvasElementLayer = ({
   element,
   stackIndex,
-  zoom,
+  effectiveScale,
   layerOrderDragPreview,
   layerOrderDragActiveId,
   committedVisibleStackIndexById,
@@ -94,7 +94,7 @@ export const CanvasElementLayer = ({
       style={layerOuterFramePlacementStyle(
         element,
         stackIndex,
-        zoom,
+        effectiveScale,
         layerOrderDragPreview,
         layerOrderDragActiveId,
         committedVisibleStackIndexById,
@@ -112,7 +112,7 @@ export const CanvasElementLayer = ({
             element.type === "star-map"
               ? undefined
               : posterOverflowMaskStyle(
-                  zoom,
+                  effectiveScale,
                   project.config.width,
                   project.config.height,
                   element.x,
@@ -126,7 +126,7 @@ export const CanvasElementLayer = ({
             element,
             project,
             isAuthenticated,
-            zoom,
+            effectiveScale,
             element.type === CANVAS_FRAME ? handleCanvasFrameStrokePointerDown : undefined,
           )}
         </div>

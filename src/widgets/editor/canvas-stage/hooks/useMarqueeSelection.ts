@@ -11,6 +11,8 @@ interface UseMarqueeSelectionArgs {
   dragStateRef: RefObject<DragState | null>;
   elementDragPointerIdRef: RefObject<null | number>;
   marqueeAdditiveBaseRef: RefObject<readonly string[]>;
+  posterHeight: number;
+  posterWidth: number;
   sortedElements: readonly EditorElement[];
   stageRef: RefObject<HTMLDivElement | null>;
   suppressNextStageClickClearRef: RefObject<boolean>;
@@ -27,6 +29,8 @@ interface UseMarqueeSelectionArgs {
 /** Drag-rectangle (marquee) selection started on the empty stage or viewport. */
 export function useMarqueeSelection({
   sortedElements,
+  posterWidth,
+  posterHeight,
   viewportRef,
   stageRef,
   viewRef,
@@ -54,8 +58,8 @@ export function useMarqueeSelection({
 
       const rect = vp.getBoundingClientRect();
       const { zoom: z, panX: px, panY: py } = viewRef.current;
-      const p0 = clientToPoster(session.startClientX, session.startClientY, rect, z, px, py);
-      const p1 = clientToPoster(endClientX, endClientY, rect, z, px, py);
+      const p0 = clientToPoster(session.startClientX, session.startClientY, rect, z, px, py, posterWidth, posterHeight);
+      const p1 = clientToPoster(endClientX, endClientY, rect, z, px, py, posterWidth, posterHeight);
 
       const marqueePoster = {
         minX: Math.min(p0.x, p1.x),
@@ -72,7 +76,7 @@ export function useMarqueeSelection({
 
       onMarqueeSelect(ids, session.additive, session.additive ? marqueeAdditiveBaseRef.current : undefined);
     },
-    [sortedElements, onMarqueeSelect, marqueeAdditiveBaseRef, viewRef, viewportRef],
+    [sortedElements, onMarqueeSelect, marqueeAdditiveBaseRef, viewRef, viewportRef, posterWidth, posterHeight],
   );
 
   const abortMarqueeSession = useCallback(() => {

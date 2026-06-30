@@ -5,12 +5,12 @@ export const AlignmentGuidesOverlay = ({
   guides,
   posterHeight,
   posterWidth,
-  zoom,
+  effectiveScale,
 }: {
+  effectiveScale: number;
   guides: AlignmentGuides | null;
   posterHeight: number;
   posterWidth: number;
-  zoom: number;
 }) => {
   if (!guides || (guides.verticalX === null && guides.horizontalY === null)) {
     return null;
@@ -22,9 +22,9 @@ export const AlignmentGuidesOverlay = ({
         <div
           className="absolute top-0"
           style={{
-            left: guides.verticalX * zoom,
+            left: guides.verticalX * effectiveScale,
             width: 1,
-            height: posterHeight * zoom,
+            height: posterHeight * effectiveScale,
             backgroundColor:
               Math.abs(guides.verticalX - posterWidth / 2) < 1e-3 ? POSTER_CENTER_GUIDE_COLOR : ALIGN_GUIDE_COLOR,
             boxShadow: "0 0 0 0.5px rgba(255,255,255,0.35)",
@@ -35,9 +35,9 @@ export const AlignmentGuidesOverlay = ({
         <div
           className="absolute left-0"
           style={{
-            top: guides.horizontalY * zoom,
+            top: guides.horizontalY * effectiveScale,
             height: 1,
-            width: posterWidth * zoom,
+            width: posterWidth * effectiveScale,
             backgroundColor: ALIGN_GUIDE_COLOR,
             boxShadow: "0 0 0 0.5px rgba(255,255,255,0.35)",
           }}

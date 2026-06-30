@@ -13,6 +13,7 @@ import { type EditorProject } from "@/entities/project";
 import { ZOOM_WHEEL_SENSITIVITY } from "../utils/constants";
 import { type ViewportPanDrag, type ViewState } from "../utils/types";
 import { clampZoomToFitHudRange, computeFitFromViewportRect, spaceKeyActivatesCanvasPan } from "../utils/view-math";
+import { panForZoomChangeAtViewportPivot } from "../utils/view-pivot-math";
 
 interface UseCanvasViewArgs {
   project: EditorProject;
@@ -89,15 +90,22 @@ export function useCanvasView({ project, viewRef, viewportRef }: UseCanvasViewAr
 
       const cx = r.width / 2;
       const cy = r.height / 2;
-      const ox = (cx - v.panX) / v.zoom;
-      const oy = (cy - v.panY) / v.zoom;
-      const newPanX = cx - ox * nextZ;
-      const newPanY = cy - oy * nextZ;
 
-      viewRef.current = { zoom: nextZ, panX: newPanX, panY: newPanY };
+      const newPan = panForZoomChangeAtViewportPivot({
+        panX: v.panX,
+        panY: v.panY,
+        pivotX: cx,
+        pivotY: cy,
+        fromZoom: v.zoom,
+        toZoom: nextZ,
+        posterWidth: project.config.width,
+        posterHeight: project.config.height,
+      });
+
+      viewRef.current = { zoom: nextZ, panX: newPan.panX, panY: newPan.panY };
       setZoom(nextZ);
-      setPanX(newPanX);
-      setPanY(newPanY);
+      setPanX(newPan.panX);
+      setPanY(newPan.panY);
     };
 
     const ro = new ResizeObserver(() => {
@@ -182,8 +190,6 @@ export function useCanvasView({ project, viewRef, viewportRef }: UseCanvasViewAr
 
         const mx = event.clientX - rect.left;
         const my = event.clientY - rect.top;
-        const ox = (mx - px) / z;
-        const oy = (my - py) / z;
         const factor = Math.exp(-deltaY * ZOOM_WHEEL_SENSITIVITY);
 
         const newZoom = clampZoomToFitHudRange(
@@ -194,13 +200,21 @@ export function useCanvasView({ project, viewRef, viewportRef }: UseCanvasViewAr
           project.config.height,
         );
 
-        const newPanX = mx - ox * newZoom;
-        const newPanY = my - oy * newZoom;
+        const newPan = panForZoomChangeAtViewportPivot({
+          panX: px,
+          panY: py,
+          pivotX: mx,
+          pivotY: my,
+          fromZoom: z,
+          toZoom: newZoom,
+          posterWidth: project.config.width,
+          posterHeight: project.config.height,
+        });
 
-        viewRef.current = { zoom: newZoom, panX: newPanX, panY: newPanY };
+        viewRef.current = { zoom: newZoom, panX: newPan.panX, panY: newPan.panY };
         setZoom(newZoom);
-        setPanX(newPanX);
-        setPanY(newPanY);
+        setPanX(newPan.panX);
+        setPanY(newPan.panY);
 
         return;
       }

@@ -5,7 +5,8 @@ export const EDITOR_WORKSPACE_BG_CLASS = "bg-[#ebebeb] dark:bg-[#232323]";
 
 export const CANVAS_FRAME = "canvas-frame";
 export const MIN_ZOOM = 0.05;
-export const MAX_ZOOM = 8;
+/** Display-space zoom cap — limits screenshot resolution atop {@link PREVIEW_MAX_EDGE_PX}. */
+export const MAX_ZOOM = 3;
 /** User-facing zoom range relative to “fit poster in viewport” (percent). */
 export const ZOOM_HUD_MIN_PERCENT_OF_FIT = 10;
 export const ZOOM_HUD_MAX_PERCENT_OF_FIT = 1000;

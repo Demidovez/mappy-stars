@@ -44,7 +44,7 @@ export function selectionChromePadForElement(element: EditorElement): {
 export function layerOuterFramePlacementStyle(
   element: EditorElement,
   stackIndex: number,
-  zoom: number,
+  layoutScale: number,
   layerOrderDragPreview: boolean,
   layerOrderDragActiveId: null | string,
   committedVisibleStackIndexById: Map<string, number>,
@@ -54,17 +54,17 @@ export function layerOuterFramePlacementStyle(
 
   const depthIndex = isActiveDragTarget ? stackIndex : (committedVisibleStackIndexById.get(element.id) ?? 0);
   const stackDepth = Math.max(0, depthIndex);
-  const zLiftPx = stackDepth * LAYER_ORDER_DRAG_Z_STEP_POSTER * zoom;
+  const zLiftPx = stackDepth * LAYER_ORDER_DRAG_Z_STEP_POSTER * layoutScale;
 
   const layerTransform = layerOrderDragPreview
     ? `translateZ(${zLiftPx}px) rotate(${element.rotation}deg)`
     : `rotate(${element.rotation}deg)`;
 
   return {
-    left: `${element.x * zoom}px`,
-    top: `${element.y * zoom}px`,
-    width: `${element.width * zoom}px`,
-    height: `${element.height * zoom}px`,
+    left: `${element.x * layoutScale}px`,
+    top: `${element.y * layoutScale}px`,
+    width: `${element.width * layoutScale}px`,
+    height: `${element.height * layoutScale}px`,
     zIndex: canvasLayerZIndex(depthIndex),
     transform: layerTransform,
     transformOrigin: "center",
