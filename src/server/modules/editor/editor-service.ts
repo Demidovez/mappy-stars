@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { ProjectElementType } from "@/server/modules/common/enums";
 import { mergeStarMapThemeDefaults } from "@/server/modules/map-theme/merge-defaults";
+import { DEFAULT_DIVIDER_PATTERN } from "@/shared/lib/divider-line-style";
 
 import { dividerStrokeColorForCanvas, starMapContrastColorsFromPosterBackground } from "./contrast-colors";
 import { getElementDefaults } from "./element-defaults";
@@ -212,6 +213,7 @@ export function createStarterElements(canvas: NormalizedCanvasSettings): Normali
           color: dividerStrokeColorForCanvas(canvas.backgroundColor),
           lineStyle: "solid",
           opacity: 100,
+          pattern: { ...DEFAULT_DIVIDER_PATTERN },
         },
       },
       {

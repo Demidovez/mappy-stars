@@ -1,4 +1,5 @@
 import { parseHexColor } from "@/shared/lib/color";
+import { coerceDividerLineStyle, coerceDividerPattern, DEFAULT_DIVIDER_PATTERN } from "@/shared/lib/divider-line-style";
 import { dictionaries, type Locale } from "@/shared/lib/i18n/dictionaries";
 import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
 import {
@@ -8,13 +9,7 @@ import {
 } from "@/shared/lib/poster-background";
 import { DEFAULT_NEW_PROJECT_POSTER_PX } from "@/shared/lib/poster-print";
 
-import {
-  type DividerElement,
-  type DividerLineStyle,
-  type EditorElement,
-  type ElementType,
-  type ImageElement,
-} from "../types";
+import { type DividerElement, type EditorElement, type ElementType, type ImageElement } from "../types";
 
 function createId() {
   return crypto.randomUUID();
@@ -48,7 +43,8 @@ export function starMapDefaultColorsFromPosterBackground(posterBackground?: stri
 
 export function coerceDividerElement(element: DividerElement): DividerElement {
   const raw = element.config as unknown as Record<string, unknown>;
-  const lineStyle: DividerLineStyle = raw.lineStyle === "dashed" ? "dashed" : "solid";
+  const lineStyle = coerceDividerLineStyle(raw.lineStyle);
+  const pattern = coerceDividerPattern(raw.pattern);
 
   let opacity = 100;
 
@@ -73,6 +69,7 @@ export function coerceDividerElement(element: DividerElement): DividerElement {
       color,
       lineStyle,
       opacity,
+      pattern,
     },
   };
 }
@@ -281,6 +278,7 @@ export function createElement(
           color: dividerAutoStrokeColorForPosterBackground(posterBackgroundColor),
           lineStyle: "solid",
           opacity: 100,
+          pattern: { ...DEFAULT_DIVIDER_PATTERN },
         },
       };
     }

@@ -6,6 +6,12 @@ import {
 } from "@/server/modules/editor/poster-background";
 import * as projectsService from "@/server/modules/projects/projects-service";
 import * as userImagesService from "@/server/modules/user-images/user-images-service";
+import {
+  buildDividerLineRenderSpec,
+  coerceDividerLineStyle,
+  coerceDividerPattern,
+  dividerLineRenderSpecToSvg,
+} from "@/shared/lib/divider-line-style";
 
 import {
   clampOpacity,
@@ -219,47 +225,16 @@ function renderCanvasFrame(element: ProjectElementRow): string {
 function renderDivider(element: ProjectElementRow): string {
   const color = escapeAttribute(stringifyConfigField(element.config.color, "#000000"));
   const opacity = clampOpacity(Number(element.config.opacity ?? 100));
-  const lineStyle = stringifyConfigField(element.config.lineStyle, "solid");
-  const w = element.width;
-  const h = element.height;
-  const x = element.x;
-  const y = element.y;
-  const r = Math.min(w, h) / 2;
+  const lineStyle = coerceDividerLineStyle(element.config.lineStyle);
 
-  if (lineStyle === "dashed") {
-    const cy = y + h / 2;
-    const x1 = x + r;
-    const x2 = x + w - r;
-    const dash = Math.max(4, Math.round(w * 0.08));
-    const gap = Math.max(4, Math.round(dash * 0.45));
+  const spec = buildDividerLineRenderSpec(
+    lineStyle,
+    element.width,
+    element.height,
+    coerceDividerPattern(element.config.pattern),
+  );
 
-    return `
-      <line
-        x1="${x1}"
-        y1="${cy}"
-        x2="${x2}"
-        y2="${cy}"
-        stroke="${color}"
-        stroke-width="${h}"
-        stroke-linecap="round"
-        stroke-dasharray="${dash} ${gap}"
-        opacity="${opacity}"
-      />
-    `.trim();
-  }
-
-  return `
-    <rect
-      x="${x}"
-      y="${y}"
-      width="${w}"
-      height="${h}"
-      rx="${r}"
-      ry="${r}"
-      fill="${color}"
-      opacity="${opacity}"
-    />
-  `.trim();
+  return dividerLineRenderSpecToSvg(spec, color, opacity, element.x, element.y);
 }
 
 function renderCoordinates(element: ProjectElementRow): string {
