@@ -24,10 +24,16 @@ import {
   wrapRotation,
 } from "./svg-helpers";
 
-import type { ProjectWithElements } from "./types";
-import type { ProjectElementRow } from "@/server/db/types";
+import type { ProjectRow } from "./types";
+import type { EditorElement } from "@/entities/project/types";
 
-function renderImagePlaceholder(element: ProjectElementRow): string {
+type RenderableElement = Omit<EditorElement, "config"> & { config: Record<string, unknown> };
+
+function asRenderable(element: EditorElement): RenderableElement {
+  return element as unknown as RenderableElement;
+}
+
+function renderImagePlaceholder(element: RenderableElement): string {
   return `
     <rect
       x="${element.x}"
@@ -40,7 +46,7 @@ function renderImagePlaceholder(element: ProjectElementRow): string {
   `.trim();
 }
 
-async function renderUserImage(element: ProjectElementRow, project: ProjectWithElements): Promise<string> {
+async function renderUserImage(element: RenderableElement, project: ProjectRow): Promise<string> {
   const cfg = element.config;
   const userImageId = typeof cfg.userImageId === "string" ? cfg.userImageId.trim() : "";
   const objectFit = normalizePosterBackgroundObjectFit(cfg.objectFit);
@@ -72,7 +78,7 @@ async function renderUserImage(element: ProjectElementRow, project: ProjectWithE
   `.trim();
 }
 
-function renderStarMapRingOverlays(element: ProjectElementRow): string {
+function renderStarMapRingOverlays(element: RenderableElement): string {
   const rawFrames = element.config.mapRingFrames;
 
   if (!Array.isArray(rawFrames) || rawFrames.length === 0) {
@@ -139,13 +145,8 @@ function renderStarMapRingOverlays(element: ProjectElementRow): string {
   return circles.join("\n");
 }
 
-async function renderStarMap(element: ProjectElementRow): Promise<string> {
-  const svg = await projectsService.getStarMapSvgWithOverrides(
-    element.projectId,
-    "", // userId not needed for internal render
-    element.config,
-  );
-
+async function renderStarMap(element: RenderableElement, project: ProjectRow): Promise<string> {
+  const svg = await projectsService.getStarMapSvgWithOverrides(project.id, "", element.config);
   const base64 = Buffer.from(svg).toString("base64");
   const svgDataUrl = `data:image/svg+xml;base64,${base64}`;
 
@@ -165,7 +166,7 @@ async function renderStarMap(element: ProjectElementRow): Promise<string> {
   return `${imagePart}\n${ringsPart}`.trim();
 }
 
-function renderDate(element: ProjectElementRow): string {
+function renderDate(element: RenderableElement): string {
   const color = escapeAttribute(stringifyConfigField(element.config.color, "#f8fafc"));
   const fontFamily = escapeAttribute(stringifyConfigField(element.config.fontFamily, "Georgia"));
   const fontSize = Number(element.config.fontSize ?? 34);
@@ -192,7 +193,7 @@ function renderDate(element: ProjectElementRow): string {
   `.trim();
 }
 
-function renderCanvasFrame(element: ProjectElementRow): string {
+function renderCanvasFrame(element: RenderableElement): string {
   const pw = element.width;
   const ph = element.height;
   const strokeWidth = Number(element.config.strokeWidth ?? 4);
@@ -222,7 +223,7 @@ function renderCanvasFrame(element: ProjectElementRow): string {
   `.trim();
 }
 
-function renderDivider(element: ProjectElementRow): string {
+function renderDivider(element: RenderableElement): string {
   const color = escapeAttribute(stringifyConfigField(element.config.color, "#000000"));
   const opacity = clampOpacity(Number(element.config.opacity ?? 100));
   const lineStyle = coerceDividerLineStyle(element.config.lineStyle);
@@ -237,7 +238,7 @@ function renderDivider(element: ProjectElementRow): string {
   return dividerLineRenderSpecToSvg(spec, color, opacity, element.x, element.y);
 }
 
-function renderCoordinates(element: ProjectElementRow): string {
+function renderCoordinates(element: RenderableElement): string {
   const lat = Number(element.config.lat ?? 0);
   const lon = Number(element.config.lon ?? 0);
 
@@ -269,7 +270,7 @@ function renderCoordinates(element: ProjectElementRow): string {
   `.trim();
 }
 
-function renderText(element: ProjectElementRow): string {
+function renderText(element: RenderableElement): string {
   const text = stringifyConfigField(element.config.text, "");
   const color = escapeAttribute(stringifyConfigField(element.config.color, "#e2e8f0"));
   const fontFamily = escapeAttribute(stringifyConfigField(element.config.fontFamily, "Inter"));
@@ -295,22 +296,24 @@ function renderText(element: ProjectElementRow): string {
   `.trim();
 }
 
-export async function renderElement(element: ProjectElementRow, project: ProjectWithElements): Promise<string> {
-  switch (element.type) {
+export async function renderElement(element: EditorElement, project: ProjectRow): Promise<string> {
+  const el = asRenderable(element);
+
+  switch (el.type) {
     case ProjectElementType.StarMap:
-      return wrapRotation(element, await renderStarMap(element));
+      return wrapRotation(el, await renderStarMap(el, project));
     case ProjectElementType.Date:
-      return wrapRotation(element, renderDate(element));
+      return wrapRotation(el, renderDate(el));
     case ProjectElementType.Divider:
-      return wrapRotation(element, renderDivider(element));
+      return wrapRotation(el, renderDivider(el));
     case ProjectElementType.Text:
-      return wrapRotation(element, renderText(element));
+      return wrapRotation(el, renderText(el));
     case ProjectElementType.Coordinates:
-      return wrapRotation(element, renderCoordinates(element));
+      return wrapRotation(el, renderCoordinates(el));
     case ProjectElementType.CanvasFrame:
-      return renderCanvasFrame(element);
+      return renderCanvasFrame(el);
     case ProjectElementType.Image:
-      return wrapRotation(element, await renderUserImage(element, project));
+      return wrapRotation(el, await renderUserImage(el, project));
     default:
       return "";
   }

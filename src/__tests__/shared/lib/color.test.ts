@@ -8,6 +8,8 @@ import {
   parseHexColor,
 } from "@/shared/lib/color";
 
+const INVALID_COLOR = "not-a-color";
+
 describe("parseHexColor", () => {
   it("returns null for non-string input", () => {
     expect(parseHexColor(undefined as unknown as string)).toBeNull();
@@ -47,7 +49,7 @@ describe("parseHexColor", () => {
 
   it("returns null for invalid hex", () => {
     expect(parseHexColor("#xyz123")).toBeNull();
-    expect(parseHexColor("not-a-color")).toBeNull();
+    expect(parseHexColor(INVALID_COLOR)).toBeNull();
     expect(parseHexColor("")).toBeNull();
   });
 
@@ -92,8 +94,8 @@ describe("hexColorsEqual", () => {
   });
 
   it("falls back to string equality for non-hex values", () => {
-    expect(hexColorsEqual("not-a-color", "not-a-color")).toBe(true);
-    expect(hexColorsEqual("not-a-color", "other")).toBe(false);
+    expect(hexColorsEqual(INVALID_COLOR, INVALID_COLOR)).toBe(true);
+    expect(hexColorsEqual(INVALID_COLOR, "other")).toBe(false);
   });
 });
 
@@ -119,6 +121,6 @@ describe("isPosterBackgroundSimilarToEditorSelectionAccent", () => {
   });
 
   it("returns false for invalid input", () => {
-    expect(isPosterBackgroundSimilarToEditorSelectionAccent("not-a-color")).toBe(false);
+    expect(isPosterBackgroundSimilarToEditorSelectionAccent(INVALID_COLOR)).toBe(false);
   });
 });

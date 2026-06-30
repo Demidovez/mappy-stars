@@ -118,13 +118,13 @@ export const CanvasStage = (props: CanvasStageProps) => {
           ref={stageRef}
           role="button"
           style={{
-            width: `${project.posterWidth * zoom}px`,
-            height: `${project.posterHeight * zoom}px`,
+            width: `${project.config.width * zoom}px`,
+            height: `${project.config.height * zoom}px`,
             ...(layerOrderDragPreview
               ? {
                   transform: `perspective(${Math.min(
                     2400,
-                    Math.max(900, project.posterWidth * zoom * 3),
+                    Math.max(900, project.config.width * zoom * 3),
                   )}px) rotateY(${LAYER_ORDER_DRAG_PREVIEW_ROTATE_Y_DEG}deg)`,
                   transformOrigin: "50% 50% 0",
                   transformStyle: "preserve-3d",
@@ -140,13 +140,13 @@ export const CanvasStage = (props: CanvasStageProps) => {
           <div
             aria-hidden
             className="pointer-events-none absolute inset-0 z-0"
-            style={{ backgroundColor: project.backgroundColor }}
+            style={{ backgroundColor: project.config.background.color }}
           />
           <PosterCanvasBackground
             isAuthenticated={isAuthenticated}
-            objectFit={project.posterBackgroundObjectFit}
-            objectPosition={project.posterBackgroundObjectPosition}
-            userImageId={project.posterBackgroundImageVisible === false ? null : project.posterBackgroundUserImageId}
+            objectFit={project.config.background.objectFit}
+            objectPosition={project.config.background.objectPosition}
+            userImageId={project.config.background.imageVisible === false ? null : project.config.background.imageId}
           />
           {sortedElements.map((element, stackIndex) => (
             <CanvasElementLayer
@@ -197,8 +197,8 @@ export const CanvasStage = (props: CanvasStageProps) => {
 
           <AlignmentGuidesOverlay
             guides={alignmentGuides}
-            posterHeight={project.posterHeight}
-            posterWidth={project.posterWidth}
+            posterHeight={project.config.height}
+            posterWidth={project.config.width}
             zoom={zoom}
           />
         </div>

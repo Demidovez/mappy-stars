@@ -36,8 +36,8 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
   const { t } = useLocale();
 
   const formatMatch = useMemo(
-    () => matchPosterToFormatBase(project.posterWidth, project.posterHeight),
-    [project.posterWidth, project.posterHeight],
+    () => matchPosterToFormatBase(project.config.width, project.config.height),
+    [project.config.width, project.config.height],
   );
 
   const derivedFormatSelectId = formatMatch.kind === "format" ? formatMatch.spec.id : POSTER_PRESET_CUSTOM_ID;
@@ -55,13 +55,13 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
   const showCustomFields = customEditorOpen || derivedFormatSelectId === POSTER_PRESET_CUSTOM_ID;
 
   const posterWidthCmStr = useMemo(
-    () => String(Math.round((project.posterWidth / POSTER_PX_PER_CM) * 100) / 100),
-    [project.posterWidth],
+    () => String(Math.round((project.config.width / POSTER_PX_PER_CM) * 100) / 100),
+    [project.config.width],
   );
 
   const posterHeightCmStr = useMemo(
-    () => String(Math.round((project.posterHeight / POSTER_PX_PER_CM) * 100) / 100),
-    [project.posterHeight],
+    () => String(Math.round((project.config.height / POSTER_PX_PER_CM) * 100) / 100),
+    [project.config.height],
   );
 
   const customWidthFieldValue = customEditorOpen
@@ -97,7 +97,7 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
       }
 
       const preservePortrait =
-        formatMatch.kind === "format" ? formatMatch.portrait : project.posterWidth <= project.posterHeight;
+        formatMatch.kind === "format" ? formatMatch.portrait : project.config.width <= project.config.height;
 
       const mm = posterMmForFormatBase(spec, preservePortrait);
       const { posterWidth, posterHeight } = mmToPosterPxPair(mm.widthMm, mm.heightMm);
@@ -109,8 +109,8 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
       onPosterCanvasSizeChange,
       posterHeightCmStr,
       posterWidthCmStr,
-      project.posterHeight,
-      project.posterWidth,
+      project.config.height,
+      project.config.width,
     ],
   );
 
@@ -195,8 +195,8 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
       ) : null}
 
       <p className="text-xs text-muted-foreground">
-        {posterWidthCmStr} × {posterHeightCmStr} {t("posterSizeCmUnit")}, {project.posterWidth} × {project.posterHeight}{" "}
-        {t("posterSizePxUnit")}
+        {posterWidthCmStr} × {posterHeightCmStr} {t("posterSizeCmUnit")}, {project.config.width} ×{" "}
+        {project.config.height} {t("posterSizePxUnit")}
       </p>
 
       {showCustomFields ? (

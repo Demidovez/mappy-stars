@@ -63,9 +63,11 @@ The code follows **Feature‑Sliced Design** principles (the `src/` directory):
 
 ### Data model (Appwrite TablesDB)
 
-Core tables: `users`, `projects`, `project_elements`, `user_images`, `export_jobs`, `subscriptions`, `credit_transactions`, `payments`. Enums: project element types and subscription tiers.
+Core tables: `users`, `projects` (poster document in `config` JSON), `user_images`, `export_jobs`, `subscriptions`, `credit_transactions`, `payments`. Enums: project element types and subscription tiers.
 
 > Mappy Stars uses a shared self-hosted Appwrite instance with isolated databases per environment: `mappy_stars_dev` for local development and `mappy_stars_prod` for production. Appwrite Account users are shared; app profiles are environment-specific.
+
+After a schema change that removes legacy tables (e.g. `project_elements`), reset dev data manually — see [`docs/02-database.md`](docs/02-database.md#resetting-dev-data).
 
 ### Star‑map engine
 

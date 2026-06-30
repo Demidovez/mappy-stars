@@ -6,8 +6,8 @@ import { editorReducer } from "@/entities/project/editor/reducer";
 const MERGE_HISTORY_MS = 450;
 
 const HISTORY_RECORDING_ACTION_TYPES = new Set<EditorAction["type"]>([
-  "setProjectField",
-  "setPosterCanvasSize",
+  "setBackgroundField",
+  "setCanvasSize",
   "addElement",
   "duplicateElement",
   "removeElement",
@@ -20,7 +20,11 @@ const HISTORY_RECORDING_ACTION_TYPES = new Set<EditorAction["type"]>([
   "patchProjectMeta",
 ]);
 
-const MERGE_COALESCE_ACTION_TYPES = new Set<EditorAction["type"]>(["setProjectField", "updateConfig", "updateElement"]);
+const MERGE_COALESCE_ACTION_TYPES = new Set<EditorAction["type"]>([
+  "setBackgroundField",
+  "updateConfig",
+  "updateElement",
+]);
 
 function isReducerNoOp(state: EditorState, action: EditorAction): boolean {
   return editorReducer(state, action) === state;

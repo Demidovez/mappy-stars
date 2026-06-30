@@ -56,11 +56,11 @@ export function useCanvasZoomHud({
   const zoomHudModel = useMemo(() => {
     const { w, h } = hudViewportSize;
 
-    if (w < 8 || h < 8 || project.posterWidth <= 0 || project.posterHeight <= 0) {
+    if (w < 8 || h < 8 || project.config.width <= 0 || project.config.height <= 0) {
       return { mode: "absolute" as const };
     }
 
-    const fitZ = computeFitZoom(w, h, project.posterWidth, project.posterHeight);
+    const fitZ = computeFitZoom(w, h, project.config.width, project.config.height);
 
     if (fitZ <= 1e-12) {
       return { mode: "absolute" as const };
@@ -70,7 +70,7 @@ export function useCanvasZoomHud({
       mode: "fitRelative" as const,
       percent: clamp(Math.round((zoom / fitZ) * 100), ZOOM_HUD_MIN_PERCENT_OF_FIT, ZOOM_HUD_MAX_PERCENT_OF_FIT),
     };
-  }, [hudViewportSize, zoom, project.posterWidth, project.posterHeight]);
+  }, [hudViewportSize, zoom, project.config.width, project.config.height]);
 
   const zoomPercentForHud =
     zoomHudModel.mode === "fitRelative"
@@ -118,7 +118,7 @@ export function useCanvasZoomHud({
         return;
       }
 
-      const fitZ = computeFitZoom(r.width, r.height, project.posterWidth, project.posterHeight);
+      const fitZ = computeFitZoom(r.width, r.height, project.config.width, project.config.height);
 
       if (fitZ <= 1e-12) {
         return;
@@ -139,7 +139,7 @@ export function useCanvasZoomHud({
       setPanX(newPanX);
       setPanY(newPanY);
     },
-    [project.posterHeight, project.posterWidth, setPanX, setPanY, setZoom, viewRef, viewportRef],
+    [project.config.height, project.config.width, setPanX, setPanY, setZoom, viewRef, viewportRef],
   );
 
   const handleZoomPanelWheel = useCallback((event: React.WheelEvent<HTMLDivElement>) => {

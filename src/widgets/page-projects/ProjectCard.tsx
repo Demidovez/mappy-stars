@@ -99,12 +99,12 @@ export const ProjectCard = ({
   );
 
   const previewAspectRatio = useMemo(() => {
-    if (project.posterWidth <= 0 || project.posterHeight <= 0) {
+    if (project.width <= 0 || project.height <= 0) {
       return "3 / 4";
     }
 
-    return `${project.posterWidth} / ${project.posterHeight}`;
-  }, [project.posterHeight, project.posterWidth]);
+    return `${project.width} / ${project.height}`;
+  }, [project.height, project.width]);
 
   const handleDuplicate = useCallback(() => {
     onDuplicate(project);

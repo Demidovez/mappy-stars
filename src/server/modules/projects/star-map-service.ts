@@ -1,5 +1,4 @@
 import * as projectsRepo from "@/server/db/repositories/projects";
-import { type ProjectElementRow } from "@/server/db/types";
 import { ProjectElementType } from "@/server/modules/common/enums";
 import { normalizeStarMapElementConfig } from "@/server/modules/editor/editor-service";
 import { renderStarMapSkeleton } from "@/server/star-map";
@@ -8,29 +7,35 @@ import { getOwnedProject } from "./project-access";
 import { buildStarMapServicePayload } from "./star-map-service-payload";
 import { bakeStarMapSkeleton } from "./star-map-skeleton-bake";
 
-async function findStarMapElement(projectId: string): Promise<null | ProjectElementRow> {
+import type { EditorElement } from "@/entities/project/types";
+
+async function findStarMapElement(projectId: string): Promise<EditorElement | null> {
   const project = await projectsRepo.findById(projectId);
 
   if (!project) {
     return null;
   }
 
-  return project.elements.find((element) => element.type === ProjectElementType.StarMap) ?? null;
+  return project.config.elements.find((element) => element.type === ProjectElementType.StarMap) ?? null;
 }
 
 async function getStarMapSkeletonRaw(
-  element: null | ProjectElementRow,
+  element: EditorElement | null,
   overrides: Record<string, unknown> | undefined,
 ): Promise<string> {
   const base = element ? element.config : {};
   const merged: Record<string, unknown> = overrides ? { ...base, ...overrides } : { ...base };
-  const payload = buildStarMapServicePayload(merged, element);
+
+  const payload = buildStarMapServicePayload(
+    merged,
+    element as null | { config?: Record<string, unknown>; height?: number; width?: number },
+  );
 
   return renderStarMapSkeleton(payload);
 }
 
 async function renderStarMapSvgFor(
-  element: null | ProjectElementRow,
+  element: EditorElement | null,
   overrides: Record<string, unknown> | undefined,
 ): Promise<string> {
   const base = element ? element.config : {};

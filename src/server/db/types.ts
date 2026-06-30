@@ -1,4 +1,5 @@
-import type { ProjectElementType, SubscriptionTier } from "@/server/modules/common/enums";
+import type { ProjectConfig } from "@/entities/project/types";
+import type { SubscriptionTier } from "@/server/modules/common/enums";
 
 export interface UserRow {
   avatarColor: null | string;
@@ -14,36 +15,14 @@ export interface UserRow {
 }
 
 export interface ProjectRow {
-  backgroundColor: string;
+  config: ProjectConfig;
   createdAt: Date;
   guestTokenExpiresAt: Date | null;
   guestTokenHash: null | string;
   id: string;
   name: string;
   ownerId: null | string;
-  posterBackgroundImageVisible: boolean;
-  posterBackgroundObjectFit: string;
-  posterBackgroundObjectPosition: string;
-  posterBackgroundUserImageId: null | string;
-  posterHeight: number;
-  posterWidth: number;
   updatedAt: Date;
-}
-
-export interface ProjectElementRow {
-  config: Record<string, unknown>;
-  height: number;
-  id: string;
-  layerOrder: number;
-  locked: boolean;
-  name: string;
-  projectId: string;
-  rotation: number;
-  type: ProjectElementType;
-  visible: boolean;
-  width: number;
-  x: number;
-  y: number;
 }
 
 export interface UserImageRow {
@@ -109,5 +88,3 @@ export interface PaymentRow {
   status: string;
   userId: string;
 }
-
-export type ProjectWithElements = ProjectRow & { elements: ProjectElementRow[] };

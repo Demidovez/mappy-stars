@@ -119,8 +119,8 @@ export function useCanvasTouchGestures({
         rawZoom,
         rect.width,
         rect.height,
-        project.posterWidth,
-        project.posterHeight,
+        project.config.width,
+        project.config.height,
       );
 
       const zoomed = zoomAroundViewportPivot({
@@ -207,8 +207,8 @@ export function useCanvasTouchGestures({
   }, [
     enabled,
     elementDragPointerIdRef,
-    project.posterHeight,
-    project.posterWidth,
+    project.config.height,
+    project.config.width,
     setPanX,
     setPanY,
     setZoom,

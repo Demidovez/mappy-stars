@@ -1,4 +1,4 @@
-import { type MutableRefObject, type RefObject, useCallback, useEffect, useMemo, useRef } from "react";
+import { type RefObject, useCallback, useEffect, useMemo, useRef } from "react";
 
 import { type EditorAction, type EditorElement, type EditorState, type StarMapElement } from "@/entities/project";
 import { normalizeStarMapConfig } from "@/shared/api";
@@ -6,7 +6,7 @@ import { normalizeStarMapConfig } from "@/shared/api";
 const STAR_MAP_CIRCLE_SIZE_DEBOUNCE_MS = 300;
 
 type StarMapRasterRefreshParams = {
-  pendingStarMapRasterRefreshRef: MutableRefObject<boolean>;
+  pendingStarMapRasterRefreshRef: RefObject<boolean>;
   sessionRef: RefObject<unknown>;
   state: EditorState;
   stateRef: RefObject<EditorState>;
@@ -25,12 +25,12 @@ export function useStarMapRasterRefresh({
   pendingStarMapRasterRefreshRef,
 }: StarMapRasterRefreshParams) {
   const circleStarMapLayoutSig = useMemo(() => {
-    return state.project.elements
+    return state.project.config.elements
       .filter((e): e is StarMapElement => e.type === "star-map" && normalizeStarMapConfig(e.config).shape === "circle")
       .map((e) => `${e.id}:${Math.round(e.width)}x${Math.round(e.height)}`)
       .sort()
       .join("|");
-  }, [state.project.elements]);
+  }, [state.project.config.elements]);
 
   const starMapCircleSizeDebounceSkipRef = useRef(true);
 
@@ -56,7 +56,7 @@ export function useStarMapRasterRefresh({
         return;
       }
 
-      const hasCircleStarMap = proj.elements.some(
+      const hasCircleStarMap = proj.config.elements.some(
         (e) => e.type === "star-map" && normalizeStarMapConfig(e.config).shape === "circle",
       );
 

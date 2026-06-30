@@ -26,8 +26,8 @@ export function renderElementPreview(
           element={element}
           isAuthenticated={isAuthenticated}
           layoutZoom={layoutZoom}
-          posterHeight={project.posterHeight}
-          posterWidth={project.posterWidth}
+          posterHeight={project.config.height}
+          posterWidth={project.config.width}
         />
       );
     case "date":
@@ -39,8 +39,8 @@ export function renderElementPreview(
         <CanvasFramePreview
           element={element}
           onStrokePointerDown={onCanvasFrameStrokePointerDown}
-          posterHeight={project.posterHeight}
-          posterWidth={project.posterWidth}
+          posterHeight={project.config.height}
+          posterWidth={project.config.width}
         />
       );
     case "text":

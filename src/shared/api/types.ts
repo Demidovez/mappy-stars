@@ -165,34 +165,7 @@ export type EditorElement =
   | StarMapElement
   | TextElement;
 
-export interface EditorProject {
-  backgroundColor: string;
-  elements: EditorElement[];
-  id: string;
-  name: string;
-  posterBackgroundImageVisible: boolean;
-  posterBackgroundObjectFit: PosterBackgroundObjectFit;
-  posterBackgroundObjectPosition: PosterBackgroundObjectPosition;
-  posterBackgroundUserImageId: null | string;
-  posterHeight: number;
-  posterWidth: number;
-  createdAt?: string;
-  updatedAt?: string;
-}
-
-export interface ProjectSummary {
-  backgroundColor: string;
-  createdAt: string;
-  elementCount: number;
-  id: string;
-  name: string;
-  posterHeight: number;
-  posterWidth: number;
-  starMapDate: null | string;
-  starMapLat: null | number;
-  starMapLon: null | number;
-  updatedAt: string;
-}
+export type { EditorProject, PosterBackground, ProjectConfig, ProjectSummary } from "@/entities/project/types";
 
 export interface ExportJob {
   createdAt: string;

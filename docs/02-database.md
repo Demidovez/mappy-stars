@@ -7,7 +7,8 @@ The runtime database is selected with `APPWRITE_DATABASE_ID`.
 
 Key files: `src/server/db/types.ts`, `src/server/db/tables.ts`,
 `src/server/db/repositories/*`, `src/server/appwrite/config.ts`,
-`scripts/appwrite.mjs`, `scripts/appwrite-bootstrap.mjs`, `src/server/modules/common/enums.ts`.
+`scripts/appwrite.mjs`, `scripts/appwrite-bootstrap.mjs`, `src/server/modules/common/enums.ts`,
+`src/server/modules/editor/project-config.ts`.
 
 > Do not put project tables in a shared catch-all database. Future projects should follow the
 > same naming convention: `{project_slug}_{env}` for Appwrite database ids.
@@ -22,6 +23,10 @@ npm run appwrite -- bootstrap
 
 Requires `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID`, and
 `APPWRITE_API_KEY` with `databases.*`, `users.*`, and `files.*` scopes.
+
+Bootstrap is **idempotent** — it adds missing tables/columns but does not delete legacy
+schema. After a breaking schema change, clear old rows/tables manually in Appwrite Console
+(see [Resetting dev data](#resetting-dev-data) below).
 
 ## Access layer
 
@@ -41,18 +46,17 @@ Enum values are stored as Appwrite enum columns or varchar fields. TS constants 
 
 ## Tables
 
-Eight tables exist in each database:
+Seven tables exist in each database:
 
-| Table                 | Purpose                                      |
-| --------------------- | -------------------------------------------- |
-| `users`               | App profile, credits, subscription tier      |
-| `projects`            | Poster metadata, guest token fields          |
-| `project_elements`    | Layered editor elements with JSON `config`   |
-| `user_images`         | Gallery metadata (`storageFileId` → Storage) |
-| `export_jobs`         | PNG/PDF export job state and payload         |
-| `subscriptions`       | Subscription history                         |
-| `credit_transactions` | Append-only credits ledger                   |
-| `payments`            | Payment records                              |
+| Table                 | Purpose                                            |
+| --------------------- | -------------------------------------------------- |
+| `users`               | App profile, credits, subscription tier            |
+| `projects`            | Poster metadata, guest token fields, `config` JSON |
+| `user_images`         | Gallery metadata (`storageFileId` → Storage)       |
+| `export_jobs`         | PNG/PDF export job state and payload               |
+| `subscriptions`       | Subscription history                               |
+| `credit_transactions` | Append-only credits ledger                         |
+| `payments`            | Payment records                                    |
 
 ### `users`
 
@@ -68,13 +72,40 @@ Eight tables exist in each database:
 
 ### `projects`
 
-Poster dimensions default to A3 portrait @ 300dpi (`3508` × `4961`) in application code.
+| Column (camelCase)        | Type     | Notes                            |
+| ------------------------- | -------- | -------------------------------- |
+| `name`                    | string   | display name                     |
+| `ownerId`                 | string   | null = guest project             |
+| `guestTokenHash`          | string   | SHA-256 hex of guest token       |
+| `guestTokenExpiresAt`     | datetime | optional                         |
+| `config`                  | longtext | JSON poster document (see below) |
+| `createdAt` / `updatedAt` | datetime |                                  |
+
 `ownerId` null means a guest project. `guestTokenHash` stores SHA-256 hex of the guest token.
 
-### `project_elements`
+The `config` column holds the full poster document as JSON (`ProjectConfig`, version `1`):
 
-`config` is a longtext JSON blob with type-specific settings. `layerOrder`, geometry, and
-visibility flags are separate columns.
+```json
+{
+  "version": 1,
+  "width": 3508,
+  "height": 4961,
+  "background": {
+    "color": "#0f172a",
+    "imageId": null,
+    "objectFit": "cover",
+    "objectPosition": "center",
+    "imageVisible": true
+  },
+  "elements": [
+    /* EditorElement[] */
+  ]
+}
+```
+
+Poster dimensions default to A3 portrait @ 300dpi (`3508` × `4961`) in application code.
+Parse/serialize helpers: `parseProjectConfig`, `serializeProjectConfig`, `mergeProjectConfig`
+in `src/server/modules/editor/project-config.ts`.
 
 ### `user_images`
 
@@ -84,6 +115,18 @@ visibility flags are separate columns.
 ### `export_jobs`
 
 `payloadBase64` holds the rendered file when `status` is `completed`.
+
+## Resetting dev data
+
+When the poster schema changes without a migration script (e.g. moving from
+`project_elements` to `projects.config`), reset the dev database manually:
+
+1. In Appwrite Console for `mappy_stars_dev` (and prod if needed):
+   - Delete all rows in `projects` (and legacy `project_elements` if it still exists).
+   - Delete the `project_elements` table if present.
+   - Optionally remove obsolete `poster*` columns on `projects` (code no longer reads them).
+2. Locally: `npm run appwrite -- bootstrap` — ensures the `config` column exists.
+3. Recreate test projects through the UI.
 
 ## Appwrite Auth boundary
 

@@ -29,7 +29,7 @@ export function useCanvasModel({
     const source =
       layerOrderPreviewElements !== null
         ? [...layerOrderPreviewElements]
-        : [...project.elements].sort((left, right) => left.layerOrder - right.layerOrder);
+        : [...project.config.elements].sort((left, right) => left.layerOrder - right.layerOrder);
 
     const orderedForCanvas: EditorElement[] = [];
 
@@ -42,11 +42,11 @@ export function useCanvasModel({
     }
 
     return orderedForCanvas;
-  }, [project.elements, layerOrderPreviewElements, layerOrderDragPreview, layerOrderDragActiveId]);
+  }, [project.config.elements, layerOrderPreviewElements, layerOrderDragPreview, layerOrderDragActiveId]);
 
   /** Stack indices from persisted order; used for translateZ so non-dragged layers stay stable during list reorder preview. */
   const committedVisibleStackIndexById = useMemo(() => {
-    const ordered = [...project.elements]
+    const ordered = [...project.config.elements]
       .filter((element) => element.visible !== false)
       .sort((left, right) => left.layerOrder - right.layerOrder);
 
@@ -57,13 +57,13 @@ export function useCanvasModel({
     });
 
     return map;
-  }, [project.elements]);
+  }, [project.config.elements]);
 
   const selectedIdSet = useMemo(() => new Set(selectedElementIds), [selectedElementIds]);
 
   const selectionChromeLight = useMemo(
-    () => isPosterBackgroundSimilarToEditorSelectionAccent(project.backgroundColor),
-    [project.backgroundColor],
+    () => isPosterBackgroundSimilarToEditorSelectionAccent(project.config.background.color),
+    [project.config.background.color],
   );
 
   const marqueeStroke = selectionChromeLight ? MARQUEE_STROKE_ON_BLUE_POSTER : MARQUEE_STROKE;

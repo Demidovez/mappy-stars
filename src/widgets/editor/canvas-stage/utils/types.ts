@@ -68,7 +68,7 @@ export interface CanvasStageProps {
   layerOrderDragActiveId?: null | string;
   /** Rotate the poster horizontally and separate layers in Z while reordering in the left panel. */
   layerOrderDragPreview?: boolean;
-  /** While reordering layers in the tree, draw stack using this order (null = project.elements). */
+  /** While reordering layers in the tree, draw stack using this order (null = project.config.elements). */
   layerOrderPreviewElements?: null | readonly EditorElement[];
   revealCanvasSelectionRequest?: null | { elementId: string; requestId: number };
   /** Extra bottom offset for zoom HUD (e.g. above mobile bottom nav). */

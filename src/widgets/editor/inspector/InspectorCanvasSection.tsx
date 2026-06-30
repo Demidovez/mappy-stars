@@ -3,7 +3,7 @@ import { useCallback } from "react";
 import { useLocale } from "@/shared/lib/i18n";
 import { ColorInput } from "@/shared/ui";
 
-import { InspectorPosterBackgroundFields, type PosterProjectField } from "./InspectorPosterBackgroundFields";
+import { InspectorPosterBackgroundFields, type PosterBackgroundField } from "./InspectorPosterBackgroundFields";
 import { InspectorPosterSizeFields } from "./InspectorPosterSizeFields";
 import { InspectorSectionCard } from "./InspectorSectionCard";
 import { PosterBackgroundVisibilityButton } from "./PosterBackgroundVisibilityButton";
@@ -15,14 +15,14 @@ import type { ApiUser } from "@/shared/api";
 type InspectorCanvasSectionProps = {
   project: EditorProject;
   user: ApiUser | null;
+  onBackgroundFieldChange: (field: PosterBackgroundField, value: boolean | null | number | string) => void;
   onPosterCanvasSizeChange: (posterWidth: number, posterHeight: number) => void;
-  onProjectFieldChange: (field: PosterProjectField, value: boolean | null | number | string) => void;
 };
 
 export const InspectorCanvasSection = ({
   project,
   user,
-  onProjectFieldChange,
+  onBackgroundFieldChange,
   onPosterCanvasSizeChange,
 }: InspectorCanvasSectionProps) => {
   const { t } = useLocale();
@@ -30,17 +30,17 @@ export const InspectorCanvasSection = ({
 
   const handleBackgroundColorChange = useCallback(
     (next: string) => {
-      onProjectFieldChange("backgroundColor", next);
+      onBackgroundFieldChange("color", next);
     },
-    [onProjectFieldChange],
+    [onBackgroundFieldChange],
   );
 
-  const hasPosterBackgroundImage = Boolean(project.posterBackgroundUserImageId?.trim());
-  const posterBackgroundImageVisible = project.posterBackgroundImageVisible !== false;
+  const hasPosterBackgroundImage = Boolean(project.config.background.imageId?.trim());
+  const posterBackgroundImageVisible = project.config.background.imageVisible !== false;
 
   const handleTogglePosterBackgroundVisibility = useCallback(() => {
-    onProjectFieldChange("posterBackgroundImageVisible", !posterBackgroundImageVisible);
-  }, [onProjectFieldChange, posterBackgroundImageVisible]);
+    onBackgroundFieldChange("imageVisible", !posterBackgroundImageVisible);
+  }, [onBackgroundFieldChange, posterBackgroundImageVisible]);
 
   return (
     <>
@@ -58,7 +58,11 @@ export const InspectorCanvasSection = ({
           />
         }
       >
-        <InspectorPosterBackgroundFields onProjectFieldChange={onProjectFieldChange} project={project} user={user} />
+        <InspectorPosterBackgroundFields
+          onBackgroundFieldChange={onBackgroundFieldChange}
+          project={project}
+          user={user}
+        />
       </InspectorSectionCard>
 
       <InspectorSectionCard title={t("backgroundColor")}>
@@ -66,7 +70,7 @@ export const InspectorCanvasSection = ({
           {...colorPickerSessionProps}
           hideOpacity
           onChange={handleBackgroundColorChange}
-          value={project.backgroundColor}
+          value={project.config.background.color}
         />
       </InspectorSectionCard>
     </>

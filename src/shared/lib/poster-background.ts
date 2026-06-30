@@ -46,17 +46,36 @@ export function posterBackgroundCssObjectPosition(position: PosterBackgroundObje
   }
 }
 
+export function defaultPosterBackground(): {
+  color: string;
+  imageId: null;
+  imageVisible: boolean;
+  objectFit: PosterBackgroundObjectFit;
+  objectPosition: PosterBackgroundObjectPosition;
+} {
+  return {
+    color: "#0f172a",
+    imageId: null,
+    objectFit: "cover",
+    objectPosition: "center",
+    imageVisible: true,
+  };
+}
+
+/** @deprecated Use defaultPosterBackground */
 export function defaultPosterBackgroundFields(): {
   posterBackgroundImageVisible: boolean;
   posterBackgroundObjectFit: PosterBackgroundObjectFit;
   posterBackgroundObjectPosition: PosterBackgroundObjectPosition;
   posterBackgroundUserImageId: null | string;
 } {
+  const bg = defaultPosterBackground();
+
   return {
-    posterBackgroundUserImageId: null,
-    posterBackgroundObjectFit: "cover",
-    posterBackgroundObjectPosition: "center",
-    posterBackgroundImageVisible: true,
+    posterBackgroundUserImageId: bg.imageId,
+    posterBackgroundObjectFit: bg.objectFit,
+    posterBackgroundObjectPosition: bg.objectPosition,
+    posterBackgroundImageVisible: bg.imageVisible,
   };
 }
 

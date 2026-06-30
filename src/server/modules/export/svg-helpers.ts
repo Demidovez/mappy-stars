@@ -1,4 +1,6 @@
-import type { ProjectElementRow } from "@/server/db/types";
+import type { EditorElement } from "@/entities/project/types";
+
+type RenderableElement = Omit<EditorElement, "config"> & { config: Record<string, unknown> };
 
 export function escapeText(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -37,7 +39,7 @@ export function clampOpacity(value: number): number {
 }
 
 export function getTextAnchor(
-  element: ProjectElementRow,
+  element: RenderableElement,
   align: string,
 ): { anchor: "end" | "middle" | "start"; x: number } {
   if (align === "left") {
@@ -51,7 +53,7 @@ export function getTextAnchor(
   return { anchor: "middle", x: element.x + element.width / 2 };
 }
 
-export function wrapRotation(element: ProjectElementRow, content: string): string {
+export function wrapRotation(element: RenderableElement, content: string): string {
   if (!element.rotation) {
     return content;
   }

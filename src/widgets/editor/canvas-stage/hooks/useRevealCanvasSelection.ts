@@ -35,7 +35,7 @@ export function useRevealCanvasSelection({
     }
 
     const { elementId } = revealCanvasSelectionRequest;
-    const element = project.elements.find((candidate) => candidate.id === elementId);
+    const element = project.config.elements.find((candidate) => candidate.id === elementId);
 
     if (element === undefined) {
       onRevealCanvasSelectionRequestHandled();
@@ -115,7 +115,7 @@ export function useRevealCanvasSelection({
     };
   }, [
     onRevealCanvasSelectionRequestHandled,
-    project.elements,
+    project.config.elements,
     revealCanvasSelectionRequest,
     setPanX,
     setPanY,

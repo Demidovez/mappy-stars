@@ -105,47 +105,13 @@ export async function main() {
 
     await ensureTable(databaseId, tableId, "Projects");
     await ensureVarchar(databaseId, tableId, "name", 255, true);
-    await ensureInteger(databaseId, tableId, "posterWidth", true);
-    await ensureInteger(databaseId, tableId, "posterHeight", true);
-    await ensureVarchar(databaseId, tableId, "backgroundColor", 32, true);
-    await ensureVarchar(databaseId, tableId, "posterBackgroundUserImageId", 64, false);
-    await ensureVarchar(databaseId, tableId, "posterBackgroundObjectFit", 16, true);
-    await ensureVarchar(databaseId, tableId, "posterBackgroundObjectPosition", 24, true);
-    await ensureBoolean(databaseId, tableId, "posterBackgroundImageVisible", true);
+    await ensureLongtext(databaseId, tableId, "config", true);
     await ensureVarchar(databaseId, tableId, "ownerId", 64, false);
     await ensureVarchar(databaseId, tableId, "guestTokenHash", 64, false);
     await ensureDatetime(databaseId, tableId, "guestTokenExpiresAt", false);
     await ensureDatetime(databaseId, tableId, "createdAt", true);
     await ensureDatetime(databaseId, tableId, "updatedAt", true);
     await ensureIndex(databaseId, tableId, "idx_ownerId", TablesDBIndexType.Key, ["ownerId"]);
-    await ensureIndex(databaseId, tableId, "idx_poster_bg_image", TablesDBIndexType.Key, [
-      "posterBackgroundUserImageId",
-    ]);
-  }
-
-  async function bootstrapProjectElements(databaseId) {
-    const tableId = "project_elements";
-
-    await ensureTable(databaseId, tableId, "Project Elements");
-    await ensureVarchar(databaseId, tableId, "projectId", 64, true);
-    await ensureEnum(
-      databaseId,
-      tableId,
-      "type",
-      ["star-map", "date", "divider", "text", "coordinates", "canvas-frame", "image"],
-      true,
-    );
-    await ensureVarchar(databaseId, tableId, "name", 255, true);
-    await ensureInteger(databaseId, tableId, "layerOrder", true);
-    await ensureFloat(databaseId, tableId, "x", true);
-    await ensureFloat(databaseId, tableId, "y", true);
-    await ensureFloat(databaseId, tableId, "width", true);
-    await ensureFloat(databaseId, tableId, "height", true);
-    await ensureFloat(databaseId, tableId, "rotation", true);
-    await ensureBoolean(databaseId, tableId, "locked", true);
-    await ensureBoolean(databaseId, tableId, "visible", true);
-    await ensureLongtext(databaseId, tableId, "config", true);
-    await ensureIndex(databaseId, tableId, "idx_projectId", TablesDBIndexType.Key, ["projectId"]);
   }
 
   async function bootstrapUserImages(databaseId) {
@@ -254,7 +220,6 @@ export async function main() {
     await ensureDatabase(databaseId, label);
     await bootstrapUsers(databaseId);
     await bootstrapProjects(databaseId);
-    await bootstrapProjectElements(databaseId);
     await bootstrapUserImages(databaseId);
     await bootstrapExportJobs(databaseId);
     await bootstrapSubscriptions(databaseId);

@@ -31,7 +31,7 @@ export function useCanvasView({ project, viewRef, viewportRef }: UseCanvasViewAr
   const [readyFitKey, setReadyFitKey] = useState<null | string>(null);
   const fittedForRef = useRef<null | string>(null);
   const panDragRef = useRef<null | ViewportPanDrag>(null);
-  const viewFitKey = `${project.id}:${project.posterWidth}x${project.posterHeight}`;
+  const viewFitKey = `${project.id}:${project.config.width}x${project.config.height}`;
   const isViewReady = readyFitKey === viewFitKey;
 
   useLayoutEffect(() => {
@@ -58,7 +58,7 @@ export function useCanvasView({ project, viewRef, viewportRef }: UseCanvasViewAr
         return;
       }
 
-      const next = computeFitFromViewportRect(r, project.posterWidth, project.posterHeight);
+      const next = computeFitFromViewportRect(r, project.config.width, project.config.height);
 
       fittedForRef.current = fitKey;
       // Sync before clampToHudZoom in the same frame — stale zoom=1 would clamp to HUD max (1000%).
@@ -81,7 +81,7 @@ export function useCanvasView({ project, viewRef, viewportRef }: UseCanvasViewAr
       }
 
       const v = viewRef.current;
-      const nextZ = clampZoomToFitHudRange(v.zoom, r.width, r.height, project.posterWidth, project.posterHeight);
+      const nextZ = clampZoomToFitHudRange(v.zoom, r.width, r.height, project.config.width, project.config.height);
 
       if (Math.abs(nextZ - v.zoom) <= 1e-9) {
         return;
@@ -120,7 +120,7 @@ export function useCanvasView({ project, viewRef, viewportRef }: UseCanvasViewAr
     });
 
     return () => ro.disconnect();
-  }, [project.posterHeight, project.posterWidth, viewFitKey, viewRef, viewportRef]);
+  }, [project.config.height, project.config.width, viewFitKey, viewRef, viewportRef]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -190,8 +190,8 @@ export function useCanvasView({ project, viewRef, viewportRef }: UseCanvasViewAr
           z * factor,
           rect.width,
           rect.height,
-          project.posterWidth,
-          project.posterHeight,
+          project.config.width,
+          project.config.height,
         );
 
         const newPanX = mx - ox * newZoom;
@@ -218,7 +218,7 @@ export function useCanvasView({ project, viewRef, viewportRef }: UseCanvasViewAr
     el.addEventListener("wheel", onWheel, { passive: false });
 
     return () => el.removeEventListener("wheel", onWheel);
-  }, [project.posterHeight, project.posterWidth, viewRef, viewportRef]);
+  }, [project.config.height, project.config.width, viewRef, viewportRef]);
 
   const endViewportPan = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = panDragRef.current;
@@ -250,8 +250,8 @@ export function useCanvasView({ project, viewRef, viewportRef }: UseCanvasViewAr
       return;
     }
 
-    const next = computeFitFromViewportRect(r, project.posterWidth, project.posterHeight);
-    const fitKey = `${project.id}:${project.posterWidth}x${project.posterHeight}`;
+    const next = computeFitFromViewportRect(r, project.config.width, project.config.height);
+    const fitKey = `${project.id}:${project.config.width}x${project.config.height}`;
 
     fittedForRef.current = fitKey;
     viewRef.current = { zoom: next.zoom, panX: next.panX, panY: next.panY };
@@ -259,7 +259,7 @@ export function useCanvasView({ project, viewRef, viewportRef }: UseCanvasViewAr
     setZoom(next.zoom);
     setPanX(next.panX);
     setPanY(next.panY);
-  }, [project.id, project.posterHeight, project.posterWidth, viewRef, viewportRef]);
+  }, [project.id, project.config.height, project.config.width, viewRef, viewportRef]);
 
   return {
     applyFitToViewport,

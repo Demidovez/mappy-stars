@@ -5,21 +5,16 @@ import { getEnv } from "@/server/config/env";
 import * as projectsRepo from "@/server/db/repositories/projects";
 import * as userImagesRepo from "@/server/db/repositories/user-images";
 import { BadRequestError, ForbiddenError, NotFoundError, ServiceUnavailableError } from "@/server/http/errors";
-import {
-  createStarterElements,
-  normalizeCanvasSettings,
-  normalizeElements,
-} from "@/server/modules/editor/editor-service";
+import { createDefaultProjectConfig, mergeProjectConfig } from "@/server/modules/editor/project-config";
 import * as usersService from "@/server/modules/users/users-service";
 import { API_ERROR } from "@/shared/lib/i18n/error-codes";
 
 import { assertGuestProject, getOwnedProject } from "./project-access";
-import { insertElements } from "./project-repository";
-import { canvasColumns, toEditorState, toProjectSummary } from "./project-serializers";
+import { toEditorState, toProjectSummary } from "./project-serializers";
 import { canOwnMoreProjects, FREE_MAX_PROJECTS } from "./projects-limits";
 
 import type { CreateProjectInput, UpdateProjectInput } from "./schemas";
-import type { ProjectWithElements } from "./types";
+import type { ProjectRow } from "./types";
 import type { UpdateEditorStateInput } from "@/server/modules/editor/schemas";
 
 export { getOwnedProject } from "./project-access";
@@ -70,17 +65,13 @@ export async function createForUser(userId: string, dto: CreateProjectInput) {
     });
   }
 
-  const canvas = normalizeCanvasSettings({});
-
   const created = await projectsRepo.insert({
     ownerId: userId,
     name: dto.name?.trim() || "Untitled poster",
-    ...canvasColumns(canvas),
+    config: createDefaultProjectConfig(),
     guestTokenHash: null,
     guestTokenExpiresAt: null,
   });
-
-  await insertElements(created.id, createStarterElements(canvas));
 
   return toEditorState(await getOwnedProject(created.id, userId));
 }
@@ -92,17 +83,13 @@ export async function createGuestProject(dto: CreateProjectInput) {
 
   expiresAt.setDate(expiresAt.getDate() + GUEST_PROJECT_TOKEN_TTL_DAYS);
 
-  const canvas = normalizeCanvasSettings({});
-
   const created = await projectsRepo.insert({
     ownerId: null,
     guestTokenHash: tokenHash,
     guestTokenExpiresAt: expiresAt,
     name: dto.name?.trim() || "Untitled poster",
-    ...canvasColumns(canvas),
+    config: createDefaultProjectConfig(),
   });
-
-  await insertElements(created.id, createStarterElements(canvas));
 
   const loaded = await projectsRepo.findById(created.id);
 
@@ -166,56 +153,18 @@ export async function claimGuestProject(projectId: string, guestToken: string, u
   return toEditorState(await getOwnedProject(projectId, userId));
 }
 
-async function updateEditorStateOnEntity(project: ProjectWithElements, dto: UpdateEditorStateInput) {
-  const nextBackgroundImageId =
-    dto.posterBackgroundUserImageId !== undefined
-      ? dto.posterBackgroundUserImageId
-      : project.posterBackgroundUserImageId;
+async function updateEditorStateOnEntity(project: ProjectRow, dto: UpdateEditorStateInput) {
+  const merged = dto.config ? mergeProjectConfig(project.config, dto.config) : project.config;
+  const nextImageId = merged.background.imageId;
 
-  await assertOwnedUserImage(project.ownerId, nextBackgroundImageId);
-
-  const canvas = normalizeCanvasSettings({
-    posterWidth: dto.posterWidth ?? project.posterWidth,
-    posterHeight: dto.posterHeight ?? project.posterHeight,
-    backgroundColor: dto.backgroundColor ?? project.backgroundColor,
-    posterBackgroundUserImageId:
-      dto.posterBackgroundUserImageId !== undefined
-        ? dto.posterBackgroundUserImageId
-        : project.posterBackgroundUserImageId,
-    posterBackgroundObjectFit: dto.posterBackgroundObjectFit ?? project.posterBackgroundObjectFit,
-    posterBackgroundObjectPosition: dto.posterBackgroundObjectPosition ?? project.posterBackgroundObjectPosition,
-    posterBackgroundImageVisible: dto.posterBackgroundImageVisible ?? project.posterBackgroundImageVisible,
-  });
+  await assertOwnedUserImage(project.ownerId, nextImageId);
 
   const name = dto.name?.trim() || project.name;
 
   await projectsRepo.update(project.id, {
     name,
-    ...canvasColumns(canvas),
+    config: merged,
   });
-
-  if (dto.elements) {
-    const nextElements = normalizeElements(dto.elements, canvas);
-
-    await projectsRepo.replaceElements(
-      project.id,
-      nextElements.map((element) => ({
-        id: element.id,
-        projectId: project.id,
-        type: element.type,
-        name: element.name,
-        layerOrder: element.layerOrder,
-        x: element.x,
-        y: element.y,
-        width: element.width,
-        height: element.height,
-        rotation: element.rotation,
-        locked: element.locked,
-        visible: element.visible,
-        config: element.config,
-      })),
-    );
-  }
 
   const reloaded = await projectsRepo.findById(project.id);
 
@@ -232,32 +181,15 @@ export async function getEditorState(projectId: string, userId: string) {
 
 export async function updateProjectMetadata(projectId: string, userId: string, dto: UpdateProjectInput) {
   const project = await getOwnedProject(projectId, userId);
+  const merged = dto.config ? mergeProjectConfig(project.config, dto.config) : project.config;
 
-  const nextBackgroundImageId =
-    dto.posterBackgroundUserImageId !== undefined
-      ? dto.posterBackgroundUserImageId
-      : project.posterBackgroundUserImageId;
-
-  await assertOwnedUserImage(userId, nextBackgroundImageId);
-
-  const canvas = normalizeCanvasSettings({
-    posterWidth: dto.posterWidth ?? project.posterWidth,
-    posterHeight: dto.posterHeight ?? project.posterHeight,
-    backgroundColor: dto.backgroundColor ?? project.backgroundColor,
-    posterBackgroundUserImageId:
-      dto.posterBackgroundUserImageId !== undefined
-        ? dto.posterBackgroundUserImageId
-        : project.posterBackgroundUserImageId,
-    posterBackgroundObjectFit: dto.posterBackgroundObjectFit ?? project.posterBackgroundObjectFit,
-    posterBackgroundObjectPosition: dto.posterBackgroundObjectPosition ?? project.posterBackgroundObjectPosition,
-    posterBackgroundImageVisible: dto.posterBackgroundImageVisible ?? project.posterBackgroundImageVisible,
-  });
+  await assertOwnedUserImage(userId, merged.background.imageId);
 
   const name = dto.name?.trim() || project.name;
 
   await projectsRepo.update(projectId, {
     name,
-    ...canvasColumns(canvas),
+    config: merged,
   });
 
   return toProjectSummary(await getOwnedProject(projectId, userId));

@@ -1,10 +1,6 @@
 import { z } from "zod";
 
-import {
-  POSTER_BACKGROUND_OBJECT_FITS,
-  POSTER_BACKGROUND_OBJECT_POSITIONS,
-} from "@/server/modules/editor/poster-background";
-import { hexColor, optionalBgImageId } from "@/server/modules/editor/schemas";
+import { projectConfigInputSchema } from "@/server/modules/editor/schemas";
 
 export const createProjectSchema = z
   .object({
@@ -15,13 +11,7 @@ export const createProjectSchema = z
 export const updateProjectSchema = z
   .object({
     name: z.string().max(120).optional(),
-    posterWidth: z.number().int().min(1).max(100000).optional(),
-    posterHeight: z.number().int().min(1).max(100000).optional(),
-    backgroundColor: hexColor.optional(),
-    posterBackgroundUserImageId: optionalBgImageId,
-    posterBackgroundObjectFit: z.enum(POSTER_BACKGROUND_OBJECT_FITS).optional(),
-    posterBackgroundObjectPosition: z.enum(POSTER_BACKGROUND_OBJECT_POSITIONS).optional(),
-    posterBackgroundImageVisible: z.boolean().optional(),
+    config: projectConfigInputSchema.optional(),
   })
   .strict();
 

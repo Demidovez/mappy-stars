@@ -89,7 +89,7 @@ export function useElementResize({
         return;
       }
 
-      const el = project.elements.find((e) => e.id === g.elementId);
+      const el = project.config.elements.find((e) => e.id === g.elementId);
 
       if (!el) {
         return;
@@ -108,7 +108,7 @@ export function useElementResize({
         dw: dpx * cos + dpy * sin,
         dh: -dpx * sin + dpy * cos,
         lockAspect: pointerEventResizeLocksAspectRatio(event),
-        maxDim: Math.max(project.posterWidth, project.posterHeight) * 8,
+        maxDim: Math.max(project.config.width, project.config.height) * 8,
         minSide: 32,
       });
 
@@ -116,7 +116,7 @@ export function useElementResize({
         onStarMapResize(el.id, patch);
       }
     },
-    [onStarMapResize, project.elements, project.posterHeight, project.posterWidth, viewRef, viewportRef],
+    [onStarMapResize, project.config.elements, project.config.height, project.config.width, viewRef, viewportRef],
   );
 
   const beginResizeGesture = useCallback(

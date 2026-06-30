@@ -12,65 +12,56 @@ import { UserImageInspectorNameBar } from "./user-image/UserImageInspectorNameBa
 import { UserImageInspectorSwatch } from "./user-image/UserImageInspectorSwatch";
 import { posterBackgroundFitTranslationKey } from "./utils/poster-labels";
 
-import type { EditorProject } from "@/entities/project";
+import type { EditorProject, PosterBackgroundField } from "@/entities/project/types";
 import type { ApiUser } from "@/shared/api";
 import type { PosterBackgroundObjectPosition } from "@/shared/lib/poster-background";
 
-export type PosterProjectField = keyof Pick<
-  EditorProject,
-  | "backgroundColor"
-  | "posterBackgroundImageVisible"
-  | "posterBackgroundObjectFit"
-  | "posterBackgroundObjectPosition"
-  | "posterBackgroundUserImageId"
-  | "posterHeight"
-  | "posterWidth"
->;
+export type { PosterBackgroundField };
 
 type InspectorPosterBackgroundFieldsProps = {
   project: EditorProject;
   user: ApiUser | null;
-  onProjectFieldChange: (field: PosterProjectField, value: boolean | null | number | string) => void;
+  onBackgroundFieldChange: (field: PosterBackgroundField, value: boolean | null | number | string) => void;
 };
 
 export const InspectorPosterBackgroundFields = ({
   project,
   user,
-  onProjectFieldChange,
+  onBackgroundFieldChange,
 }: InspectorPosterBackgroundFieldsProps) => {
   const { t } = useLocale();
   const [posterBackgroundGalleryOpen, setPosterBackgroundGalleryOpen] = useState(false);
-  const hasPosterBackgroundImage = Boolean(project.posterBackgroundUserImageId?.trim());
+  const hasPosterBackgroundImage = Boolean(project.config.background.imageId?.trim());
 
   const handleOpenGallery = useCallback(() => {
     setPosterBackgroundGalleryOpen(true);
   }, []);
 
   const handleRemoveBackgroundImage = useCallback(() => {
-    onProjectFieldChange("posterBackgroundUserImageId", null);
-    onProjectFieldChange("posterBackgroundImageVisible", true);
-  }, [onProjectFieldChange]);
+    onBackgroundFieldChange("imageId", null);
+    onBackgroundFieldChange("imageVisible", true);
+  }, [onBackgroundFieldChange]);
 
   const handleObjectFitChange = useCallback(
     (v: string) => {
-      onProjectFieldChange("posterBackgroundObjectFit", v);
+      onBackgroundFieldChange("objectFit", v);
     },
-    [onProjectFieldChange],
+    [onBackgroundFieldChange],
   );
 
   const handleObjectPositionChange = useCallback(
     (v: PosterBackgroundObjectPosition) => {
-      onProjectFieldChange("posterBackgroundObjectPosition", v);
+      onBackgroundFieldChange("objectPosition", v);
     },
-    [onProjectFieldChange],
+    [onBackgroundFieldChange],
   );
 
   const handleSelectImage = useCallback(
     (imageId: string) => {
-      onProjectFieldChange("posterBackgroundUserImageId", imageId);
-      onProjectFieldChange("posterBackgroundImageVisible", true);
+      onBackgroundFieldChange("imageId", imageId);
+      onBackgroundFieldChange("imageVisible", true);
     },
-    [onProjectFieldChange],
+    [onBackgroundFieldChange],
   );
 
   return (
@@ -80,10 +71,10 @@ export const InspectorPosterBackgroundFields = ({
           <div className="flex items-center gap-2">
             <UserImageInspectorSwatch
               canFetch={Boolean(user)}
-              dimmed={hasPosterBackgroundImage && project.posterBackgroundImageVisible === false}
+              dimmed={hasPosterBackgroundImage && project.config.background.imageVisible === false}
               onOpenGallery={handleOpenGallery}
               openGalleryAriaLabel={t("posterBackgroundSwatchOpenGalleryAria")}
-              userImageId={project.posterBackgroundUserImageId}
+              userImageId={project.config.background.imageId}
             />
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               {!hasPosterBackgroundImage ? (
@@ -96,11 +87,11 @@ export const InspectorPosterBackgroundFields = ({
                   {t("posterBackgroundChooseFromGallery")}
                 </PrimaryButton>
               ) : null}
-              {hasPosterBackgroundImage && project.posterBackgroundUserImageId ? (
+              {hasPosterBackgroundImage && project.config.background.imageId ? (
                 <UserImageInspectorNameBar
                   canFetch={Boolean(user)}
                   fallbackNameKey="posterBackgroundImageNameFallback"
-                  imageId={project.posterBackgroundUserImageId}
+                  imageId={project.config.background.imageId}
                   loadingLabelKey="posterBackgroundImageLoading"
                   onRemove={handleRemoveBackgroundImage}
                   removeAriaKey="posterBackgroundRemoveAria"
@@ -117,7 +108,7 @@ export const InspectorPosterBackgroundFields = ({
         <Select
           disabled={!hasPosterBackgroundImage}
           onValueChange={handleObjectFitChange}
-          value={project.posterBackgroundObjectFit}
+          value={project.config.background.objectFit}
         >
           <SelectTrigger className="w-full">
             <SelectValue />
@@ -132,12 +123,12 @@ export const InspectorPosterBackgroundFields = ({
         </Select>
       </Field>
 
-      {project.posterBackgroundObjectFit !== "fill" ? (
+      {project.config.background.objectFit !== "fill" ? (
         <Field label={t("posterBackgroundPositionLabel")}>
           <ObjectPositionPicker
             disabled={!hasPosterBackgroundImage}
             onValueChange={handleObjectPositionChange}
-            value={project.posterBackgroundObjectPosition}
+            value={project.config.background.objectPosition}
           />
         </Field>
       ) : null}
