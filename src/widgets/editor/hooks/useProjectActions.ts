@@ -7,7 +7,7 @@ import { ApiRequestError, duplicateEditorProject } from "@/shared/api";
 import { resolveApiErrorMessage } from "@/shared/lib/api-errors";
 import { userHasPlusPlan } from "@/shared/lib/billing-tier";
 import { type Locale } from "@/shared/lib/i18n/dictionaries";
-import { isExportPdfRequiresPlusError, isProjectQuotaExceededError } from "@/shared/lib/projects-limits";
+import { isProjectQuotaExceededError } from "@/shared/lib/projects-limits";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { useAuthModal } from "@/widgets/auth-modal";
@@ -23,7 +23,6 @@ type ProjectActionsParams = {
   session: AuthSession | null;
   stateRef: RefObject<EditorState>;
   exportPoster: (projectId: string, format: "pdf" | "png") => Promise<void>;
-  onExportPdfRequiresPlus: () => void;
   onInsufficientCredits: () => void;
   onProjectQuotaExceeded: () => void;
   t: (key: string) => string;
@@ -40,7 +39,6 @@ export function useProjectActions({
   locale,
   router,
   exportPoster,
-  onExportPdfRequiresPlus,
   onInsufficientCredits,
   onProjectQuotaExceeded,
   t,
@@ -100,13 +98,6 @@ export function useProjectActions({
           return;
         }
 
-        if (format === "pdf" && isExportPdfRequiresPlusError(exportError)) {
-          trackUmamiEvent("plus_upgrade_prompt", { source: "editor_export_pdf" });
-          onExportPdfRequiresPlus();
-
-          return;
-        }
-
         const msg = resolveApiErrorMessage(exportError, { locale, t }, "exportFailed");
 
         if (!stateRef.current.isDirty) {
@@ -114,7 +105,7 @@ export function useProjectActions({
         }
       }
     },
-    [stateRef, flushSaveHolderRef, exportPoster, locale, onExportPdfRequiresPlus, onInsufficientCredits, t],
+    [stateRef, flushSaveHolderRef, exportPoster, locale, onInsufficientCredits, t],
   );
 
   const handleExport = useCallback(
@@ -138,15 +129,8 @@ export function useProjectActions({
   }, [handleExport]);
 
   const handleExportPdf = useCallback(() => {
-    if (session && !hasPlusPlan) {
-      trackUmamiEvent("plus_upgrade_prompt", { source: "editor_export_pdf" });
-      onExportPdfRequiresPlus();
-
-      return;
-    }
-
     void handleExport("pdf");
-  }, [handleExport, hasPlusPlan, onExportPdfRequiresPlus, session]);
+  }, [handleExport]);
 
   return { handleDuplicateProject, handleExportPng, handleExportPdf };
 }

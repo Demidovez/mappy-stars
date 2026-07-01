@@ -57,7 +57,6 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
   const [buyCreditsOpen, setBuyCreditsOpen] = useState(false);
   const [buyCreditsInsufficient, setBuyCreditsInsufficient] = useState(false);
   const [projectsPlusUpgradeOpen, setProjectsPlusUpgradeOpen] = useState(false);
-  const [exportPdfPlusUpgradeOpen, setExportPdfPlusUpgradeOpen] = useState(false);
 
   const openBuyCredits = useCallback(() => {
     if (!hasPlusPlan) {
@@ -83,10 +82,6 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
 
   const openProjectsPlusUpgrade = useCallback(() => {
     setProjectsPlusUpgradeOpen(true);
-  }, []);
-
-  const openExportPdfPlusUpgrade = useCallback(() => {
-    setExportPdfPlusUpgradeOpen(true);
   }, []);
 
   const [state, dispatchRaw] = useReducer(editorReducer, createInitialEditorState(initialProject));
@@ -138,7 +133,6 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     locale,
     router,
     exportPoster,
-    onExportPdfRequiresPlus: openExportPdfPlusUpgrade,
     onInsufficientCredits: openBuyCreditsInsufficient,
     onProjectQuotaExceeded: openProjectsPlusUpgrade,
     t,
@@ -271,13 +265,6 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
         onOpenChange={setProjectsPlusUpgradeOpen}
         open={projectsPlusUpgradeOpen}
         source="editor_duplicate"
-      />
-
-      <ProjectsPlusUpgradeDialog
-        onOpenChange={setExportPdfPlusUpgradeOpen}
-        open={exportPdfPlusUpgradeOpen}
-        source="editor_export_pdf"
-        variant="upgrade"
       />
     </div>
   );

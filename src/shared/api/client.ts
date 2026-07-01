@@ -334,7 +334,6 @@ export interface TopupPricingOption {
 }
 
 export interface CreditsPricing {
-  exportCost: number;
   freeSignupCredits: number;
   plusCredits: number;
   plusPriceUsd: number;

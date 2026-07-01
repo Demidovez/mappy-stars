@@ -1,12 +1,11 @@
 import * as exportJobsRepo from "@/server/db/repositories/export-jobs";
 import { type ExportJobRow } from "@/server/db/types";
-import { AppError, BadRequestError, NotFoundError } from "@/server/http/errors";
-import { EXPORT_CREDIT_COST } from "@/server/modules/billing/credits-config";
+import { AppError, NotFoundError } from "@/server/http/errors";
 import * as creditsService from "@/server/modules/credits/credits-service";
 import { sendExportReadyEmail } from "@/server/modules/notifications/notifications-service";
 import * as projectsService from "@/server/modules/projects/projects-service";
 import * as usersService from "@/server/modules/users/users-service";
-import { userHasPlusPlan } from "@/shared/lib/billing-tier";
+import { calculateExportCreditCost, normalizePosterSizePresetId } from "@/shared/lib/export-credit-pricing";
 import { API_ERROR } from "@/shared/lib/i18n/error-codes";
 
 import { generateArtifact } from "./artifact-generator";
@@ -64,20 +63,20 @@ export async function createJob(
     throw new NotFoundError(API_ERROR.USER_NOT_FOUND);
   }
 
-  if (format === "pdf" && !userHasPlusPlan(user.subscriptionTier)) {
-    throw new BadRequestError(API_ERROR.EXPORT_PDF_REQUIRES_PLUS);
-  }
-
   await assertExportRateLimit(userId);
 
   const project = await projectsService.getOwnedProject(projectId, userId);
+  const posterSizePresetId = normalizePosterSizePresetId(project.config.posterSizePresetId);
+  const creditCost = calculateExportCreditCost({ format, posterSizePresetId });
   const job = await exportJobsRepo.insert({ userId, projectId: project.id, format, status: "processing" });
 
   try {
-    await creditsService.debitCredits(userId, EXPORT_CREDIT_COST, "export_debit", {
+    await creditsService.debitCredits(userId, creditCost, "export_debit", {
       projectId: project.id,
       format,
       jobId: job.id,
+      posterSizePresetId,
+      creditCost,
     });
   } catch (error) {
     await exportJobsRepo.update(job.id, {
@@ -118,9 +117,11 @@ export async function createJob(
       errorMessage,
     });
 
-    await creditsService.grantCredits(userId, EXPORT_CREDIT_COST, "export_refund", {
+    await creditsService.grantCredits(userId, creditCost, "export_refund", {
       jobId: job.id,
       format,
+      posterSizePresetId,
+      creditCost,
     });
 
     throw new AppError(500, API_ERROR.EXPORT_FAILED, "Internal Server Error", { detail: errorMessage });

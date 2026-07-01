@@ -12,6 +12,7 @@ import { trackUmamiEvent } from "@/shared/lib/umami";
 import { createDebouncedUmamiTrack } from "@/shared/lib/umami-debounce";
 
 import type { OnBackgroundFieldChange } from "../layout/editor-layout-types";
+import type { PosterSizePresetId } from "@/shared/lib/export-credit-pricing";
 
 const POSTER_BACKGROUND_FIELDS = new Set<string>(["color", "imageId", "imageVisible", "objectFit", "objectPosition"]);
 
@@ -43,7 +44,7 @@ export type EditorCommands = {
   handleElementChange: (elementId: string, patch: Partial<EditorElement>) => void;
   handleMoveElements: (moves: ReadonlyArray<{ elementId: string; x: number; y: number }>) => void;
   handleMoveLayerOrder: (activeIndex: number, overIndex: number) => void;
-  handlePosterCanvasSizeChange: (width: number, height: number) => void;
+  handlePosterCanvasSizeChange: (width: number, height: number, posterSizePresetId: PosterSizePresetId) => void;
   handleProjectMetaPatched: (patch: Partial<Pick<EditorProject, "name" | "updatedAt">>) => void;
   handleRemoveLayer: (elementId: string) => void;
   handleRemoveSelected: () => void;
@@ -177,9 +178,9 @@ export function useEditorCommands({ stateRef, dispatchWithHistory, locale }: Edi
   );
 
   const handlePosterCanvasSizeChange = useCallback(
-    (width: number, height: number) => {
+    (width: number, height: number, posterSizePresetId: PosterSizePresetId) => {
       trackUmamiEvent("poster_size_change", { width, height });
-      dispatchWithHistory({ type: "setCanvasSize", width, height });
+      dispatchWithHistory({ type: "setCanvasSize", width, height, posterSizePresetId });
     },
     [dispatchWithHistory],
   );

@@ -7,7 +7,7 @@ import { normalizeStarMapConfig } from "@/shared/api";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
-import { type OnBackgroundFieldChange } from "../layout/editor-layout-types";
+import { type OnBackgroundFieldChange, type OnPosterCanvasSizeChange } from "../layout/editor-layout-types";
 import { EditorSimpleBarScroll } from "../ui/EditorSimpleBarScroll";
 
 import { InspectorCanvasSection } from "./InspectorCanvasSection";
@@ -28,6 +28,7 @@ interface InspectorPanelProps {
   isExporting: boolean;
   mapRingFrameEditor: null | { elementId: string; frameId: string };
   onBackgroundFieldChange: OnBackgroundFieldChange;
+  onPosterCanvasSizeChange: OnPosterCanvasSizeChange;
   project: EditorProject;
   selectedElements: EditorElement[];
   user: ApiUser | null;
@@ -40,7 +41,6 @@ interface InspectorPanelProps {
   onExportPng: () => void;
   onMapRingFrameEditorChange: (next: null | { elementId: string; frameId: string }) => void;
   onOpenLayerRename: (payload: { draft: string; elementId: string }) => void;
-  onPosterCanvasSizeChange: (width: number, height: number) => void;
   onRemoveLayer: (elementId: string) => void;
   onToggleLayerVisibility: (elementId: string) => void;
   onColorPickerDismiss?: () => void;
@@ -112,7 +112,7 @@ export const InspectorPanel = ({
         isExporting={isExporting}
         onExportPdf={onExportPdf}
         onExportPng={onExportPng}
-        user={user}
+        project={project}
       />
     ) : undefined;
 
@@ -178,7 +178,7 @@ export const InspectorPanel = ({
     ringDetailFrame,
     showExportHeader,
     t,
-    user,
+    project,
   ]);
 
   return (

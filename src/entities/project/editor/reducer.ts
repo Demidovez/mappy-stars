@@ -1,4 +1,5 @@
 import { hexColorsEqual } from "@/shared/lib/color";
+import { type PosterSizePresetId } from "@/shared/lib/export-credit-pricing";
 
 import { type EditorElement, type EditorProject, type ElementType, type PosterBackgroundField } from "../types";
 
@@ -78,6 +79,7 @@ export type EditorAction =
       height: number;
       type: "setCanvasSize";
       width: number;
+      posterSizePresetId?: PosterSizePresetId;
     }
   | {
       moves: ReadonlyArray<{ elementId: string; x: number; y: number }>;
@@ -246,8 +248,9 @@ function reduceSetCanvasSize(
   }
 
   const { width, height } = state.project.config;
+  const nextPresetId = action.posterSizePresetId ?? state.project.config.posterSizePresetId;
 
-  if (nextW === width && nextH === height) {
+  if (nextW === width && nextH === height && nextPresetId === state.project.config.posterSizePresetId) {
     return state;
   }
 
@@ -262,6 +265,7 @@ function reduceSetCanvasSize(
         ...state.project.config,
         width: nextW,
         height: nextH,
+        posterSizePresetId: nextPresetId,
         elements: elementsSynced,
       },
     },

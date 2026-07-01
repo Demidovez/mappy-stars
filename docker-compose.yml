@@ -13,7 +13,6 @@ services:
       APPWRITE_STORAGE_BUCKET: ${APPWRITE_STORAGE_BUCKET:-mappy-stars-prod-user-images}
       EXPORT_MAX_WIDTH: ${EXPORT_MAX_WIDTH:-100000}
       EXPORT_MAX_HEIGHT: ${EXPORT_MAX_HEIGHT:-100000}
-      CREDITS_EXPORT_COST: ${CREDITS_EXPORT_COST:-200}
       NODE_ENV: production
     ports:
       - "3000:3000"

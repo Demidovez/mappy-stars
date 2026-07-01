@@ -182,10 +182,8 @@ export const EditorMobileLayout = ({
         onExportPdf={onExportPdf}
         onExportPng={onExportPng}
         onProjectMetaPatched={onProjectMetaPatched}
-        projectId={project.id}
-        projectName={project.name}
+        project={project}
         saveFooterPending={saveFooterPending}
-        user={user}
       />
 
       <div className="relative min-h-0 min-w-0 flex-1 pb-[calc(3.75rem+env(safe-area-inset-bottom))]">

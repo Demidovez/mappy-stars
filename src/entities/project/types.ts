@@ -1,4 +1,5 @@
 import type { DividerPattern, DividerType } from "@/shared/lib/divider-type";
+import type { PosterSizePresetId } from "@/shared/lib/export-credit-pricing";
 import type { PosterBackgroundObjectFit, PosterBackgroundObjectPosition } from "@/shared/lib/poster-background";
 
 export type ElementType = "canvas-frame" | "coordinates" | "date" | "divider" | "image" | "star-map" | "text";
@@ -182,6 +183,7 @@ export interface ProjectConfig {
   background: PosterBackground;
   elements: EditorElement[];
   height: number;
+  posterSizePresetId: PosterSizePresetId;
   version: 1;
   width: number;
 }

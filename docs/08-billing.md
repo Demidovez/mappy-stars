@@ -13,18 +13,20 @@ Key files:
 
 `FREE` (default) and `PLUS` (`SubscriptionTier` in `common/enums.ts`). Plus is granted by a **one-time** Freemius purchase ($19 → 5000 credits + `PLUS` tier).
 
-Export is gated by **credits** (100 per download by default, overridable via `CREDITS_EXPORT_COST`), not tier — see `05-export.md`.
+Export is gated by **credits**, not tier — see `05-export.md`. Export debit amounts are defined in `src/shared/lib/export-credit-pricing.ts` (base 200 + add-ons for poster size and format).
 
 ## Pricing (server source of truth)
 
-Defined in `credits-config.ts` (reads `CREDITS_EXPORT_COST` from env), exposed via `GET /api/billing/me` → `pricing`:
+Plan and top-up pricing in `credits-config.ts`, exposed via `GET /api/billing/me` → `pricing`. Export costs are **not** in the billing API — they live in `export-credit-pricing.ts`:
 
 | Item            | Price | Credits                     |
 | --------------- | ----- | --------------------------- |
 | Signup (FREE)   | —     | 500                         |
 | Plus (one-time) | $19   | 5000                        |
 | Top-up unit     | $4    | 1000 per pack (1–100 packs) |
-| Export          | —     | 200 debited per job         |
+| Export (base)   | —     | 200 (A4/A5 PNG) + add-ons   |
+
+Export add-ons (credits): PDF +30; poster size A3 +10, A2 +20, A1 +30, A0 +40, Custom +50.
 
 ## Endpoints
 

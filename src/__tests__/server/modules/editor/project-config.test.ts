@@ -38,6 +38,26 @@ describe("parseProjectConfig", () => {
     expect(config.background.color).toBe("#112233");
     expect(config.background.imageId).toBeNull();
     expect(Array.isArray(config.elements)).toBe(true);
+    expect(config.posterSizePresetId).toBe("custom");
+  });
+
+  it("infers posterSizePresetId from dimensions for legacy configs", () => {
+    const config = parseTestConfig({
+      width: 2480,
+      height: 3508,
+    });
+
+    expect(config.posterSizePresetId).toBe("a4");
+  });
+
+  it("preserves explicit posterSizePresetId", () => {
+    const config = parseTestConfig({
+      width: 2480,
+      height: 3508,
+      posterSizePresetId: "custom",
+    });
+
+    expect(config.posterSizePresetId).toBe("custom");
   });
 
   it("returns defaults for invalid input", () => {
@@ -47,6 +67,7 @@ describe("parseProjectConfig", () => {
     expect(config.version).toBe(PROJECT_CONFIG_VERSION);
     expect(config.width).toBe(defaults.width);
     expect(config.height).toBe(defaults.height);
+    expect(config.posterSizePresetId).toBe("a3");
     expect(config.background.color).toBe(defaults.background.color);
   });
 });

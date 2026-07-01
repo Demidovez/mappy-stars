@@ -26,10 +26,11 @@ import { StarMapBoolCheckbox } from "./ui/StarMapBoolCheckbox";
 import { formatPosterEdgeCmFromMm } from "./utils/poster-labels";
 
 import type { EditorProject } from "@/entities/project";
+import type { PosterSizePresetId } from "@/shared/lib/export-credit-pricing";
 
 type InspectorPosterSizeFieldsProps = {
   project: EditorProject;
-  onPosterCanvasSizeChange: (posterWidth: number, posterHeight: number) => void;
+  onPosterCanvasSizeChange: (posterWidth: number, posterHeight: number, posterSizePresetId: PosterSizePresetId) => void;
 };
 
 export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }: InspectorPosterSizeFieldsProps) => {
@@ -41,18 +42,22 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
   );
 
   const derivedFormatSelectId = formatMatch.kind === "format" ? formatMatch.spec.id : POSTER_PRESET_CUSTOM_ID;
+  const hasExplicitCustomPreset = project.config.posterSizePresetId === POSTER_PRESET_CUSTOM_ID;
   /** True while user chose "Custom" from the list but poster may still match a named preset. */
   const [customEditorOpen, setCustomEditorOpen] = useState(false);
   const [customWidthCm, setCustomWidthCm] = useState("");
   const [customHeightCm, setCustomHeightCm] = useState("");
   const [customError, setCustomError] = useState<null | string>(null);
 
-  const selectValue =
-    customEditorOpen && derivedFormatSelectId !== POSTER_PRESET_CUSTOM_ID
+  // Display: infer from current dimensions so the selector matches the poster size readout.
+  // Pricing still uses posterSizePresetId (explicit Custom stays Custom even when dims match A4).
+  const selectValue = customEditorOpen
+    ? POSTER_PRESET_CUSTOM_ID
+    : hasExplicitCustomPreset
       ? POSTER_PRESET_CUSTOM_ID
       : derivedFormatSelectId;
 
-  const showCustomFields = customEditorOpen || derivedFormatSelectId === POSTER_PRESET_CUSTOM_ID;
+  const showCustomFields = customEditorOpen || hasExplicitCustomPreset;
 
   const posterWidthCmStr = useMemo(
     () => String(Math.round((project.config.width / POSTER_PX_PER_CM) * 100) / 100),
@@ -84,6 +89,7 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
         setCustomEditorOpen(true);
         setCustomWidthCm(posterWidthCmStr);
         setCustomHeightCm(posterHeightCmStr);
+        onPosterCanvasSizeChange(project.config.width, project.config.height, POSTER_PRESET_CUSTOM_ID);
 
         return;
       }
@@ -102,7 +108,7 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
       const mm = posterMmForFormatBase(spec, preservePortrait);
       const { posterWidth, posterHeight } = mmToPosterPxPair(mm.widthMm, mm.heightMm);
 
-      onPosterCanvasSizeChange(posterWidth, posterHeight);
+      onPosterCanvasSizeChange(posterWidth, posterHeight, spec.id);
     },
     [
       formatMatch,
@@ -123,7 +129,7 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
       const mm = posterMmForFormatBase(formatMatch.spec, nextPortrait);
       const { posterWidth, posterHeight } = mmToPosterPxPair(mm.widthMm, mm.heightMm);
 
-      onPosterCanvasSizeChange(posterWidth, posterHeight);
+      onPosterCanvasSizeChange(posterWidth, posterHeight, formatMatch.spec.id);
     },
     [formatMatch, onPosterCanvasSizeChange],
   );
@@ -157,7 +163,7 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
 
     const { posterWidth, posterHeight } = cmToPosterPxPair(w, h);
 
-    onPosterCanvasSizeChange(posterWidth, posterHeight);
+    onPosterCanvasSizeChange(posterWidth, posterHeight, POSTER_PRESET_CUSTOM_ID);
   }, [
     customEditorOpen,
     customHeightCm,

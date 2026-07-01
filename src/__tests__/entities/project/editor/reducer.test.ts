@@ -23,6 +23,7 @@ const defaultConfig = (): ProjectConfig => ({
   version: 1,
   width: 2480,
   height: 3508,
+  posterSizePresetId: "a4",
   background: {
     color: "#000000",
     imageId: null,
@@ -40,6 +41,7 @@ function mergeProjectConfig(overrides?: Partial<ProjectConfig>): ProjectConfig {
     version: base.version,
     width: overrides?.width ?? base.width,
     height: overrides?.height ?? base.height,
+    posterSizePresetId: overrides?.posterSizePresetId ?? base.posterSizePresetId,
     background: {
       ...base.background,
       ...overrides?.background,
@@ -179,10 +181,12 @@ describe("editorReducer", () => {
         type: "setCanvasSize",
         height: 4000,
         width: 3000,
+        posterSizePresetId: "a3",
       });
 
       expect(next.project.config.width).toBe(3000);
       expect(next.project.config.height).toBe(4000);
+      expect(next.project.config.posterSizePresetId).toBe("a3");
       expect(next.isDirty).toBe(true);
     });
   });
