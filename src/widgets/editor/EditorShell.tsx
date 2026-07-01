@@ -27,6 +27,7 @@ import { useMapRingFrameEditor } from "./hooks/useMapRingFrameEditor";
 import { useProjectActions } from "./hooks/useProjectActions";
 import { useProjectSave } from "./hooks/useProjectSave";
 import { useStarMapRasterRefresh } from "./hooks/useStarMapRasterRefresh";
+import { InspectorDropdownSessionProvider } from "./inspector/ui/InspectorDropdownSessionProvider";
 import { type EditorLayoutSharedProps } from "./layout/editor-layout-types";
 import { EditorDesktopLayout } from "./layout/EditorDesktopLayout";
 import { EditorMobileLayout } from "./layout/EditorMobileLayout";
@@ -255,7 +256,9 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
         "flex h-full min-h-0 flex-col overflow-hidden bg-background text-foreground transition-colors duration-200",
       )}
     >
-      {isMobile ? <EditorMobileLayout {...layoutProps} /> : <EditorDesktopLayout {...layoutProps} />}
+      <InspectorDropdownSessionProvider>
+        {isMobile ? <EditorMobileLayout {...layoutProps} /> : <EditorDesktopLayout {...layoutProps} />}
+      </InspectorDropdownSessionProvider>
 
       {hasPlusPlan ? (
         <BuyCreditsModal insufficient={buyCreditsInsufficient} onOpenChange={setBuyCreditsOpen} open={buyCreditsOpen} />

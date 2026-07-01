@@ -47,7 +47,7 @@ export const BuyCreditsTierList = ({
           >
             <span
               className={`${tierIconWrapClass} ${
-                isSelected ? "bg-white/15 text-white" : "bg-[#00373e]/10 text-[#00373e]"
+                isSelected ? "bg-white/15 text-white" : "bg-[#00373e]/7 text-[#00373e]"
               }`}
             >
               <Coins aria-hidden className="size-5" strokeWidth={2} />
@@ -63,7 +63,7 @@ export const BuyCreditsTierList = ({
             {savings ? (
               <span
                 className={`shrink-0 rounded-full px-2.5 py-1 text-[13px] font-semibold tracking-[0.2px] ${
-                  isSelected ? "bg-white/15 text-white" : "bg-[#00373e]/10 text-[#00373e]/80"
+                  isSelected ? "bg-white/15 text-white" : "bg-[#00373e]/7 text-[#00373e]/80"
                 }`}
               >
                 {applyTemplate(t("buyCreditsPackSavings"), { percent: String(savings.percent) })}

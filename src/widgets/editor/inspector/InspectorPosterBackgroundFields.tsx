@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { compactPrimaryButtonClass, PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
 
 import { Field } from "./ui/Field";
+import { INSPECTOR_DROPDOWN_IDS, useInspectorDropdownSession } from "./ui/InspectorDropdownSessionProvider";
 import { ObjectPositionPicker } from "./ui/ObjectPositionPicker";
 import { UserImageInspectorNameBar } from "./user-image/UserImageInspectorNameBar";
 import { UserImageInspectorSwatch } from "./user-image/UserImageInspectorSwatch";
@@ -30,6 +31,11 @@ export const InspectorPosterBackgroundFields = ({
   onBackgroundFieldChange,
 }: InspectorPosterBackgroundFieldsProps) => {
   const { t } = useLocale();
+
+  const { onOpenChange: onPosterBackgroundFitOpenChange, open: posterBackgroundFitOpen } = useInspectorDropdownSession(
+    INSPECTOR_DROPDOWN_IDS.posterBackgroundFit,
+  );
+
   const [posterBackgroundGalleryOpen, setPosterBackgroundGalleryOpen] = useState(false);
   const hasPosterBackgroundImage = Boolean(project.config.background.imageId?.trim());
 
@@ -107,7 +113,9 @@ export const InspectorPosterBackgroundFields = ({
       <Field label={t("posterBackgroundObjectFitLabel")}>
         <Select
           disabled={!hasPosterBackgroundImage}
+          onOpenChange={onPosterBackgroundFitOpenChange}
           onValueChange={handleObjectFitChange}
+          open={posterBackgroundFitOpen}
           value={project.config.background.objectFit}
         >
           <SelectTrigger className="w-full">

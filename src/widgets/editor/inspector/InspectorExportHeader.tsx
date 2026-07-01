@@ -1,7 +1,7 @@
 "use client";
 
-import { ChevronDownIcon, DownloadIcon } from "lucide-react";
-import { useCallback, useMemo } from "react";
+import { ChevronDownIcon, DownloadIcon, ScrollIcon } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
 
 import { type EditorProject } from "@/entities/project";
 import { type ExportFormat, getExportBaseCreditCost, getExportFormatAddon } from "@/shared/lib/export-credit-pricing";
@@ -9,34 +9,23 @@ import { applyTemplate } from "@/shared/lib/format-marketing-pricing";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
+  MenuItemCreditAddon,
 } from "@/shared/ui";
 import { CreditsIcon } from "@/shared/ui/CreditsIcon";
 import {
   APP_DROPDOWN_ITEM_CLASS,
   APP_DROPDOWN_ITEM_INTERACTION_CLASS,
   APP_DROPDOWN_PANEL_CLASS,
-  APP_DROPDOWN_SEPARATOR_CLASS,
 } from "@/widgets/header/app-dropdown-styles";
 import { PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
 
-type ExportMenuItemCreditAddonProps = {
-  amount: number;
-};
-
-const ExportMenuItemCreditAddon = ({ amount }: ExportMenuItemCreditAddonProps) => {
-  return (
-    <span className="flex shrink-0 items-center gap-1 tabular-nums text-muted-foreground">
-      <CreditsIcon className="size-3 shrink-0" />
-      <span className="text-[11px] font-medium">{amount.toLocaleString()}</span>
-    </span>
-  );
-};
+import { ExportCreditsBreakdownDialog } from "./ExportCreditsBreakdownDialog";
+import { INSPECTOR_DROPDOWN_IDS, useInspectorDropdownSession } from "./ui/InspectorDropdownSessionProvider";
 
 type InspectorExportHeaderProps = {
   isExporting: boolean;
@@ -54,14 +43,21 @@ export const InspectorExportHeader = ({
   onExportPng,
 }: InspectorExportHeaderProps) => {
   const { t } = useLocale();
-  const posterSizePresetId = project.config.posterSizePresetId;
 
-  const exportCreditCostHeader = useMemo(
+  const { onOpenChange: onExportMenuOpenChange, open: exportMenuOpen } = useInspectorDropdownSession(
+    INSPECTOR_DROPDOWN_IDS.export,
+  );
+
+  const [exportCreditsInfoOpen, setExportCreditsInfoOpen] = useState(false);
+  const posterSizePresetId = project.config.posterSizePresetId;
+  const exportBaseCreditCost = useMemo(() => getExportBaseCreditCost(posterSizePresetId), [posterSizePresetId]);
+
+  const exportCreditCostLabel = useMemo(
     () =>
       applyTemplate(t("exportCreditCost"), {
-        count: getExportBaseCreditCost(posterSizePresetId).toLocaleString(),
+        count: exportBaseCreditCost.toLocaleString(),
       }),
-    [posterSizePresetId, t],
+    [exportBaseCreditCost, t],
   );
 
   const exportMenuItemClassName = useMemo(
@@ -82,7 +78,7 @@ export const InspectorExportHeader = ({
         <DropdownMenuItem className={exportMenuItemClassName} disabled={isExporting} onSelect={onSelect}>
           <span className="flex w-full items-center justify-between gap-2">
             <span>{label}</span>
-            {formatAddon > 0 ? <ExportMenuItemCreditAddon amount={formatAddon} /> : null}
+            {formatAddon > 0 ? <MenuItemCreditAddon amount={formatAddon} /> : null}
           </span>
         </DropdownMenuItem>
       );
@@ -98,19 +94,45 @@ export const InspectorExportHeader = ({
     onExportPdf();
   }, [onExportPdf]);
 
+  const handleOpenExportCreditsInfo = useCallback(() => {
+    setExportCreditsInfoOpen(true);
+  }, []);
+
   return (
-    <div className={cn("flex min-w-0 items-center justify-end", compact ? "shrink-0" : "w-full")}>
-      <DropdownMenu>
+    <div
+      className={cn("flex min-w-0 items-center gap-1.5", compact ? "shrink-0 justify-end" : "w-full justify-between")}
+    >
+      <Button
+        aria-label={t("exportCreditsInfoButtonAria")}
+        className="size-8 shrink-0 rounded-lg text-muted-foreground hover:text-foreground"
+        onClick={handleOpenExportCreditsInfo}
+        size="icon-sm"
+        type="button"
+        variant="ghost"
+      >
+        <ScrollIcon aria-hidden className="size-[18px]" />
+      </Button>
+      <DropdownMenu onOpenChange={onExportMenuOpenChange} open={exportMenuOpen}>
         <DropdownMenuTrigger asChild>
           <PrimaryButton
-            ariaLabel={t("export")}
-            className={cn("min-w-0! gap-1! font-normal!", compact ? "h-8! px-2! text-xs!" : "h-8! px-3! text-sm!")}
+            ariaLabel={exportCreditCostLabel}
+            className={cn(
+              "min-w-0! gap-1! font-normal!",
+              compact ? "h-8! px-2! text-xs!" : "h-8! w-[220px]! px-3! text-sm!",
+            )}
             disabled={isExporting}
             loading={isExporting}
             type="button"
           >
             <DownloadIcon aria-hidden className="size-3.5 shrink-0" />
-            {!compact ? t("export") : null}
+            {!compact ? <span>{t("export")}</span> : null}
+            <span className="inline-flex items-center tabular-nums">
+              <span aria-hidden className="ml-1 mr-2 h-3.5 w-px shrink-0 bg-white/35" />
+              <span className="inline-flex items-center gap-1">
+                <CreditsIcon className="size-3 shrink-0" />
+                <span>{exportBaseCreditCost.toLocaleString()}</span>
+              </span>
+            </span>
             <ChevronDownIcon aria-hidden className="size-3.5 shrink-0 opacity-80" />
           </PrimaryButton>
         </DropdownMenuTrigger>
@@ -119,15 +141,16 @@ export const InspectorExportHeader = ({
           className={cn(APP_DROPDOWN_PANEL_CLASS, "flex min-w-48 flex-col gap-0.5 ring-0")}
           sideOffset={8}
         >
-          <DropdownMenuLabel className="flex items-center gap-1 px-3 py-2 text-[11px] font-normal leading-tight tracking-[0.3px] text-muted-foreground">
-            <CreditsIcon className="size-3 shrink-0" />
-            {exportCreditCostHeader}
-          </DropdownMenuLabel>
-          <DropdownMenuSeparator className={APP_DROPDOWN_SEPARATOR_CLASS} />
           {renderExportMenuItem("png", t("exportPng"), handleSelectExportPng)}
           {renderExportMenuItem("pdf", t("exportPdf"), handleSelectExportPdf)}
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <ExportCreditsBreakdownDialog
+        onOpenChange={setExportCreditsInfoOpen}
+        open={exportCreditsInfoOpen}
+        posterSizePresetId={posterSizePresetId}
+      />
     </div>
   );
 };

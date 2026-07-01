@@ -9,6 +9,7 @@ import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui";
 import { CreditsIcon } from "@/shared/ui/CreditsIcon";
+import { ICON_BUTTON_ACTIVE_CLASS, ICON_BUTTON_HOVER_CLASS } from "@/shared/ui/dropdown-item-interaction";
 import { ProjectsPlusUpgradeDialog } from "@/widgets/page-projects/ProjectsPlusUpgradeDialog";
 
 type InspectorCreditsBalanceProps = {
@@ -39,7 +40,12 @@ export const InspectorCreditsBalance = ({ className, onBuyCredits, user }: Inspe
         <TooltipTrigger asChild>
           <Button
             aria-label={t("creditsBalanceAria")}
-            className={cn("h-8 w-fit shrink-0 gap-1.5 rounded-full px-3 tabular-nums", className)}
+            className={cn(
+              ICON_BUTTON_HOVER_CLASS,
+              "h-8 w-fit shrink-0 gap-1.5 rounded-full px-3 tabular-nums active:translate-y-0",
+              ICON_BUTTON_ACTIVE_CLASS,
+              className,
+            )}
             onClick={handleBuyCreditsClick}
             size="sm"
             type="button"

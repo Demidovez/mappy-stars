@@ -4,6 +4,7 @@ import { type RefObject, useCallback } from "react";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import { Button, Slider } from "@/shared/ui";
+import { ICON_BUTTON_HOVER_CLASS } from "@/shared/ui/dropdown-item-interaction";
 
 import { ZOOM_HUD_MAX_PERCENT_OF_FIT, ZOOM_HUD_MIN_PERCENT_OF_FIT } from "./utils/constants";
 
@@ -133,8 +134,9 @@ export const CanvasZoomHud = ({
           aria-label={t("editorCanvasZoomPercentAria")}
           className={cn(
             "min-w-11 rounded-md px-1 py-0.5 text-left tabular-nums text-muted-foreground transition-colors",
-            "hover:bg-muted/80 hover:text-foreground",
-            zoomSliderOpen && "bg-muted/60 text-foreground",
+            ICON_BUTTON_HOVER_CLASS,
+            "hover:text-foreground",
+            zoomSliderOpen && "bg-[#00373e]/7 text-foreground",
           )}
           onClick={onZoomPercentButtonClick}
           type="button"

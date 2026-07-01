@@ -95,7 +95,7 @@ export const InspectorFooter = ({ onBuyCredits, saveFooterPending, user }: Inspe
                 asChild
                 className={cn(
                   INSPECTOR_FOOTER_PLAN_BUTTON_CLASS,
-                  "border-[#00373e] bg-transparent text-xs text-[#00373e] opacity-50 hover:bg-[#00373e]/10 hover:text-[#00373e] hover:opacity-100",
+                  "border-[#00373e] bg-transparent text-xs text-[#00373e] opacity-50 hover:bg-[#00373e]/7 hover:text-[#00373e] hover:opacity-100",
                 )}
                 size="sm"
                 type="button"

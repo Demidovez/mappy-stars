@@ -1,6 +1,8 @@
-import { useCallback } from "react";
+import { useCallback, useId } from "react";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
+
+import { useInspectorDropdownSession } from "./InspectorDropdownSessionProvider";
 
 type SelectFieldProps = {
   options: Array<{ label: string; value: string }>;
@@ -10,17 +12,22 @@ type SelectFieldProps = {
 };
 
 export const SelectField = ({ value, onChange, options, onBlur }: SelectFieldProps) => {
+  const dropdownId = useId();
+  const { onOpenChange: onDropdownOpenChange, open } = useInspectorDropdownSession(dropdownId);
+
   const handleOpenChange = useCallback(
-    (open: boolean) => {
-      if (!open) {
+    (nextOpen: boolean) => {
+      onDropdownOpenChange(nextOpen);
+
+      if (!nextOpen) {
         onBlur?.();
       }
     },
-    [onBlur],
+    [onBlur, onDropdownOpenChange],
   );
 
   return (
-    <Select onOpenChange={handleOpenChange} onValueChange={onChange} value={value}>
+    <Select onOpenChange={handleOpenChange} onValueChange={onChange} open={open} value={value}>
       <SelectTrigger className="w-full">
         <SelectValue />
       </SelectTrigger>

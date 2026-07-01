@@ -85,7 +85,7 @@ export function marketingBrandTitleClass(isCompact: boolean, className?: string)
 }
 
 const MARKETING_HEADER_AUTH_BUTTON_BASE =
-  "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full bg-white font-semibold tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:bg-[#00373e]/6";
+  "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full bg-white font-semibold tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:bg-[#00373e]/7";
 
 export function marketingHeaderAuthButtonClass(isCompact: boolean, className?: string) {
   return cn(

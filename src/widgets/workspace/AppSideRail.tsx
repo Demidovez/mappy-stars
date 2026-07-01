@@ -13,6 +13,7 @@ import { useSyncProjectsBackToEditorNavigation } from "@/shared/lib/projects-bac
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import { Button, Skeleton, ThemeToggle, Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui";
+import { ICON_BUTTON_HOVER_CLASS } from "@/shared/ui/dropdown-item-interaction";
 import { useAuthModal } from "@/widgets/auth-modal";
 import { useEditorLayoutMode } from "@/widgets/editor/hooks/useEditorLayoutMode";
 import { HeaderAccountMenu } from "@/widgets/header/HeaderAccountMenu";
@@ -109,7 +110,7 @@ export const AppSideRail = () => {
 
   const railIconGlyphClass = "size-5 shrink-0";
   const railIconButtonBase = "size-8 shrink-0 p-0 text-muted-foreground hover:text-foreground";
-  const railFooterIconClass = cn(railIconButtonBase, "rounded-md");
+  const railFooterIconClass = cn(railIconButtonBase, "rounded-md", ICON_BUTTON_HOVER_CLASS);
   const homeLogoButtonClass = cn(railIconButtonBase, "rounded-full p-0 hover:opacity-90");
   const isMobileEditorRoute = isMobile && /^\/projects\/[^/]+$/.test(pathname);
 
@@ -120,7 +121,10 @@ export const AppSideRail = () => {
   const railNavItemClass = cn(
     railNavIconOnly
       ? cn(railIconButtonBase, "rounded-md")
-      : "h-auto min-h-0 w-full flex-col gap-0.5 rounded-md border-transparent bg-transparent py-1 px-0 text-muted-foreground shadow-none hover:bg-muted hover:text-foreground active:translate-y-0",
+      : cn(
+          "h-auto min-h-0 w-full flex-col gap-0.5 rounded-md border-transparent bg-transparent py-1 px-0 text-muted-foreground shadow-none hover:text-foreground active:translate-y-0",
+          ICON_BUTTON_HOVER_CLASS,
+        ),
   );
 
   const railNavLabelClass = "text-[9px] font-medium leading-none";
@@ -182,7 +186,7 @@ export const AppSideRail = () => {
           dropdownVariant="app"
           listPlacement="right"
           menuAlign="left"
-          triggerClassName={cn(railFooterIconClass, "size-8 hover:bg-muted aria-expanded:bg-muted")}
+          triggerClassName={cn(railFooterIconClass, "size-8")}
           variant="icon"
         />
 

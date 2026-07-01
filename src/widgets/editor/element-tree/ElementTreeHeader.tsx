@@ -53,7 +53,7 @@ export const ElementTreeHeader = ({
     <div className="flex min-w-0 items-center gap-1.5 py-1.5 pl-1.5 pr-3">
       <Button
         asChild
-        className="-ml-0.5 size-7 shrink-0 rounded-full bg-transparent text-[#00373e] hover:bg-[#00373e]/10 active:translate-y-0 active:bg-[#00373e]/15 focus-visible:border-transparent focus-visible:ring-0 dark:text-foreground dark:hover:bg-foreground/10 dark:active:bg-foreground/15"
+        className="-ml-0.5 size-7 shrink-0 rounded-full bg-transparent text-[#00373e] hover:bg-[#00373e]/7 active:translate-y-0 active:bg-[#00373e]/10 focus-visible:border-transparent focus-visible:ring-0 dark:text-foreground dark:hover:bg-foreground/10 dark:active:bg-foreground/15"
         size="icon"
         variant="ghost"
       >

@@ -23,7 +23,7 @@ export function Toaster({ ...props }: ToasterProps) {
           actionButton:
             "inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground",
           cancelButton:
-            "inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border bg-transparent px-3 text-xs font-medium text-muted-foreground hover:bg-muted",
+            "inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border bg-transparent px-3 text-xs font-medium text-muted-foreground hover:bg-[#00373e]/7",
           success:
             "!border-emerald-600 !bg-emerald-600 !text-white dark:!border-emerald-500/30 dark:!bg-popover dark:!text-popover-foreground [&_[data-icon]]:!text-white dark:[&_[data-icon]]:!text-emerald-500 [&_[data-title]]:!text-white dark:[&_[data-title]]:!text-emerald-600 [&_[data-description]]:!text-white/90 dark:[&_[data-description]]:!text-muted-foreground",
           error:

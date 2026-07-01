@@ -103,4 +103,25 @@ describe("mergeProjectConfig", () => {
     expect(merged.width).toBe(2000);
     expect(merged.elements).toEqual(existing.elements);
   });
+
+  it("keeps existing posterSizePresetId when omitted from save payload", () => {
+    const existing = { ...createTestDefaultConfig(), posterSizePresetId: "a4" as const };
+    const merged = mergeTestConfig(existing, { width: 3508, height: 4961 });
+
+    expect(merged.posterSizePresetId).toBe("a4");
+  });
+
+  it("updates posterSizePresetId when provided with dimension change", () => {
+    const existing = { ...createTestDefaultConfig(), posterSizePresetId: "a4" as const };
+
+    const merged = mergeTestConfig(existing, {
+      width: 3508,
+      height: 4961,
+      posterSizePresetId: "a3",
+    });
+
+    expect(merged.posterSizePresetId).toBe("a3");
+    expect(merged.width).toBe(3508);
+    expect(merged.height).toBe(4961);
+  });
 });

@@ -6,6 +6,8 @@ import { type Color, ColorPicker } from "react-beautiful-color";
 import { useLocale } from "../lib/i18n";
 import { cn } from "../lib/utils";
 
+import { ICON_BUTTON_HOVER_CLASS } from "./dropdown-item-interaction";
+
 interface ColorPickerPopoverProps {
   color: Color;
   popoverRect: { left: number; top: number; width: number };
@@ -42,8 +44,8 @@ export const ColorPickerPopover = ({ color, onChange, popoverRect, popoverRef }:
         <div className="flex items-center gap-2 px-2 pb-2">
           <ColorPicker.EyeDropper
             className={cn(
-              "shrink-0 rounded-xl border border-input bg-transparent shadow-xs",
-              "text-foreground hover:bg-muted/60",
+              "shrink-0 rounded-xl border border-input bg-transparent shadow-xs text-foreground",
+              ICON_BUTTON_HOVER_CLASS,
             )}
             title={t("colorSwatchOpenPicker")}
           >

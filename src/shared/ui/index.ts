@@ -29,5 +29,6 @@ export * from "./PrimaryButtonContent";
 export * from "./SignOutConfirmDialog";
 export * from "./UserAvatar";
 export * from "./ColorInput";
+export * from "./MenuItemCreditAddon";
 export * from "./CmBackedPosterPxInput";
 export * from "./JsonLd";

@@ -28,7 +28,7 @@ const SERVICE_CARD_CLASS =
   "relative flex min-h-[380px] flex-col rounded-[50px] py-8 px-[32px] sm:min-h-[420px] lg:min-h-[455px] lg:rounded-[60px] lg:py-8 lg:px-[36px] xl:py-10 xl:px-[40px]";
 
 const SERVICE_CARD_FOOTER_CLASS = "mt-auto";
-const SERVICE_CARD_CTA_ROW_CLASS = "text-center";
+const SERVICE_CARD_CTA_ROW_CLASS = "flex justify-center";
 
 const SERVICE_CARD_PLUS_HEADING_WRAP_CLASS =
   "relative inline-flex max-w-full flex-row flex-nowrap items-center gap-2 overflow-visible sm:gap-2.5 xl:gap-3";
@@ -58,7 +58,7 @@ export const ServicesSection = ({ freePending, plusPending, onChooseFree, onChoo
     <section className="relative scroll-mt-28 overflow-x-clip" id="services">
       <div
         aria-hidden
-        className="pointer-events-none absolute left-2 top-4 z-0 h-[calc(3.5rem*0.7)] w-[calc(3.5rem*0.7)] max-[1024px]:-translate-y-[55px] sm:left-4 sm:top-6 sm:h-[calc(4rem*0.7)] sm:w-[calc(4rem*0.7)] lg:left-4 lg:top-8 lg:h-[67px] lg:w-[67px] xl:left-6 xl:top-10 xl:h-[calc(88px*0.7*1.2)] xl:w-[calc(88px*0.7*1.2)]"
+        className="pointer-events-none absolute left-2 top-4 z-0 h-[2.45rem] w-[2.45rem] max-[1024px]:translate-y-[-55px] sm:left-4 sm:top-6 sm:h-[2.8rem] sm:w-[2.8rem] lg:left-4 lg:top-8 lg:h-[67px] lg:w-[67px] xl:left-6 xl:top-10 xl:h-[73.92px] xl:w-[73.92px]"
       >
         <RevealSwap fallback={<div className="h-full w-full" />} visible={servicesHeaderInView}>
           <div className="hero-constellation-float-y h-full w-full">
@@ -69,7 +69,7 @@ export const ServicesSection = ({ freePending, plusPending, onChooseFree, onChoo
       <div className="relative z-10 space-y-10">
         <div
           aria-hidden
-          className="pointer-events-none absolute right-2 top-2 z-0 h-12 w-12 max-[1024px]:-translate-y-[55px] sm:right-4 sm:top-4 sm:h-14 sm:w-14 lg:right-4 lg:top-6 lg:h-[77px] lg:w-[77px] xl:right-6 xl:top-8 xl:h-[86px] xl:w-[86px]"
+          className="pointer-events-none absolute right-2 top-2 z-0 h-12 w-12 max-[1024px]:translate-y-[-55px] sm:right-4 sm:top-4 sm:h-14 sm:w-14 lg:right-4 lg:top-6 lg:h-[77px] lg:w-[77px] xl:right-6 xl:top-8 xl:h-[86px] xl:w-[86px]"
         >
           <RevealSwap fallback={<div className="h-full w-full" />} visible={servicesHeaderInView}>
             <div className="hero-constellation-float-y--opposite hero-constellation-float-y--late h-full w-full">

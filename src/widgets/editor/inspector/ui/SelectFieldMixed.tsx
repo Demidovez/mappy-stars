@@ -1,6 +1,8 @@
-import { useCallback } from "react";
+import { useCallback, useId } from "react";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
+
+import { useInspectorDropdownSession } from "./InspectorDropdownSessionProvider";
 
 const INSPECTOR_SELECT_MIXED = "__inspector_select_mixed__";
 
@@ -12,6 +14,8 @@ type SelectFieldMixedProps = {
 };
 
 export const SelectFieldMixed = ({ value, mixedLabel, onChange, options }: SelectFieldMixedProps) => {
+  const dropdownId = useId();
+  const { onOpenChange, open } = useInspectorDropdownSession(dropdownId);
   const selectValue = value ?? INSPECTOR_SELECT_MIXED;
 
   const handleValueChange = useCallback(
@@ -26,7 +30,7 @@ export const SelectFieldMixed = ({ value, mixedLabel, onChange, options }: Selec
   );
 
   return (
-    <Select onValueChange={handleValueChange} value={selectValue}>
+    <Select onOpenChange={onOpenChange} onValueChange={handleValueChange} open={open} value={selectValue}>
       <SelectTrigger className="w-full">
         <SelectValue />
       </SelectTrigger>
