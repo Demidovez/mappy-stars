@@ -4,9 +4,12 @@ import {
   normalizeDimensions,
   normalizeElements,
 } from "@/server/modules/editor/editor-service";
+import { normalizePosterSizePresetId } from "@/shared/lib/export-credit-pricing";
+import { matchPosterToFormatBase } from "@/shared/lib/poster-print";
 
 import type { NormalizedElement } from "./types";
 import type { EditorElement, PosterBackground, ProjectConfig } from "@/entities/project/types";
+import type { PosterSizePresetId } from "@/shared/lib/export-credit-pricing";
 
 export const PROJECT_CONFIG_VERSION = 1 as const;
 
@@ -14,14 +17,34 @@ export function defaultPosterBackground(): PosterBackground {
   return normalizeBackground({});
 }
 
+function inferPosterSizePresetId(width: number, height: number): PosterSizePresetId {
+  const match = matchPosterToFormatBase(width, height);
+
+  return match.kind === "format" ? match.spec.id : "custom";
+}
+
+function normalizePosterSizePresetFromRecord(
+  record: Record<string, unknown>,
+  width: number,
+  height: number,
+): PosterSizePresetId {
+  if (record.posterSizePresetId !== undefined) {
+    return normalizePosterSizePresetId(record.posterSizePresetId);
+  }
+
+  return inferPosterSizePresetId(width, height);
+}
+
 export function createDefaultProjectConfig(): ProjectConfig {
   const dimensions = normalizeDimensions({});
   const background = normalizeBackground({});
   const canvas = { ...dimensions, background };
+  const posterSizePresetId = inferPosterSizePresetId(dimensions.width, dimensions.height);
 
   return {
     version: PROJECT_CONFIG_VERSION,
     ...dimensions,
+    posterSizePresetId,
     background,
     elements: createStarterElements(canvas) as unknown as EditorElement[],
   };
@@ -39,10 +62,12 @@ export function parseProjectConfig(raw: unknown): ProjectConfig {
   const background = normalizeBackground(record.background);
   const rawElements = Array.isArray(record.elements) ? record.elements : [];
   const elements = normalizeElements(rawElements, { ...dimensions, background });
+  const posterSizePresetId = normalizePosterSizePresetFromRecord(record, dimensions.width, dimensions.height);
 
   return {
     version: PROJECT_CONFIG_VERSION,
     ...dimensions,
+    posterSizePresetId,
     background,
     elements: elements as unknown as EditorElement[],
   };
@@ -56,6 +81,7 @@ export type ProjectConfigInput = {
   background?: Partial<PosterBackground>;
   elements?: Parameters<typeof normalizeElements>[0];
   height?: number;
+  posterSizePresetId?: PosterSizePresetId;
   width?: number;
 };
 
@@ -76,9 +102,15 @@ export function mergeProjectConfig(existing: ProjectConfig, input: ProjectConfig
     ? (normalizeElements(input.elements, canvas) as unknown as EditorElement[])
     : existing.elements;
 
+  const posterSizePresetId =
+    input.posterSizePresetId !== undefined
+      ? normalizePosterSizePresetId(input.posterSizePresetId)
+      : existing.posterSizePresetId;
+
   return {
     version: PROJECT_CONFIG_VERSION,
     ...dimensions,
+    posterSizePresetId,
     background,
     elements,
   };

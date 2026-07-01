@@ -72,6 +72,7 @@ function serializeEditorStateBody(project: EditorProject) {
     config: {
       width: project.config.width,
       height: project.config.height,
+      posterSizePresetId: project.config.posterSizePresetId,
       background: project.config.background,
       elements: project.config.elements.map((element) => ({
         id: element.id,
@@ -334,7 +335,6 @@ export interface TopupPricingOption {
 }
 
 export interface CreditsPricing {
-  exportCost: number;
   freeSignupCredits: number;
   plusCredits: number;
   plusPriceUsd: number;

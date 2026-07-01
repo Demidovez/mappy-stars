@@ -9,14 +9,15 @@ import { InspectorSectionCard } from "./InspectorSectionCard";
 import { PosterBackgroundVisibilityButton } from "./PosterBackgroundVisibilityButton";
 import { useInspectorColorPickerSession } from "./ui/InspectorColorPickerSessionProvider";
 
+import type { OnPosterCanvasSizeChange } from "../layout/editor-layout-types";
 import type { EditorProject } from "@/entities/project";
 import type { ApiUser } from "@/shared/api";
 
 type InspectorCanvasSectionProps = {
+  onPosterCanvasSizeChange: OnPosterCanvasSizeChange;
   project: EditorProject;
   user: ApiUser | null;
   onBackgroundFieldChange: (field: PosterBackgroundField, value: boolean | null | number | string) => void;
-  onPosterCanvasSizeChange: (posterWidth: number, posterHeight: number) => void;
 };
 
 export const InspectorCanvasSection = ({

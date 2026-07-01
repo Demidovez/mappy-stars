@@ -5,6 +5,7 @@ import {
   ZOOM_HUD_MAX_PERCENT_OF_FIT,
   ZOOM_HUD_MIN_PERCENT_OF_FIT,
 } from "./constants";
+import { computeDisplayScale, computeEffectiveScaleForPoster } from "./display-scale";
 
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -16,8 +17,11 @@ export function computeFitZoom(
   posterWidth: number,
   posterHeight: number,
 ): number {
-  const zw = (viewportWidth - VIEWPORT_PADDING) / posterWidth;
-  const zh = (viewportHeight - VIEWPORT_PADDING) / posterHeight;
+  const displayScale = computeDisplayScale(posterWidth, posterHeight);
+  const displayWidth = posterWidth * displayScale;
+  const displayHeight = posterHeight * displayScale;
+  const zw = (viewportWidth - VIEWPORT_PADDING) / displayWidth;
+  const zh = (viewportHeight - VIEWPORT_PADDING) / displayHeight;
 
   return clamp(Math.min(zw, zh), MIN_ZOOM, MAX_ZOOM);
 }
@@ -55,12 +59,13 @@ export function computeFitFromViewportRect(
   posterWidth: number,
   posterHeight: number,
 ): { panX: number; panY: number; zoom: number } {
+  const displayScale = computeDisplayScale(posterWidth, posterHeight);
   const nextZoom = computeFitZoom(rect.width, rect.height, posterWidth, posterHeight);
 
   return {
     zoom: nextZoom,
-    panX: (rect.width - posterWidth * nextZoom) / 2,
-    panY: (rect.height - posterHeight * nextZoom) / 2,
+    panX: (rect.width - posterWidth * displayScale * nextZoom) / 2,
+    panY: (rect.height - posterHeight * displayScale * nextZoom) / 2,
   };
 }
 
@@ -84,12 +89,15 @@ export function clientToPoster(
   clientX: number,
   clientY: number,
   viewportRect: DOMRect,
-  z: number,
-  px: number,
-  py: number,
+  zoom: number,
+  panX: number,
+  panY: number,
+  posterWidth: number,
+  posterHeight: number,
 ): { x: number; y: number } {
-  const x = (clientX - viewportRect.left - px) / z;
-  const y = (clientY - viewportRect.top - py) / z;
+  const effectiveScale = computeEffectiveScaleForPoster(zoom, posterWidth, posterHeight);
+  const x = (clientX - viewportRect.left - panX) / effectiveScale;
+  const y = (clientY - viewportRect.top - panY) / effectiveScale;
 
   return { x, y };
 }
@@ -102,21 +110,23 @@ export function computePanToCenterBoundsInViewport(args: {
   boundsTop: number;
   panX: number;
   panY: number;
+  posterHeight: number;
+  posterWidth: number;
   viewportHeight: number;
   viewportWidth: number;
   zoom: number;
 }): { panX: number; panY: number } {
-  const { panX, panY, viewportHeight, viewportWidth, zoom: z } = args;
+  const effectiveScale = computeEffectiveScaleForPoster(args.zoom, args.posterWidth, args.posterHeight);
   const elemCenterX = (args.boundsLeft + args.boundsRight) / 2;
   const elemCenterY = (args.boundsTop + args.boundsBottom) / 2;
-  const viewportCenterX = viewportWidth / 2;
-  const viewportCenterY = viewportHeight / 2;
-  const screenCenterX = panX + elemCenterX * z;
-  const screenCenterY = panY + elemCenterY * z;
+  const viewportCenterX = args.viewportWidth / 2;
+  const viewportCenterY = args.viewportHeight / 2;
+  const screenCenterX = args.panX + elemCenterX * effectiveScale;
+  const screenCenterY = args.panY + elemCenterY * effectiveScale;
 
   return {
-    panX: panX + (viewportCenterX - screenCenterX),
-    panY: panY + (viewportCenterY - screenCenterY),
+    panX: args.panX + (viewportCenterX - screenCenterX),
+    panY: args.panY + (viewportCenterY - screenCenterY),
   };
 }
 
@@ -128,15 +138,17 @@ export function areBoundsVisibleInViewport(args: {
   boundsTop: number;
   panX: number;
   panY: number;
+  posterHeight: number;
+  posterWidth: number;
   viewportHeight: number;
   viewportWidth: number;
   zoom: number;
 }): boolean {
-  const { panX, panY, viewportHeight, viewportWidth, zoom: z } = args;
-  const screenLeft = panX + args.boundsLeft * z;
-  const screenTop = panY + args.boundsTop * z;
-  const screenRight = panX + args.boundsRight * z;
-  const screenBottom = panY + args.boundsBottom * z;
+  const effectiveScale = computeEffectiveScaleForPoster(args.zoom, args.posterWidth, args.posterHeight);
+  const screenLeft = args.panX + args.boundsLeft * effectiveScale;
+  const screenTop = args.panY + args.boundsTop * effectiveScale;
+  const screenRight = args.panX + args.boundsRight * effectiveScale;
+  const screenBottom = args.panY + args.boundsBottom * effectiveScale;
 
-  return screenRight > 0 && screenLeft < viewportWidth && screenBottom > 0 && screenTop < viewportHeight;
+  return screenRight > 0 && screenLeft < args.viewportWidth && screenBottom > 0 && screenTop < args.viewportHeight;
 }

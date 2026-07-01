@@ -1,5 +1,5 @@
 import { parseHexColor } from "@/shared/lib/color";
-import { coerceDividerLineStyle, coerceDividerPattern, DEFAULT_DIVIDER_PATTERN } from "@/shared/lib/divider-line-style";
+import { coerceDividerPattern, coerceDividerType, DEFAULT_DIVIDER_PATTERN } from "@/shared/lib/divider-type";
 import { dictionaries, type Locale } from "@/shared/lib/i18n/dictionaries";
 import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
 import {
@@ -43,7 +43,7 @@ export function starMapDefaultColorsFromPosterBackground(posterBackground?: stri
 
 export function coerceDividerElement(element: DividerElement): DividerElement {
   const raw = element.config as unknown as Record<string, unknown>;
-  const lineStyle = coerceDividerLineStyle(raw.lineStyle);
+  const dividerType = coerceDividerType(raw.type);
   const pattern = coerceDividerPattern(raw.pattern);
 
   let opacity = 100;
@@ -53,21 +53,13 @@ export function coerceDividerElement(element: DividerElement): DividerElement {
   }
 
   const color = typeof raw.color === "string" && raw.color.trim() ? raw.color.trim() : "#000000";
-  const thickness = typeof raw.thickness === "number" && Number.isFinite(raw.thickness) ? raw.thickness : undefined;
-
-  const height =
-    element.height >= 2
-      ? element.height
-      : thickness !== undefined
-        ? Math.max(1, Math.round(thickness))
-        : Math.max(1, element.height);
 
   return {
     ...element,
-    height,
+    height: Math.max(1, element.height),
     config: {
       color,
-      lineStyle,
+      type: dividerType,
       opacity,
       pattern,
     },
@@ -276,7 +268,7 @@ export function createElement(
         visible: true,
         config: {
           color: dividerAutoStrokeColorForPosterBackground(posterBackgroundColor),
-          lineStyle: "solid",
+          type: "solid",
           opacity: 100,
           pattern: { ...DEFAULT_DIVIDER_PATTERN },
         },

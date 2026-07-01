@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 
+import { getExportPosterSizeAddon } from "@/shared/lib/export-credit-pricing";
 import { useLocale } from "@/shared/lib/i18n";
 import {
   cmToPosterPxPair,
@@ -13,6 +14,7 @@ import {
 } from "@/shared/lib/poster-print";
 import {
   Button,
+  MenuItemCreditAddon,
   Select,
   SelectContent,
   SelectItem,
@@ -22,18 +24,59 @@ import {
 } from "@/shared/ui";
 
 import { Field } from "./ui/Field";
+import { INSPECTOR_DROPDOWN_IDS, useInspectorDropdownSession } from "./ui/InspectorDropdownSessionProvider";
 import { StarMapBoolCheckbox } from "./ui/StarMapBoolCheckbox";
 import { formatPosterEdgeCmFromMm } from "./utils/poster-labels";
 
 import type { EditorProject } from "@/entities/project";
+import type { PosterSizePresetId } from "@/shared/lib/export-credit-pricing";
 
 type InspectorPosterSizeFieldsProps = {
   project: EditorProject;
-  onPosterCanvasSizeChange: (posterWidth: number, posterHeight: number) => void;
+  onPosterCanvasSizeChange: (posterWidth: number, posterHeight: number, posterSizePresetId: PosterSizePresetId) => void;
 };
+
+function resolvePosterSizeSelectValue(
+  customEditorOpen: boolean,
+  hasExplicitCustomPreset: boolean,
+  derivedFormatSelectId: string,
+): string {
+  if (customEditorOpen || hasExplicitCustomPreset) {
+    return POSTER_PRESET_CUSTOM_ID;
+  }
+
+  return derivedFormatSelectId;
+}
+
+function resolveCustomCmFieldValue(params: {
+  customEditorOpen: boolean;
+  customValue: string;
+  derivedFormatSelectId: string;
+  posterCmStr: string;
+}): string {
+  if (params.customEditorOpen) {
+    return params.customValue;
+  }
+
+  if (params.derivedFormatSelectId === POSTER_PRESET_CUSTOM_ID) {
+    return params.posterCmStr;
+  }
+
+  return params.customValue;
+}
+
+function renderPosterSizeCreditAddon(posterSizePresetId: PosterSizePresetId) {
+  const sizeAddon = getExportPosterSizeAddon(posterSizePresetId);
+
+  return sizeAddon > 0 ? <MenuItemCreditAddon amount={sizeAddon} /> : null;
+}
 
 export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }: InspectorPosterSizeFieldsProps) => {
   const { t } = useLocale();
+
+  const { onOpenChange: onPosterSizeMenuOpenChange, open: posterSizeMenuOpen } = useInspectorDropdownSession(
+    INSPECTOR_DROPDOWN_IDS.posterSize,
+  );
 
   const formatMatch = useMemo(
     () => matchPosterToFormatBase(project.config.width, project.config.height),
@@ -41,18 +84,16 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
   );
 
   const derivedFormatSelectId = formatMatch.kind === "format" ? formatMatch.spec.id : POSTER_PRESET_CUSTOM_ID;
+  const hasExplicitCustomPreset = project.config.posterSizePresetId === POSTER_PRESET_CUSTOM_ID;
   /** True while user chose "Custom" from the list but poster may still match a named preset. */
   const [customEditorOpen, setCustomEditorOpen] = useState(false);
   const [customWidthCm, setCustomWidthCm] = useState("");
   const [customHeightCm, setCustomHeightCm] = useState("");
   const [customError, setCustomError] = useState<null | string>(null);
-
-  const selectValue =
-    customEditorOpen && derivedFormatSelectId !== POSTER_PRESET_CUSTOM_ID
-      ? POSTER_PRESET_CUSTOM_ID
-      : derivedFormatSelectId;
-
-  const showCustomFields = customEditorOpen || derivedFormatSelectId === POSTER_PRESET_CUSTOM_ID;
+  // Display: infer from current dimensions so the selector matches the poster size readout.
+  // Pricing still uses posterSizePresetId (explicit Custom stays Custom even when dims match A4).
+  const selectValue = resolvePosterSizeSelectValue(customEditorOpen, hasExplicitCustomPreset, derivedFormatSelectId);
+  const showCustomFields = customEditorOpen || hasExplicitCustomPreset;
 
   const posterWidthCmStr = useMemo(
     () => String(Math.round((project.config.width / POSTER_PX_PER_CM) * 100) / 100),
@@ -64,17 +105,19 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
     [project.config.height],
   );
 
-  const customWidthFieldValue = customEditorOpen
-    ? customWidthCm
-    : derivedFormatSelectId === POSTER_PRESET_CUSTOM_ID
-      ? posterWidthCmStr
-      : customWidthCm;
+  const customWidthFieldValue = resolveCustomCmFieldValue({
+    customEditorOpen,
+    customValue: customWidthCm,
+    derivedFormatSelectId,
+    posterCmStr: posterWidthCmStr,
+  });
 
-  const customHeightFieldValue = customEditorOpen
-    ? customHeightCm
-    : derivedFormatSelectId === POSTER_PRESET_CUSTOM_ID
-      ? posterHeightCmStr
-      : customHeightCm;
+  const customHeightFieldValue = resolveCustomCmFieldValue({
+    customEditorOpen,
+    customValue: customHeightCm,
+    derivedFormatSelectId,
+    posterCmStr: posterHeightCmStr,
+  });
 
   const handleFormatSelectChange = useCallback(
     (id: string) => {
@@ -84,6 +127,7 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
         setCustomEditorOpen(true);
         setCustomWidthCm(posterWidthCmStr);
         setCustomHeightCm(posterHeightCmStr);
+        onPosterCanvasSizeChange(project.config.width, project.config.height, POSTER_PRESET_CUSTOM_ID);
 
         return;
       }
@@ -102,7 +146,7 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
       const mm = posterMmForFormatBase(spec, preservePortrait);
       const { posterWidth, posterHeight } = mmToPosterPxPair(mm.widthMm, mm.heightMm);
 
-      onPosterCanvasSizeChange(posterWidth, posterHeight);
+      onPosterCanvasSizeChange(posterWidth, posterHeight, spec.id);
     },
     [
       formatMatch,
@@ -123,7 +167,7 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
       const mm = posterMmForFormatBase(formatMatch.spec, nextPortrait);
       const { posterWidth, posterHeight } = mmToPosterPxPair(mm.widthMm, mm.heightMm);
 
-      onPosterCanvasSizeChange(posterWidth, posterHeight);
+      onPosterCanvasSizeChange(posterWidth, posterHeight, formatMatch.spec.id);
     },
     [formatMatch, onPosterCanvasSizeChange],
   );
@@ -139,6 +183,11 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
     setCustomHeightCm(e.target.value);
     setCustomError(null);
   }, []);
+
+  const selectedPosterSizeCreditAddon = useMemo(
+    () => renderPosterSizeCreditAddon(selectValue as PosterSizePresetId),
+    [selectValue],
+  );
 
   const handleApplyCustomSize = useCallback(() => {
     const wSrc = customEditorOpen ? customWidthCm : posterWidthCmStr;
@@ -157,7 +206,7 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
 
     const { posterWidth, posterHeight } = cmToPosterPxPair(w, h);
 
-    onPosterCanvasSizeChange(posterWidth, posterHeight);
+    onPosterCanvasSizeChange(posterWidth, posterHeight, POSTER_PRESET_CUSTOM_ID);
   }, [
     customEditorOpen,
     customHeightCm,
@@ -171,17 +220,27 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
   return (
     <>
       <Field label={t("posterSizePresetLabel")}>
-        <Select onValueChange={handleFormatSelectChange} value={selectValue}>
+        <Select
+          onOpenChange={onPosterSizeMenuOpenChange}
+          onValueChange={handleFormatSelectChange}
+          open={posterSizeMenuOpen}
+          value={selectValue}
+        >
           <SelectTrigger className="w-full">
-            <SelectValue placeholder={t("posterSizePresetLabel")} />
+            <SelectValue className="min-w-0 flex-1 truncate" placeholder={t("posterSizePresetLabel")} />
+            {selectedPosterSizeCreditAddon ? (
+              <span className="ml-auto flex shrink-0 items-center">{selectedPosterSizeCreditAddon}</span>
+            ) : null}
           </SelectTrigger>
           <SelectContent align="start" avoidCollisions={false} position="popper" side="bottom" sideOffset={4}>
+            <SelectItem addon={renderPosterSizeCreditAddon(POSTER_PRESET_CUSTOM_ID)} value={POSTER_PRESET_CUSTOM_ID}>
+              {t("posterPresetCustom")}
+            </SelectItem>
             {POSTER_FORMAT_BASES.map((spec) => (
-              <SelectItem key={spec.id} value={spec.id}>
+              <SelectItem addon={renderPosterSizeCreditAddon(spec.id)} key={spec.id} value={spec.id}>
                 {`${t(spec.i18nKey)} (${formatPosterEdgeCmFromMm(spec.shortEdgeMm)} × ${formatPosterEdgeCmFromMm(spec.longEdgeMm)} ${t("posterSizeCmUnit")})`}
               </SelectItem>
             ))}
-            <SelectItem value={POSTER_PRESET_CUSTOM_ID}>{t("posterPresetCustom")}</SelectItem>
           </SelectContent>
         </Select>
       </Field>

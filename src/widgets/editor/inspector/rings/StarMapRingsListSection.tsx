@@ -9,6 +9,7 @@ import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui";
+import { ICON_BUTTON_HOVER_CLASS } from "@/shared/ui/dropdown-item-interaction";
 
 type StarMapRingsListSectionProps = {
   element: StarMapElement;
@@ -32,7 +33,7 @@ const RingRow = ({ ring, onOpenRing }: RingRowProps) => {
       <button
         className={cn(
           "flex w-full items-center gap-2 rounded-md border border-border/80 bg-muted/30 px-2 py-1.5 text-left text-sm transition-colors",
-          "hover:bg-muted/60",
+          ICON_BUTTON_HOVER_CLASS,
         )}
         onClick={handleClick}
         type="button"

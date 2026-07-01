@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { isValidAppwriteId } from "@/server/http/uuid";
+import { POSTER_FORMAT_BASES, POSTER_PRESET_CUSTOM_ID } from "@/shared/lib/poster-print";
 
 import { POSTER_BACKGROUND_OBJECT_FITS, POSTER_BACKGROUND_OBJECT_POSITIONS } from "./poster-background";
 
@@ -43,10 +44,16 @@ export const projectElementInputSchema = z
   })
   .strict();
 
+export const posterSizePresetIdSchema = z.enum([
+  ...POSTER_FORMAT_BASES.map((spec) => spec.id),
+  POSTER_PRESET_CUSTOM_ID,
+]);
+
 export const projectConfigInputSchema = z
   .object({
     width: z.number().int().min(1).max(100000).optional(),
     height: z.number().int().min(1).max(100000).optional(),
+    posterSizePresetId: posterSizePresetIdSchema.optional(),
     background: posterBackgroundInputSchema.optional(),
     elements: z.array(projectElementInputSchema).optional(),
   })

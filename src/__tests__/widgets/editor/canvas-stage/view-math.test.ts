@@ -6,6 +6,26 @@ import {
   computeFitZoom,
   computePanToCenterBoundsInViewport,
 } from "@/widgets/editor/canvas-stage/utils/view-math";
+import { zoomAroundViewportPivot } from "@/widgets/editor/canvas-stage/utils/view-pivot-math";
+
+describe("zoomAroundViewportPivot", () => {
+  it("preserves the poster point under the viewport pivot when zoom changes", () => {
+    const next = zoomAroundViewportPivot({
+      panX: 10,
+      panY: 20,
+      pivotX: 50,
+      pivotY: 50,
+      zoom: 1,
+      nextZoom: 2,
+      posterWidth: 1000,
+      posterHeight: 1000,
+    });
+
+    expect(next.zoom).toBe(2);
+    expect(next.panX).toBe(-30);
+    expect(next.panY).toBe(-10);
+  });
+});
 
 describe("initial fit zoom on narrow viewport", () => {
   const posterWidth = 3508;
@@ -20,17 +40,20 @@ describe("initial fit zoom on narrow viewport", () => {
     expect(clamped).toBeCloseTo(fitZoom);
   });
 
-  it("would clamp stale default zoom=1 to HUD max on a narrow viewport", () => {
+  it("keeps default zoom=1 when it is within HUD range on a capped narrow viewport", () => {
     const fitZoom = computeFitZoom(viewportWidth, viewportHeight, posterWidth, posterHeight);
     const clamped = clampZoomToFitHudRange(1, viewportWidth, viewportHeight, posterWidth, posterHeight);
 
-    expect(fitZoom).toBeLessThan(0.2);
-    expect(clamped).toBeCloseTo(fitZoom * 10);
-    expect(clamped).toBeGreaterThan(fitZoom);
+    // Display cap shrinks the on-screen poster, so fit zoom is higher than uncapped print size.
+    expect(fitZoom).toBeGreaterThan(0.2);
+    expect(clamped).toBe(1);
   });
 });
 
 describe("computePanToCenterBoundsInViewport", () => {
+  const posterWidth = 800;
+  const posterHeight = 600;
+
   it("centers poster-space bounds in the viewport at the current zoom", () => {
     const next = computePanToCenterBoundsInViewport({
       boundsBottom: 150,
@@ -42,6 +65,8 @@ describe("computePanToCenterBoundsInViewport", () => {
       viewportHeight: 600,
       viewportWidth: 800,
       zoom: 1,
+      posterWidth,
+      posterHeight,
     });
 
     expect(next.panX).toBe(275);
@@ -59,6 +84,8 @@ describe("computePanToCenterBoundsInViewport", () => {
       viewportHeight: 400,
       viewportWidth: 400,
       zoom: 2,
+      posterWidth,
+      posterHeight,
     });
 
     expect(next.panX).toBe(160);
@@ -77,6 +104,8 @@ describe("areBoundsVisibleInViewport", () => {
     viewportHeight: 600,
     viewportWidth: 800,
     zoom: 1,
+    posterWidth: 800,
+    posterHeight: 600,
   };
 
   it("returns true when bounds intersect the viewport", () => {

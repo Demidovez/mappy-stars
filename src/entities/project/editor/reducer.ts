@@ -1,4 +1,5 @@
 import { hexColorsEqual } from "@/shared/lib/color";
+import { type PosterSizePresetId } from "@/shared/lib/export-credit-pricing";
 
 import { type EditorElement, type EditorProject, type ElementType, type PosterBackgroundField } from "../types";
 
@@ -78,6 +79,7 @@ export type EditorAction =
       height: number;
       type: "setCanvasSize";
       width: number;
+      posterSizePresetId?: PosterSizePresetId;
     }
   | {
       moves: ReadonlyArray<{ elementId: string; x: number; y: number }>;
@@ -246,8 +248,9 @@ function reduceSetCanvasSize(
   }
 
   const { width, height } = state.project.config;
+  const nextPresetId = action.posterSizePresetId ?? state.project.config.posterSizePresetId;
 
-  if (nextW === width && nextH === height) {
+  if (nextW === width && nextH === height && nextPresetId === state.project.config.posterSizePresetId) {
     return state;
   }
 
@@ -262,6 +265,7 @@ function reduceSetCanvasSize(
         ...state.project.config,
         width: nextW,
         height: nextH,
+        posterSizePresetId: nextPresetId,
         elements: elementsSynced,
       },
     },
@@ -372,6 +376,26 @@ function reducePatchElement(
   };
 }
 
+function applyConfigPatch(element: EditorElement, patch: Record<string, unknown>): EditorElement {
+  const merged = {
+    ...element,
+    config: {
+      ...element.config,
+      ...patch,
+    },
+  } as EditorElement;
+
+  if (merged.type === "divider") {
+    return coerceDividerElement(merged);
+  }
+
+  if (merged.type === "image") {
+    return coerceImageElement(merged);
+  }
+
+  return merged;
+}
+
 function reduceUpdateConfig(state: EditorState, action: Extract<EditorAction, { type: "updateConfig" }>): EditorState {
   const element = state.project.config.elements.find((e) => e.id === action.elementId);
 
@@ -396,15 +420,7 @@ function reduceUpdateConfig(state: EditorState, action: Extract<EditorAction, { 
     project: withConfigElements(
       state.project,
       state.project.config.elements.map((element) =>
-        element.id === action.elementId
-          ? ({
-              ...element,
-              config: {
-                ...element.config,
-                ...action.patch,
-              },
-            } as EditorElement)
-          : element,
+        element.id === action.elementId ? applyConfigPatch(element, action.patch) : element,
       ),
     ),
   };

@@ -10,7 +10,7 @@ import { shouldPreventDialogOutsideDismiss } from "@/shared/ui/dialog-outside-in
 import { Button } from "@/shared/ui/shadcn/button";
 
 const DIALOG_CLOSE_BUTTON_CLASS =
-  "rounded-lg bg-transparent text-[#00373e] transition-colors duration-150 ease-out hover:bg-[#00373e]/10 active:translate-y-0 active:bg-[#00373e]/15 focus-visible:border-transparent focus-visible:ring-0 dark:text-foreground dark:hover:bg-foreground/10 dark:active:bg-foreground/15";
+  "rounded-lg bg-transparent text-[#00373e] transition-colors duration-150 ease-out hover:bg-[#00373e]/7 active:translate-y-0 active:bg-[#00373e]/10 focus-visible:border-transparent focus-visible:ring-0 dark:text-foreground dark:hover:bg-foreground/10 dark:active:bg-foreground/15";
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />;

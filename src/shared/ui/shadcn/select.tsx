@@ -5,6 +5,7 @@ import { Select as SelectPrimitive } from "radix-ui";
 import * as React from "react";
 
 import { cn } from "@/shared/lib/utils";
+import { DROPDOWN_ITEM_CHECKED_CLASS, DROPDOWN_ITEM_HIGHLIGHT_CLASS } from "@/shared/ui/dropdown-item-interaction";
 import { DROPDOWN_PANEL_SHADOW_CLASS } from "@/shared/ui/dropdown-panel-shadow";
 
 function Select({ ...props }: React.ComponentProps<typeof SelectPrimitive.Root>) {
@@ -108,25 +109,37 @@ function SelectLabel({ className, ...props }: React.ComponentProps<typeof Select
   );
 }
 
-function SelectItem({ className, children, ...props }: React.ComponentProps<typeof SelectPrimitive.Item>) {
+function SelectItem({
+  addon,
+  className,
+  children,
+  ...props
+}: React.ComponentProps<typeof SelectPrimitive.Item> & {
+  addon?: React.ReactNode;
+}) {
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-md py-1.5 pr-2.5 pl-2.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "relative flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md py-1.5 pr-2.5 pl-2.5 text-sm outline-hidden select-none focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        DROPDOWN_ITEM_HIGHLIGHT_CLASS,
+        DROPDOWN_ITEM_CHECKED_CLASS,
         className,
       )}
       {...props}
     >
       <SelectPrimitive.ItemText className="min-w-0 flex-1 truncate">{children}</SelectPrimitive.ItemText>
-      <span
-        aria-hidden
-        className="pointer-events-none flex size-4 shrink-0 items-center justify-center"
-        data-slot="select-item-indicator"
-      >
-        <SelectPrimitive.ItemIndicator>
-          <CheckIcon className="pointer-events-none" />
-        </SelectPrimitive.ItemIndicator>
+      <span className="ml-auto flex shrink-0 items-center gap-1.5">
+        <span
+          aria-hidden
+          className="pointer-events-none flex size-4 shrink-0 items-center justify-center"
+          data-slot="select-item-indicator"
+        >
+          <SelectPrimitive.ItemIndicator>
+            <CheckIcon className="pointer-events-none" />
+          </SelectPrimitive.ItemIndicator>
+        </span>
+        {addon ? <span className="flex shrink-0 items-center">{addon}</span> : null}
       </span>
     </SelectPrimitive.Item>
   );

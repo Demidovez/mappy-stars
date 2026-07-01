@@ -89,6 +89,8 @@ export function useRevealCanvasSelection({
         viewportHeight: rect.height,
         viewportWidth: rect.width,
         zoom,
+        posterWidth: project.config.width,
+        posterHeight: project.config.height,
       };
 
       if (areBoundsVisibleInViewport(viewportArgs)) {
@@ -116,6 +118,8 @@ export function useRevealCanvasSelection({
   }, [
     onRevealCanvasSelectionRequestHandled,
     project.config.elements,
+    project.config.width,
+    project.config.height,
     revealCanvasSelectionRequest,
     setPanX,
     setPanY,

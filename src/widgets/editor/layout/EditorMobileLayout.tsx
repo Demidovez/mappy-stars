@@ -36,7 +36,6 @@ export const EditorMobileLayout = ({
   selectedElements,
   user,
   onAdd,
-  onBuyCredits,
   onClearSelection,
   onColorPickerDismiss,
   onColorPickerOpen,
@@ -179,15 +178,12 @@ export const EditorMobileLayout = ({
       <MobileEditorTopBar
         isAuthenticated={isAuthenticated}
         isExporting={isExporting}
-        onBuyCredits={onBuyCredits}
         onDuplicateProject={onDuplicateProject}
         onExportPdf={onExportPdf}
         onExportPng={onExportPng}
         onProjectMetaPatched={onProjectMetaPatched}
-        projectId={project.id}
-        projectName={project.name}
+        project={project}
         saveFooterPending={saveFooterPending}
-        user={user}
       />
 
       <div className="relative min-h-0 min-w-0 flex-1 pb-[calc(3.75rem+env(safe-area-inset-bottom))]">
@@ -225,7 +221,6 @@ export const EditorMobileLayout = ({
               key={project.id}
               mapRingFrameEditor={mapRingFrameEditor}
               onBackgroundFieldChange={onBackgroundFieldChange}
-              onBuyCredits={onBuyCredits}
               onClearSelection={onClearSelection}
               onColorPickerDismiss={onColorPickerDismiss}
               onColorPickerOpen={onColorPickerOpen}

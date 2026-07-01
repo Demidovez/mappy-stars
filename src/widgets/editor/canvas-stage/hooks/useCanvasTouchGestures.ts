@@ -2,14 +2,10 @@ import { type RefObject, useEffect, useRef } from "react";
 
 import { type EditorProject } from "@/entities/project";
 
-import {
-  computePinchZoomRatio,
-  pointerDistance,
-  pointerMidpoint,
-  zoomAroundViewportPivot,
-} from "../utils/touch-gesture-math";
+import { computePinchZoomRatio, pointerDistance, pointerMidpoint } from "../utils/touch-gesture-math";
 import { type ViewState } from "../utils/types";
 import { clampZoomToFitHudRange } from "../utils/view-math";
+import { zoomAroundViewportPivot } from "../utils/view-pivot-math";
 
 interface UseCanvasTouchGesturesArgs {
   elementDragPointerIdRef: RefObject<null | number>;
@@ -130,6 +126,8 @@ export function useCanvasTouchGestures({
         pivotY: mid.y,
         zoom: session.startZoom,
         nextZoom,
+        posterWidth: project.config.width,
+        posterHeight: project.config.height,
       });
 
       viewRef.current = zoomed;

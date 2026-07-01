@@ -3,6 +3,7 @@ import { type RefObject, useLayoutEffect, useRef } from "react";
 import { type EditorProject } from "@/entities/project";
 
 import { LAYER_ORDER_DRAG_FIT_ZOOM_FACTOR, MAX_ZOOM, MIN_ZOOM } from "../utils/constants";
+import { computeDisplayScale } from "../utils/display-scale";
 import { type ViewState } from "../utils/types";
 import { clamp, computeFitFromViewportRect } from "../utils/view-math";
 
@@ -73,8 +74,9 @@ export function useLayerOrderDragFit({
 
       const next = computeFitFromViewportRect(r, project.config.width, project.config.height);
       const zoomFit = clamp(next.zoom * LAYER_ORDER_DRAG_FIT_ZOOM_FACTOR, MIN_ZOOM, MAX_ZOOM);
-      const panXFit = (r.width - project.config.width * zoomFit) / 2;
-      const panYFit = (r.height - project.config.height * zoomFit) / 2;
+      const displayScale = computeDisplayScale(project.config.width, project.config.height);
+      const panXFit = (r.width - project.config.width * displayScale * zoomFit) / 2;
+      const panYFit = (r.height - project.config.height * displayScale * zoomFit) / 2;
 
       layerOrderDragFitLatchRef.current = true;
       viewRef.current = { zoom: zoomFit, panX: panXFit, panY: panYFit };

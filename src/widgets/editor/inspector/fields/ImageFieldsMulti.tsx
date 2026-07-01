@@ -8,6 +8,7 @@ import { POSTER_BACKGROUND_OBJECT_FITS } from "@/shared/lib/poster-background";
 import { Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
 import { compactPrimaryButtonClass, PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
 
+import { INSPECTOR_DROPDOWN_IDS, useInspectorDropdownSession } from "../ui/InspectorDropdownSessionProvider";
 import { ObjectPositionPicker } from "../ui/ObjectPositionPicker";
 import { InspectorImageFieldRow } from "../user-image/InspectorImageFieldRow";
 import { UserImageInspectorNameBar } from "../user-image/UserImageInspectorNameBar";
@@ -27,6 +28,11 @@ type ImageFieldsMultiProps = {
 
 export const ImageFieldsMulti = ({ elements, user, onConfigChange }: ImageFieldsMultiProps) => {
   const { t } = useLocale();
+
+  const { onOpenChange: onImageObjectFitOpenChange, open: imageObjectFitOpen } = useInspectorDropdownSession(
+    INSPECTOR_DROPDOWN_IDS.imageObjectFitMulti,
+  );
+
   const [galleryOpen, setGalleryOpen] = useState(false);
   const canFetch = Boolean(user);
 
@@ -121,7 +127,13 @@ export const ImageFieldsMulti = ({ elements, user, onConfigChange }: ImageFields
 
       <div className="flex flex-col gap-1.5">
         <Label className="text-xs text-muted-foreground">{t("inspectorImageObjectFitLabel")}</Label>
-        <Select disabled={!hasImage} onValueChange={handleObjectFitChange} value={fitU ?? "cover"}>
+        <Select
+          disabled={!hasImage}
+          onOpenChange={onImageObjectFitOpenChange}
+          onValueChange={handleObjectFitChange}
+          open={imageObjectFitOpen}
+          value={fitU ?? "cover"}
+        >
           <SelectTrigger className="w-full">
             <SelectValue placeholder={fitU === null ? t("inspectorMixedValues") : undefined} />
           </SelectTrigger>

@@ -1,42 +1,36 @@
 "use client";
 
-import { ChevronDownIcon, DownloadIcon } from "lucide-react";
+import { ChevronDownIcon, DownloadIcon, ScrollIcon } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 
-import { type ApiUser } from "@/shared/api";
-import { usePublicPricing } from "@/shared/hooks/usePublicPricing";
-import { userHasPlusPlan } from "@/shared/lib/billing-tier";
+import { type EditorProject } from "@/entities/project";
+import { type ExportFormat, getExportBaseCreditCost, getExportFormatAddon } from "@/shared/lib/export-credit-pricing";
 import { applyTemplate } from "@/shared/lib/format-marketing-pricing";
 import { useLocale } from "@/shared/lib/i18n";
-import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import {
   Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
+  MenuItemCreditAddon,
 } from "@/shared/ui";
 import { CreditsIcon } from "@/shared/ui/CreditsIcon";
 import {
   APP_DROPDOWN_ITEM_CLASS,
   APP_DROPDOWN_ITEM_INTERACTION_CLASS,
   APP_DROPDOWN_PANEL_CLASS,
-  APP_DROPDOWN_SEPARATOR_CLASS,
 } from "@/widgets/header/app-dropdown-styles";
 import { PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
-import { ProjectsPlusUpgradeDialog } from "@/widgets/page-projects/ProjectsPlusUpgradeDialog";
+
+import { ExportCreditsBreakdownDialog } from "./ExportCreditsBreakdownDialog";
+import { INSPECTOR_DROPDOWN_IDS, useInspectorDropdownSession } from "./ui/InspectorDropdownSessionProvider";
 
 type InspectorExportHeaderProps = {
   isExporting: boolean;
-  user: ApiUser | null;
+  project: EditorProject;
   compact?: boolean;
-  onBuyCredits: () => void;
   onExportPdf: () => void;
   onExportPng: () => void;
 };
@@ -44,24 +38,26 @@ type InspectorExportHeaderProps = {
 export const InspectorExportHeader = ({
   compact = false,
   isExporting,
-  user,
-  onBuyCredits,
+  project,
   onExportPdf,
   onExportPng,
 }: InspectorExportHeaderProps) => {
   const { t } = useLocale();
-  const pricing = usePublicPricing();
-  const [creditsPlusUpgradeOpen, setCreditsPlusUpgradeOpen] = useState(false);
-  const [exportPdfPlusUpgradeOpen, setExportPdfPlusUpgradeOpen] = useState(false);
-  const hasPlusPlan = user !== null && userHasPlusPlan(user.subscriptionTier);
-  const pdfExportLocked = user !== null && !hasPlusPlan;
 
-  const exportCreditCostHeader = useMemo(
+  const { onOpenChange: onExportMenuOpenChange, open: exportMenuOpen } = useInspectorDropdownSession(
+    INSPECTOR_DROPDOWN_IDS.export,
+  );
+
+  const [exportCreditsInfoOpen, setExportCreditsInfoOpen] = useState(false);
+  const posterSizePresetId = project.config.posterSizePresetId;
+  const exportBaseCreditCost = useMemo(() => getExportBaseCreditCost(posterSizePresetId), [posterSizePresetId]);
+
+  const exportCreditCostLabel = useMemo(
     () =>
       applyTemplate(t("exportCreditCost"), {
-        count: pricing.exportCost.toLocaleString(),
+        count: exportBaseCreditCost.toLocaleString(),
       }),
-    [pricing.exportCost, t],
+    [exportBaseCreditCost, t],
   );
 
   const exportMenuItemClassName = useMemo(
@@ -74,117 +70,87 @@ export const InspectorExportHeader = ({
     [],
   );
 
-  const handleBuyCreditsClick = useCallback(() => {
-    if (user && !userHasPlusPlan(user.subscriptionTier)) {
-      trackUmamiEvent("plus_upgrade_prompt", { source: "editor_credits_balance" });
-      setCreditsPlusUpgradeOpen(true);
+  const renderExportMenuItem = useCallback(
+    (format: ExportFormat, label: string, onSelect: () => void) => {
+      const formatAddon = getExportFormatAddon(format);
 
-      return;
-    }
-
-    trackUmamiEvent("buy_credits_open", { reason: "balance_click" });
-    onBuyCredits();
-  }, [onBuyCredits, user]);
+      return (
+        <DropdownMenuItem className={exportMenuItemClassName} disabled={isExporting} onSelect={onSelect}>
+          <span className="flex w-full items-center justify-between gap-2">
+            <span>{label}</span>
+            {formatAddon > 0 ? <MenuItemCreditAddon amount={formatAddon} /> : null}
+          </span>
+        </DropdownMenuItem>
+      );
+    },
+    [exportMenuItemClassName, isExporting],
+  );
 
   const handleSelectExportPng = useCallback(() => {
     onExportPng();
   }, [onExportPng]);
 
   const handleSelectExportPdf = useCallback(() => {
-    if (pdfExportLocked) {
-      trackUmamiEvent("plus_upgrade_prompt", { source: "editor_export_pdf" });
-      setExportPdfPlusUpgradeOpen(true);
-
-      return;
-    }
-
     onExportPdf();
-  }, [onExportPdf, pdfExportLocked]);
+  }, [onExportPdf]);
+
+  const handleOpenExportCreditsInfo = useCallback(() => {
+    setExportCreditsInfoOpen(true);
+  }, []);
 
   return (
-    <>
-      <div className={cn("flex min-w-0 items-center", compact ? "shrink-0 gap-0.5" : "w-full justify-between gap-2")}>
-        {user ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                aria-label={t("creditsBalanceAria")}
-                className={cn(
-                  "min-w-0 shrink gap-1 rounded-[13px] tabular-nums",
-                  compact ? "size-8 px-1.5" : "gap-1.5 px-3 ml-[-5px]",
-                )}
-                onClick={handleBuyCreditsClick}
-                size="sm"
-                type="button"
-                variant="ghost"
-              >
-                <CreditsIcon className="size-4 shrink-0" />
-                {!compact ? <span className="truncate tabular-nums">{user.credits.toLocaleString()}</span> : null}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-46 rounded-xl leading-snug">{t("creditsTooltipLine1")}</TooltipContent>
-          </Tooltip>
-        ) : null}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <PrimaryButton
-              ariaLabel={t("export")}
-              className={cn("min-w-0! gap-1! font-normal!", compact ? "h-8! px-2! text-xs!" : "h-8! px-3! text-sm!")}
-              disabled={isExporting}
-              loading={isExporting}
-              type="button"
-            >
-              <DownloadIcon aria-hidden className="size-3.5 shrink-0" />
-              {!compact ? t("export") : null}
-              <ChevronDownIcon aria-hidden className="size-3.5 shrink-0 opacity-80" />
-            </PrimaryButton>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="end"
-            className={cn(APP_DROPDOWN_PANEL_CLASS, "flex min-w-48 flex-col gap-0.5 ring-0")}
-            sideOffset={8}
+    <div
+      className={cn("flex min-w-0 items-center gap-1.5", compact ? "shrink-0 justify-end" : "w-full justify-between")}
+    >
+      <Button
+        aria-label={t("exportCreditsInfoButtonAria")}
+        className="size-8 shrink-0 rounded-lg text-muted-foreground hover:text-foreground"
+        onClick={handleOpenExportCreditsInfo}
+        size="icon-sm"
+        type="button"
+        variant="ghost"
+      >
+        <ScrollIcon aria-hidden className="size-[18px]" />
+      </Button>
+      <DropdownMenu onOpenChange={onExportMenuOpenChange} open={exportMenuOpen}>
+        <DropdownMenuTrigger asChild>
+          <PrimaryButton
+            ariaLabel={exportCreditCostLabel}
+            className={cn(
+              "min-w-0! gap-1! font-normal!",
+              compact ? "h-8! px-2! text-xs!" : "h-8! w-[220px]! px-3! text-sm!",
+            )}
+            disabled={isExporting}
+            loading={isExporting}
+            type="button"
           >
-            <DropdownMenuLabel className="flex items-center gap-1 px-3 py-2 text-[11px] font-normal leading-tight tracking-[0.3px] text-muted-foreground">
-              <CreditsIcon className="size-3 shrink-0" />
-              {exportCreditCostHeader}
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator className={APP_DROPDOWN_SEPARATOR_CLASS} />
-            <DropdownMenuItem
-              className={exportMenuItemClassName}
-              disabled={isExporting}
-              onSelect={handleSelectExportPng}
-            >
-              {t("exportPng")}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              className={cn(exportMenuItemClassName, pdfExportLocked && "opacity-60")}
-              disabled={isExporting}
-              onSelect={handleSelectExportPdf}
-            >
-              <span className="flex w-full items-center justify-between gap-2">
-                <span>{t("exportPdf")}</span>
-                {pdfExportLocked ? (
-                  <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Plus</span>
-                ) : null}
+            <DownloadIcon aria-hidden className="size-3.5 shrink-0" />
+            {!compact ? <span>{t("export")}</span> : null}
+            <span className="inline-flex items-center tabular-nums">
+              <span aria-hidden className="ml-1 mr-2 h-3.5 w-px shrink-0 bg-white/35" />
+              <span className="inline-flex items-center gap-1">
+                <CreditsIcon className="size-3 shrink-0" />
+                <span>{exportBaseCreditCost.toLocaleString()}</span>
               </span>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+            </span>
+            <ChevronDownIcon aria-hidden className="size-3.5 shrink-0 opacity-80" />
+          </PrimaryButton>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          className={cn(APP_DROPDOWN_PANEL_CLASS, "flex min-w-48 flex-col gap-0.5 ring-0")}
+          sideOffset={8}
+        >
+          {renderExportMenuItem("png", t("exportPng"), handleSelectExportPng)}
+          {renderExportMenuItem("pdf", t("exportPdf"), handleSelectExportPdf)}
+        </DropdownMenuContent>
+      </DropdownMenu>
 
-      <ProjectsPlusUpgradeDialog
-        onOpenChange={setCreditsPlusUpgradeOpen}
-        open={creditsPlusUpgradeOpen}
-        source="editor_credits_balance"
-        variant="credits"
+      <ExportCreditsBreakdownDialog
+        onOpenChange={setExportCreditsInfoOpen}
+        open={exportCreditsInfoOpen}
+        posterSizePresetId={posterSizePresetId}
       />
-
-      <ProjectsPlusUpgradeDialog
-        onOpenChange={setExportPdfPlusUpgradeOpen}
-        open={exportPdfPlusUpgradeOpen}
-        source="editor_export_pdf"
-        variant="upgrade"
-      />
-    </>
+    </div>
   );
 };

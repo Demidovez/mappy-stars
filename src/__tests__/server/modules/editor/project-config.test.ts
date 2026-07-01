@@ -38,6 +38,26 @@ describe("parseProjectConfig", () => {
     expect(config.background.color).toBe("#112233");
     expect(config.background.imageId).toBeNull();
     expect(Array.isArray(config.elements)).toBe(true);
+    expect(config.posterSizePresetId).toBe("custom");
+  });
+
+  it("infers posterSizePresetId from dimensions for legacy configs", () => {
+    const config = parseTestConfig({
+      width: 2480,
+      height: 3508,
+    });
+
+    expect(config.posterSizePresetId).toBe("a4");
+  });
+
+  it("preserves explicit posterSizePresetId", () => {
+    const config = parseTestConfig({
+      width: 2480,
+      height: 3508,
+      posterSizePresetId: "custom",
+    });
+
+    expect(config.posterSizePresetId).toBe("custom");
   });
 
   it("returns defaults for invalid input", () => {
@@ -47,6 +67,7 @@ describe("parseProjectConfig", () => {
     expect(config.version).toBe(PROJECT_CONFIG_VERSION);
     expect(config.width).toBe(defaults.width);
     expect(config.height).toBe(defaults.height);
+    expect(config.posterSizePresetId).toBe("a3");
     expect(config.background.color).toBe(defaults.background.color);
   });
 });
@@ -81,5 +102,26 @@ describe("mergeProjectConfig", () => {
 
     expect(merged.width).toBe(2000);
     expect(merged.elements).toEqual(existing.elements);
+  });
+
+  it("keeps existing posterSizePresetId when omitted from save payload", () => {
+    const existing = { ...createTestDefaultConfig(), posterSizePresetId: "a4" as const };
+    const merged = mergeTestConfig(existing, { width: 3508, height: 4961 });
+
+    expect(merged.posterSizePresetId).toBe("a4");
+  });
+
+  it("updates posterSizePresetId when provided with dimension change", () => {
+    const existing = { ...createTestDefaultConfig(), posterSizePresetId: "a4" as const };
+
+    const merged = mergeTestConfig(existing, {
+      width: 3508,
+      height: 4961,
+      posterSizePresetId: "a3",
+    });
+
+    expect(merged.posterSizePresetId).toBe("a3");
+    expect(merged.width).toBe(3508);
+    expect(merged.height).toBe(4961);
   });
 });

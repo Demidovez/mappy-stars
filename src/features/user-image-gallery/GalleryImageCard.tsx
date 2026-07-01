@@ -15,6 +15,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/ui";
+import { ICON_BUTTON_HOVER_CLASS } from "@/shared/ui/dropdown-item-interaction";
 import { APP_DROPDOWN_PANEL_CLASS } from "@/widgets/header/app-dropdown-styles";
 
 import { GALLERY_MENU_PANEL_CLASS, GalleryImageActionsMenu } from "./GalleryImageActionsMenu";
@@ -190,7 +191,10 @@ export const GalleryImageCard = ({
               <DropdownMenuTrigger asChild>
                 <button
                   aria-label={menuAriaLabel}
-                  className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  className={cn(
+                    "inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+                    ICON_BUTTON_HOVER_CLASS,
+                  )}
                   onClick={handleMenuButtonClick}
                   onPointerDown={handleMenuButtonPointerDown}
                   type="button"

@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDownIcon } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useId } from "react";
 
 import { useLocale } from "@/shared/lib/i18n";
 import {
@@ -13,6 +13,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/shared
 
 import { posterBackgroundPositionTranslationKey } from "../utils/poster-labels";
 
+import { useInspectorDropdownSession } from "./InspectorDropdownSessionProvider";
 import { ObjectPositionIcon } from "./ObjectPositionIcon";
 
 const TRIGGER_CLASS =
@@ -42,7 +43,7 @@ const ObjectPositionOption = ({ position, selected, onSelect, label }: ObjectPos
       aria-label={label}
       aria-pressed={selected}
       className={cn(
-        "flex size-12 cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-background p-0 text-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+        "flex size-12 cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-background p-0 text-foreground transition-colors hover:bg-[#00373e]/7 hover:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
         selected ? "border-2 border-primary bg-accent text-accent-foreground" : "border border-input",
       )}
       onClick={handleClick}
@@ -60,20 +61,21 @@ export const ObjectPositionPicker = ({
   triggerLabel,
 }: ObjectPositionPickerProps) => {
   const { t } = useLocale();
-  const [open, setOpen] = useState(false);
+  const dropdownId = useId();
+  const { onOpenChange, open } = useInspectorDropdownSession(dropdownId);
 
   const handleSelect = useCallback(
     (position: PosterBackgroundObjectPosition) => {
       onValueChange(position);
-      setOpen(false);
+      onOpenChange(false);
     },
-    [onValueChange],
+    [onOpenChange, onValueChange],
   );
 
   const label = triggerLabel ?? t(posterBackgroundPositionTranslationKey(value));
 
   return (
-    <DropdownMenu onOpenChange={setOpen} open={open}>
+    <DropdownMenu onOpenChange={onOpenChange} open={open}>
       <DropdownMenuTrigger asChild disabled={disabled}>
         <button className={TRIGGER_CLASS} disabled={disabled} type="button">
           <span className="flex min-w-0 items-center gap-2">

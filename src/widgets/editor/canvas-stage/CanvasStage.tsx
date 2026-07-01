@@ -1,3 +1,5 @@
+import { useMemo } from "react";
+
 import { useLocale } from "@/shared/lib/i18n/use-locale";
 import { cn } from "@/shared/lib/utils";
 
@@ -9,6 +11,7 @@ import { useCanvasStageController } from "./hooks/useCanvasStageController";
 import { MarqueeOverlay } from "./MarqueeOverlay";
 import { PosterCanvasBackground } from "./previews/PosterCanvasBackground";
 import { EDITOR_WORKSPACE_BG_CLASS, LAYER_ORDER_DRAG_PREVIEW_ROTATE_Y_DEG } from "./utils/constants";
+import { computeDisplayScale, computeEffectiveScale } from "./utils/display-scale";
 import { type CanvasStageProps } from "./utils/types";
 
 export const CanvasStage = (props: CanvasStageProps) => {
@@ -74,6 +77,11 @@ export const CanvasStage = (props: CanvasStageProps) => {
     zoomSliderOpen,
   } = useCanvasStageController(props);
 
+  const effectiveScale = useMemo(
+    () => computeEffectiveScale(zoom, computeDisplayScale(project.config.width, project.config.height)),
+    [zoom, project.config.height, project.config.width],
+  );
+
   return (
     <div
       aria-label="Poster canvas"
@@ -118,13 +126,13 @@ export const CanvasStage = (props: CanvasStageProps) => {
           ref={stageRef}
           role="button"
           style={{
-            width: `${project.config.width * zoom}px`,
-            height: `${project.config.height * zoom}px`,
+            width: `${project.config.width * effectiveScale}px`,
+            height: `${project.config.height * effectiveScale}px`,
             ...(layerOrderDragPreview
               ? {
                   transform: `perspective(${Math.min(
                     2400,
-                    Math.max(900, project.config.width * zoom * 3),
+                    Math.max(900, project.config.width * effectiveScale * 3),
                   )}px) rotateY(${LAYER_ORDER_DRAG_PREVIEW_ROTATE_Y_DEG}deg)`,
                   transformOrigin: "50% 50% 0",
                   transformStyle: "preserve-3d",
@@ -152,6 +160,7 @@ export const CanvasStage = (props: CanvasStageProps) => {
             <CanvasElementLayer
               committedVisibleStackIndexById={committedVisibleStackIndexById}
               dragState={dragState}
+              effectiveScale={effectiveScale}
               element={element}
               isAuthenticated={isAuthenticated}
               isSelected={selectedIdSet.has(element.id)}
@@ -163,7 +172,6 @@ export const CanvasStage = (props: CanvasStageProps) => {
               project={project}
               spaceHeld={spaceHeld}
               stackIndex={stackIndex}
-              zoom={zoom}
             />
           ))}
 
@@ -177,6 +185,7 @@ export const CanvasStage = (props: CanvasStageProps) => {
                 return (
                   <CanvasSelectionChrome
                     committedVisibleStackIndexById={committedVisibleStackIndexById}
+                    effectiveScale={effectiveScale}
                     element={element}
                     key={`selection-chrome-${element.id}`}
                     layerOrderDragActiveId={layerOrderDragActiveId}
@@ -188,7 +197,6 @@ export const CanvasStage = (props: CanvasStageProps) => {
                     selectionChromeLight={selectionChromeLight}
                     stackIndex={stackIndex}
                     touchFriendlyResize={isMobile}
-                    zoom={zoom}
                   />
                 );
               })}
@@ -196,10 +204,10 @@ export const CanvasStage = (props: CanvasStageProps) => {
           ) : null}
 
           <AlignmentGuidesOverlay
+            effectiveScale={effectiveScale}
             guides={alignmentGuides}
             posterHeight={project.config.height}
             posterWidth={project.config.width}
-            zoom={zoom}
           />
         </div>
       </div>

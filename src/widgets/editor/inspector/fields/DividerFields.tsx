@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 
-import { coerceDividerLineStyle, coerceDividerPattern } from "@/shared/lib/divider-line-style";
+import { coerceDividerPattern, coerceDividerType } from "@/shared/lib/divider-type";
 import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { ColorInput } from "@/shared/ui";
@@ -9,12 +9,12 @@ import { Field } from "../ui/Field";
 import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
 import { SelectField } from "../ui/SelectField";
 import { dividerInspectorColorValue, dividerInspectorParseColorChange } from "../utils/divider-color";
-import { DIVIDER_LINE_STYLE_OPTIONS } from "../utils/divider-line-style-options";
+import { DIVIDER_TYPE_OPTIONS } from "../utils/divider-type-options";
 
 import { DividerPatternFields } from "./DividerPatternFields";
 
 import type { DividerElement } from "@/entities/project";
-import type { DividerPattern } from "@/shared/lib/divider-line-style";
+import type { DividerPattern } from "@/shared/lib/divider-type";
 
 type DividerFieldsProps = {
   element: DividerElement;
@@ -24,17 +24,17 @@ type DividerFieldsProps = {
 export const DividerFields = ({ element, onConfigChange }: DividerFieldsProps) => {
   const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
-  const lineStyle = coerceDividerLineStyle(element.config.lineStyle);
+  const dividerType = coerceDividerType(element.config.type);
   const pattern = coerceDividerPattern(element.config.pattern);
 
   const handleBlur = useCallback(() => {
     trackUmamiEvent("divider_layer_edit");
   }, []);
 
-  const handleLineStyleChange = useCallback(
+  const handleTypeChange = useCallback(
     (value: string) => {
       onConfigChange(element.id, {
-        lineStyle: coerceDividerLineStyle(value),
+        type: coerceDividerType(value),
       });
     },
     [element.id, onConfigChange],
@@ -61,20 +61,20 @@ export const DividerFields = ({ element, onConfigChange }: DividerFieldsProps) =
 
   return (
     <div className="flex flex-col gap-3">
-      <Field label={t("dividerShape")}>
+      <Field label={t("dividerType")}>
         <SelectField
           onBlur={handleBlur}
-          onChange={handleLineStyleChange}
-          options={DIVIDER_LINE_STYLE_OPTIONS.map((option) => ({
+          onChange={handleTypeChange}
+          options={DIVIDER_TYPE_OPTIONS.map((option) => ({
             value: option.value,
             label: t(option.labelKey),
           }))}
-          value={lineStyle}
+          value={dividerType}
         />
       </Field>
 
       <DividerPatternFields
-        lineStyle={lineStyle}
+        dividerType={dividerType}
         onBlur={handleBlur}
         onPatternChange={handlePatternChange}
         pattern={pattern}

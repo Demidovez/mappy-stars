@@ -27,6 +27,7 @@ import { useMapRingFrameEditor } from "./hooks/useMapRingFrameEditor";
 import { useProjectActions } from "./hooks/useProjectActions";
 import { useProjectSave } from "./hooks/useProjectSave";
 import { useStarMapRasterRefresh } from "./hooks/useStarMapRasterRefresh";
+import { InspectorDropdownSessionProvider } from "./inspector/ui/InspectorDropdownSessionProvider";
 import { type EditorLayoutSharedProps } from "./layout/editor-layout-types";
 import { EditorDesktopLayout } from "./layout/EditorDesktopLayout";
 import { EditorMobileLayout } from "./layout/EditorMobileLayout";
@@ -57,7 +58,6 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
   const [buyCreditsOpen, setBuyCreditsOpen] = useState(false);
   const [buyCreditsInsufficient, setBuyCreditsInsufficient] = useState(false);
   const [projectsPlusUpgradeOpen, setProjectsPlusUpgradeOpen] = useState(false);
-  const [exportPdfPlusUpgradeOpen, setExportPdfPlusUpgradeOpen] = useState(false);
 
   const openBuyCredits = useCallback(() => {
     if (!hasPlusPlan) {
@@ -83,10 +83,6 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
 
   const openProjectsPlusUpgrade = useCallback(() => {
     setProjectsPlusUpgradeOpen(true);
-  }, []);
-
-  const openExportPdfPlusUpgrade = useCallback(() => {
-    setExportPdfPlusUpgradeOpen(true);
   }, []);
 
   const [state, dispatchRaw] = useReducer(editorReducer, createInitialEditorState(initialProject));
@@ -138,7 +134,6 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     locale,
     router,
     exportPoster,
-    onExportPdfRequiresPlus: openExportPdfPlusUpgrade,
     onInsufficientCredits: openBuyCreditsInsufficient,
     onProjectQuotaExceeded: openProjectsPlusUpgrade,
     t,
@@ -261,7 +256,9 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
         "flex h-full min-h-0 flex-col overflow-hidden bg-background text-foreground transition-colors duration-200",
       )}
     >
-      {isMobile ? <EditorMobileLayout {...layoutProps} /> : <EditorDesktopLayout {...layoutProps} />}
+      <InspectorDropdownSessionProvider>
+        {isMobile ? <EditorMobileLayout {...layoutProps} /> : <EditorDesktopLayout {...layoutProps} />}
+      </InspectorDropdownSessionProvider>
 
       {hasPlusPlan ? (
         <BuyCreditsModal insufficient={buyCreditsInsufficient} onOpenChange={setBuyCreditsOpen} open={buyCreditsOpen} />
@@ -271,13 +268,6 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
         onOpenChange={setProjectsPlusUpgradeOpen}
         open={projectsPlusUpgradeOpen}
         source="editor_duplicate"
-      />
-
-      <ProjectsPlusUpgradeDialog
-        onOpenChange={setExportPdfPlusUpgradeOpen}
-        open={exportPdfPlusUpgradeOpen}
-        source="editor_export_pdf"
-        variant="upgrade"
       />
     </div>
   );

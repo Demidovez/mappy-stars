@@ -20,7 +20,6 @@ Key files: `.env.example`, `next.config.ts`, `Dockerfile`, `docker-compose.yml`,
 | `NEXT_PUBLIC_API_URL`                          | Client API base; empty → same-origin `/api`                               |
 | `NEXT_PUBLIC_EDITOR_AUTOSAVE_DEBOUNCE_SECONDS` | Persist delay after the quiet period (default 2)                          |
 | `EXPORT_MAX_WIDTH` / `EXPORT_MAX_HEIGHT`       | Export size limits in px (default 100000)                                 |
-| `CREDITS_EXPORT_COST`                          | Credits debited per poster export (default 200)                           |
 | `STAR_MAP_ASSETS_DIR`                          | Override the vendored asset path (default `<cwd>/star-map-assets`)        |
 | `FORCE_EDITOR_SAVE_FAILURE`                    | Test hook: editor-state PUT returns 503                                   |
 

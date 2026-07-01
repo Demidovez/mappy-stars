@@ -4,7 +4,6 @@ import {
   computePinchZoomRatio,
   pointerDistance,
   pointerMidpoint,
-  zoomAroundViewportPivot,
 } from "@/widgets/editor/canvas-stage/utils/touch-gesture-math";
 import {
   buildMobileSelectionKey,
@@ -21,21 +20,6 @@ describe("touch-gesture-math", () => {
   it("computes pinch zoom ratio from distances", () => {
     expect(computePinchZoomRatio(100, 200)).toBe(2);
     expect(computePinchZoomRatio(0, 100)).toBe(1);
-  });
-
-  it("zooms around viewport pivot preserving poster point", () => {
-    const next = zoomAroundViewportPivot({
-      panX: 10,
-      panY: 20,
-      pivotX: 50,
-      pivotY: 50,
-      zoom: 1,
-      nextZoom: 2,
-    });
-
-    expect(next.zoom).toBe(2);
-    expect(next.panX).toBe(-30);
-    expect(next.panY).toBe(-10);
   });
 });
 

@@ -1,8 +1,8 @@
 import { coerceDividerPattern, DEFAULT_DIVIDER_PATTERN, type DividerPattern } from "./divider-pattern";
 
-export const DIVIDER_LINE_STYLES = ["solid", "solid-square", "dashed", "dotted", "dash-dot", "double"] as const;
+export const DIVIDER_TYPES = ["solid", "solid-square", "dashed", "dotted", "dash-dot", "double"] as const;
 
-export type DividerLineStyle = (typeof DIVIDER_LINE_STYLES)[number];
+export type DividerType = (typeof DIVIDER_TYPES)[number];
 
 export type DividerStrokeLine = {
   strokeWidth: number;
@@ -14,24 +14,24 @@ export type DividerStrokeLine = {
   strokeLinecap?: "butt" | "round";
 };
 
-export type DividerLineRenderSpec =
+export type DividerRenderSpec =
   | { h: number; kind: "fill-rect"; rx: number; w: number }
   | { kind: "stroke-lines"; lines: DividerStrokeLine[] };
 
-export function isDividerLineStyle(value: unknown): value is DividerLineStyle {
-  return typeof value === "string" && (DIVIDER_LINE_STYLES as readonly string[]).includes(value);
+export function isDividerType(value: unknown): value is DividerType {
+  return typeof value === "string" && (DIVIDER_TYPES as readonly string[]).includes(value);
 }
 
-export function coerceDividerLineStyle(value: unknown): DividerLineStyle {
-  return isDividerLineStyle(value) ? value : "solid";
+export function coerceDividerType(value: unknown): DividerType {
+  return isDividerType(value) ? value : "solid";
 }
 
-export function buildDividerLineRenderSpec(
-  lineStyle: DividerLineStyle,
+export function buildDividerRenderSpec(
+  dividerType: DividerType,
   w: number,
   h: number,
   patternInput: DividerPattern = DEFAULT_DIVIDER_PATTERN,
-): DividerLineRenderSpec {
+): DividerRenderSpec {
   const pattern = coerceDividerPattern(patternInput);
   const width = Math.max(1, w);
   const height = Math.max(1, h);
@@ -41,7 +41,7 @@ export function buildDividerLineRenderSpec(
   const x2 = width - capRadius;
   const centerY = height / 2;
 
-  if (lineStyle === "solid") {
+  if (dividerType === "solid") {
     return {
       kind: "fill-rect",
       w: width,
@@ -50,11 +50,11 @@ export function buildDividerLineRenderSpec(
     };
   }
 
-  if (lineStyle === "solid-square") {
+  if (dividerType === "solid-square") {
     return { kind: "fill-rect", w: width, h: height, rx: 0 };
   }
 
-  if (lineStyle === "double") {
+  if (dividerType === "double") {
     const lineStroke = Math.max(1, height * (pattern.lineWeight / 100));
     const gap = Math.max(1, height * (pattern.lineGap / 100));
     const stackHeight = 2 * lineStroke + gap;
@@ -90,7 +90,7 @@ export function buildDividerLineRenderSpec(
   const dotGap = Math.max(2, strokeWidth * (pattern.gap / 100));
   const dot = Math.max(2, strokeWidth * (pattern.dotSize / 100));
 
-  if (lineStyle === "dashed") {
+  if (dividerType === "dashed") {
     return {
       kind: "stroke-lines",
       lines: [
@@ -107,7 +107,7 @@ export function buildDividerLineRenderSpec(
     };
   }
 
-  if (lineStyle === "dotted") {
+  if (dividerType === "dotted") {
     return {
       kind: "stroke-lines",
       lines: [
@@ -140,8 +140,8 @@ export function buildDividerLineRenderSpec(
   };
 }
 
-export function dividerLineRenderSpecToSvg(
-  spec: DividerLineRenderSpec,
+export function dividerRenderSpecToSvg(
+  spec: DividerRenderSpec,
   color: string,
   opacity: number,
   offsetX = 0,
@@ -186,7 +186,7 @@ export type { DividerPattern } from "./divider-pattern";
 export {
   coerceDividerPattern,
   DEFAULT_DIVIDER_PATTERN,
-  DIVIDER_PATTERN_FIELDS_BY_STYLE,
+  DIVIDER_PATTERN_FIELDS_BY_TYPE,
   DIVIDER_PATTERN_FIELD_LIMITS,
 } from "./divider-pattern";
 export type { DividerPatternField } from "./divider-pattern";

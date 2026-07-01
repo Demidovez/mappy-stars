@@ -13,6 +13,7 @@ import { LAYER_TYPE_ICONS } from "../constants";
 import {
   LAYER_ROW_HEIGHT_PX,
   LAYER_ROW_HOVER_COLOR_TRANSITION_CLASS,
+  LAYER_ROW_HOVER_FILL_CLASS,
   LAYER_ROW_HOVER_FILL_TRANSITION_CLASS,
 } from "./layer-row-metrics";
 import { type LayerRowActions } from "./layer-row-types";
@@ -77,7 +78,8 @@ export const LayerRowInteractiveShell = ({
             <div
               aria-hidden
               className={cn(
-                "pointer-events-none absolute inset-0 z-0 rounded-[inherit] bg-black/5 opacity-0 group-hover:opacity-100",
+                "pointer-events-none absolute inset-0 z-0 rounded-[inherit] opacity-0 group-hover:opacity-100",
+                LAYER_ROW_HOVER_FILL_CLASS,
                 LAYER_ROW_HOVER_FILL_TRANSITION_CLASS,
               )}
             />

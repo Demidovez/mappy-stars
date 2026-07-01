@@ -1,6 +1,6 @@
 "use client";
 
-import { type ApiUser } from "@/shared/api";
+import { type EditorProject } from "@/entities/project";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Card } from "@/shared/ui";
@@ -16,11 +16,8 @@ import { EDITOR_PANEL_CARD_CLASS } from "../panel-card-styles";
 type MobileEditorTopBarProps = {
   isAuthenticated: boolean;
   isExporting: boolean;
-  projectId: string;
-  projectName: string;
+  project: EditorProject;
   saveFooterPending: boolean;
-  user: ApiUser | null;
-  onBuyCredits: () => void;
   onExportPdf: () => void;
   onExportPng: () => void;
   onProjectMetaPatched: (patch: { name?: string; updatedAt?: string }) => void;
@@ -28,12 +25,9 @@ type MobileEditorTopBarProps = {
 };
 
 export const MobileEditorTopBar = ({
-  projectId,
+  project,
   isAuthenticated,
-  projectName,
   saveFooterPending,
-  user,
-  onBuyCredits,
   onExportPdf,
   onExportPng,
   isExporting,
@@ -43,10 +37,10 @@ export const MobileEditorTopBar = ({
   const { locale, t } = useLocale();
 
   const projectMeta = useProjectMetaActions({
-    projectId,
+    projectId: project.id,
     isAuthenticated,
     locale,
-    projectName,
+    projectName: project.name,
     onProjectMetaPatched,
     onDuplicateProject,
     t,
@@ -71,7 +65,7 @@ export const MobileEditorTopBar = ({
               onDuplicateProjectSelect={projectMeta.handleDuplicateProjectSelect}
               onOpenDeleteProjectSelect={projectMeta.handleOpenDeleteProjectSelect}
               onOpenRenameProjectSelect={projectMeta.handleOpenRenameProjectSelect}
-              projectName={projectName}
+              projectName={project.name}
               t={t}
             />
           </div>
@@ -79,10 +73,9 @@ export const MobileEditorTopBar = ({
           <InspectorExportHeader
             compact
             isExporting={isExporting}
-            onBuyCredits={onBuyCredits}
             onExportPdf={onExportPdf}
             onExportPng={onExportPng}
-            user={user}
+            project={project}
           />
         </div>
       </Card>

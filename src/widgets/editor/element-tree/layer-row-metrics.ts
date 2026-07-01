@@ -6,3 +6,6 @@ export const LAYER_ROW_HOVER_COLOR_TRANSITION_CLASS = "transition-colors duratio
 
 /** Hover fill overlay — opacity tweens reliably; background-color from transparent does not. */
 export const LAYER_ROW_HOVER_FILL_TRANSITION_CLASS = "transition-opacity duration-150 ease-out";
+
+/** Unselected row hover tint (matches dropdown/icon hover). */
+export const LAYER_ROW_HOVER_FILL_CLASS = "bg-[#00373e]/7";

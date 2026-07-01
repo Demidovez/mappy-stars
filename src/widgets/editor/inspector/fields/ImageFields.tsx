@@ -9,6 +9,7 @@ import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
 import { compactPrimaryButtonClass, PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
 
+import { INSPECTOR_DROPDOWN_IDS, useInspectorDropdownSession } from "../ui/InspectorDropdownSessionProvider";
 import { ObjectPositionPicker } from "../ui/ObjectPositionPicker";
 import { InspectorImageFieldRow } from "../user-image/InspectorImageFieldRow";
 import { UserImageInspectorNameBar } from "../user-image/UserImageInspectorNameBar";
@@ -27,6 +28,11 @@ type ImageFieldsProps = {
 
 export const ImageFields = ({ element, user, onConfigChange }: ImageFieldsProps) => {
   const { t } = useLocale();
+
+  const { onOpenChange: onImageObjectFitOpenChange, open: imageObjectFitOpen } = useInspectorDropdownSession(
+    INSPECTOR_DROPDOWN_IDS.imageObjectFit,
+  );
+
   const [galleryOpen, setGalleryOpen] = useState(false);
   const hasImage = Boolean(element.config.userImageId.trim());
   const canFetch = Boolean(user);
@@ -114,7 +120,13 @@ export const ImageFields = ({ element, user, onConfigChange }: ImageFieldsProps)
 
       <div className="flex flex-col gap-1.5">
         <Label className="text-xs text-muted-foreground">{t("inspectorImageObjectFitLabel")}</Label>
-        <Select disabled={!hasImage} onValueChange={handleObjectFitChange} value={fit}>
+        <Select
+          disabled={!hasImage}
+          onOpenChange={onImageObjectFitOpenChange}
+          onValueChange={handleObjectFitChange}
+          open={imageObjectFitOpen}
+          value={fit}
+        >
           <SelectTrigger className="w-full">
             <SelectValue />
           </SelectTrigger>

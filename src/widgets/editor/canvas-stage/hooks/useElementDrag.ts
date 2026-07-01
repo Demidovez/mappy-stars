@@ -11,6 +11,7 @@ import { type EditorElement, type EditorProject } from "@/entities/project";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
 import { ALIGN_SNAP_SCREEN_PX } from "../utils/constants";
+import { computeEffectiveScaleForPoster } from "../utils/display-scale";
 import { collectInitialPositions, computeDragMemberIds, resolveDragTargetElement } from "../utils/drag";
 import { buildAlignmentTargets, snapScalarAxis } from "../utils/element-geometry";
 import { type AlignmentGuides, type DragState, type ViewState } from "../utils/types";
@@ -74,7 +75,18 @@ export function useElementDrag({
 
       const rect = viewportRef.current.getBoundingClientRect();
       const { zoom: z, panX: px, panY: py } = viewRef.current;
-      const p = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
+
+      const p = clientToPoster(
+        event.clientX,
+        event.clientY,
+        rect,
+        z,
+        px,
+        py,
+        project.config.width,
+        project.config.height,
+      );
+
       const rawX = p.x - ds.offsetX;
       const rawY = p.y - ds.offsetY;
       const dragged = project.config.elements.find((e) => e.id === ds.primaryId);
@@ -93,7 +105,8 @@ export function useElementDrag({
 
       if (dragged && pointerOnPoster) {
         const excludeDragGroup = new Set(ds.memberIds);
-        const threshold = ALIGN_SNAP_SCREEN_PX / z;
+        const effectiveScale = computeEffectiveScaleForPoster(z, project.config.width, project.config.height);
+        const threshold = ALIGN_SNAP_SCREEN_PX / effectiveScale;
 
         const { xs, ys } = buildAlignmentTargets(
           project.config.elements,
@@ -187,7 +200,17 @@ export function useElementDrag({
       const additive = event.metaKey || event.ctrlKey;
       const rect = viewportRef.current.getBoundingClientRect();
       const { zoom: z, panX: px, panY: py } = viewRef.current;
-      const p = clientToPoster(event.clientX, event.clientY, rect, z, px, py);
+
+      const p = clientToPoster(
+        event.clientX,
+        event.clientY,
+        rect,
+        z,
+        px,
+        py,
+        project.config.width,
+        project.config.height,
+      );
 
       // When several selected layers overlap, prefer dragging the topmost hit
       // among the selection. Do not steal pointer targets from an unselected
@@ -245,6 +268,8 @@ export function useElementDrag({
       selectedIdSet,
       sortedElements,
       project.config.elements,
+      project.config.width,
+      project.config.height,
       onSelect,
       onCanvasElementDragStart,
       elementDragPointerIdRef,
