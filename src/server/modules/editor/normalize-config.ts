@@ -1,7 +1,7 @@
 import { isValidAppwriteId } from "@/server/http/uuid";
 import { ProjectElementType } from "@/server/modules/common/enums";
 import { mergeStarMapThemeDefaults } from "@/server/modules/map-theme/merge-defaults";
-import { coerceDividerLineStyle, coerceDividerPattern } from "@/shared/lib/divider-line-style";
+import { coerceDividerPattern, coerceDividerType } from "@/shared/lib/divider-type";
 
 import { dividerStrokeColorForCanvas, starMapContrastColorsFromPosterBackground } from "./contrast-colors";
 import {
@@ -76,11 +76,11 @@ function normalizeDateConfigFields(config: Record<string, unknown>): Record<stri
 }
 
 function normalizeDividerConfigFields(config: Record<string, unknown>): Record<string, unknown> {
-  const lineStyle = coerceDividerLineStyle(config.lineStyle);
+  const dividerType = coerceDividerType(config.type);
 
   return {
     color: normalizeColor(config.color, "#000000"),
-    lineStyle,
+    type: dividerType,
     opacity: clamp(numOr(config.opacity, 100), 0, 100),
     pattern: coerceDividerPattern(config.pattern),
   };

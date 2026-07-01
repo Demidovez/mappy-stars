@@ -11,16 +11,12 @@ import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import {
-  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
 } from "@/shared/ui";
 import { CreditsIcon } from "@/shared/ui/CreditsIcon";
 import {
@@ -36,7 +32,6 @@ type InspectorExportHeaderProps = {
   isExporting: boolean;
   user: ApiUser | null;
   compact?: boolean;
-  onBuyCredits: () => void;
   onExportPdf: () => void;
   onExportPng: () => void;
 };
@@ -45,13 +40,11 @@ export const InspectorExportHeader = ({
   compact = false,
   isExporting,
   user,
-  onBuyCredits,
   onExportPdf,
   onExportPng,
 }: InspectorExportHeaderProps) => {
   const { t } = useLocale();
   const pricing = usePublicPricing();
-  const [creditsPlusUpgradeOpen, setCreditsPlusUpgradeOpen] = useState(false);
   const [exportPdfPlusUpgradeOpen, setExportPdfPlusUpgradeOpen] = useState(false);
   const hasPlusPlan = user !== null && userHasPlusPlan(user.subscriptionTier);
   const pdfExportLocked = user !== null && !hasPlusPlan;
@@ -74,18 +67,6 @@ export const InspectorExportHeader = ({
     [],
   );
 
-  const handleBuyCreditsClick = useCallback(() => {
-    if (user && !userHasPlusPlan(user.subscriptionTier)) {
-      trackUmamiEvent("plus_upgrade_prompt", { source: "editor_credits_balance" });
-      setCreditsPlusUpgradeOpen(true);
-
-      return;
-    }
-
-    trackUmamiEvent("buy_credits_open", { reason: "balance_click" });
-    onBuyCredits();
-  }, [onBuyCredits, user]);
-
   const handleSelectExportPng = useCallback(() => {
     onExportPng();
   }, [onExportPng]);
@@ -103,28 +84,7 @@ export const InspectorExportHeader = ({
 
   return (
     <>
-      <div className={cn("flex min-w-0 items-center", compact ? "shrink-0 gap-0.5" : "w-full justify-between gap-2")}>
-        {user ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                aria-label={t("creditsBalanceAria")}
-                className={cn(
-                  "min-w-0 shrink gap-1 rounded-[13px] tabular-nums",
-                  compact ? "size-8 px-1.5" : "gap-1.5 px-3 ml-[-5px]",
-                )}
-                onClick={handleBuyCreditsClick}
-                size="sm"
-                type="button"
-                variant="ghost"
-              >
-                <CreditsIcon className="size-4 shrink-0" />
-                {!compact ? <span className="truncate tabular-nums">{user.credits.toLocaleString()}</span> : null}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-46 rounded-xl leading-snug">{t("creditsTooltipLine1")}</TooltipContent>
-          </Tooltip>
-        ) : null}
+      <div className={cn("flex min-w-0 items-center justify-end", compact ? "shrink-0" : "w-full")}>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <PrimaryButton
@@ -171,13 +131,6 @@ export const InspectorExportHeader = ({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-
-      <ProjectsPlusUpgradeDialog
-        onOpenChange={setCreditsPlusUpgradeOpen}
-        open={creditsPlusUpgradeOpen}
-        source="editor_credits_balance"
-        variant="credits"
-      />
 
       <ProjectsPlusUpgradeDialog
         onOpenChange={setExportPdfPlusUpgradeOpen}

@@ -123,7 +123,7 @@ export const editor = {
   fontSize: "Font size (cm)",
   fontWeight: "Font weight",
   thickness: "Thickness (cm)",
-  dividerShape: "Shape",
+  dividerType: "Type",
   dividerLineSolidRounded: "Solid line",
   dividerLineSolidSquare: "Square line",
   dividerLineDashedRounded: "Dashed line",

@@ -2,11 +2,11 @@ import { useCallback } from "react";
 
 import {
   DIVIDER_PATTERN_FIELD_LIMITS,
-  DIVIDER_PATTERN_FIELDS_BY_STYLE,
-  type DividerLineStyle,
+  DIVIDER_PATTERN_FIELDS_BY_TYPE,
   type DividerPattern,
   type DividerPatternField,
-} from "@/shared/lib/divider-line-style";
+  type DividerType,
+} from "@/shared/lib/divider-type";
 import { useLocale } from "@/shared/lib/i18n";
 import { Slider } from "@/shared/ui";
 
@@ -22,7 +22,7 @@ const PATTERN_FIELD_LABEL_KEYS: Record<DividerPatternField, TranslationKey> = {
 };
 
 type DividerPatternFieldsProps = {
-  lineStyle: DividerLineStyle;
+  dividerType: DividerType;
   pattern: DividerPattern;
   onPatternChange: (patch: Partial<DividerPattern>) => void;
   onBlur?: () => void;
@@ -69,12 +69,8 @@ const DividerPatternSlider = ({ field, label, onBlur, onChange, value }: Divider
   );
 };
 
-function patternFieldLabel(
-  field: DividerPatternField,
-  lineStyle: DividerLineStyle,
-  t: (key: TranslationKey) => string,
-) {
-  if (field === "gap" && lineStyle === "dotted") {
+function patternFieldLabel(field: DividerPatternField, dividerType: DividerType, t: (key: TranslationKey) => string) {
+  if (field === "gap" && dividerType === "dotted") {
     return t("dividerDotSpacing");
   }
 
@@ -82,8 +78,8 @@ function patternFieldLabel(
 }
 
 type DividerPatternFieldRowProps = {
+  dividerType: DividerType;
   field: DividerPatternField;
-  lineStyle: DividerLineStyle;
   pattern: DividerPattern;
   onPatternChange: (patch: Partial<DividerPattern>) => void;
   t: (key: TranslationKey) => string;
@@ -91,8 +87,8 @@ type DividerPatternFieldRowProps = {
 };
 
 const DividerPatternFieldRow = ({
+  dividerType,
   field,
-  lineStyle,
   onBlur,
   onPatternChange,
   pattern,
@@ -108,7 +104,7 @@ const DividerPatternFieldRow = ({
   return (
     <DividerPatternSlider
       field={field}
-      label={patternFieldLabel(field, lineStyle, t)}
+      label={patternFieldLabel(field, dividerType, t)}
       onBlur={onBlur}
       onChange={handleChange}
       value={pattern[field]}
@@ -116,9 +112,9 @@ const DividerPatternFieldRow = ({
   );
 };
 
-export const DividerPatternFields = ({ lineStyle, onBlur, onPatternChange, pattern }: DividerPatternFieldsProps) => {
+export const DividerPatternFields = ({ dividerType, onBlur, onPatternChange, pattern }: DividerPatternFieldsProps) => {
   const { t } = useLocale();
-  const fields = DIVIDER_PATTERN_FIELDS_BY_STYLE[lineStyle];
+  const fields = DIVIDER_PATTERN_FIELDS_BY_TYPE[dividerType];
 
   if (fields.length === 0) {
     return null;
@@ -128,9 +124,9 @@ export const DividerPatternFields = ({ lineStyle, onBlur, onPatternChange, patte
     <div className="flex flex-col gap-3">
       {fields.map((field) => (
         <DividerPatternFieldRow
+          dividerType={dividerType}
           field={field}
           key={field}
-          lineStyle={lineStyle}
           onBlur={onBlur}
           onPatternChange={onPatternChange}
           pattern={pattern}

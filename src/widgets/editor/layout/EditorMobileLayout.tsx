@@ -36,7 +36,6 @@ export const EditorMobileLayout = ({
   selectedElements,
   user,
   onAdd,
-  onBuyCredits,
   onClearSelection,
   onColorPickerDismiss,
   onColorPickerOpen,
@@ -179,7 +178,6 @@ export const EditorMobileLayout = ({
       <MobileEditorTopBar
         isAuthenticated={isAuthenticated}
         isExporting={isExporting}
-        onBuyCredits={onBuyCredits}
         onDuplicateProject={onDuplicateProject}
         onExportPdf={onExportPdf}
         onExportPng={onExportPng}
@@ -225,7 +223,6 @@ export const EditorMobileLayout = ({
               key={project.id}
               mapRingFrameEditor={mapRingFrameEditor}
               onBackgroundFieldChange={onBackgroundFieldChange}
-              onBuyCredits={onBuyCredits}
               onClearSelection={onClearSelection}
               onColorPickerDismiss={onColorPickerDismiss}
               onColorPickerOpen={onColorPickerOpen}

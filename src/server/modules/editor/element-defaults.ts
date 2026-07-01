@@ -53,7 +53,7 @@ export function getElementDefaults(type: ProjectElementType): {
         name: "Divider",
         config: {
           color: "#000000",
-          lineStyle: "solid",
+          type: "solid",
           opacity: 100,
           pattern: {
             cornerRadius: 100,

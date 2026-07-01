@@ -32,7 +32,6 @@ interface InspectorPanelProps {
   selectedElements: EditorElement[];
   user: ApiUser | null;
   showExportHeader?: boolean;
-  onBuyCredits: () => void;
   onClearSelection: () => void;
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
   onDuplicateLayer: (elementId: string) => void;
@@ -54,7 +53,6 @@ export const InspectorPanel = ({
   user,
   onExportPng,
   onExportPdf,
-  onBuyCredits,
   isExporting,
   showExportHeader = true,
   onBackgroundFieldChange,
@@ -112,7 +110,6 @@ export const InspectorPanel = ({
     const exportHeader = showExportHeader ? (
       <InspectorExportHeader
         isExporting={isExporting}
-        onBuyCredits={onBuyCredits}
         onExportPdf={onExportPdf}
         onExportPng={onExportPng}
         user={user}
@@ -169,7 +166,6 @@ export const InspectorPanel = ({
     handleRingDetailBack,
     isExporting,
     multiCount,
-    onBuyCredits,
     onClearSelection,
     onConfigChange,
     onDuplicateLayer,

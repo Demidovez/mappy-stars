@@ -1,4 +1,4 @@
-import type { DividerLineStyle, DividerPattern } from "@/shared/lib/divider-line-style";
+import type { DividerPattern, DividerType } from "@/shared/lib/divider-type";
 import type { PosterBackgroundObjectFit, PosterBackgroundObjectPosition } from "@/shared/lib/poster-background";
 
 export type ElementType = "canvas-frame" | "coordinates" | "date" | "divider" | "image" | "star-map" | "text";
@@ -70,14 +70,14 @@ export interface DateConfig {
   format: "long" | "numeric" | "short";
 }
 
-export type { DividerLineStyle, DividerPattern };
+export type { DividerType, DividerPattern };
 
 export interface DividerConfig {
   color: string;
-  lineStyle: DividerLineStyle;
   /** 0–100 */
   opacity: number;
   pattern: DividerPattern;
+  type: DividerType;
 }
 
 export interface TextConfig {

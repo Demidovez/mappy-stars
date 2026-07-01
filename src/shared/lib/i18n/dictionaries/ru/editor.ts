@@ -126,7 +126,7 @@ export const editor = {
   fontSize: "Размер шрифта (см)",
   fontWeight: "Начертание",
   thickness: "Толщина (см)",
-  dividerShape: "Форма",
+  dividerType: "Тип",
   dividerLineSolidRounded: "Сплошная линия",
   dividerLineSolidSquare: "Прямоугольная линия",
   dividerLineDashedRounded: "Штриховая линия",

@@ -1,10 +1,10 @@
 import { type DividerElement } from "@/entities/project";
 import {
-  buildDividerLineRenderSpec,
-  coerceDividerLineStyle,
+  buildDividerRenderSpec,
   coerceDividerPattern,
+  coerceDividerType,
   type DividerStrokeLine,
-} from "@/shared/lib/divider-line-style";
+} from "@/shared/lib/divider-type";
 
 function dividerStrokeLineKey(line: DividerStrokeLine): string {
   return `${line.x1}-${line.y1}-${line.x2}-${line.y2}-${line.strokeWidth}-${line.strokeDasharray ?? "solid"}-${line.strokeLinecap ?? "butt"}`;
@@ -16,8 +16,8 @@ export const DividerPreview = ({ element }: { element: DividerElement }) => {
   const color = element.config.color;
   const opacity = element.config.opacity / 100;
 
-  const spec = buildDividerLineRenderSpec(
-    coerceDividerLineStyle(element.config.lineStyle),
+  const spec = buildDividerRenderSpec(
+    coerceDividerType(element.config.type),
     w,
     h,
     coerceDividerPattern(element.config.pattern),

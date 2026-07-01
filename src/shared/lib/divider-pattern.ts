@@ -1,4 +1,4 @@
-import type { DividerLineStyle } from "./divider-line-style";
+import type { DividerType } from "./divider-type";
 
 export type DividerPatternField = "cornerRadius" | "dashLength" | "dotSize" | "gap" | "lineGap" | "lineWeight";
 
@@ -26,7 +26,7 @@ export const DEFAULT_DIVIDER_PATTERN: DividerPattern = {
   lineGap: 20,
 };
 
-export const DIVIDER_PATTERN_FIELDS_BY_STYLE: Record<DividerLineStyle, DividerPatternField[]> = {
+export const DIVIDER_PATTERN_FIELDS_BY_TYPE: Record<DividerType, DividerPatternField[]> = {
   solid: ["cornerRadius"],
   "solid-square": [],
   dashed: ["dashLength", "gap"],

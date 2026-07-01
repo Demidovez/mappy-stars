@@ -20,7 +20,6 @@ type MobileEditorTopBarProps = {
   projectName: string;
   saveFooterPending: boolean;
   user: ApiUser | null;
-  onBuyCredits: () => void;
   onExportPdf: () => void;
   onExportPng: () => void;
   onProjectMetaPatched: (patch: { name?: string; updatedAt?: string }) => void;
@@ -33,7 +32,6 @@ export const MobileEditorTopBar = ({
   projectName,
   saveFooterPending,
   user,
-  onBuyCredits,
   onExportPdf,
   onExportPng,
   isExporting,
@@ -79,7 +77,6 @@ export const MobileEditorTopBar = ({
           <InspectorExportHeader
             compact
             isExporting={isExporting}
-            onBuyCredits={onBuyCredits}
             onExportPdf={onExportPdf}
             onExportPng={onExportPng}
             user={user}
