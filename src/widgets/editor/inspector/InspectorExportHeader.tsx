@@ -126,7 +126,7 @@ export const InspectorExportHeader = ({
       >
         <ScrollIcon aria-hidden className="size-[18px]" />
       </Button>
-      <DropdownMenu onOpenChange={onExportMenuOpenChange} open={exportMenuOpen}>
+      <DropdownMenu modal={false} onOpenChange={onExportMenuOpenChange} open={exportMenuOpen}>
         <DropdownMenuTrigger asChild>
           <PrimaryButton
             ariaLabel={exportCreditCostLabel}

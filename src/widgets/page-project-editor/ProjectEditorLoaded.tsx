@@ -21,11 +21,21 @@ type ProjectEditorLoadedProps = {
 export const ProjectEditorLoaded = ({ projectId, guestAccessToken }: ProjectEditorLoadedProps) => {
   const { locale, t } = useLocale();
   const { session } = useAuth();
+  const isAuthenticated = session !== null;
   const [project, setProject] = useState<EditorProject | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<null | string>(null);
   const localeRef = useRef(locale);
   const tRef = useRef(t);
+  const loadedProjectIdRef = useRef<null | string>(null);
+  const [prevProjectId, setPrevProjectId] = useState(projectId);
+
+  if (projectId !== prevProjectId) {
+    setPrevProjectId(projectId);
+    setProject(null);
+    setIsLoading(true);
+    setError(null);
+  }
 
   useEffect(() => {
     localeRef.current = locale;
@@ -36,14 +46,20 @@ export const ProjectEditorLoaded = ({ projectId, guestAccessToken }: ProjectEdit
     let cancelled = false;
 
     async function load() {
-      setIsLoading(true);
+      const isInitialLoad = loadedProjectIdRef.current !== projectId;
+
+      if (isInitialLoad) {
+        setIsLoading(true);
+      }
+
       setError(null);
 
       try {
-        const data = await fetchProjectEditorState(session !== null, projectId, guestAccessToken);
+        const data = await fetchProjectEditorState(isAuthenticated, projectId, guestAccessToken);
 
         if (!cancelled) {
           setProject(data);
+          loadedProjectIdRef.current = projectId;
         }
       } catch (err) {
         if (!cancelled) {
@@ -51,7 +67,7 @@ export const ProjectEditorLoaded = ({ projectId, guestAccessToken }: ProjectEdit
           setError(resolveApiErrorMessage(err, { locale: localeRef.current, t: tRef.current }, "loadProjectFailed"));
         }
       } finally {
-        if (!cancelled) {
+        if (!cancelled && isInitialLoad) {
           setIsLoading(false);
         }
       }
@@ -62,7 +78,7 @@ export const ProjectEditorLoaded = ({ projectId, guestAccessToken }: ProjectEdit
     return () => {
       cancelled = true;
     };
-  }, [projectId, session, guestAccessToken]);
+  }, [projectId, isAuthenticated, guestAccessToken]);
 
   useEffect(() => {
     if (!project) {

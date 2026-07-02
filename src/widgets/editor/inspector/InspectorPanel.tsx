@@ -186,48 +186,52 @@ export const InspectorPanel = ({
       <div className={cn("pointer-events-none flex h-full min-h-0 flex-col gap-4 bg-transparent text-card-foreground")}>
         {fixedHeader !== null ? <div className="pointer-events-auto shrink-0">{fixedHeader}</div> : null}
 
-        <EditorSimpleBarScroll className="editor-simplebar--gutter pointer-events-auto">
-          <div className="pointer-events-none flex w-full flex-col gap-4 pb-4">
-            {multiCount === 0 ? (
-              <InspectorCanvasSection
-                onBackgroundFieldChange={onBackgroundFieldChange}
-                onPosterCanvasSizeChange={onPosterCanvasSizeChange}
-                project={project}
-                user={user}
-              />
-            ) : multiCount === 1 && primaryElement !== null ? (
-              <InspectorSingleSelectionBlock
-                hideHeader
-                mapRingFrameEditor={mapRingFrameEditor}
-                onClearSelection={onClearSelection}
-                onConfigChange={onConfigChange}
-                onDuplicateLayer={onDuplicateLayer}
-                onElementChange={onElementChange}
-                onMapRingFrameEditorChange={onMapRingFrameEditorChange}
-                onOpenLayerRename={onOpenLayerRename}
-                onRemoveLayer={onRemoveLayer}
-                onToggleLayerVisibility={onToggleLayerVisibility}
-                posterHeight={project.config.height}
-                posterWidth={project.config.width}
-                primaryElement={primaryElement}
-                t={t}
-                user={user}
-              />
-            ) : (
-              <InspectorMultiSelectionBlock
-                elements={selectedElements}
-                hideHeader
-                onClearSelection={onClearSelection}
-                onConfigChange={onConfigChange}
-                onElementChange={onElementChange}
-                posterHeight={project.config.height}
-                posterWidth={project.config.width}
-                t={t}
-                user={user}
-              />
-            )}
+        <div className="pointer-events-none flex min-h-0 flex-1 flex-col">
+          <div className="pointer-events-auto flex h-[min(100%,max-content)] max-h-full min-h-0 w-full flex-col">
+            <EditorSimpleBarScroll className="editor-simplebar--gutter h-full max-h-full w-full">
+              <div className="pointer-events-none flex w-full flex-col gap-4 pb-4">
+                {multiCount === 0 ? (
+                  <InspectorCanvasSection
+                    onBackgroundFieldChange={onBackgroundFieldChange}
+                    onPosterCanvasSizeChange={onPosterCanvasSizeChange}
+                    project={project}
+                    user={user}
+                  />
+                ) : multiCount === 1 && primaryElement !== null ? (
+                  <InspectorSingleSelectionBlock
+                    hideHeader
+                    mapRingFrameEditor={mapRingFrameEditor}
+                    onClearSelection={onClearSelection}
+                    onConfigChange={onConfigChange}
+                    onDuplicateLayer={onDuplicateLayer}
+                    onElementChange={onElementChange}
+                    onMapRingFrameEditorChange={onMapRingFrameEditorChange}
+                    onOpenLayerRename={onOpenLayerRename}
+                    onRemoveLayer={onRemoveLayer}
+                    onToggleLayerVisibility={onToggleLayerVisibility}
+                    posterHeight={project.config.height}
+                    posterWidth={project.config.width}
+                    primaryElement={primaryElement}
+                    t={t}
+                    user={user}
+                  />
+                ) : (
+                  <InspectorMultiSelectionBlock
+                    elements={selectedElements}
+                    hideHeader
+                    onClearSelection={onClearSelection}
+                    onConfigChange={onConfigChange}
+                    onElementChange={onElementChange}
+                    posterHeight={project.config.height}
+                    posterWidth={project.config.width}
+                    t={t}
+                    user={user}
+                  />
+                )}
+              </div>
+            </EditorSimpleBarScroll>
           </div>
-        </EditorSimpleBarScroll>
+        </div>
       </div>
     </InspectorColorPickerSessionProvider>
   );

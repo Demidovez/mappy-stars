@@ -1,6 +1,15 @@
 "use client";
 
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
+import {
+  createContext,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+} from "react";
 
 export const INSPECTOR_DROPDOWN_IDS = {
   dividerType: "inspector-divider-type",
@@ -16,9 +25,21 @@ export const INSPECTOR_DROPDOWN_IDS = {
 
 export type InspectorDropdownId = string;
 
+export function reduceInspectorDropdownOpenId(
+  current: InspectorDropdownId | null,
+  overlayId: InspectorDropdownId,
+  nextOpen: boolean,
+): InspectorDropdownId | null {
+  if (nextOpen) {
+    return overlayId;
+  }
+
+  return current === overlayId ? null : current;
+}
+
 type InspectorDropdownSessionContextValue = {
   openId: InspectorDropdownId | null;
-  setOpenId: (id: InspectorDropdownId | null) => void;
+  setOpenId: Dispatch<SetStateAction<InspectorDropdownId | null>>;
 };
 
 const InspectorDropdownSessionContext = createContext<InspectorDropdownSessionContextValue | null>(null);
@@ -51,15 +72,7 @@ export function useInspectorDropdownSession(overlayId: InspectorDropdownId) {
         return;
       }
 
-      if (nextOpen) {
-        context.setOpenId(overlayId);
-
-        return;
-      }
-
-      if (context.openId === overlayId) {
-        context.setOpenId(null);
-      }
+      context.setOpenId((current) => reduceInspectorDropdownOpenId(current, overlayId, nextOpen));
     },
     [context, overlayId],
   );

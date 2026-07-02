@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDownIcon, SearchIcon } from "lucide-react";
-import { useCallback, useId, useMemo, useRef, useState } from "react";
+import { type ChangeEvent, useCallback, useId, useMemo, useRef, useState } from "react";
 
 import {
   DIVIDER_BUILTIN_SHAPES,
@@ -13,6 +13,7 @@ import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Input } from "@/shared/ui";
 
+import { EditorSimpleBarScroll } from "../../ui/EditorSimpleBarScroll";
 import { useInspectorDropdownSession } from "../ui/InspectorDropdownSessionProvider";
 
 import { useDividerBuiltinShapePreview } from "./useDividerBuiltinShapePreview";
@@ -21,6 +22,8 @@ const DIVIDER_SHAPE_PREVIEW_COLOR = "#000000";
 
 const TRIGGER_CLASS =
   "flex w-full flex-col gap-1.5 rounded-xl border border-input bg-transparent p-2 text-sm transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:hover:bg-input/50";
+
+const SELECTED_TRIGGER_HEIGHT_CLASS = "h-[88px] overflow-hidden";
 
 type DividerBuiltinShapePreviewFrameProps = {
   aspectRatio: number;
@@ -47,7 +50,7 @@ const DividerBuiltinShapePreviewFrame = ({
     <span
       className={cn(
         "block overflow-hidden rounded-lg bg-muted/20",
-        layout === "card" ? "w-full" : "h-9 min-w-0 flex-1",
+        layout === "card" ? "w-full" : "min-w-0 shrink-0",
         className,
       )}
       style={layout === "card" ? { aspectRatio } : undefined}
@@ -171,19 +174,30 @@ export const DividerBuiltinShapeSelect = ({
     event.stopPropagation();
   }, []);
 
+  const handleSearchChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
+    setQuery(event.target.value);
+  }, []);
+
+  const handleCloseAutoFocus = useCallback((event: Event) => {
+    event.preventDefault();
+  }, []);
+
   return (
     <DropdownMenu modal={false} onOpenChange={handleOpenChange} open={open}>
       <DropdownMenuTrigger asChild>
-        <button className={TRIGGER_CLASS} type="button">
+        <button
+          className={cn(TRIGGER_CLASS, !hasUserShape && selectedShape ? SELECTED_TRIGGER_HEIGHT_CLASS : undefined)}
+          type="button"
+        >
           {!hasUserShape && selectedShape ? (
             <DividerBuiltinShapePreviewFrame
               aspectRatio={selectedShape.aspectRatio}
-              className="h-12 w-full"
+              className="h-12 w-full shrink-0"
               fileName={selectedShape.fileName}
               layout="inline"
             />
           ) : null}
-          <span className="flex items-center justify-between gap-2">
+          <span className="flex min-h-0 shrink-0 items-center justify-between gap-2">
             <span className="truncate">{triggerLabel}</span>
             <ChevronDownIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           </span>
@@ -193,7 +207,7 @@ export const DividerBuiltinShapeSelect = ({
       <DropdownMenuContent
         align="start"
         className="flex w-(--radix-dropdown-menu-trigger-width) min-w-0 flex-col gap-2 overflow-hidden rounded-xl p-2"
-        onCloseAutoFocus={(event) => event.preventDefault()}
+        onCloseAutoFocus={handleCloseAutoFocus}
         sideOffset={4}
       >
         <div className="relative">
@@ -203,7 +217,7 @@ export const DividerBuiltinShapeSelect = ({
           />
           <Input
             className="border-0 bg-transparent pl-8 shadow-none focus-visible:border-0 focus-visible:ring-0"
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={handleSearchChange}
             onKeyDown={handleSearchKeyDown}
             placeholder={t("dividerShapeSearch")}
             ref={searchInputRef}
@@ -211,23 +225,28 @@ export const DividerBuiltinShapeSelect = ({
           />
         </div>
 
-        <div className="flex max-h-60 flex-col gap-2 overflow-y-auto">
-          {filteredShapes.length > 0 ? (
-            filteredShapes.map((shape) => (
-              <DividerBuiltinShapeOption
-                aspectRatio={shape.aspectRatio}
-                builtinId={shape.id}
-                fileName={shape.fileName}
-                isSelected={!hasUserShape && selectedBuiltinId === shape.id}
-                key={shape.id}
-                label={t(shape.labelKey)}
-                onSelect={handleSelect}
-              />
-            ))
-          ) : (
-            <p className="px-1 py-2 text-center text-xs text-muted-foreground">{t("dividerShapeSearchEmpty")}</p>
-          )}
-        </div>
+        <EditorSimpleBarScroll
+          className="editor-simplebar--popover h-auto max-h-60 overscroll-contain"
+          fill="constrained"
+        >
+          <div className="flex flex-col gap-2">
+            {filteredShapes.length > 0 ? (
+              filteredShapes.map((shape) => (
+                <DividerBuiltinShapeOption
+                  aspectRatio={shape.aspectRatio}
+                  builtinId={shape.id}
+                  fileName={shape.fileName}
+                  isSelected={!hasUserShape && selectedBuiltinId === shape.id}
+                  key={shape.id}
+                  label={t(shape.labelKey)}
+                  onSelect={handleSelect}
+                />
+              ))
+            ) : (
+              <p className="px-1 py-2 text-center text-xs text-muted-foreground">{t("dividerShapeSearchEmpty")}</p>
+            )}
+          </div>
+        </EditorSimpleBarScroll>
       </DropdownMenuContent>
     </DropdownMenu>
   );

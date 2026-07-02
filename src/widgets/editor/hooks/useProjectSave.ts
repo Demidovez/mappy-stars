@@ -4,7 +4,12 @@ import { toast } from "sonner";
 import { type EditorAction, type EditorProject, type EditorState } from "@/entities/project";
 import { refreshProjectStarMapImage } from "@/shared/api";
 import { resolveApiErrorMessage } from "@/shared/lib/api-errors";
-import { resolvePostSaveSync, resolveProjectToPersist } from "@/shared/lib/editor-save-sync";
+import {
+  reconcileSelectedElementIdsAfterSave,
+  resolvePostSaveSync,
+  resolveProjectToPersist,
+  resolveSyncedProjectAfterSave,
+} from "@/shared/lib/editor-save-sync";
 import { type Locale } from "@/shared/lib/i18n/dictionaries";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 
@@ -63,15 +68,13 @@ export function useProjectSave({ stateRef, sessionRef, dispatchRaw, save, locale
   }, []);
 
   const syncSavedProject = useCallback(
-    (saved: EditorProject) => {
-      const selIds = stateRef.current.selectedElementIds;
-      const idSet = new Set(saved.config.elements.map((e) => e.id));
-      const restored = selIds.filter((id) => idSet.has(id));
+    (persisted: EditorProject, saved: EditorProject) => {
+      const project = resolveSyncedProjectAfterSave(persisted, saved);
 
       dispatchRaw({
         type: "syncProjectFromServer",
-        project: saved,
-        selectedElementIds: restored,
+        project,
+        selectedElementIds: reconcileSelectedElementIdsAfterSave(project, stateRef.current.selectedElementIds),
       });
     },
     [dispatchRaw, stateRef],
@@ -115,7 +118,7 @@ export function useProjectSave({ stateRef, sessionRef, dispatchRaw, save, locale
           continue;
         }
 
-        syncSavedProject(decision.saved);
+        syncSavedProject(projectToSave, decision.saved);
         await maybeRefreshStarMapRaster(decision.saved);
 
         if (!silent) {

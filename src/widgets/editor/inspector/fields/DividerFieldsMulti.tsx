@@ -98,7 +98,10 @@ export const DividerFieldsMulti = ({ elements, onConfigChange, onElementChange, 
 
   const handleCustomShapeChange = useCallback(
     (nextCustomShape: DividerCustomShapeSource) => {
-      patchAll({ customShape: nextCustomShape });
+      patchAll({
+        type: "custom-shape",
+        customShape: nextCustomShape,
+      });
 
       for (const element of elements) {
         onElementChange(element.id, {

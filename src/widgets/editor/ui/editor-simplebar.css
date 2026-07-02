@@ -33,6 +33,17 @@
   right: calc(-1 * var(--editor-simplebar-gutter));
 }
 
+/* Popover / dropdown lists: nudge track into side padding without overlapping items. */
+.editor-simplebar.editor-simplebar--popover {
+  --editor-simplebar-popover-offset: 11px;
+  margin-right: calc(-1 * var(--editor-simplebar-popover-offset));
+  overflow: visible;
+}
+
+.editor-simplebar.editor-simplebar--popover .simplebar-track.simplebar-vertical {
+  right: calc(2px - var(--editor-simplebar-popover-offset));
+}
+
 .editor-simplebar .simplebar-scrollbar::before {
   background: #00373e;
   border-radius: 9999px;

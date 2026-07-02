@@ -13,6 +13,42 @@ export const DIVIDER_BUILTIN_SHAPES = [
     id: "floral-scroll-b",
     labelKey: "dividerShapeFloralScrollB" satisfies TranslationKey,
   },
+  {
+    aspectRatio: 1280 / 101.33,
+    fileName: "floral-scroll-c.svg",
+    id: "floral-scroll-c",
+    labelKey: "dividerShapeFloralScrollC" satisfies TranslationKey,
+  },
+  {
+    aspectRatio: 1280 / 185.33,
+    fileName: "floral-scroll-d.svg",
+    id: "floral-scroll-d",
+    labelKey: "dividerShapeFloralScrollD" satisfies TranslationKey,
+  },
+  {
+    aspectRatio: 1280 / 56,
+    fileName: "floral-scroll-e.svg",
+    id: "floral-scroll-e",
+    labelKey: "dividerShapeFloralScrollE" satisfies TranslationKey,
+  },
+  {
+    aspectRatio: 1280 / 110,
+    fileName: "floral-scroll-f.svg",
+    id: "floral-scroll-f",
+    labelKey: "dividerShapeFloralScrollF" satisfies TranslationKey,
+  },
+  {
+    aspectRatio: 1280 / 260,
+    fileName: "floral-scroll-g.svg",
+    id: "floral-scroll-g",
+    labelKey: "dividerShapeFloralScrollG" satisfies TranslationKey,
+  },
+  {
+    aspectRatio: 1280 / 304,
+    fileName: "floral-scroll-h.svg",
+    id: "floral-scroll-h",
+    labelKey: "dividerShapeFloralScrollH" satisfies TranslationKey,
+  },
 ] as const;
 
 export type DividerBuiltinShapeId = (typeof DIVIDER_BUILTIN_SHAPES)[number]["id"];

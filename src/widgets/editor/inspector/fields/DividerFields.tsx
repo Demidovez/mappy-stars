@@ -80,6 +80,7 @@ export const DividerFields = ({ element, onConfigChange, onElementChange, user }
   const handleCustomShapeChange = useCallback(
     (nextCustomShape: DividerCustomShapeSource) => {
       onConfigChange(element.id, {
+        type: "custom-shape",
         customShape: nextCustomShape,
       });
       onElementChange(element.id, {
