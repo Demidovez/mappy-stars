@@ -8,7 +8,7 @@ import {
   type DividerType,
 } from "@/shared/lib/divider-type";
 import { useLocale } from "@/shared/lib/i18n";
-import { Slider } from "@/shared/ui";
+import { SliderField } from "@/shared/ui";
 
 import type { TranslationKey } from "@/shared/lib/i18n/dictionaries";
 
@@ -51,21 +51,17 @@ const DividerPatternSlider = ({ field, label, onBlur, onChange, value }: Divider
   }, [onBlur]);
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>{label}</span>
-        <span className="tabular-nums">{value}%</span>
-      </div>
-      <Slider
-        aria-label={label}
-        max={limits.max}
-        min={limits.min}
-        onPointerUp={handlePointerUp}
-        onValueChange={handleValueChange}
-        step={1}
-        value={[value]}
-      />
-    </div>
+    <SliderField
+      aria-label={label}
+      label={label}
+      max={limits.max}
+      min={limits.min}
+      onPointerUp={handlePointerUp}
+      onValueChange={handleValueChange}
+      step={1}
+      value={[value]}
+      valueLabel={`${value}%`}
+    />
   );
 };
 

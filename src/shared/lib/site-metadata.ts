@@ -12,6 +12,16 @@ import type { Metadata } from "next";
 export const SITE_NAME = "Mappy Stars";
 export const DEFAULT_SITE_URL = "https://mappy-stars.shoomit.com";
 
+export function formatPageTitle(pageTitle: string): string {
+  const trimmed = pageTitle.trim();
+
+  if (!trimmed) {
+    return SITE_NAME;
+  }
+
+  return `${trimmed} | ${SITE_NAME}`;
+}
+
 function dictionaryText(locale: Locale, key: TranslationKey): string {
   const text = dictionaries[locale][key];
 
@@ -163,13 +173,20 @@ export function buildTermsMetadata(locale: Locale): Metadata {
 }
 
 export function buildNoIndexMetadata(locale: Locale, title: string, description: string, path: string): Metadata {
-  return buildSocialMetadata({
-    locale,
-    title,
-    description,
-    noIndex: true,
-    path,
-  });
+  const brandedTitle = formatPageTitle(title);
+
+  return {
+    ...buildSocialMetadata({
+      locale,
+      title: brandedTitle,
+      description,
+      noIndex: true,
+      path,
+    }),
+    title: {
+      absolute: brandedTitle,
+    },
+  };
 }
 
 export function buildNotFoundMetadata(locale: Locale): Metadata {

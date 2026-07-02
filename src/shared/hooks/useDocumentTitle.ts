@@ -22,15 +22,9 @@ export function useDocumentTitle(pageTitle: string): void {
 
     apply();
 
-    const titleElement = document.querySelector("title");
-
-    if (!titleElement) {
-      return;
-    }
-
     const observer = new MutationObserver(apply);
 
-    observer.observe(titleElement, {
+    observer.observe(document.head, {
       characterData: true,
       childList: true,
       subtree: true,
