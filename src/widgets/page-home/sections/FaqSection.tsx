@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 
+import { HOME_FAQ_ITEMS } from "@/shared/lib/home-faq";
 import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
@@ -9,19 +10,9 @@ import { HeroHandUnderline } from "../ui/HeroHandUnderline";
 import { RevealSwap } from "../ui/RevealSwap";
 import { useRevealOnceOnIntersect } from "../useRevealOnceOnIntersect";
 
-const FAQ_ITEMS = [
-  ["homeFaqQ1", "homeFaqA1"],
-  ["homeFaqQ2", "homeFaqA2"],
-  ["homeFaqQ3", "homeFaqA3"],
-  ["homeFaqQ4", "homeFaqA4"],
-  ["homeFaqQ5", "homeFaqA5"],
-  ["homeFaqQ6", "homeFaqA6"],
-  ["homeFaqQ7", "homeFaqA7"],
-] as const;
-
 type FaqItemProps = {
-  readonly answerKey: (typeof FAQ_ITEMS)[number][1];
-  readonly questionKey: (typeof FAQ_ITEMS)[number][0];
+  readonly answerKey: (typeof HOME_FAQ_ITEMS)[number][1];
+  readonly questionKey: (typeof HOME_FAQ_ITEMS)[number][0];
 };
 
 const FaqItem = ({ questionKey, answerKey }: FaqItemProps) => {
@@ -81,7 +72,7 @@ export const FaqSection = () => {
           </p>
           <div
             aria-hidden
-            className={`pointer-events-none absolute right-0 top-full z-10 mt-3 h-12 w-12 translate-x-6 -translate-y-10 transition-opacity duration-300 max-sm:right-2 max-sm:mt-1 max-sm:translate-x-[-8px] max-sm:-translate-y-[264px] sm:translate-x-10 sm:-translate-y-12 md:translate-x-[80px] md:-translate-y-[80px] sm:h-14 sm:w-14 lg:mt-4 lg:h-[77px] lg:w-[77px] ${faqExplosionDecorVisible ? "opacity-100" : "opacity-0"}`}
+            className={`pointer-events-none absolute right-0 top-full z-10 mt-3 h-12 w-12 translate-x-6 -translate-y-10 transition-opacity duration-300 max-sm:right-2 max-sm:mt-1 max-sm:translate-x-[-8px] max-sm:translate-y-[-264px] sm:translate-x-10 sm:-translate-y-12 md:translate-x-[80px] md:translate-y-[-80px] sm:h-14 sm:w-14 lg:mt-4 lg:h-[77px] lg:w-[77px] ${faqExplosionDecorVisible ? "opacity-100" : "opacity-0"}`}
           >
             <RevealSwap fallback={<div className="h-full w-full" />} visible={faqExplosionDecorVisible}>
               <div className="h-full w-full origin-top-right will-change-transform lg:scale-[1.38]">
@@ -114,7 +105,7 @@ export const FaqSection = () => {
         </div>
       </div>
       <div className="space-y-4 pt-14 sm:pt-16 lg:pt-28">
-        {FAQ_ITEMS.map(([questionKey, answerKey]) => (
+        {HOME_FAQ_ITEMS.map(([questionKey, answerKey]) => (
           <FaqItem answerKey={answerKey} key={questionKey} questionKey={questionKey} />
         ))}
       </div>
