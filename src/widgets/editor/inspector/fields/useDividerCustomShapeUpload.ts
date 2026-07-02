@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from "react";
 
 import { uploadUserImage } from "@/shared/api/client";
 import { type DividerCustomShapeSource } from "@/shared/lib/divider-shapes/custom-shape";
+import { dividerShapeSvgAspectRatio } from "@/shared/lib/divider-shapes/tint-shape-svg";
 import { useLocale } from "@/shared/lib/i18n";
 import { looksLikeSvgFromBlob } from "@/shared/lib/looks-like-svg";
 
@@ -55,9 +56,11 @@ export function useDividerCustomShapeUpload({ onBlur, onCustomShapeChange, user 
       setIsUploading(true);
 
       try {
+        const svgText = await file.text();
+        const aspectRatio = dividerShapeSvgAspectRatio(svgText);
         const uploaded = await uploadUserImage(file);
 
-        onCustomShapeChange({ kind: "user", userImageId: uploaded.id });
+        onCustomShapeChange({ aspectRatio, kind: "user", userImageId: uploaded.id });
         onBlur?.();
       } catch {
         setUploadError(t("dividerCustomShapeUploadError"));

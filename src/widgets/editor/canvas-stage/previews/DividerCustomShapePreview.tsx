@@ -66,7 +66,7 @@ export const DividerCustomShapePreview = ({ element, isAuthenticated }: DividerC
 
         const tinted = tintDividerShapeSvg(svg, color, opacity);
 
-        setMarkup(scaleTintedDividerShapeSvg(tinted, w, h));
+        setMarkup(scaleTintedDividerShapeSvg(tinted, w, h, 0, 0, { useRelativeSize: true }));
       })
       .catch(() => {
         if (!cancelled) {

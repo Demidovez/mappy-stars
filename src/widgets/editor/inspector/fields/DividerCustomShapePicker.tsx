@@ -5,8 +5,6 @@ import { useCallback } from "react";
 
 import { DIVIDER_BUILTIN_SHAPES, type DividerBuiltinShapeId } from "@/shared/lib/divider-shapes/catalog";
 import { coerceDividerCustomShape, type DividerCustomShapeSource } from "@/shared/lib/divider-shapes/custom-shape";
-import { DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON } from "@/shared/lib/export-credit-pricing";
-import { applyTemplate } from "@/shared/lib/format-marketing-pricing";
 import { useLocale } from "@/shared/lib/i18n";
 import { PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
 
@@ -87,12 +85,6 @@ export const DividerCustomShapePicker = ({
         </PrimaryButton>
 
         {hasUserShape ? <p className="text-xs text-muted-foreground">{t("dividerCustomShapeUploadSelected")}</p> : null}
-
-        <p className="text-xs text-muted-foreground">
-          {applyTemplate(t("dividerCustomShapeExportNote"), {
-            count: String(DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON),
-          })}
-        </p>
 
         {uploadError ? <p className="text-xs text-destructive">{uploadError}</p> : null}
 

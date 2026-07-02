@@ -14,6 +14,7 @@ type SelectFieldProps = {
 export const SelectField = ({ value, onChange, options, onBlur }: SelectFieldProps) => {
   const dropdownId = useId();
   const { onOpenChange: onDropdownOpenChange, open } = useInspectorDropdownSession(dropdownId);
+  const selectedCreditAddon = options.find((option) => option.value === value)?.creditAddon;
 
   const handleOpenChange = useCallback(
     (nextOpen: boolean) => {
@@ -29,7 +30,12 @@ export const SelectField = ({ value, onChange, options, onBlur }: SelectFieldPro
   return (
     <Select onOpenChange={handleOpenChange} onValueChange={onChange} open={open} value={value}>
       <SelectTrigger className="w-full">
-        <SelectValue />
+        <SelectValue className="min-w-0 flex-1 truncate" />
+        {selectedCreditAddon ? (
+          <span className="ml-auto flex shrink-0 items-center">
+            <MenuItemCreditAddon amount={selectedCreditAddon} />
+          </span>
+        ) : null}
       </SelectTrigger>
       <SelectContent>
         {options.map((option) => (

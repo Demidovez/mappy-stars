@@ -2,8 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { type DividerBuiltinShapeId, dividerBuiltinShapePublicPath } from "@/shared/lib/divider-shapes/catalog";
-import { tintDividerShapeSvg } from "@/shared/lib/divider-shapes/tint-shape-svg";
+import {
+  type DividerBuiltinShapeId,
+  dividerBuiltinShapePublicPath,
+  findDividerBuiltinShape,
+} from "@/shared/lib/divider-shapes/catalog";
+import { scaleTintedDividerShapeSvg, tintDividerShapeSvg } from "@/shared/lib/divider-shapes/tint-shape-svg";
 import { cn } from "@/shared/lib/utils";
 
 type DividerBuiltinShapeThumbProps = {
@@ -26,6 +30,7 @@ export const DividerBuiltinShapeThumb = ({
   opacity,
 }: DividerBuiltinShapeThumbProps) => {
   const [previewMarkup, setPreviewMarkup] = useState<null | string>(null);
+  const thumbAspectRatio = findDividerBuiltinShape(builtinId)?.aspectRatio ?? 2;
 
   const handleSelect = useCallback(() => {
     onSelect(builtinId);
@@ -41,7 +46,9 @@ export const DividerBuiltinShapeThumb = ({
           return;
         }
 
-        setPreviewMarkup(tintDividerShapeSvg(svg, color, opacity));
+        const tinted = tintDividerShapeSvg(svg, color, opacity);
+
+        setPreviewMarkup(scaleTintedDividerShapeSvg(tinted, 1, 1, 0, 0, { useRelativeSize: true }));
       })
       .catch(() => {
         if (!cancelled) {
@@ -59,10 +66,11 @@ export const DividerBuiltinShapeThumb = ({
       aria-label={label}
       aria-pressed={isSelected}
       className={cn(
-        "flex aspect-2/1 w-full flex-col overflow-hidden rounded-xl border bg-muted/20 transition-colors",
+        "flex w-full flex-col overflow-hidden rounded-xl border bg-muted/20 transition-colors",
         isSelected ? "border-primary ring-2 ring-primary/20" : "border-border hover:border-primary/40",
       )}
       onClick={handleSelect}
+      style={{ aspectRatio: thumbAspectRatio }}
       type="button"
     >
       {previewMarkup ? (

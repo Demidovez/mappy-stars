@@ -17,6 +17,7 @@ export const SelectFieldMixed = ({ value, mixedLabel, onChange, options }: Selec
   const dropdownId = useId();
   const { onOpenChange, open } = useInspectorDropdownSession(dropdownId);
   const selectValue = value ?? INSPECTOR_SELECT_MIXED;
+  const selectedCreditAddon = value ? options.find((option) => option.value === value)?.creditAddon : undefined;
 
   const handleValueChange = useCallback(
     (next: string) => {
@@ -32,7 +33,12 @@ export const SelectFieldMixed = ({ value, mixedLabel, onChange, options }: Selec
   return (
     <Select onOpenChange={onOpenChange} onValueChange={handleValueChange} open={open} value={selectValue}>
       <SelectTrigger className="w-full">
-        <SelectValue />
+        <SelectValue className="min-w-0 flex-1 truncate" />
+        {selectedCreditAddon ? (
+          <span className="ml-auto flex shrink-0 items-center">
+            <MenuItemCreditAddon amount={selectedCreditAddon} />
+          </span>
+        ) : null}
       </SelectTrigger>
       <SelectContent>
         {value === null ? <SelectItem value={INSPECTOR_SELECT_MIXED}>{mixedLabel}</SelectItem> : null}

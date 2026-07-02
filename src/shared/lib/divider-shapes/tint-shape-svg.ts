@@ -37,28 +37,158 @@ export function tintDividerShapeSvg(svg: string, color: string, opacityPercent: 
   return applyRootOpacity(tinted, opacity);
 }
 
+function readSvgLengthAttr(attrs: string, name: "height" | "width"): null | number {
+  const match =
+    attrs.match(new RegExp(`\\b${name}\\s*=\\s*"([^"]+)"`, "i")) ??
+    attrs.match(new RegExp(`\\b${name}\\s*=\\s*'([^']+)'`, "i"));
+
+  if (!match) {
+    return null;
+  }
+
+  const raw = match[1]?.trim() ?? "";
+
+  if (!raw) {
+    return null;
+  }
+
+  const parsed = Number.parseFloat(raw.replace(/[a-z%]+$/i, ""));
+
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
+export function parseDividerShapeSvgViewBox(svg: string): string {
+  const openingTagMatch = svg.match(/<svg\b([^>]*)>/i);
+
+  if (!openingTagMatch) {
+    return "0 0 1 1";
+  }
+
+  const attrs = openingTagMatch[1] ?? "";
+
+  if (!attrs) {
+    return "0 0 1 1";
+  }
+
+  const viewBoxMatch = attrs.match(/\bviewBox\s*=\s*"([^"]+)"/i) ?? attrs.match(/\bviewBox\s*=\s*'([^']+)'/i);
+
+  if (viewBoxMatch?.[1]) {
+    return viewBoxMatch[1].trim();
+  }
+
+  const width = readSvgLengthAttr(attrs, "width");
+  const height = readSvgLengthAttr(attrs, "height");
+
+  if (width !== null && height !== null) {
+    return `0 0 ${width} ${height}`;
+  }
+
+  return "0 0 1 1";
+}
+
+function aspectRatioFromViewBox(viewBox: string): null | number {
+  const parts = viewBox
+    .split(/[\s,]+/)
+    .map((part) => Number.parseFloat(part))
+    .filter((value) => Number.isFinite(value));
+
+  if (parts.length !== 4) {
+    return null;
+  }
+
+  const viewWidth = parts[2];
+  const viewHeight = parts[3];
+
+  if (viewWidth === undefined || viewHeight === undefined || viewWidth <= 0 || viewHeight <= 0) {
+    return null;
+  }
+
+  return viewWidth / viewHeight;
+}
+
+export function dividerShapeSvgAspectRatio(svg: string): number {
+  return aspectRatioFromViewBox(parseDividerShapeSvgViewBox(svg)) ?? 2;
+}
+
+function parseRenderableViewBoxRect(parts: number[]): null | { height: number; width: number; x: number; y: number } {
+  if (parts.length !== 4) {
+    return null;
+  }
+
+  const x = parts[0];
+  const y = parts[1];
+  const width = parts[2];
+  const height = parts[3];
+
+  if (x === undefined || y === undefined) {
+    return null;
+  }
+
+  if (width === undefined || height === undefined) {
+    return null;
+  }
+
+  if (width <= 0 || height <= 0) {
+    return null;
+  }
+
+  return { height, width, x, y };
+}
+
+/** Extra vertical padding at render time for potrace-style SVGs whose ink bleeds past the declared viewBox. */
+function renderViewBoxForDividerShape(svg: string): string {
+  const viewBox = parseDividerShapeSvgViewBox(svg);
+
+  const parts = viewBox
+    .split(/[\s,]+/)
+    .map((part) => Number.parseFloat(part))
+    .filter((value) => Number.isFinite(value));
+
+  const rect = parseRenderableViewBoxRect(parts);
+
+  if (!rect) {
+    return viewBox;
+  }
+
+  const padY = rect.height * 0.0625;
+
+  return `${rect.x} ${rect.y - padY} ${rect.width} ${rect.height + 2 * padY}`;
+}
+
+function stripDividerShapeSvgRoot(svg: string): string {
+  return svg
+    .trim()
+    .replace(/^[\s\S]*?<svg\b[^>]*>/i, "")
+    .replace(/<\/svg>\s*$/i, "");
+}
+
+type ScaleTintedDividerShapeSvgOptions = {
+  useRelativeSize?: boolean;
+};
+
 export function scaleTintedDividerShapeSvg(
   tintedSvg: string,
   width: number,
   height: number,
   offsetX = 0,
   offsetY = 0,
+  options?: ScaleTintedDividerShapeSvgOptions,
 ): string {
-  const inner = tintedSvg.replace(/^<svg[^>]*>/i, "").replace(/<\/svg>\s*$/i, "");
+  const viewBox = renderViewBoxForDividerShape(tintedSvg);
+  const inner = stripDividerShapeSvgRoot(tintedSvg);
+  const sizeAttrs = options?.useRelativeSize ? 'width="100%" height="100%"' : `width="${width}" height="${height}"`;
 
   return `
     <svg
+      xmlns="http://www.w3.org/2000/svg"
       x="${offsetX}"
       y="${offsetY}"
-      width="${width}"
-      height="${height}"
-      viewBox="0 0 ${width} ${height}"
-      preserveAspectRatio="none"
+      ${sizeAttrs}
+      viewBox="${viewBox}"
+      preserveAspectRatio="xMidYMid meet"
       overflow="visible"
     >
-      <svg width="100%" height="100%" preserveAspectRatio="none">
-        ${inner}
-      </svg>
+      ${inner}
     </svg>
   `.trim();
 }

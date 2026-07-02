@@ -34,6 +34,10 @@ export function coerceDividerType(value: unknown): DividerType {
   return isDividerType(value) ? value : "solid";
 }
 
+export function isDividerCustomShapeType(type: unknown): boolean {
+  return coerceDividerType(type) === "custom-shape";
+}
+
 export function buildDividerRenderSpec(
   dividerType: DividerType,
   w: number,
