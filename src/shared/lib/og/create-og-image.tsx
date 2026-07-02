@@ -2,16 +2,11 @@ import { ImageResponse } from "next/og";
 
 import { CONSTELLATION_3_DATA_URI } from "@/shared/lib/og/constellation-data-uris";
 import { HAPPY_MOMENT_DATA_URI } from "@/shared/lib/og/happy-moment-data-uri";
+import { OG_IMAGE_SIZE } from "@/shared/lib/og/og-image-constants";
 import { type OgImageContent } from "@/shared/lib/og/og-image-content";
 
-export { buildOgImageContent, getOgImageContent, type OgImageContent } from "@/shared/lib/og/og-image-content";
-
-export const OG_IMAGE_SIZE = {
-  width: 1200,
-  height: 630,
-} as const;
-
-export const OG_IMAGE_CONTENT_TYPE = "image/png";
+export { OG_IMAGE_CONTENT_TYPE, OG_IMAGE_SIZE } from "@/shared/lib/og/og-image-constants";
+export { buildOgImageContent, type OgImageContent } from "@/shared/lib/og/og-image-content";
 
 const CREAM = "#f7f6f4";
 const BRAND_COLOR = "#00373e";

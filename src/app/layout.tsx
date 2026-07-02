@@ -1,8 +1,13 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 import { AuthProvider } from "@/entities/user";
-import { LOCALE_PREFERENCE_KEY, parseLocalePreferenceValue } from "@/shared/lib/i18n/locale-preference";
-import { buildRootMetadata, resolveRequestLocale } from "@/shared/lib/site-metadata";
+import {
+  LOCALE_PREFERENCE_KEY,
+  parseLocalePreferenceValue,
+  resolveMetadataLocale,
+} from "@/shared/lib/i18n/locale-preference";
+import { buildRootMetadata } from "@/shared/lib/site-metadata";
+import { resolveRequestMetadataLocale } from "@/shared/lib/site-metadata.server";
 import { JsonLd, Providers, UmamiAnalytics } from "@/shared/ui";
 import { AuthModalProvider } from "@/widgets/auth-modal";
 import { MarketingHeaderCompactBootstrap } from "@/widgets/header/MarketingHeaderCompactBootstrap";
@@ -18,17 +23,22 @@ export const viewport: Viewport = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const cookieStore = await cookies();
-  const locale = resolveRequestLocale(cookieStore.get(LOCALE_PREFERENCE_KEY)?.value, parseLocalePreferenceValue);
+  const locale = await resolveRequestMetadataLocale();
 
   return buildRootMetadata(locale);
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const cookieStore = await cookies();
+  const headerStore = await headers();
   const fromCookie = parseLocalePreferenceValue(cookieStore.get(LOCALE_PREFERENCE_KEY)?.value);
   const cookiePresent = fromCookie !== null;
-  const initialLocale: Locale = fromCookie ?? "en";
+
+  const initialLocale: Locale =
+    fromCookie ??
+    resolveMetadataLocale({
+      acceptLanguage: headerStore.get("accept-language"),
+    });
 
   return (
     <html className="font-sans" data-marketing-header-compact="false" lang={initialLocale} suppressHydrationWarning>

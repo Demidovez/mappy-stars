@@ -1,5 +1,6 @@
 import { createOgImageResponse, OG_IMAGE_CONTENT_TYPE, OG_IMAGE_SIZE } from "@/shared/lib/og/create-og-image";
-import { buildOgImageContent, getOgImageContent } from "@/shared/lib/og/og-image-content";
+import { buildOgImageContent } from "@/shared/lib/og/og-image-content";
+import { getOgImageContent } from "@/shared/lib/og/og-image-content.server";
 
 export const size = OG_IMAGE_SIZE;
 export const contentType = OG_IMAGE_CONTENT_TYPE;
