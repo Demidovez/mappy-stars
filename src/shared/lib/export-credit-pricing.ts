@@ -1,3 +1,4 @@
+import { coerceDividerType } from "@/shared/lib/divider-type";
 import { POSTER_FORMAT_BASES, POSTER_PRESET_CUSTOM_ID, type PosterFormatBaseId } from "@/shared/lib/poster-print";
 
 export type ExportFormat = "pdf" | "png";
@@ -6,6 +7,8 @@ export type PosterSizePresetId = PosterFormatBaseId | typeof POSTER_PRESET_CUSTO
 
 /** Minimum credits debited for a poster export (PNG, A4/A5). */
 export const EXPORT_BASE_CREDIT_COST = 200;
+
+export const DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON = 20;
 
 export const EXPORT_FORMAT_ADDONS: Record<ExportFormat, number> = {
   png: 0,
@@ -40,13 +43,41 @@ export function getExportFormatAddon(format: ExportFormat): number {
   return EXPORT_FORMAT_ADDONS[format];
 }
 
-export function getExportBaseCreditCost(posterSizePresetId: PosterSizePresetId): number {
-  return EXPORT_BASE_CREDIT_COST + getExportPosterSizeAddon(posterSizePresetId);
+export function projectUsesDividerCustomShape(elements: ReadonlyArray<{ config: unknown; type: string }>): boolean {
+  return elements.some((element) => {
+    if (element.type !== "divider") {
+      return false;
+    }
+
+    const config =
+      element.config && typeof element.config === "object" ? (element.config as Record<string, unknown>) : {};
+
+    return coerceDividerType(config.type) === "custom-shape";
+  });
+}
+
+export function getDividerCustomShapeExportAddon(usesCustomShape: boolean): number {
+  return usesCustomShape ? DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON : 0;
+}
+
+export function getExportBaseCreditCost(
+  posterSizePresetId: PosterSizePresetId,
+  usesDividerCustomShape = false,
+): number {
+  return (
+    EXPORT_BASE_CREDIT_COST +
+    getExportPosterSizeAddon(posterSizePresetId) +
+    getDividerCustomShapeExportAddon(usesDividerCustomShape)
+  );
 }
 
 export function calculateExportCreditCost(params: {
   format: ExportFormat;
   posterSizePresetId: PosterSizePresetId;
+  usesDividerCustomShape?: boolean;
 }): number {
-  return getExportBaseCreditCost(params.posterSizePresetId) + getExportFormatAddon(params.format);
+  return (
+    getExportBaseCreditCost(params.posterSizePresetId, params.usesDividerCustomShape ?? false) +
+    getExportFormatAddon(params.format)
+  );
 }

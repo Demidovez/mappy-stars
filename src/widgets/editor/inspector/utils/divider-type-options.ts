@@ -9,6 +9,7 @@ export const DIVIDER_TYPE_LABEL_KEYS: Record<DividerType, TranslationKey> = {
   dotted: "dividerLineDotted",
   "dash-dot": "dividerLineDashDot",
   double: "dividerLineDouble",
+  "custom-shape": "dividerLineCustomShape",
 };
 
 export const DIVIDER_TYPE_OPTIONS = DIVIDER_TYPES.map((value) => ({

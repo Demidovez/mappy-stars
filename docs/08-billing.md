@@ -26,7 +26,7 @@ Plan and top-up pricing in `credits-config.ts`, exposed via `GET /api/billing/me
 | Top-up unit     | $4    | 1000 per pack (1–100 packs) |
 | Export (base)   | —     | 200 (A4/A5 PNG) + add-ons   |
 
-Export add-ons (credits): PDF +30; poster size A3 +10, A2 +20, A1 +30, A0 +40, Custom +50.
+Export add-ons (credits): PDF +30; poster size A3 +10, A2 +20, A1 +30, A0 +40, Custom +50; custom-shape divider +20 (once per project export).
 
 ## Endpoints
 

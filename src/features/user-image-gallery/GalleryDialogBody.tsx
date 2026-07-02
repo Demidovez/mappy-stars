@@ -14,8 +14,10 @@ import type { UserImageSummary } from "@/shared/api/types";
 import type { GalleryListSortOption } from "@/shared/lib/gallery-list-view";
 
 type GalleryDialogBodyProps = {
+  availableTypes: string[];
   cardLabels: GalleryCardLabels;
   emptyLabel: string;
+  enabledTypes: ReadonlySet<string>;
   isEmpty: boolean;
   listLoading: boolean;
   previewById: Record<string, string>;
@@ -29,17 +31,23 @@ type GalleryDialogBodyProps = {
     noResultsLabel: string;
     searchPlaceholder: string;
     sortLabel: string;
+    typeFilterAriaLabel: string;
   };
   visibleItems: UserImageSummary[];
+  allowedTypeExtensions?: readonly string[];
   onDelete: (image: UserImageSummary) => void;
   onOpenChange: (open: boolean) => void;
   onRename: (image: UserImageSummary) => void;
   onSearchQueryChange: (query: string) => void;
   onSortOptionChange: (sort: GalleryListSortOption) => void;
+  onToggleType: (extension: string, enabled: boolean) => void;
   onSelectImage?: (imageId: string) => void;
 };
 
 export const GalleryDialogBody = ({
+  allowedTypeExtensions,
+  availableTypes,
+  enabledTypes,
   isEmpty,
   listLoading,
   showToolbar,
@@ -59,21 +67,27 @@ export const GalleryDialogBody = ({
   onOpenChange,
   onRename,
   onSelectImage,
+  onToggleType,
 }: GalleryDialogBodyProps) => {
   return (
     <>
       {showToolbar ? (
         <div className="shrink-0 px-8 py-3 sm:px-10">
           <GalleryToolbar
+            allowedTypeExtensions={allowedTypeExtensions}
+            availableTypes={availableTypes}
+            enabledTypes={enabledTypes}
             noResultsLabel={toolbarLabels.noResultsLabel}
             onSearchQueryChange={onSearchQueryChange}
             onSortOptionChange={onSortOptionChange}
+            onToggleType={onToggleType}
             searchPlaceholder={toolbarLabels.searchPlaceholder}
             searchQuery={searchQuery}
             showNoResults={showNoResults}
             sortLabel={toolbarLabels.sortLabel}
             sortOption={sortOption}
             sortOptions={sortOptions}
+            typeFilterAriaLabel={toolbarLabels.typeFilterAriaLabel}
           />
         </div>
       ) : listLoading ? (
@@ -113,6 +127,7 @@ export const GalleryDialogBody = ({
                       previewLoading={Boolean(previewLoadingIds[img.id])}
                       previewSrc={previewById[img.id]}
                       renameLabel={cardLabels.renameLabel}
+                      selectLabel={cardLabels.selectLabel}
                     />
                   ))}
                 </div>

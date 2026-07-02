@@ -18,10 +18,40 @@ const MIME_TO_EXT: Record<string, string> = {
   "image/svg+xml": "svg",
 };
 
-function extensionLabel(mimeType: string): string {
+const GALLERY_TYPE_DISPLAY_ORDER = ["svg", "gif", "jpg", "png", "webp"] as const;
+
+export function galleryImageExtension(mimeType: string): string {
   const ext = MIME_TO_EXT[mimeType] ?? mimeType.split("/").pop();
 
+  return ext ?? "";
+}
+
+function extensionLabel(mimeType: string): string {
+  const ext = galleryImageExtension(mimeType);
+
   return ext ? `.${ext}` : "";
+}
+
+export function collectGalleryImageTypes(images: UserImageSummary[]): string[] {
+  const types = new Set(images.map((image) => galleryImageExtension(image.mimeType)).filter(Boolean));
+  const ordered = GALLERY_TYPE_DISPLAY_ORDER.filter((ext) => types.has(ext));
+
+  const rest = [...types]
+    .filter((ext) => !GALLERY_TYPE_DISPLAY_ORDER.includes(ext as (typeof GALLERY_TYPE_DISPLAY_ORDER)[number]))
+    .sort((left, right) => left.localeCompare(right));
+
+  return [...ordered, ...rest];
+}
+
+export function filterGalleryImagesByTypes(
+  images: UserImageSummary[],
+  enabledTypes: ReadonlySet<string>,
+): UserImageSummary[] {
+  if (enabledTypes.size === 0) {
+    return images;
+  }
+
+  return images.filter((image) => enabledTypes.has(galleryImageExtension(image.mimeType)));
 }
 
 export function filterGalleryImagesByQuery(images: UserImageSummary[], query: string): UserImageSummary[] {

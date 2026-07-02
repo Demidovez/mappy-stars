@@ -1,6 +1,8 @@
 import { type ChangeEvent, type KeyboardEvent, useCallback, useMemo } from "react";
 
 import { normalizeStarMapConfig, patchStarMapDimensionsForResize } from "@/shared/api";
+import { coerceDividerCustomShape, dividerSizeForCustomShapeWidth } from "@/shared/lib/divider-shapes/custom-shape";
+import { isDividerCustomShapeType } from "@/shared/lib/divider-type";
 import {
   elementCenterOffsetXFromPoster,
   elementCenterOffsetYFromPoster,
@@ -12,7 +14,7 @@ import { CmBackedPosterPxInput, Input as ShadcnInput } from "@/shared/ui";
 
 import { Field } from "./ui/Field";
 
-import type { EditorElement, StarMapElement } from "@/entities/project";
+import type { DividerElement, EditorElement, StarMapElement } from "@/entities/project";
 
 type InspectorMultiLayoutFieldsProps = {
   elements: EditorElement[];
@@ -64,6 +66,11 @@ const useInspectorMultiLayoutFieldGroups = ({
   const allSelectedAreCircleStarMaps =
     layerType === "star-map" &&
     (elements as StarMapElement[]).every((e) => normalizeStarMapConfig(e.config).shape === "circle");
+
+  const allSelectedAreCustomShapeDividers =
+    layerType === "divider" && (elements as DividerElement[]).every((e) => isDividerCustomShapeType(e.config.type));
+
+  const heightLocked = allSelectedAreCircleStarMaps || allSelectedAreCustomShapeDividers;
 
   const handlePositionXChange = useCallback(
     (dxPx: number) => {
@@ -140,6 +147,17 @@ const useInspectorMultiLayoutFieldGroups = ({
             ),
           );
         }
+      } else if (layerType === "divider") {
+        for (const el of elements as DividerElement[]) {
+          if (isDividerCustomShapeType(el.config.type)) {
+            onElementChange(
+              el.id,
+              dividerSizeForCustomShapeWidth(next, coerceDividerCustomShape(el.config.customShape)),
+            );
+          } else {
+            onElementChange(el.id, { width: next });
+          }
+        }
       } else {
         patchAllLayout({ width: next });
       }
@@ -167,6 +185,17 @@ const useInspectorMultiLayoutFieldGroups = ({
                 ),
               );
             }
+          } else if (layerType === "divider") {
+            for (const el of elements as DividerElement[]) {
+              if (isDividerCustomShapeType(el.config.type)) {
+                onElementChange(
+                  el.id,
+                  dividerSizeForCustomShapeWidth(next, coerceDividerCustomShape(el.config.customShape)),
+                );
+              } else {
+                onElementChange(el.id, { width: next });
+              }
+            }
           } else {
             patchAllLayout({ width: next });
           }
@@ -178,7 +207,11 @@ const useInspectorMultiLayoutFieldGroups = ({
 
   const handleHeightChange = useCallback(
     (nh: number) => {
-      if (layerType === "star-map" && !allSelectedAreCircleStarMaps) {
+      if (heightLocked) {
+        return;
+      }
+
+      if (layerType === "star-map") {
         for (const el of elements as StarMapElement[]) {
           onElementChange(el.id, patchStarMapDimensionsForResize(el, el.width, nh));
         }
@@ -186,12 +219,12 @@ const useInspectorMultiLayoutFieldGroups = ({
         patchAllLayout({ height: nh });
       }
     },
-    [allSelectedAreCircleStarMaps, elements, layerType, onElementChange, patchAllLayout],
+    [elements, heightLocked, layerType, onElementChange, patchAllLayout],
   );
 
   const handleHeightKeyDown = useCallback(
     (event: KeyboardEvent<HTMLInputElement>) => {
-      if (allSelectedAreCircleStarMaps || hU === null) {
+      if (heightLocked || hU === null) {
         return;
       }
 
@@ -208,7 +241,7 @@ const useInspectorMultiLayoutFieldGroups = ({
         },
       });
     },
-    [allSelectedAreCircleStarMaps, elements, hU, layerType, onElementChange, patchAllLayout],
+    [heightLocked, elements, hU, layerType, onElementChange, patchAllLayout],
   );
 
   const handleRotationChange = useCallback(
@@ -264,8 +297,8 @@ const useInspectorMultiLayoutFieldGroups = ({
           </Field>
           <Field label={t("height")}>
             <CmBackedPosterPxInput
-              aria-disabled={allSelectedAreCircleStarMaps}
-              disabled={allSelectedAreCircleStarMaps}
+              aria-disabled={heightLocked}
+              disabled={heightLocked}
               mixedPlaceholder={hU === null ? t("inspectorMixedValues") : undefined}
               onKeyDown={handleHeightKeyDown}
               onPxChange={handleHeightChange}
@@ -276,7 +309,7 @@ const useInspectorMultiLayoutFieldGroups = ({
       ),
     }),
     [
-      allSelectedAreCircleStarMaps,
+      heightLocked,
       centerXU,
       centerYU,
       hU,

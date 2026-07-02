@@ -11,6 +11,8 @@ import {
   patchStarMapDimensionsForFreeResizeAnchorTopLeft,
   patchStarMapDimensionsForResize,
 } from "@/shared/api";
+import { coerceDividerCustomShape, dividerCustomShapeAspectRatio } from "@/shared/lib/divider-shapes/custom-shape";
+import { coerceDividerType } from "@/shared/lib/divider-type";
 
 import { type ResizeMetrics, type StarMapResizeGesture } from "./types";
 
@@ -75,8 +77,25 @@ function computeDividerResizePatch(
   g: StarMapResizeGesture,
   m: ResizeMetrics,
 ): Partial<EditorElement> {
+  const isCustomShape = coerceDividerType(el.config.type) === "custom-shape";
+
   let nextW: number;
   let nextH: number;
+
+  if (isCustomShape) {
+    const aspectRatio = dividerCustomShapeAspectRatio(coerceDividerCustomShape(el.config.customShape));
+
+    ({ nextW, nextH } = computeProportionalResizeDimensions(
+      g.startWidth,
+      g.startWidth / aspectRatio,
+      m.dw,
+      m.dh,
+      DIVIDER_CANVAS_RESIZE_MIN_WIDTH_PX,
+      m.maxDim,
+    ));
+
+    return patchDividerDimensionsResizeFromCenter(el, nextW, nextH);
+  }
 
   if (m.lockAspect) {
     ({ nextW, nextH } = computeProportionalResizeDimensions(

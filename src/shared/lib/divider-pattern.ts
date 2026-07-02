@@ -33,6 +33,7 @@ export const DIVIDER_PATTERN_FIELDS_BY_TYPE: Record<DividerType, DividerPatternF
   dotted: ["gap"],
   "dash-dot": ["dashLength", "gap", "dotSize"],
   double: ["lineWeight", "lineGap"],
+  "custom-shape": [],
 };
 
 export const DIVIDER_PATTERN_FIELD_LIMITS: Record<

@@ -12,7 +12,7 @@ import { FALLBACK, rgbToHexDigits } from "../utils/color-input-utils";
 
 import { ColorPickerPopover } from "./ColorPickerPopover";
 import { Input } from "./shadcn/input";
-import { Slider } from "./shadcn/slider";
+import { SliderField } from "./SliderField";
 
 export interface ColorInputProps {
   value: string;
@@ -279,21 +279,17 @@ export const ColorInput = ({
       {typeof document !== "undefined" && pickerPanel ? createPortal(pickerPanel, document.body) : null}
 
       {!hideOpacity ? (
-        <div className="flex flex-col gap-1.5 pb-1.5">
-          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-            <span>{t("colorOpacityPercent")}</span>
-            <span className="tabular-nums">{opacityPercent}%</span>
-          </div>
-          <Slider
-            aria-label={t("colorOpacityPercent")}
-            disabled={disabled}
-            max={100}
-            min={0}
-            onValueChange={handleOpacityChange}
-            step={1}
-            value={[opacityPercent]}
-          />
-        </div>
+        <SliderField
+          aria-label={t("colorOpacityPercent")}
+          disabled={disabled}
+          label={t("colorOpacityPercent")}
+          max={100}
+          min={0}
+          onValueChange={handleOpacityChange}
+          step={1}
+          value={[opacityPercent]}
+          valueLabel={`${opacityPercent}%`}
+        />
       ) : null}
     </div>
   );

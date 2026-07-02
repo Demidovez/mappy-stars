@@ -45,13 +45,17 @@ const InspectorMultiNonImageFields = ({
   layerType,
   mixedHint,
   onConfigChange,
+  onElementChange,
   sameType,
+  user,
 }: {
   elements: EditorElement[];
   layerType: EditorElement["type"] | undefined;
   mixedHint: string;
   sameType: boolean;
+  user: ApiUser | null;
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
+  onElementChange: (elementId: string, patch: Partial<EditorElement>) => void;
 }) => {
   if (!sameType) {
     return <p className="text-sm text-muted-foreground">{mixedHint}</p>;
@@ -63,7 +67,14 @@ const InspectorMultiNonImageFields = ({
     case "date":
       return <DateFieldsMulti elements={elements as DateElement[]} onConfigChange={onConfigChange} />;
     case "divider":
-      return <DividerFieldsMulti elements={elements as DividerElement[]} onConfigChange={onConfigChange} />;
+      return (
+        <DividerFieldsMulti
+          elements={elements as DividerElement[]}
+          onConfigChange={onConfigChange}
+          onElementChange={onElementChange}
+          user={user}
+        />
+      );
     case "text":
       return <TextFieldsMulti elements={elements as TextElement[]} onConfigChange={onConfigChange} />;
     case "coordinates":
@@ -127,7 +138,9 @@ export const InspectorMultiSelectionBlock = ({
             layerType={layerType}
             mixedHint={t("inspectorMultiMixedTypesHint")}
             onConfigChange={onConfigChange}
+            onElementChange={onElementChange}
             sameType={sameType}
+            user={user}
           />
         </InspectorSectionCard>
       ) : null}

@@ -1,6 +1,7 @@
 import { type PointerEvent as ReactPointerEvent, useCallback } from "react";
 
 import { type EditorElement, type EditorProject } from "@/entities/project";
+import { coerceDividerType } from "@/shared/lib/divider-type";
 import { cn } from "@/shared/lib/utils";
 
 import { renderElementPreview } from "./previews/renderElementPreview";
@@ -43,6 +44,8 @@ export const CanvasElementLayer = ({
   const isLayerOrderHiddenGhost =
     layerOrderDragPreview && layerOrderDragActiveId === element.id && element.visible === false;
 
+  const isCustomShapeDivider = element.type === "divider" && coerceDividerType(element.config.type) === "custom-shape";
+  const allowOverflow = element.type === "star-map" || isCustomShapeDivider;
   const isNonInteractive = element.type === CANVAS_FRAME || isLayerOrderHiddenGhost;
   const elementCursorClass = layerElementCursorClass(dragState !== null, element, spaceHeld);
 
@@ -105,11 +108,11 @@ export const CanvasElementLayer = ({
         <div
           className={cn(
             "h-full w-full transition-none",
-            element.type === "star-map" ? "overflow-visible" : "overflow-hidden",
+            allowOverflow ? "overflow-visible" : "overflow-hidden",
             element.type === CANVAS_FRAME && "pointer-events-none",
           )}
           style={
-            element.type === "star-map"
+            allowOverflow
               ? undefined
               : posterOverflowMaskStyle(
                   effectiveScale,

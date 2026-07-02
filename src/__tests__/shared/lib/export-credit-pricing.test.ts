@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import {
   calculateExportCreditCost,
+  DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON,
   EXPORT_BASE_CREDIT_COST,
   getExportBaseCreditCost,
   getExportFormatAddon,
   getExportPosterSizeAddon,
   isPosterSizePresetId,
   normalizePosterSizePresetId,
+  projectUsesDividerCustomShape,
 } from "@/shared/lib/export-credit-pricing";
 
 describe("export-credit-pricing", () => {
@@ -26,6 +28,16 @@ describe("export-credit-pricing", () => {
     expect(getExportBaseCreditCost("a4")).toBe(200);
     expect(getExportBaseCreditCost("a3")).toBe(210);
     expect(getExportBaseCreditCost("custom")).toBe(250);
+    expect(getExportBaseCreditCost("a4", true)).toBe(200 + DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON);
+  });
+
+  it("adds custom shape divider addon when project uses it", () => {
+    const elements = [{ type: "divider", config: { type: "custom-shape" } }];
+
+    expect(projectUsesDividerCustomShape(elements)).toBe(true);
+    expect(calculateExportCreditCost({ format: "png", posterSizePresetId: "a4", usesDividerCustomShape: true })).toBe(
+      EXPORT_BASE_CREDIT_COST + DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON,
+    );
   });
 
   it("calculates total export cost for all format × size combinations", () => {

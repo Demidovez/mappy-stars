@@ -4,6 +4,12 @@ import { toast } from "sonner";
 import { type EditorAction, type EditorProject, type EditorState } from "@/entities/project";
 import { refreshProjectStarMapImage } from "@/shared/api";
 import { resolveApiErrorMessage } from "@/shared/lib/api-errors";
+import {
+  reconcileSelectedElementIdsAfterSave,
+  resolvePostSaveSync,
+  resolveProjectToPersist,
+  resolveSyncedProjectAfterSave,
+} from "@/shared/lib/editor-save-sync";
 import { type Locale } from "@/shared/lib/i18n/dictionaries";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 
@@ -20,6 +26,17 @@ type ProjectSaveParams = {
   t: (key: string) => string;
 };
 
+function enqueueSaveTask<T>(queueRef: RefObject<Promise<void>>, task: () => Promise<T>): Promise<T> {
+  const run = queueRef.current.then(task, task);
+
+  queueRef.current = run.then(
+    () => undefined,
+    () => undefined,
+  );
+
+  return run;
+}
+
 /**
  * The manual/flush save: persists the project, syncs the server copy back into the reducer,
  * fires the best-effort star-map raster refresh, and surfaces a retry toast on failure.
@@ -32,6 +49,8 @@ export function useProjectSave({ stateRef, sessionRef, dispatchRaw, save, locale
   const saveRef = useRef(save);
   const saveErrorToastIdRef = useRef<null | number>(null);
   const saveErrorToastSeqRef = useRef(0);
+  /** Serializes overlapping flushSave calls (autosave + export + retry). */
+  const saveQueueRef = useRef(Promise.resolve());
   /** After debounced circle star-map size edits, refresh SVG on server once editor state is persisted. */
   const pendingStarMapRasterRefreshRef = useRef(false);
 
@@ -48,38 +67,75 @@ export function useProjectSave({ stateRef, sessionRef, dispatchRaw, save, locale
     }
   }, []);
 
-  const flushSave = async (project: EditorProject, silent: boolean) => {
-    try {
-      const saved = await saveRef.current(project);
-      const selIds = stateRef.current.selectedElementIds;
-      const idSet = new Set(saved.config.elements.map((e) => e.id));
-      const restored = selIds.filter((id) => idSet.has(id));
+  const syncSavedProject = useCallback(
+    (persisted: EditorProject, saved: EditorProject) => {
+      const project = resolveSyncedProjectAfterSave(persisted, saved);
 
       dispatchRaw({
         type: "syncProjectFromServer",
-        project: saved,
-        selectedElementIds: restored,
+        project,
+        selectedElementIds: reconcileSelectedElementIdsAfterSave(project, stateRef.current.selectedElementIds),
       });
+    },
+    [dispatchRaw, stateRef],
+  );
 
-      if (pendingStarMapRasterRefreshRef.current) {
-        pendingStarMapRasterRefreshRef.current = false;
+  const maybeRefreshStarMapRaster = useCallback(
+    async (saved: EditorProject) => {
+      if (!pendingStarMapRasterRefreshRef.current) {
+        return;
+      }
 
-        if (sessionRef.current) {
-          try {
-            await refreshProjectStarMapImage(saved.id);
-          } catch {
-            /* best-effort: dimensions are already persisted */
-          }
+      pendingStarMapRasterRefreshRef.current = false;
+
+      if (!sessionRef.current) {
+        return;
+      }
+
+      try {
+        await refreshProjectStarMapImage(saved.id);
+      } catch {
+        /* best-effort: dimensions are already persisted */
+      }
+    },
+    [sessionRef],
+  );
+
+  const executeSaveLoop = useCallback(
+    async (requestedProject: EditorProject, silent: boolean): Promise<EditorProject> => {
+      let lastSaved = resolveProjectToPersist(requestedProject, stateRef.current.project);
+
+      while (stateRef.current.isDirty) {
+        const liveProject = stateRef.current.project;
+        const projectAtSaveStart = liveProject;
+        const projectToSave = resolveProjectToPersist(requestedProject, liveProject);
+
+        lastSaved = await saveRef.current(projectToSave);
+
+        const decision = resolvePostSaveSync(projectAtSaveStart, stateRef.current.project, lastSaved);
+
+        if (decision.action === "retry") {
+          continue;
         }
+
+        syncSavedProject(projectToSave, decision.saved);
+        await maybeRefreshStarMapRaster(decision.saved);
+
+        if (!silent) {
+          toast.success(t("saveSuccess"), { closeButton: true, duration: 4000 });
+        }
+
+        dismissSaveErrorToast();
       }
 
-      if (!silent) {
-        toast.success(t("saveSuccess"), { closeButton: true, duration: 4000 });
-      }
+      return lastSaved;
+    },
+    [dismissSaveErrorToast, maybeRefreshStarMapRaster, stateRef, syncSavedProject, t],
+  );
 
-      dismissSaveErrorToast();
-
-      return saved;
+  const flushSave = async (project: EditorProject, silent: boolean) => {
+    try {
+      return await enqueueSaveTask(saveQueueRef, () => executeSaveLoop(project, silent));
     } catch (saveError) {
       reportUnexpectedError(saveError, { feature: "editor", surface: "client", action: "save" });
 

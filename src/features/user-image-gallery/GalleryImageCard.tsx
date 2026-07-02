@@ -6,6 +6,7 @@ import { fetchUserImageBlob } from "@/shared/api";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import {
+  buttonVariants,
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
@@ -32,6 +33,7 @@ type GalleryImageCardProps = {
   previewLoading: boolean;
   previewSrc: string | undefined;
   renameLabel: string;
+  selectLabel: string;
   onDelete: (img: UserImageSummary) => void;
   onOpenChange: (open: boolean) => void;
   onRename: (img: UserImageSummary) => void;
@@ -49,6 +51,7 @@ export const GalleryImageCard = ({
   renameLabel,
   deleteLabel,
   downloadLabel,
+  selectLabel,
 }: GalleryImageCardProps) => {
   const extLabel = fileExtensionLabel(img.mimeType);
   const suppressNextClickRef = useRef(false);
@@ -159,11 +162,11 @@ export const GalleryImageCard = ({
           role={onSelectImage ? "button" : undefined}
           tabIndex={onSelectImage ? 0 : undefined}
         >
-          <div className="relative aspect-square w-full min-h-0 shrink-0 overflow-hidden rounded-lg bg-muted/40">
+          <div className="group/thumb relative aspect-square w-full min-h-0 shrink-0 overflow-hidden rounded-lg bg-muted/40">
             {previewSrc ? (
               <Image
                 alt=""
-                className="object-cover"
+                className={cn(img.mimeType === "image/svg+xml" ? "object-contain p-2" : "object-cover")}
                 draggable={false}
                 fill
                 sizes="(max-width: 640px) 22vw, 180px"
@@ -177,6 +180,23 @@ export const GalleryImageCard = ({
                 <ImageIcon aria-hidden className="size-10 text-muted-foreground/50" />
               </div>
             )}
+
+            {onSelectImage ? (
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-lg border-2 border-primary opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover/thumb:opacity-100"
+              >
+                <div className="absolute inset-0 bg-black/12" />
+                <span
+                  className={cn(
+                    buttonVariants({ size: "default", variant: "default" }),
+                    "relative z-10 min-w-24 rounded-2xl px-5 shadow-sm",
+                  )}
+                >
+                  {selectLabel}
+                </span>
+              </div>
+            ) : null}
           </div>
           <div className="flex min-w-0 items-center gap-0.5">
             <span

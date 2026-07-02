@@ -23,7 +23,7 @@ export async function renderElement(element: EditorElement, project: ProjectRow)
     case ProjectElementType.Date:
       return wrapRotation(el, renderDate(el));
     case ProjectElementType.Divider:
-      return wrapRotation(el, renderDivider(el));
+      return wrapRotation(el, await renderDivider(el, project));
     case ProjectElementType.Text:
       return wrapRotation(el, renderText(el));
     case ProjectElementType.Coordinates:

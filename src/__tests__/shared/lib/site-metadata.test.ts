@@ -5,9 +5,11 @@ import { translateKey } from "@/shared/lib/i18n/translate";
 import {
   buildFaqJsonLdSchema,
   buildHowToJsonLdSchema,
+  buildNoIndexMetadata,
   buildPrivacyMetadata,
   buildSocialMetadata,
   buildSoftwareApplicationJsonLdSchema,
+  formatPageTitle,
 } from "@/shared/lib/site-metadata";
 
 describe("parseAcceptLanguageHeader", () => {
@@ -36,6 +38,25 @@ describe("resolveMetadataLocale", () => {
         acceptLanguage: "ru-RU,ru;q=0.9,en;q=0.8",
       }),
     ).toBe("ru");
+  });
+});
+
+describe("formatPageTitle", () => {
+  it("appends the site name to a page segment", () => {
+    expect(formatPageTitle("Editor")).toBe("Editor | Mappy Stars");
+  });
+
+  it("returns only the site name for blank segments", () => {
+    expect(formatPageTitle("   ")).toBe("Mappy Stars");
+  });
+});
+
+describe("buildNoIndexMetadata", () => {
+  it("uses an absolute branded document title", () => {
+    const metadata = buildNoIndexMetadata("en", "Editor", "Description", "/projects/demo");
+
+    expect(metadata.title).toEqual({ absolute: "Editor | Mappy Stars" });
+    expect(metadata.openGraph?.title).toBe("Editor | Mappy Stars");
   });
 });
 

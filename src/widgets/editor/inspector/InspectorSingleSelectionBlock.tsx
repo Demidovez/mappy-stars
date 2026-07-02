@@ -2,6 +2,8 @@ import { ArrowLeftIcon } from "lucide-react";
 import { type ChangeEvent, type KeyboardEvent, useCallback } from "react";
 
 import { normalizeStarMapConfig, patchStarMapDimensionsForResize } from "@/shared/api";
+import { coerceDividerCustomShape, dividerSizeForCustomShapeWidth } from "@/shared/lib/divider-shapes/custom-shape";
+import { isDividerCustomShapeType } from "@/shared/lib/divider-type";
 import {
   elementCenterOffsetXFromPoster,
   elementCenterOffsetYFromPoster,
@@ -80,6 +82,11 @@ export const InspectorSingleSelectionBlock = ({
   const primaryIsCircleStarMap =
     primaryElement.type === "star-map" && normalizeStarMapConfig(primaryElement.config).shape === "circle";
 
+  const primaryIsCustomShapeDivider =
+    primaryElement.type === "divider" && isDividerCustomShapeType(primaryElement.config.type);
+
+  const primaryHeightLocked = primaryIsCircleStarMap || primaryIsCustomShapeDivider;
+
   const handleBack = useCallback(() => {
     onMapRingFrameEditorChange(null);
   }, [onMapRingFrameEditorChange]);
@@ -139,13 +146,18 @@ export const InspectorSingleSelectionBlock = ({
           primaryElement.id,
           patchStarMapDimensionsForResize(primaryElement, next, primaryIsCircleStarMap ? next : primaryElement.height),
         );
+      } else if (primaryIsCustomShapeDivider) {
+        onElementChange(
+          primaryElement.id,
+          dividerSizeForCustomShapeWidth(next, coerceDividerCustomShape(primaryElement.config.customShape)),
+        );
       } else {
         onElementChange(primaryElement.id, {
           width: next,
         });
       }
     },
-    [onElementChange, primaryElement, primaryIsCircleStarMap],
+    [onElementChange, primaryElement, primaryIsCircleStarMap, primaryIsCustomShapeDivider],
   );
 
   const handleWidthKeyDown = useCallback(
@@ -162,6 +174,11 @@ export const InspectorSingleSelectionBlock = ({
                 primaryIsCircleStarMap ? next : primaryElement.height,
               ),
             );
+          } else if (primaryIsCustomShapeDivider) {
+            onElementChange(
+              primaryElement.id,
+              dividerSizeForCustomShapeWidth(next, coerceDividerCustomShape(primaryElement.config.customShape)),
+            );
           } else {
             onElementChange(primaryElement.id, {
               width: next,
@@ -170,12 +187,16 @@ export const InspectorSingleSelectionBlock = ({
         },
       });
     },
-    [onElementChange, primaryElement, primaryIsCircleStarMap],
+    [onElementChange, primaryElement, primaryIsCircleStarMap, primaryIsCustomShapeDivider],
   );
 
   const handleHeightChange = useCallback(
     (nh: number) => {
-      if (primaryElement.type === "star-map" && !primaryIsCircleStarMap) {
+      if (primaryHeightLocked) {
+        return;
+      }
+
+      if (primaryElement.type === "star-map") {
         onElementChange(primaryElement.id, patchStarMapDimensionsForResize(primaryElement, primaryElement.width, nh));
       } else {
         onElementChange(primaryElement.id, {
@@ -183,12 +204,12 @@ export const InspectorSingleSelectionBlock = ({
         });
       }
     },
-    [onElementChange, primaryElement, primaryIsCircleStarMap],
+    [onElementChange, primaryElement, primaryHeightLocked],
   );
 
   const handleHeightKeyDown = useCallback(
     (event: KeyboardEvent<HTMLInputElement>) => {
-      if (primaryIsCircleStarMap) {
+      if (primaryHeightLocked) {
         return;
       }
 
@@ -205,7 +226,7 @@ export const InspectorSingleSelectionBlock = ({
               }),
       });
     },
-    [onElementChange, primaryElement, primaryIsCircleStarMap],
+    [onElementChange, primaryElement, primaryHeightLocked],
   );
 
   const handleRotationChange = useCallback(
@@ -284,8 +305,8 @@ export const InspectorSingleSelectionBlock = ({
 
           <Field label={t("height")}>
             <CmBackedPosterPxInput
-              aria-disabled={primaryIsCircleStarMap}
-              disabled={primaryIsCircleStarMap}
+              aria-disabled={primaryHeightLocked}
+              disabled={primaryHeightLocked}
               onKeyDown={handleHeightKeyDown}
               onPxChange={handleHeightChange}
               px={primaryElement.height}
@@ -307,7 +328,12 @@ export const InspectorSingleSelectionBlock = ({
           )}
           {primaryElement.type === "date" && <DateFields element={primaryElement} onConfigChange={onConfigChange} />}
           {primaryElement.type === "divider" && (
-            <DividerFields element={primaryElement} onConfigChange={onConfigChange} />
+            <DividerFields
+              element={primaryElement}
+              onConfigChange={onConfigChange}
+              onElementChange={onElementChange}
+              user={user}
+            />
           )}
           {primaryElement.type === "text" && <TextFields element={primaryElement} onConfigChange={onConfigChange} />}
           {primaryElement.type === "coordinates" && (

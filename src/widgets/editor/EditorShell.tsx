@@ -87,6 +87,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
 
   const [state, dispatchRaw] = useReducer(editorReducer, createInitialEditorState(initialProject));
   const stateRef = useRef(state);
+  const loadedProjectIdRef = useRef(initialProject.id);
 
   useEffect(() => {
     stateRef.current = state;
@@ -149,6 +150,11 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
   });
 
   useEffect(() => {
+    if (loadedProjectIdRef.current === initialProject.id) {
+      return;
+    }
+
+    loadedProjectIdRef.current = initialProject.id;
     dispatchWithHistory({ type: "load", project: initialProject });
   }, [initialProject, dispatchWithHistory]);
 

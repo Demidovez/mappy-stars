@@ -9,7 +9,12 @@ import {
   APP_DROPDOWN_SELECT_ITEM_CLASS,
 } from "@/widgets/header/app-dropdown-styles";
 
+import { galleryRestrictsTypeExtensions } from "./gallery-type-restrictions";
+import { GalleryTypeFilter } from "./GalleryTypeFilter";
+
 type GalleryToolbarProps = {
+  availableTypes: string[];
+  enabledTypes: ReadonlySet<string>;
   noResultsLabel: string;
   searchPlaceholder: string;
   searchQuery: string;
@@ -17,11 +22,17 @@ type GalleryToolbarProps = {
   sortLabel: string;
   sortOption: GalleryListSortOption;
   sortOptions: Array<{ label: string; value: GalleryListSortOption }>;
+  typeFilterAriaLabel: string;
+  allowedTypeExtensions?: readonly string[];
   onSearchQueryChange: (query: string) => void;
   onSortOptionChange: (sort: GalleryListSortOption) => void;
+  onToggleType: (extension: string, enabled: boolean) => void;
 };
 
 export const GalleryToolbar = ({
+  allowedTypeExtensions,
+  availableTypes,
+  enabledTypes,
   searchQuery,
   onSearchQueryChange,
   sortOption,
@@ -31,6 +42,8 @@ export const GalleryToolbar = ({
   searchPlaceholder,
   showNoResults,
   noResultsLabel,
+  typeFilterAriaLabel,
+  onToggleType,
 }: GalleryToolbarProps) => {
   const { t } = useLocale();
 
@@ -102,6 +115,15 @@ export const GalleryToolbar = ({
           </Select>
         </div>
       </div>
+
+      {galleryRestrictsTypeExtensions(allowedTypeExtensions) ? null : (
+        <GalleryTypeFilter
+          ariaLabel={typeFilterAriaLabel}
+          enabledTypes={enabledTypes}
+          onToggleType={onToggleType}
+          types={availableTypes}
+        />
+      )}
 
       {showNoResults ? <p className="text-center text-sm text-muted-foreground">{noResultsLabel}</p> : null}
     </div>

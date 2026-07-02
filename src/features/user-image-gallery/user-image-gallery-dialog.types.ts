@@ -5,6 +5,8 @@ export const GALLERY_SKELETON_COUNT = 8;
 
 export type UserImageGalleryDialogProps = {
   open: boolean;
+  /** When set, gallery list is limited to these file extensions (e.g. `["svg"]`). */
+  allowedTypeExtensions?: readonly string[];
   onOpenChange: (open: boolean) => void;
   /** When set, a left-click on an image picks it and closes the dialog (e.g. editor layer). */
   onSelectImage?: (imageId: string) => void;
@@ -15,6 +17,7 @@ export type GalleryCardLabels = {
   downloadLabel: string;
   menuAriaLabel: string;
   renameLabel: string;
+  selectLabel: string;
 };
 
 export type GalleryDialogRenameState = {
