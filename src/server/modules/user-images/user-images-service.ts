@@ -15,6 +15,7 @@ import {
   sendGalleryLargeUploadAlert,
 } from "@/server/modules/notifications/notifications-service";
 import * as usersService from "@/server/modules/users/users-service";
+import { shouldUseOriginalSvgForGalleryPreview } from "@/shared/lib/gallery-svg-preview";
 import { API_ERROR } from "@/shared/lib/i18n/error-codes";
 import {
   isValidDisplayNameBasename,
@@ -22,7 +23,7 @@ import {
   sanitizeDisplayNameFromUpload,
 } from "@/shared/lib/sanitize-display-name";
 
-import { generateThumbFromBuffer } from "./thumb-generator";
+import { generateThumbFromBuffer, resolveThumbMaxEdgePx } from "./thumb-generator";
 import { assertGalleryUploadAllowed } from "./upload-validation";
 import { USER_IMAGE_HIGH_COUNT_ALERT_THRESHOLD, USER_IMAGE_LARGE_UPLOAD_ALERT_BYTES } from "./user-images-limits";
 
@@ -123,9 +124,15 @@ function scheduleGalleryAlerts(input: {
 async function tryGenerateUploadThumb(
   userId: string,
   uploadBody: Buffer,
+  mime: string,
+  sizeBytes: number,
 ): Promise<{ heightPx: null | number; thumbStorageFileId: null | string; widthPx: null | number }> {
+  if (shouldUseOriginalSvgForGalleryPreview(mime, sizeBytes)) {
+    return { thumbStorageFileId: null, widthPx: null, heightPx: null };
+  }
+
   try {
-    const thumb = await generateThumbFromBuffer(uploadBody);
+    const thumb = await generateThumbFromBuffer(uploadBody, { maxEdgePx: resolveThumbMaxEdgePx(mime) });
 
     return {
       widthPx: thumb.widthPx > 0 ? thumb.widthPx : null,
@@ -172,7 +179,7 @@ export async function createFromUpload(userId: string, file: UploadFile): Promis
   const displayName = sanitizeDisplayNameFromUpload(file.originalname);
   const storageFileId = ID.unique();
   const fileName = `${userId}/${randomUUID()}.${ext}`;
-  const { heightPx, thumbStorageFileId, widthPx } = await tryGenerateUploadThumb(userId, uploadBody);
+  const { heightPx, thumbStorageFileId, widthPx } = await tryGenerateUploadThumb(userId, uploadBody, mime, file.size);
 
   try {
     await getServerStorage().createFile({
@@ -270,7 +277,7 @@ async function ensureThumbStorageFileId(userId: string, row: UserImageRow): Prom
   }
 
   const originalBuffer = await downloadBuffer(row.storageFileId);
-  const thumb = await generateThumbFromBuffer(originalBuffer);
+  const thumb = await generateThumbFromBuffer(originalBuffer, { maxEdgePx: resolveThumbMaxEdgePx(row.mimeType) });
   const thumbStorageFileId = await uploadBufferToStorage(userId, `thumbs/${randomUUID()}.webp`, thumb.buffer);
 
   await userImagesRepo.updateThumbStorageFileId(row.id, thumbStorageFileId);
@@ -301,6 +308,16 @@ export async function getThumbStreamForOwner(
 
   if (!row) {
     throw new NotFoundError(API_ERROR.IMAGE_NOT_FOUND);
+  }
+
+  if (shouldUseOriginalSvgForGalleryPreview(row.mimeType, row.sizeBytes)) {
+    const originalBuffer = await downloadBuffer(row.storageFileId);
+
+    return {
+      stream: Readable.from(originalBuffer),
+      mimeType: row.mimeType,
+      etag: `W/"file-${row.storageFileId}"`,
+    };
   }
 
   if (row.thumbStorageFileId) {

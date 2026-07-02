@@ -1,4 +1,5 @@
-import { fetchUserImagePreviewBlob } from "@/shared/api";
+import { fetchUserImageBlob, fetchUserImagePreviewBlob } from "@/shared/api";
+import { shouldUseOriginalSvgForGalleryPreview } from "@/shared/lib/gallery-svg-preview";
 
 import { getGalleryPreviewUrl, setGalleryPreviewUrl } from "./gallery-preview-cache";
 
@@ -31,7 +32,9 @@ export async function loadGalleryThumbPreviews(input: {
     input.onItemLoading(item.id, true);
 
     try {
-      const blob = await fetchUserImagePreviewBlob(item.id);
+      const blob = shouldUseOriginalSvgForGalleryPreview(item.mimeType, item.sizeBytes)
+        ? await fetchUserImageBlob(item.id)
+        : await fetchUserImagePreviewBlob(item.id);
 
       if (input.isCancelled()) {
         break;

@@ -14,8 +14,10 @@ import { ApiRequestError } from "@/shared/api/http-error";
 import { resolveApiErrorMessage } from "@/shared/lib/api-errors";
 import { userHasPlusPlan } from "@/shared/lib/billing-tier";
 import {
+  collectGalleryImageTypes,
   DEFAULT_GALLERY_LIST_SORT,
   filterGalleryImagesByQuery,
+  filterGalleryImagesByTypes,
   type GalleryListSortOption,
   sortGalleryImages,
 } from "@/shared/lib/gallery-list-view";
@@ -32,6 +34,12 @@ import {
   syncGalleryPreviewCache,
 } from "./gallery-preview-cache";
 import { loadGalleryThumbPreviews } from "./gallery-preview-loader";
+import {
+  filterGalleryImagesByAllowedTypeExtensions,
+  filterGalleryUploadFilesByAllowedTypeExtensions,
+  galleryRestrictsTypeExtensions,
+  galleryUploadAcceptForAllowedTypeExtensions,
+} from "./gallery-type-restrictions";
 import { notifyGalleryUploadPlan } from "./gallery-upload-handlers";
 import { planGalleryUpload } from "./gallery-upload-plan";
 
@@ -44,10 +52,15 @@ import type { UserImageSummary } from "@/shared/api/types";
 
 type UseUserImageGalleryDialogOptions = {
   open: boolean;
+  allowedTypeExtensions?: readonly string[];
   onOpenChange: (open: boolean) => void;
 };
 
-export function useUserImageGalleryDialog({ open, onOpenChange }: UseUserImageGalleryDialogOptions) {
+export function useUserImageGalleryDialog({
+  open,
+  onOpenChange,
+  allowedTypeExtensions,
+}: UseUserImageGalleryDialogOptions) {
   const { locale, t } = useLocale();
   const { session } = useAuth();
   const [items, setItems] = useState<UserImageSummary[]>([]);
@@ -65,8 +78,36 @@ export function useUserImageGalleryDialog({ open, onOpenChange }: UseUserImageGa
   const [plusDialogOpen, setPlusDialogOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOption, setSortOption] = useState<GalleryListSortOption>(DEFAULT_GALLERY_LIST_SORT);
+  const [disabledTypes, setDisabledTypes] = useState<Set<string>>(() => new Set());
   const subscriptionTier = session?.user.subscriptionTier;
   const hasPlusPlan = userHasPlusPlan(subscriptionTier);
+  const availableTypes = useMemo(() => collectGalleryImageTypes(items), [items]);
+
+  const defaultEnabledTypes = useMemo(() => {
+    if (!open || availableTypes.length === 0) {
+      return new Set<string>();
+    }
+
+    if (allowedTypeExtensions?.length) {
+      return new Set(availableTypes.filter((extension) => allowedTypeExtensions.includes(extension)));
+    }
+
+    return new Set(availableTypes);
+  }, [allowedTypeExtensions, availableTypes, open]);
+
+  const enabledTypes = useMemo(() => {
+    if (galleryRestrictsTypeExtensions(allowedTypeExtensions)) {
+      return defaultEnabledTypes;
+    }
+
+    const enabled = new Set(defaultEnabledTypes);
+
+    for (const extension of disabledTypes) {
+      enabled.delete(extension);
+    }
+
+    return enabled;
+  }, [allowedTypeExtensions, defaultEnabledTypes, disabledTypes]);
 
   const sortOptions = useMemo(
     () => [
@@ -82,9 +123,32 @@ export function useUserImageGalleryDialog({ open, onOpenChange }: UseUserImageGa
 
   const visibleItems = useMemo(() => {
     const filtered = filterGalleryImagesByQuery(items, searchQuery);
+    const typeFiltered = filterGalleryImagesByTypes(filtered, enabledTypes);
+    const restricted = filterGalleryImagesByAllowedTypeExtensions(typeFiltered, allowedTypeExtensions);
 
-    return sortGalleryImages(filtered, sortOption);
-  }, [items, searchQuery, sortOption]);
+    return sortGalleryImages(restricted, sortOption);
+  }, [allowedTypeExtensions, enabledTypes, items, searchQuery, sortOption]);
+
+  const toggleTypeFilter = useCallback(
+    (extension: string, enabled: boolean) => {
+      if (galleryRestrictsTypeExtensions(allowedTypeExtensions)) {
+        return;
+      }
+
+      setDisabledTypes((current) => {
+        const next = new Set(current);
+
+        if (enabled) {
+          next.delete(extension);
+        } else {
+          next.add(extension);
+        }
+
+        return next;
+      });
+    },
+    [allowedTypeExtensions],
+  );
 
   const syncPreviewMap = useCallback((next: Record<string, string>) => {
     releaseDetachedPreviewUrls(previewRef.current);
@@ -101,6 +165,7 @@ export function useUserImageGalleryDialog({ open, onOpenChange }: UseUserImageGa
         setPreviewLoadingIds({});
         setSearchQuery("");
         setSortOption(DEFAULT_GALLERY_LIST_SORT);
+        setDisabledTypes(new Set());
       }
 
       onOpenChange(nextOpen);
@@ -236,8 +301,27 @@ export function useUserImageGalleryDialog({ open, onOpenChange }: UseUserImageGa
         return;
       }
 
+      const { accepted, rejectedCount } = await filterGalleryUploadFilesByAllowedTypeExtensions(
+        Array.from(files),
+        allowedTypeExtensions,
+      );
+
+      if (rejectedCount > 0) {
+        toast.error(
+          allowedTypeExtensions?.length === 1 && allowedTypeExtensions[0] === "svg"
+            ? t("imageGallerySvgOnlyUpload")
+            : t("imageGalleryUploadTypeRejected"),
+        );
+      }
+
+      if (!accepted.length) {
+        clearFileInput();
+
+        return;
+      }
+
       const plan = planGalleryUpload({
-        files: Array.from(files),
+        files: accepted,
         currentCount: items.length,
         hasPlusPlan,
         subscriptionTier,
@@ -275,6 +359,7 @@ export function useUserImageGalleryDialog({ open, onOpenChange }: UseUserImageGa
       }
     },
     [
+      allowedTypeExtensions,
       clearFileInput,
       hasPlusPlan,
       items.length,
@@ -353,12 +438,20 @@ export function useUserImageGalleryDialog({ open, onOpenChange }: UseUserImageGa
       renameLabel: t("imageGalleryRename"),
       deleteLabel: t("imageGalleryDelete"),
       downloadLabel: t("imageGalleryDownload"),
+      selectLabel: t("imageGallerySelect"),
     }),
     [t],
   );
 
   const showToolbar = !listLoading && items.length > 0;
-  const showNoResults = showToolbar && searchQuery.trim().length > 0 && visibleItems.length === 0;
+
+  const hasActiveFilters =
+    searchQuery.trim().length > 0 ||
+    (!galleryRestrictsTypeExtensions(allowedTypeExtensions) &&
+      availableTypes.length > 0 &&
+      enabledTypes.size < availableTypes.length);
+
+  const showNoResults = showToolbar && hasActiveFilters && visibleItems.length === 0;
   const isEmpty = !listLoading && items.length === 0;
 
   const renameDialog: GalleryDialogRenameState = {
@@ -399,8 +492,11 @@ export function useUserImageGalleryDialog({ open, onOpenChange }: UseUserImageGa
   };
 
   return {
+    allowedTypeExtensions,
+    availableTypes,
     cardLabels,
     deleteDialog,
+    enabledTypes,
     fileInputRef,
     handleDialogOpenChange,
     handleFileInputChange,
@@ -422,10 +518,13 @@ export function useUserImageGalleryDialog({ open, onOpenChange }: UseUserImageGa
     sortOption,
     sortOptions,
     toolbarLabels: {
-      noResultsLabel: t("imageGallerySearchNoResults"),
+      noResultsLabel: t("imageGalleryFilterNoResults"),
       searchPlaceholder: t("imageGallerySearchPlaceholder"),
       sortLabel: t("imageGallerySortLabel"),
+      typeFilterAriaLabel: t("imageGalleryTypeFilterAriaLabel"),
     },
+    toggleTypeFilter,
+    uploadAccept: galleryUploadAcceptForAllowedTypeExtensions(allowedTypeExtensions),
     uploading,
     visibleItems,
   };

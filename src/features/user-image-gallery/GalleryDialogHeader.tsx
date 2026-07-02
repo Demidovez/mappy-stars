@@ -12,6 +12,7 @@ type GalleryDialogHeaderProps = {
   fileInputRef: RefObject<HTMLInputElement | null>;
   listLoading: boolean;
   title: string;
+  uploadAccept: string;
   uploading: boolean;
   uploadLabel: string;
   onFileInputChange: (event: ChangeEvent<HTMLInputElement>) => void;
@@ -26,6 +27,7 @@ export const GalleryDialogHeader = ({
   onUploadClick,
   uploading,
   listLoading,
+  uploadAccept,
   uploadLabel,
 }: GalleryDialogHeaderProps) => {
   return (
@@ -36,7 +38,7 @@ export const GalleryDialogHeader = ({
         </DialogTitle>
         <div className="ml-auto flex items-center gap-2">
           <input
-            accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml,.svg"
+            accept={uploadAccept}
             className="hidden"
             multiple
             onChange={onFileInputChange}

@@ -116,11 +116,9 @@ export const DividerFields = ({ element, onConfigChange, onElementChange, user }
 
       {dividerType === "custom-shape" ? (
         <DividerCustomShapePicker
-          color={element.config.color}
           customShape={customShape}
           onBlur={handleBlur}
           onCustomShapeChange={handleCustomShapeChange}
-          opacity={element.config.opacity}
           user={user}
         />
       ) : (

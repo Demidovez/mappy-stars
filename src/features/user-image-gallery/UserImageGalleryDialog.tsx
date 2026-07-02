@@ -13,10 +13,20 @@ import { useUserImageGalleryDialog } from "./use-user-image-gallery-dialog";
 
 import type { UserImageGalleryDialogProps } from "./user-image-gallery-dialog.types";
 
-export const UserImageGalleryDialog = ({ open, onOpenChange, onSelectImage }: UserImageGalleryDialogProps) => {
+export const UserImageGalleryDialog = ({
+  open,
+  onOpenChange,
+  allowedTypeExtensions,
+  onSelectImage,
+}: UserImageGalleryDialogProps) => {
   const { t } = useLocale();
-  const gallery = useUserImageGalleryDialog({ open, onOpenChange });
-  const dialogTitle = onSelectImage ? t("imageGalleryPickTitle") : t("imageGalleryTitle");
+  const gallery = useUserImageGalleryDialog({ allowedTypeExtensions, onOpenChange, open });
+
+  const dialogTitle = onSelectImage
+    ? allowedTypeExtensions?.length === 1 && allowedTypeExtensions[0] === "svg"
+      ? t("imageGalleryPickSvgTitle")
+      : t("imageGalleryPickTitle")
+    : t("imageGalleryTitle");
 
   return (
     <>
@@ -33,13 +43,17 @@ export const UserImageGalleryDialog = ({ open, onOpenChange, onSelectImage }: Us
             onFileInputChange={gallery.handleFileInputChange}
             onUploadClick={gallery.handleUploadButtonClick}
             title={dialogTitle}
+            uploadAccept={gallery.uploadAccept}
             uploading={gallery.uploading}
             uploadLabel={t("imageGalleryUpload")}
           />
 
           <GalleryDialogBody
+            allowedTypeExtensions={allowedTypeExtensions}
+            availableTypes={gallery.availableTypes}
             cardLabels={gallery.cardLabels}
             emptyLabel={t("imageGalleryEmpty")}
+            enabledTypes={gallery.enabledTypes}
             isEmpty={gallery.isEmpty}
             listLoading={gallery.listLoading}
             onDelete={gallery.setDeleteTarget}
@@ -48,6 +62,7 @@ export const UserImageGalleryDialog = ({ open, onOpenChange, onSelectImage }: Us
             onSearchQueryChange={gallery.setSearchQuery}
             onSelectImage={onSelectImage}
             onSortOptionChange={gallery.setSortOption}
+            onToggleType={gallery.toggleTypeFilter}
             previewById={gallery.previewById}
             previewLoadingIds={gallery.previewLoadingIds}
             searchQuery={gallery.searchQuery}
