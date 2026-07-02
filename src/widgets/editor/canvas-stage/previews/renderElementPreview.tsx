@@ -33,7 +33,7 @@ export function renderElementPreview(
     case "date":
       return <DatePreview element={element} layoutZoom={layoutZoom} />;
     case "divider":
-      return <DividerPreview element={element} />;
+      return <DividerPreview element={element} isAuthenticated={isAuthenticated} />;
     case CANVAS_FRAME:
       return (
         <CanvasFramePreview

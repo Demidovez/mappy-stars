@@ -1,3 +1,4 @@
+import type { DividerCustomShapeSource } from "@/shared/lib/divider-shapes/custom-shape";
 import type { DividerPattern, DividerType } from "@/shared/lib/divider-type";
 import type { PosterSizePresetId } from "@/shared/lib/export-credit-pricing";
 import type { PosterBackgroundObjectFit, PosterBackgroundObjectPosition } from "@/shared/lib/poster-background";
@@ -71,7 +72,7 @@ export interface DateConfig {
   format: "long" | "numeric" | "short";
 }
 
-export type { DividerType, DividerPattern };
+export type { DividerCustomShapeSource, DividerType, DividerPattern };
 
 export interface DividerConfig {
   color: string;
@@ -79,6 +80,7 @@ export interface DividerConfig {
   opacity: number;
   pattern: DividerPattern;
   type: DividerType;
+  customShape?: DividerCustomShapeSource;
 }
 
 export interface TextConfig {

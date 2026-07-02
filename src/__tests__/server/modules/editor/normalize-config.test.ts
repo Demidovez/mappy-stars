@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { coerceDividerElement } from "@/entities/project/editor/defaults";
 import { ProjectElementType } from "@/server/modules/common/enums";
 import { normalizeConfig } from "@/server/modules/editor/normalize-config";
+import { defaultDividerCustomShapeSource } from "@/shared/lib/divider-shapes/custom-shape";
 import { DEFAULT_DIVIDER_PATTERN } from "@/shared/lib/divider-type";
 
 import type { DividerElement } from "@/entities/project";
@@ -62,6 +63,46 @@ describe("normalizeConfig divider", () => {
 
     expect(result).toMatchObject({ type: "solid" });
     expect(result).not.toHaveProperty("lineStyle");
+  });
+
+  it("keeps custom shape config for custom-shape divider", () => {
+    const customShape = defaultDividerCustomShapeSource();
+
+    const result = normalizeConfig(
+      ProjectElementType.Divider,
+      {
+        color: "#ffffff",
+        type: "custom-shape",
+        opacity: 100,
+        pattern: DEFAULT_DIVIDER_PATTERN,
+        customShape,
+      },
+      1000,
+      1000,
+    );
+
+    expect(result).toEqual({
+      color: "#ffffff",
+      type: "custom-shape",
+      opacity: 100,
+      pattern: DEFAULT_DIVIDER_PATTERN,
+      customShape,
+    });
+  });
+
+  it("drops customShape for non-custom divider types", () => {
+    const result = normalizeConfig(
+      ProjectElementType.Divider,
+      {
+        color: "#ffffff",
+        type: "solid",
+        customShape: defaultDividerCustomShapeSource(),
+      },
+      1000,
+      1000,
+    );
+
+    expect(result).not.toHaveProperty("customShape");
   });
 });
 

@@ -307,7 +307,12 @@ export const InspectorSingleSelectionBlock = ({
           )}
           {primaryElement.type === "date" && <DateFields element={primaryElement} onConfigChange={onConfigChange} />}
           {primaryElement.type === "divider" && (
-            <DividerFields element={primaryElement} onConfigChange={onConfigChange} />
+            <DividerFields
+              element={primaryElement}
+              onConfigChange={onConfigChange}
+              onElementChange={onElementChange}
+              user={user}
+            />
           )}
           {primaryElement.type === "text" && <TextFields element={primaryElement} onConfigChange={onConfigChange} />}
           {primaryElement.type === "coordinates" && (

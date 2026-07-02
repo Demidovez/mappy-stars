@@ -1,6 +1,6 @@
 import { useCallback, useId } from "react";
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
+import { MenuItemCreditAddon, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
 
 import { useInspectorDropdownSession } from "./InspectorDropdownSessionProvider";
 
@@ -8,7 +8,7 @@ const INSPECTOR_SELECT_MIXED = "__inspector_select_mixed__";
 
 type SelectFieldMixedProps = {
   mixedLabel: string;
-  options: Array<{ label: string; value: string }>;
+  options: Array<{ label: string; value: string; creditAddon?: number }>;
   value: null | string;
   onChange: (value: string) => void;
 };
@@ -37,7 +37,11 @@ export const SelectFieldMixed = ({ value, mixedLabel, onChange, options }: Selec
       <SelectContent>
         {value === null ? <SelectItem value={INSPECTOR_SELECT_MIXED}>{mixedLabel}</SelectItem> : null}
         {options.map((option) => (
-          <SelectItem key={option.value} value={option.value}>
+          <SelectItem
+            addon={option.creditAddon ? <MenuItemCreditAddon amount={option.creditAddon} /> : undefined}
+            key={option.value}
+            value={option.value}
+          >
             {option.label}
           </SelectItem>
         ))}

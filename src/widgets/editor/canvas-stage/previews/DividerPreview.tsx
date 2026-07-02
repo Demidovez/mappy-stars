@@ -6,11 +6,17 @@ import {
   type DividerStrokeLine,
 } from "@/shared/lib/divider-type";
 
+import { DividerCustomShapePreview, shouldRenderDividerCustomShape } from "./DividerCustomShapePreview";
+
 function dividerStrokeLineKey(line: DividerStrokeLine): string {
   return `${line.x1}-${line.y1}-${line.x2}-${line.y2}-${line.strokeWidth}-${line.strokeDasharray ?? "solid"}-${line.strokeLinecap ?? "butt"}`;
 }
 
-export const DividerPreview = ({ element }: { element: DividerElement }) => {
+export const DividerPreview = ({ element, isAuthenticated }: { element: DividerElement; isAuthenticated: boolean }) => {
+  if (shouldRenderDividerCustomShape(element)) {
+    return <DividerCustomShapePreview element={element} isAuthenticated={isAuthenticated} />;
+  }
+
   const w = Math.max(1, element.width);
   const h = Math.max(1, element.height);
   const color = element.config.color;

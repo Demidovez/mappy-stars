@@ -5,7 +5,11 @@ import * as creditsService from "@/server/modules/credits/credits-service";
 import { sendExportReadyEmail } from "@/server/modules/notifications/notifications-service";
 import * as projectsService from "@/server/modules/projects/projects-service";
 import * as usersService from "@/server/modules/users/users-service";
-import { calculateExportCreditCost, normalizePosterSizePresetId } from "@/shared/lib/export-credit-pricing";
+import {
+  calculateExportCreditCost,
+  normalizePosterSizePresetId,
+  projectUsesDividerCustomShape,
+} from "@/shared/lib/export-credit-pricing";
 import { API_ERROR } from "@/shared/lib/i18n/error-codes";
 
 import { generateArtifact } from "./artifact-generator";
@@ -67,7 +71,8 @@ export async function createJob(
 
   const project = await projectsService.getOwnedProject(projectId, userId);
   const posterSizePresetId = normalizePosterSizePresetId(project.config.posterSizePresetId);
-  const creditCost = calculateExportCreditCost({ format, posterSizePresetId });
+  const usesDividerCustomShape = projectUsesDividerCustomShape(project.config.elements);
+  const creditCost = calculateExportCreditCost({ format, posterSizePresetId, usesDividerCustomShape });
   const job = await exportJobsRepo.insert({ userId, projectId: project.id, format, status: "processing" });
 
   try {

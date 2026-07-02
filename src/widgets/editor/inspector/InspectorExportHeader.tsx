@@ -4,7 +4,12 @@ import { ChevronDownIcon, DownloadIcon, ScrollIcon } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 
 import { type EditorProject } from "@/entities/project";
-import { type ExportFormat, getExportBaseCreditCost, getExportFormatAddon } from "@/shared/lib/export-credit-pricing";
+import {
+  type ExportFormat,
+  getExportBaseCreditCost,
+  getExportFormatAddon,
+  projectUsesDividerCustomShape,
+} from "@/shared/lib/export-credit-pricing";
 import { applyTemplate } from "@/shared/lib/format-marketing-pricing";
 import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
@@ -50,7 +55,16 @@ export const InspectorExportHeader = ({
 
   const [exportCreditsInfoOpen, setExportCreditsInfoOpen] = useState(false);
   const posterSizePresetId = project.config.posterSizePresetId;
-  const exportBaseCreditCost = useMemo(() => getExportBaseCreditCost(posterSizePresetId), [posterSizePresetId]);
+
+  const usesDividerCustomShape = useMemo(
+    () => projectUsesDividerCustomShape(project.config.elements),
+    [project.config.elements],
+  );
+
+  const exportBaseCreditCost = useMemo(
+    () => getExportBaseCreditCost(posterSizePresetId, usesDividerCustomShape),
+    [posterSizePresetId, usesDividerCustomShape],
+  );
 
   const exportCreditCostLabel = useMemo(
     () =>
@@ -150,6 +164,7 @@ export const InspectorExportHeader = ({
         onOpenChange={setExportCreditsInfoOpen}
         open={exportCreditsInfoOpen}
         posterSizePresetId={posterSizePresetId}
+        usesDividerCustomShape={usesDividerCustomShape}
       />
     </div>
   );

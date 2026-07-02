@@ -1,6 +1,13 @@
 import { useCallback } from "react";
 
+import {
+  coerceDividerCustomShape,
+  defaultDividerCustomShapeSource,
+  type DividerCustomShapeSource,
+  dividerHeightForCustomShapeWidth,
+} from "@/shared/lib/divider-shapes/custom-shape";
 import { coerceDividerPattern, coerceDividerType } from "@/shared/lib/divider-type";
+import { DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON } from "@/shared/lib/export-credit-pricing";
 import { useLocale } from "@/shared/lib/i18n";
 import { ColorInput } from "@/shared/ui";
 
@@ -11,17 +18,21 @@ import { dividerInspectorColorValue, dividerInspectorParseColorChange } from "..
 import { DIVIDER_TYPE_OPTIONS } from "../utils/divider-type-options";
 import { pickUniform } from "../utils/pick-uniform";
 
+import { DividerCustomShapePicker } from "./DividerCustomShapePicker";
 import { DividerPatternFields } from "./DividerPatternFields";
 
 import type { DividerElement } from "@/entities/project";
+import type { ApiUser } from "@/shared/api/types";
 import type { DividerPattern } from "@/shared/lib/divider-type";
 
 type DividerFieldsMultiProps = {
   elements: DividerElement[];
+  user: ApiUser | null;
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
+  onElementChange: (elementId: string, patch: Partial<DividerElement>) => void;
 };
 
-export const DividerFieldsMulti = ({ elements, onConfigChange }: DividerFieldsMultiProps) => {
+export const DividerFieldsMulti = ({ elements, onConfigChange, onElementChange, user }: DividerFieldsMultiProps) => {
   const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
 
@@ -40,6 +51,8 @@ export const DividerFieldsMulti = ({ elements, onConfigChange }: DividerFieldsMu
   const first = elements[0];
   const dividerType = coerceDividerType(first?.config.type);
   const pattern = coerceDividerPattern(first?.config.pattern);
+  const customShapeU = pickUniform(elements, (e) => JSON.stringify(coerceDividerCustomShape(e.config.customShape)));
+  const customShape = coerceDividerCustomShape(first?.config.customShape);
 
   const mergedColorValue = dividerInspectorColorValue(
     colorU ?? first?.config.color ?? "#000000",
@@ -48,9 +61,28 @@ export const DividerFieldsMulti = ({ elements, onConfigChange }: DividerFieldsMu
 
   const handleTypeChange = useCallback(
     (value: string) => {
-      patchAll({ type: coerceDividerType(value) });
+      const nextType = coerceDividerType(value);
+
+      if (nextType === "custom-shape") {
+        const nextCustomShape = defaultDividerCustomShapeSource();
+
+        patchAll({
+          type: nextType,
+          customShape: nextCustomShape,
+        });
+
+        for (const element of elements) {
+          onElementChange(element.id, {
+            height: dividerHeightForCustomShapeWidth(element.width, nextCustomShape),
+          });
+        }
+
+        return;
+      }
+
+      patchAll({ type: nextType });
     },
-    [patchAll],
+    [elements, onElementChange, patchAll],
   );
 
   const handlePatternChange = useCallback(
@@ -62,6 +94,19 @@ export const DividerFieldsMulti = ({ elements, onConfigChange }: DividerFieldsMu
       }
     },
     [elements, onConfigChange],
+  );
+
+  const handleCustomShapeChange = useCallback(
+    (nextCustomShape: DividerCustomShapeSource) => {
+      patchAll({ customShape: nextCustomShape });
+
+      for (const element of elements) {
+        onElementChange(element.id, {
+          height: dividerHeightForCustomShapeWidth(element.width, nextCustomShape),
+        });
+      }
+    },
+    [elements, onElementChange, patchAll],
   );
 
   const handleColorChange = useCallback(
@@ -78,14 +123,27 @@ export const DividerFieldsMulti = ({ elements, onConfigChange }: DividerFieldsMu
           mixedLabel={t("inspectorMixedValues")}
           onChange={handleTypeChange}
           options={DIVIDER_TYPE_OPTIONS.map((option) => ({
-            value: option.value,
+            creditAddon: option.value === "custom-shape" ? DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON : undefined,
             label: t(option.labelKey),
+            value: option.value,
           }))}
           value={dividerTypeU}
         />
       </Field>
 
-      {dividerTypeU ? (
+      {dividerTypeU === "custom-shape" ? (
+        customShapeU ? (
+          <DividerCustomShapePicker
+            color={colorU ?? first?.config.color ?? "#000000"}
+            customShape={customShape}
+            onCustomShapeChange={handleCustomShapeChange}
+            opacity={opacityU ?? first?.config.opacity ?? 100}
+            user={user}
+          />
+        ) : (
+          <p className="text-sm text-muted-foreground">{t("inspectorMixedValues")}</p>
+        )
+      ) : dividerTypeU ? (
         <DividerPatternFields dividerType={dividerType} onPatternChange={handlePatternChange} pattern={pattern} />
       ) : null}
 

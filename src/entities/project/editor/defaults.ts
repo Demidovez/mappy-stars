@@ -1,4 +1,5 @@
 import { parseHexColor } from "@/shared/lib/color";
+import { coerceDividerCustomShape } from "@/shared/lib/divider-shapes/custom-shape";
 import { coerceDividerPattern, coerceDividerType, DEFAULT_DIVIDER_PATTERN } from "@/shared/lib/divider-type";
 import { dictionaries, type Locale } from "@/shared/lib/i18n/dictionaries";
 import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
@@ -54,15 +55,21 @@ export function coerceDividerElement(element: DividerElement): DividerElement {
 
   const color = typeof raw.color === "string" && raw.color.trim() ? raw.color.trim() : "#000000";
 
+  const config: DividerElement["config"] = {
+    color,
+    type: dividerType,
+    opacity,
+    pattern,
+  };
+
+  if (dividerType === "custom-shape") {
+    config.customShape = coerceDividerCustomShape(raw.customShape);
+  }
+
   return {
     ...element,
     height: Math.max(1, element.height),
-    config: {
-      color,
-      type: dividerType,
-      opacity,
-      pattern,
-    },
+    config,
   };
 }
 

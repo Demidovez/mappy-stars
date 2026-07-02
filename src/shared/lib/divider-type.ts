@@ -1,6 +1,14 @@
 import { coerceDividerPattern, DEFAULT_DIVIDER_PATTERN, type DividerPattern } from "./divider-pattern";
 
-export const DIVIDER_TYPES = ["solid", "solid-square", "dashed", "dotted", "dash-dot", "double"] as const;
+export const DIVIDER_TYPES = [
+  "solid",
+  "solid-square",
+  "dashed",
+  "dotted",
+  "dash-dot",
+  "double",
+  "custom-shape",
+] as const;
 
 export type DividerType = (typeof DIVIDER_TYPES)[number];
 

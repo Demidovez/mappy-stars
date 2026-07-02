@@ -4,6 +4,7 @@ import { useCallback, useMemo } from "react";
 
 import {
   calculateExportCreditCost,
+  DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON,
   EXPORT_BASE_CREDIT_COST,
   getExportFormatAddon,
   getExportPosterSizeAddon,
@@ -25,6 +26,7 @@ import { PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
 type ExportCreditsBreakdownDialogProps = {
   open: boolean;
   posterSizePresetId: PosterSizePresetId;
+  usesDividerCustomShape: boolean;
   onOpenChange: (open: boolean) => void;
 };
 
@@ -68,6 +70,7 @@ export const ExportCreditsBreakdownDialog = ({
   open,
   onOpenChange,
   posterSizePresetId,
+  usesDividerCustomShape,
 }: ExportCreditsBreakdownDialogProps) => {
   const { t } = useLocale();
   const posterSizeLabel = useMemo(() => formatPosterSizePresetLabel(posterSizePresetId, t), [posterSizePresetId, t]);
@@ -75,14 +78,16 @@ export const ExportCreditsBreakdownDialog = ({
   const breakdown = useMemo(() => {
     const sizeAddon = getExportPosterSizeAddon(posterSizePresetId);
     const pdfAddon = getExportFormatAddon("pdf");
+    const dividerCustomShapeAddon = usesDividerCustomShape ? DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON : 0;
 
     return {
+      dividerCustomShapeAddon,
       sizeAddon,
       pdfAddon,
-      pngTotal: calculateExportCreditCost({ format: "png", posterSizePresetId }),
-      pdfTotal: calculateExportCreditCost({ format: "pdf", posterSizePresetId }),
+      pngTotal: calculateExportCreditCost({ format: "png", posterSizePresetId, usesDividerCustomShape }),
+      pdfTotal: calculateExportCreditCost({ format: "pdf", posterSizePresetId, usesDividerCustomShape }),
     };
-  }, [posterSizePresetId]);
+  }, [posterSizePresetId, usesDividerCustomShape]);
 
   const handleClose = useCallback(() => {
     onOpenChange(false);
@@ -125,6 +130,17 @@ export const ExportCreditsBreakdownDialog = ({
               <span>{t("exportCreditsInfoIncluded")}</span>
             )}
           </div>
+
+          {breakdown.dividerCustomShapeAddon > 0 ? (
+            <div className={BREAKDOWN_ROW_CLASS}>
+              <span>{t("exportCreditsInfoDividerCustomShape")}</span>
+              <span className="tabular-nums">
+                {applyTemplate(t("exportCreditsInfoAddon"), {
+                  count: breakdown.dividerCustomShapeAddon.toLocaleString(),
+                })}
+              </span>
+            </div>
+          ) : null}
         </div>
 
         <div className={BREAKDOWN_SECTION_CLASS}>

@@ -1,11 +1,11 @@
 import { useCallback, useId } from "react";
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
+import { MenuItemCreditAddon, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
 
 import { useInspectorDropdownSession } from "./InspectorDropdownSessionProvider";
 
 type SelectFieldProps = {
-  options: Array<{ label: string; value: string }>;
+  options: Array<{ label: string; value: string; creditAddon?: number }>;
   value: string;
   onChange: (value: string) => void;
   onBlur?: () => void;
@@ -33,7 +33,11 @@ export const SelectField = ({ value, onChange, options, onBlur }: SelectFieldPro
       </SelectTrigger>
       <SelectContent>
         {options.map((option) => (
-          <SelectItem key={option.value} value={option.value}>
+          <SelectItem
+            addon={option.creditAddon ? <MenuItemCreditAddon amount={option.creditAddon} /> : undefined}
+            key={option.value}
+            value={option.value}
+          >
             {option.label}
           </SelectItem>
         ))}
