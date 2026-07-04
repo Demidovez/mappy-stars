@@ -3,6 +3,7 @@ import { type RefObject, useEffect, useRef } from "react";
 import { type EditorProject } from "@/entities/project";
 
 import { computePinchZoomRatio, pointerDistance, pointerMidpoint } from "../utils/touch-gesture-math";
+import { trackCanvasZoomPinch } from "../utils/track-canvas-zoom";
 import { type ViewState } from "../utils/types";
 import { clampZoomToFitHudRange } from "../utils/view-math";
 import { zoomAroundViewportPivot } from "../utils/view-pivot-math";
@@ -167,7 +168,13 @@ export function useCanvasTouchGestures({
     };
 
     const clearPointer = (pointerId: number) => {
+      const hadPinch = pinchRef.current !== null && pointersRef.current.size === 2;
+
       pointersRef.current.delete(pointerId);
+
+      if (hadPinch && pointersRef.current.size < 2) {
+        trackCanvasZoomPinch();
+      }
 
       if (pointersRef.current.size < 2) {
         pinchRef.current = null;

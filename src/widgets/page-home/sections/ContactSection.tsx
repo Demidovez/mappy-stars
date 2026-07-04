@@ -1,11 +1,8 @@
 import { Mail } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
+import { useEffect, useRef, useState } from "react";
 
-import { submitContactMessage } from "@/shared/api";
-import { resolveApiErrorDescription } from "@/shared/lib/api-errors";
-import { reportUnexpectedError } from "@/shared/lib/sentry-report";
-import { trackUmamiEvent } from "@/shared/lib/umami";
+import { ContactHoneypotField } from "@/widgets/contact-support/ContactHoneypotField";
+import { useContactSubmit } from "@/widgets/contact-support/useContactSubmit";
 
 import { CONTACT_STARS_MASK, HERO_CONSTELLATION_1_MASK, SCROLL_REVEAL_OBSERVER_INIT_EARLY } from "../constants";
 import { HeroHandUnderline } from "../ui/HeroHandUnderline";
@@ -16,10 +13,18 @@ import { useRevealOnceOnIntersect } from "../useRevealOnceOnIntersect";
 export const ContactSection = () => {
   const contactHeaderRef = useRef<HTMLDivElement>(null);
   const [contactHeaderInView, setContactHeaderInView] = useState(false);
-  const [formContact, setFormContact] = useState("");
-  const [formMessage, setFormMessage] = useState("");
-  const [contactSubmitPending, setContactSubmitPending] = useState(false);
   const [contactFieldPlaceholderShort, setContactFieldPlaceholderShort] = useState(false);
+
+  const {
+    company,
+    contact,
+    handleCompanyChange,
+    handleContactChange,
+    handleMessageChange,
+    isSubmitting,
+    message,
+    submit,
+  } = useContactSubmit({ origin: "home" });
 
   useRevealOnceOnIntersect(contactHeaderRef, setContactHeaderInView, SCROLL_REVEAL_OBSERVER_INIT_EARLY);
 
@@ -31,51 +36,6 @@ export const ContactSection = () => {
     mq.addEventListener("change", sync);
 
     return () => mq.removeEventListener("change", sync);
-  }, []);
-
-  const handleContactSubmit = useCallback(
-    async (e: React.FormEvent<HTMLFormElement>) => {
-      e.preventDefault();
-
-      const contact = formContact.trim();
-      const message = formMessage.trim();
-
-      if (!contact || !message) {
-        return;
-      }
-
-      setContactSubmitPending(true);
-      trackUmamiEvent("contact_submit");
-
-      try {
-        await submitContactMessage({ contact, message, origin: "home" });
-        trackUmamiEvent("contact_success");
-        toast.success("Message sent. We’ll get back to you soon.");
-        setFormContact("");
-        setFormMessage("");
-      } catch (err) {
-        trackUmamiEvent("contact_failed");
-        reportUnexpectedError(err, { feature: "contact", surface: "client" });
-
-        toast.error("Could not send the message. Please try again or write to us by email.", {
-          description: resolveApiErrorDescription(
-            err,
-            "Could not send the message. Please try again or write to us by email.",
-          ),
-        });
-      } finally {
-        setContactSubmitPending(false);
-      }
-    },
-    [formContact, formMessage],
-  );
-
-  const handleFormContactChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormContact(e.target.value);
-  }, []);
-
-  const handleFormMessageChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setFormMessage(e.target.value);
   }, []);
 
   return (
@@ -157,7 +117,8 @@ export const ContactSection = () => {
             <h3 className="mb-8 text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
               Send us a message
             </h3>
-            <form className="space-y-6" onSubmit={handleContactSubmit}>
+            <form className="space-y-6" onSubmit={submit}>
+              <ContactHoneypotField onChange={handleCompanyChange} value={company} />
               <div>
                 <label className="mb-2 block text-xl tracking-[0.5px] text-[#00373e]" htmlFor="contact-field">
                   Your contact
@@ -166,15 +127,15 @@ export const ContactSection = () => {
                   <input
                     autoComplete="on"
                     className="w-full border-0 border-b border-[#00373e]/20 bg-transparent pb-2 text-xl text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none disabled:opacity-60"
-                    disabled={contactSubmitPending}
+                    disabled={isSubmitting}
                     id="contact-field"
                     maxLength={100}
                     name="contact"
-                    onChange={handleFormContactChange}
+                    onChange={handleContactChange}
                     placeholder={contactFieldPlaceholderShort ? "How to reach you" : "How to reach you (email)"}
                     required
                     type="text"
-                    value={formContact}
+                    value={contact}
                   />
                 </div>
               </div>
@@ -185,15 +146,15 @@ export const ContactSection = () => {
                 <div>
                   <textarea
                     className="w-full resize-none border-0 border-b border-[#00373e]/20 bg-transparent pb-2 text-xl text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none disabled:opacity-60"
-                    disabled={contactSubmitPending}
+                    disabled={isSubmitting}
                     id="contact-message"
                     maxLength={3000}
                     name="message"
-                    onChange={handleFormMessageChange}
+                    onChange={handleMessageChange}
                     placeholder="Your message"
                     required
                     rows={4}
-                    value={formMessage}
+                    value={message}
                   />
                 </div>
                 <p className="mt-2 text-sm tracking-[0.5px] text-[#00373e]/60">Up to 3000 characters</p>
@@ -201,8 +162,8 @@ export const ContactSection = () => {
               <div className="pt-2">
                 <PrimaryButton
                   className="w-full max-w-none lg:w-full"
-                  disabled={contactSubmitPending}
-                  loading={contactSubmitPending}
+                  disabled={isSubmitting}
+                  loading={isSubmitting}
                   type="submit"
                 >
                   Send message

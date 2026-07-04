@@ -72,6 +72,48 @@ describe("parseProjectConfig", () => {
   });
 });
 
+describe("createDefaultProjectConfig", () => {
+  it("matches the white A3 starter layout template", () => {
+    const config = createTestDefaultConfig();
+
+    expect(config.posterSizePresetId).toBe("a3");
+    expect(config.background).toMatchObject({
+      color: "#ffffff",
+      imageId: null,
+      objectFit: "cover",
+      objectPosition: "center",
+      imageVisible: true,
+    });
+    expect(config.elements).toHaveLength(5);
+    expect(config.elements.map((element) => element.type)).toEqual([
+      "star-map",
+      "date",
+      "divider",
+      "text",
+      "canvas-frame",
+    ]);
+
+    const starMap = config.elements[0];
+    const divider = config.elements[2];
+    const frame = config.elements[4];
+
+    expect(starMap?.config).toMatchObject({
+      backgroundColor: "#000000",
+      starColor: "#ffffff",
+      shape: "circle",
+    });
+    expect(divider?.config).toMatchObject({
+      type: "custom-shape",
+      customShape: { kind: "builtin", builtinId: "floral-scroll-b" },
+    });
+    expect(frame?.config).toMatchObject({
+      color: "#000000",
+      strokeWidth: 35,
+      inset: 140,
+    });
+  });
+});
+
 describe("mergeProjectConfig", () => {
   it("deep-merges background and replaces elements when provided", () => {
     const existing = createTestDefaultConfig();

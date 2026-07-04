@@ -343,16 +343,24 @@ export function useUserImageGalleryDialog({
 
       setUploading(true);
 
+      let uploadedCount = 0;
+
       try {
         for (const file of plan.toUpload) {
           await uploadUserImage(file);
+          uploadedCount += 1;
         }
-
-        trackUmamiEvent("gallery_upload", { count: plan.toUpload.length });
-        await loadGallery();
       } catch (err) {
         resolveUploadError(err);
       } finally {
+        // Refresh whenever at least one file landed — a mid-batch failure still uploaded
+        // the earlier files server-side, so the list must reflect them (otherwise they
+        // look lost until the dialog is reopened). Track the count that actually uploaded.
+        if (uploadedCount > 0) {
+          trackUmamiEvent("gallery_upload", { count: uploadedCount });
+          await loadGallery();
+        }
+
         setUploading(false);
         clearFileInput();
       }

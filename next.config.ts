@@ -32,11 +32,20 @@ const nextConfig: NextConfig = {
   },
 };
 
+// Upload source maps only when a build-time SENTRY_AUTH_TOKEN is present (production /
+// Dokploy builds provide it as a build secret). Local and dev builds have no token, so
+// upload stays off and the build can't fail on a missing credential. Org/project are read
+// from SENTRY_ORG / SENTRY_PROJECT by the SDK. Without upload, production stack traces
+// arrive minified and unreadable — the whole point of the error wiring.
+const sentrySourcemapUploadEnabled = Boolean(process.env.SENTRY_AUTH_TOKEN?.trim());
+
 export default withSentryConfig(nextConfig, {
   silent: true,
   tunnelRoute: "/monitoring",
   widenClientFileUpload: false,
   sourcemaps: {
-    disable: true,
+    disable: !sentrySourcemapUploadEnabled,
+    // Delete the emitted .map files after upload so they're never served publicly.
+    deleteSourcemapsAfterUpload: true,
   },
 });

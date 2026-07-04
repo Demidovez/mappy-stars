@@ -1,18 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback } from "react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/entities/user";
 import { purchaseCheckout } from "@/shared/api";
-import { useFreemiusCheckout } from "@/shared/hooks/useFreemiusCheckout";
-import { toSubscriptionTier, userHasPlusPlan } from "@/shared/lib/billing-tier";
-import {
-  reportCheckoutFailure,
-  resolveCheckoutFailureMessage,
-  resolveCheckoutFailureToast,
-} from "@/shared/lib/checkout-errors";
-import { isFreemiusCheckoutTarget } from "@/shared/lib/freemius-checkout-dom";
+import { useCheckoutDialogLifecycle } from "@/shared/hooks/useCheckoutDialogLifecycle";
+import { userHasPlusPlan } from "@/shared/lib/billing-tier";
+import { reportCheckoutFailure } from "@/shared/lib/checkout-errors";
 import { trackUmamiEvent } from "@/shared/lib/umami";
-import { OPEN_DISMISS_GUARD_MS } from "@/widgets/editor/ui/buy-credits-modal-constants";
 
 type UsePlusUpgradeDialogOptions = {
   open: boolean;
@@ -21,78 +15,18 @@ type UsePlusUpgradeDialogOptions = {
 };
 
 export function usePlusUpgradeDialog({ open, onOpenChange, source }: UsePlusUpgradeDialogOptions) {
-  const { refreshProfile, getSessionSync, applyBillingSnapshot } = useAuth();
-  const { openFreemiusCheckout } = useFreemiusCheckout();
-  const [pending, setPending] = useState(false);
-  const [confirmingPurchase, setConfirmingPurchase] = useState(false);
-  const [checkoutActive, setCheckoutActive] = useState(false);
-  const suppressCloseRef = useRef(false);
-  const openedAtRef = useRef(0);
-  const [prevOpen, setPrevOpen] = useState(open);
+  const { getSessionSync } = useAuth();
 
-  const isOpeningDismissGuarded = useCallback(() => {
-    return Date.now() - openedAtRef.current < OPEN_DISMISS_GUARD_MS;
-  }, []);
-
-  if (open !== prevOpen) {
-    setPrevOpen(open);
-
-    if (open) {
-      setCheckoutActive(false);
-      setConfirmingPurchase(false);
-      setPending(false);
-    }
-  }
-
-  const checkoutInProgress = pending || checkoutActive || confirmingPurchase;
-
-  useEffect(() => {
-    if (!open) {
-      suppressCloseRef.current = false;
-    }
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-
-    openedAtRef.current = Date.now();
-  }, [open]);
-
-  const closeDialog = useCallback(() => {
-    suppressCloseRef.current = false;
-    setCheckoutActive(false);
-    setConfirmingPurchase(false);
-    setPending(false);
-    onOpenChange(false);
-  }, [onOpenChange]);
-
-  const handleDialogOpenChange = useCallback(
-    (nextOpen: boolean) => {
-      if (!nextOpen && isOpeningDismissGuarded()) {
-        return;
-      }
-
-      if (!nextOpen && (checkoutActive || confirmingPurchase || suppressCloseRef.current)) {
-        return;
-      }
-
-      if (!nextOpen) {
-        suppressCloseRef.current = false;
-        setCheckoutActive(false);
-        setConfirmingPurchase(false);
-        setPending(false);
-      }
-
-      onOpenChange(nextOpen);
-    },
-    [checkoutActive, confirmingPurchase, isOpeningDismissGuarded, onOpenChange],
-  );
-
-  const handleClose = useCallback(() => {
-    closeDialog();
-  }, [closeDialog]);
+  const {
+    checkoutActive,
+    checkoutInProgress,
+    closeDialog,
+    handleBackdropPointerDown,
+    handleDialogOpenChange,
+    handleEscapeKeyDown,
+    handleInteractOutside,
+    runCheckout,
+  } = useCheckoutDialogLifecycle({ onOpenChange, open });
 
   const handleUpgrade = useCallback(async () => {
     if (checkoutInProgress) {
@@ -113,133 +47,18 @@ export function usePlusUpgradeDialog({ open, onOpenChange, source }: UsePlusUpgr
       return;
     }
 
-    setPending(true);
     trackUmamiEvent("checkout_start", { kind: "plus_plan", source });
 
-    try {
-      const result = await purchaseCheckout({ kind: "plus_plan" });
-
-      if (result.status === "overlay") {
-        trackUmamiEvent("checkout_overlay", { kind: "plus_plan", source });
-
-        suppressCloseRef.current = true;
-        setCheckoutActive(true);
-
-        try {
-          const checkoutResult = await openFreemiusCheckout(
-            {
-              checkoutOptions: result.checkoutOptions,
-              freemiusClient: result.freemiusClient,
-            },
-            {
-              showReturnToast: false,
-              onOverlayOpen: () => {
-                setPending(false);
-              },
-              onPurchaseStarted: () => {
-                setPending(false);
-                setConfirmingPurchase(true);
-              },
-              onComplete: async () => {
-                trackUmamiEvent("checkout_complete", { kind: "plus_plan", source });
-                await refreshProfile();
-              },
-            },
-          );
-
-          if (checkoutResult.purchaseCompleted) {
-            toast.success("Thanks for your purchase!", {
-              description: "Your credits have been added to your account.",
-            });
-            closeDialog();
-          }
-        } finally {
-          suppressCloseRef.current = false;
-          setCheckoutActive(false);
-          setConfirmingPurchase(false);
-        }
-
-        return;
-      }
-
-      trackUmamiEvent("checkout_complete", { kind: "plus_plan", source });
-      applyBillingSnapshot({
-        credits: result.credits,
-        subscriptionTier: toSubscriptionTier(result.currentTier),
-      });
-      toast.success("Thanks for your purchase!", { description: "Your credits have been added to your account." });
-      await refreshProfile();
-      closeDialog();
-    } catch (err) {
-      trackUmamiEvent("checkout_failed", { kind: "plus_plan", source });
-      reportCheckoutFailure(err, { kind: "plus_plan" });
-
-      toast.error(resolveCheckoutFailureMessage(err), {
-        description: resolveCheckoutFailureToast(err).description,
-      });
-    } finally {
-      setPending(false);
-    }
-  }, [
-    applyBillingSnapshot,
-    checkoutInProgress,
-    closeDialog,
-    getSessionSync,
-    openFreemiusCheckout,
-    refreshProfile,
-    source,
-  ]);
-
-  const shouldBlockDismiss = checkoutInProgress;
-
-  const handleInteractOutside = useCallback(
-    (event: Event) => {
-      if (isOpeningDismissGuarded()) {
-        event.preventDefault();
-
-        return;
-      }
-
-      if (isFreemiusCheckoutTarget(event.target)) {
-        event.preventDefault();
-
-        return;
-      }
-
-      if (shouldBlockDismiss) {
-        event.preventDefault();
-      }
-    },
-    [isOpeningDismissGuarded, shouldBlockDismiss],
-  );
-
-  const handleEscapeKeyDown = useCallback(
-    (event: KeyboardEvent) => {
-      if (shouldBlockDismiss) {
-        event.preventDefault();
-      }
-    },
-    [shouldBlockDismiss],
-  );
-
-  const handleBackdropPointerDown = useCallback(
-    (event: React.PointerEvent<HTMLDivElement>) => {
-      if (isOpeningDismissGuarded()) {
-        return;
-      }
-
-      if (isFreemiusCheckoutTarget(event.target)) {
-        return;
-      }
-
-      if (shouldBlockDismiss) {
-        return;
-      }
-
-      closeDialog();
-    },
-    [closeDialog, isOpeningDismissGuarded, shouldBlockDismiss],
-  );
+    await runCheckout({
+      purchase: () => purchaseCheckout({ kind: "plus_plan" }),
+      onOverlay: () => trackUmamiEvent("checkout_overlay", { kind: "plus_plan", source }),
+      onComplete: () => trackUmamiEvent("checkout_complete", { kind: "plus_plan", source }),
+      onFailure: (error) => {
+        trackUmamiEvent("checkout_failed", { kind: "plus_plan", source });
+        reportCheckoutFailure(error, { kind: "plus_plan" });
+      },
+    });
+  }, [checkoutInProgress, closeDialog, getSessionSync, runCheckout, source]);
 
   const handleUpgradeClick = useCallback(() => {
     void handleUpgrade();
@@ -249,7 +68,7 @@ export function usePlusUpgradeDialog({ open, onOpenChange, source }: UsePlusUpgr
     checkoutActive,
     checkoutInProgress,
     handleBackdropPointerDown,
-    handleClose,
+    handleClose: closeDialog,
     handleDialogOpenChange,
     handleEscapeKeyDown,
     handleInteractOutside,

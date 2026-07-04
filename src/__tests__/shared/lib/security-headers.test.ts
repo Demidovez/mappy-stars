@@ -36,8 +36,10 @@ describe("buildContentSecurityPolicy", () => {
     expect(csp["script-src"]).toContain("https://*.freemius.com");
     expect(csp["connect-src"]).toContain(UMAMI);
     expect(csp["frame-src"]).toContain("https://*.freemius.com");
-    // Blob/data images (gallery previews, Freemius loading gif) are permitted.
-    expect(csp["img-src"]).toEqual(expect.arrayContaining(["'self'", "data:", "blob:"]));
+    // Blob/data images (gallery previews, Freemius loading gif) and Google OAuth avatars.
+    expect(csp["img-src"]).toEqual(
+      expect.arrayContaining(["'self'", "data:", "blob:", "https://*.googleusercontent.com"]),
+    );
   });
 
   it("does not allow eval, websockets, or http in production, and upgrades insecure requests", () => {

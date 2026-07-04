@@ -3,5 +3,14 @@
   "compilerOptions": {
     "types": ["vitest/globals", "@testing-library/jest-dom"]
   },
-  "include": ["vitest-env.d.ts", "vitest.config.ts", "src/__tests__/setup.ts", "src/**/*.test.ts", "src/**/*.test.tsx"]
+  "include": [
+    "vitest-env.d.ts",
+    "vitest.config.ts",
+    "src/__tests__/setup.ts",
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "src/**/*.ts",
+    "src/**/*.tsx"
+  ],
+  "exclude": ["node_modules", ".next"]
 }

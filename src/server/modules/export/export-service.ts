@@ -10,6 +10,7 @@ import * as exportJobsRepo from "@/server/db/repositories/export-jobs";
 import { type ExportJobRow } from "@/server/db/types";
 import { AppError, NotFoundError } from "@/server/http/errors";
 import { withKeyedLock } from "@/server/lib/keyed-lock";
+import { createSemaphore } from "@/server/lib/semaphore";
 import * as creditsService from "@/server/modules/credits/credits-service";
 import { sendExportReadyEmail } from "@/server/modules/notifications/notifications-service";
 import * as projectsService from "@/server/modules/projects/projects-service";
@@ -22,6 +23,7 @@ import {
 } from "@/shared/lib/export-credit-pricing";
 
 import { assertExportableDimensions, generateArtifact } from "./artifact-generator";
+import { computeProjectContentSignature } from "./content-signature";
 
 import type { ExportFormat } from "./schemas";
 import type { ProjectRow } from "./types";
@@ -40,41 +42,6 @@ type ExportJobResponse = ReturnType<typeof toJobResponse>;
  * exhausting the container. Override with EXPORT_MAX_CONCURRENCY.
  */
 const EXPORT_RENDER_CONCURRENCY = Math.max(1, Math.floor(getEnvNumber("EXPORT_MAX_CONCURRENCY", 1)));
-
-function createSemaphore(max: number) {
-  let active = 0;
-
-  const waiters: Array<() => void> = [];
-
-  function release(): void {
-    const next = waiters.shift();
-
-    if (next) {
-      next();
-
-      return;
-    }
-
-    active -= 1;
-  }
-
-  async function run<T>(task: () => Promise<T>): Promise<T> {
-    if (active >= max) {
-      await new Promise<void>((resolve) => waiters.push(resolve));
-    } else {
-      active += 1;
-    }
-
-    try {
-      return await task();
-    } finally {
-      release();
-    }
-  }
-
-  return { run };
-}
-
 const renderSemaphore = createSemaphore(EXPORT_RENDER_CONCURRENCY);
 
 function toJobResponse(job: ExportJobRow) {
@@ -299,12 +266,13 @@ function scheduleExportRender(input: RenderJobInput): void {
  */
 async function startExportRender(input: {
   chargeCredits: boolean;
+  contentSignature: string;
   format: ExportFormat;
   project: ProjectRow;
   userEmail: string;
   userId: string;
 }): Promise<{ job: ExportJobResponse }> {
-  const { chargeCredits, format, project, userEmail, userId } = input;
+  const { chargeCredits, contentSignature, format, project, userEmail, userId } = input;
 
   // Fail fast on oversized posters before debiting so we never charge-then-refund
   // for a synchronous validation error the client would otherwise learn only via polling.
@@ -321,7 +289,13 @@ async function startExportRender(input: {
     ? calculateExportCreditCost({ format, posterSizePresetId, usesDividerCustomShape })
     : 0;
 
-  const job = await exportJobsRepo.insert({ userId, projectId: project.id, format, status: "processing" });
+  const job = await exportJobsRepo.insert({
+    userId,
+    projectId: project.id,
+    format,
+    contentSignature,
+    status: "processing",
+  });
 
   if (chargeCredits) {
     try {
@@ -380,9 +354,13 @@ export async function createJob(
   }
 
   const project = await projectsService.getOwnedProject(projectId, userId);
-  // A completed export whose $createdAt is at/after the project's last change still
-  // reflects the current poster — the user already paid for this exact state.
-  const reusable = await exportJobsRepo.findReusableCompleted(project.id, format, project.updatedAt);
+  // Key reuse on the poster's content signature, not the project's mtime: a completed
+  // export whose signature matches the current config still reflects the current
+  // poster — the user already paid for this exact state — even if a non-visual save
+  // bumped `updatedAt` since. (`updatedAt` is only the legacy fallback for pre-
+  // signature jobs; see findReusableCompleted.)
+  const contentSignature = computeProjectContentSignature(project);
+  const reusable = await exportJobsRepo.findReusableCompleted(project.id, format, contentSignature, project.updatedAt);
 
   if (reusable) {
     if (reusable.storageFileId && (await storageFileExists(reusable.storageFileId))) {
@@ -391,10 +369,17 @@ export async function createJob(
     }
 
     // The paid artifact is gone (storage loss) — re-render at no charge.
-    return startExportRender({ userId, userEmail: user.email, project, format, chargeCredits: false });
+    return startExportRender({
+      userId,
+      userEmail: user.email,
+      project,
+      format,
+      contentSignature,
+      chargeCredits: false,
+    });
   }
 
-  return startExportRender({ userId, userEmail: user.email, project, format, chargeCredits: true });
+  return startExportRender({ userId, userEmail: user.email, project, format, contentSignature, chargeCredits: true });
 }
 
 /**

@@ -28,6 +28,7 @@ function parseExportJob(row: AppwriteRow): ExportJobRow {
     fileName: (row.fileName as null | string | undefined) ?? null,
     mimeType: (row.mimeType as null | string | undefined) ?? null,
     storageFileId: (row.storageFileId as null | string | undefined) ?? null,
+    contentSignature: (row.contentSignature as null | string | undefined) ?? null,
     errorMessage: (row.errorMessage as null | string | undefined) ?? null,
     createdAt: rowParsers.parseDate(row.$createdAt),
     updatedAt: rowParsers.parseDate(row.$updatedAt),
@@ -46,31 +47,41 @@ export async function countRecentForUser(userId: string, since: Date): Promise<n
 
 /**
  * Newest completed export for (projectId, format) whose artifact still reflects the
- * current project state, i.e. created at or after the project's last modification.
- * Prefers a row that still has a stored file. Used to re-serve (or free-re-render)
- * an export the user already paid for instead of charging again.
+ * current project state, so it can be re-served (or free-re-rendered) instead of
+ * charging again. Prefers a row that still has a stored file.
+ *
+ * A job is reusable when its `contentSignature` matches the project's current
+ * signature — a pure function of the render-relevant config, so a non-visual save
+ * (which bumps `updatedAt` but leaves `config` unchanged) keeps the export free.
+ * Legacy jobs predating the signature field (null) fall back to the old temporal
+ * rule: created at/after the project's last modification.
  */
 export async function findReusableCompleted(
   projectId: string,
   format: string,
+  contentSignature: string,
   notModifiedSince: Date,
 ): Promise<ExportJobRow | null> {
-  // Only `projectId` and the system `$createdAt` are indexed, so filter on those and
-  // narrow by status/format in code (matches the indexed-only query pattern elsewhere).
+  // Only `projectId` and the system `$createdAt` are indexed, so filter on projectId
+  // and narrow by status/format/signature in code (matches the indexed-only query
+  // pattern elsewhere). No `$createdAt` lower bound: a signature match is reusable
+  // regardless of age (e.g. the user reverted to an already-exported state).
   const result = await getServerTablesDb().listRows({
     databaseId: databaseId(),
     tableId: TableId.exportJobs,
-    queries: [
-      Query.equal("projectId", projectId),
-      Query.greaterThanEqual(CREATED_AT_FIELD, notModifiedSince.toISOString()),
-      Query.orderDesc(CREATED_AT_FIELD),
-      Query.limit(25),
-    ],
+    queries: [Query.equal("projectId", projectId), Query.orderDesc(CREATED_AT_FIELD), Query.limit(50)],
   });
+
+  const notModifiedSinceMs = notModifiedSince.getTime();
 
   const jobs = (result.rows as AppwriteRow[])
     .map(parseExportJob)
-    .filter((job) => job.status === "completed" && job.format === format);
+    .filter((job) => job.status === "completed" && job.format === format)
+    .filter((job) =>
+      job.contentSignature !== null
+        ? job.contentSignature === contentSignature
+        : job.createdAt.getTime() >= notModifiedSinceMs,
+    );
 
   return jobs.find((job) => job.storageFileId) ?? jobs[0] ?? null;
 }
@@ -116,6 +127,7 @@ export async function findByIdForUser(jobId: string, userId: string): Promise<Ex
 }
 
 export async function insert(input: {
+  contentSignature: string;
   format: string;
   projectId: string;
   userId: string;

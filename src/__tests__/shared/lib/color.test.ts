@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  expandHexDigits,
   formatHexColor,
   hexColorsEqual,
   isPosterBackgroundSimilarToEditorSelectionAccent,
@@ -58,6 +59,23 @@ describe("parseHexColor", () => {
     const lower = parseHexColor("#ff00ff");
 
     expect(upper).toEqual(lower);
+  });
+});
+
+describe("expandHexDigits", () => {
+  it("expands 3-digit shorthand to 6 digits", () => {
+    expect(expandHexDigits("f0a")).toBe("FF00AA");
+    expect(expandHexDigits("FFF")).toBe("FFFFFF");
+  });
+
+  it("passes through 6-digit hex", () => {
+    expect(expandHexDigits("ff00aa")).toBe("FF00AA");
+  });
+
+  it("returns null for invalid lengths", () => {
+    expect(expandHexDigits("ff")).toBeNull();
+    expect(expandHexDigits("ffff")).toBeNull();
+    expect(expandHexDigits("")).toBeNull();
   });
 });
 

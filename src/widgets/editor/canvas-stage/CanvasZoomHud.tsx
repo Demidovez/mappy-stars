@@ -4,9 +4,10 @@ import { type RefObject, useCallback } from "react";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import { Button, Slider } from "@/shared/ui";
-import { ICON_BUTTON_HOVER_CLASS } from "@/shared/ui/dropdown-item-interaction";
+import { BRAND_SUBTLE_SURFACE_CLASS, ICON_BUTTON_HOVER_CLASS } from "@/shared/ui/dropdown-item-interaction";
 
 import { ZOOM_HUD_MAX_PERCENT_OF_FIT, ZOOM_HUD_MIN_PERCENT_OF_FIT } from "./utils/constants";
+import { trackCanvasZoomSlider } from "./utils/track-canvas-zoom";
 
 interface CanvasZoomHudProps {
   canRedo: boolean;
@@ -60,13 +61,9 @@ export const CanvasZoomHud = ({
     onFit();
   }, [onFit]);
 
-  const handleZoomSliderChangeTracked = useCallback(
-    (value: number[]) => {
-      trackUmamiEvent("canvas_zoom");
-      onZoomSliderChange(value);
-    },
-    [onZoomSliderChange],
-  );
+  const handleZoomSliderCommitTracked = useCallback(() => {
+    trackCanvasZoomSlider();
+  }, []);
 
   return (
     <div
@@ -86,7 +83,8 @@ export const CanvasZoomHud = ({
             aria-label="Poster zoom scale"
             max={ZOOM_HUD_MAX_PERCENT_OF_FIT}
             min={ZOOM_HUD_MIN_PERCENT_OF_FIT}
-            onValueChange={handleZoomSliderChangeTracked}
+            onValueChange={onZoomSliderChange}
+            onValueCommit={handleZoomSliderCommitTracked}
             step={1}
             value={[zoomPercent]}
           />
@@ -134,7 +132,7 @@ export const CanvasZoomHud = ({
             "min-w-11 rounded-md px-1 py-0.5 text-left tabular-nums text-muted-foreground transition-colors",
             ICON_BUTTON_HOVER_CLASS,
             "hover:text-foreground",
-            zoomSliderOpen && "bg-[#00373e]/7 text-foreground",
+            zoomSliderOpen && cn(BRAND_SUBTLE_SURFACE_CLASS, "text-foreground"),
           )}
           onClick={onZoomPercentButtonClick}
           type="button"

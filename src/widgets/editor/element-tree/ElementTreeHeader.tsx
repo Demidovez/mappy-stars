@@ -64,7 +64,7 @@ export const ElementTreeHeader = ({
           {projectName}
         </span>
       </h1>
-      <DropdownMenu>
+      <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <Button
             aria-label="Project menu"

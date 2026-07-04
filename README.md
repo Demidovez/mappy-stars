@@ -18,13 +18,11 @@ This is one of the "projects" (standalone projects) inside the [shoomit](../../R
 - **Autosave** of editor changes with a configurable debounce.
 - **Guest projects** — you can start building a poster without registering and then "claim" the project into your account after signing in.
 - **User image gallery** — upload your own images (stored in a private Appwrite Storage bucket).
-- **Export** of the finished poster to PNG (via `@resvg/resvg-js`) and PDF (via `pdf-lib`) as background tasks (export jobs) with subsequent download of the result.
-- **Authentication** via server-side Appwrite Account; the browser uses `/api/auth/*` only.
+- **Export** of the finished poster to PNG (via `@resvg/resvg-js`) and PDF (via `pdf-lib`) as background jobs with polling and download; gated by **credits** (see [`docs/08-billing.md`](docs/08-billing.md)).
+- **Authentication** via passwordless Email OTP and Google OAuth (server-side Appwrite Account); the browser uses `/api/auth/*` only.
 - **Billing**: credit balance for exports; **Plus** one-time upgrade and top-ups via **Freemius** (or `mock` provider in dev). See [`docs/08-billing.md`](docs/08-billing.md) and [`docs/14-freemius-setup.md`](docs/14-freemius-setup.md).
-- **Localization** of the UI: English and Russian (`en` / `ru`).
 - **Light and dark themes** (`next-themes`).
-- **Changelog dialog** — fixes and improvements per release, opened from the inspector footer.
-- **Contact form** and notifications.
+- **Contact form** and notifications (Telegram + Resend).
 
 ---
 
@@ -40,7 +38,8 @@ This is one of the "projects" (standalone projects) inside the [shoomit](../../R
 | Validation    | `zod`                                                                                           |
 | Map rendering | Vendored d3‑celestial engine (`star-map-assets`), `jsdom` + `canvas`, "skeleton" SVG generation |
 | Export        | `@resvg/resvg-js` (PNG), `pdf-lib` (PDF)                                                        |
-| Code quality  | ESLint (+ feature‑sliced plugin), Prettier, `tsc --noEmit`                                      |
+| Observability | Sentry (`@sentry/nextjs`), Umami analytics                                                      |
+| Code quality  | ESLint, Prettier, Vitest, `tsc --noEmit`                                                        |
 
 ---
 
@@ -48,18 +47,19 @@ This is one of the "projects" (standalone projects) inside the [shoomit](../../R
 
 The code follows **Feature‑Sliced Design** principles (the `src/` directory):
 
-- `src/app` — App Router pages (landing, auth, projects, terms/privacy) and all API routes (`src/app/api/**`).
-- `src/widgets` — large UI blocks: the editor (`editor`) and the projects workspace (`workspace`).
-- `src/features` — user scenarios: saving a project, the image gallery.
-- `src/entities` — domain entities: user, project/editor.
-- `src/shared` — reusable UI (shadcn), the client API, utilities, i18n.
+- `src/app` — App Router pages (landing, projects, terms/privacy) and all API routes (`src/app/api/**`).
+- `src/widgets` — large UI blocks: the editor (`editor`), projects list (`page-projects`), workspace shell (`workspace`), auth modal (`auth-modal`), marketing header, legal pages.
+- `src/features` — user scenarios: saving/exporting a project (`save-project`), the image gallery (`user-image-gallery`).
+- `src/entities` — domain entities: user/auth, project/editor.
+- `src/shared` — reusable UI (shadcn), the client API, utilities, security headers.
 - `src/server` — the monolith's server logic:
-  - `server/modules/*` — business services (auth, projects, editor, export, billing, promocodes, user-images, contact, notifications, users, map-theme) with `zod` schemas;
+  - `server/modules/*` — business services (auth, projects, editor, export, billing, credits, user-images, contact, notifications, users, map-theme) with `zod` schemas;
   - `server/db` — row types, table ids, and Appwrite repositories;
   - `server/appwrite` — server Appwrite clients and env config;
   - `server/http` — shared route helpers (auth, errors, rate-limit, validation, uuid);
   - `server/star-map` — star‑map rendering (layer contract, full→skeleton, render);
-  - `server/auth`, `server/config`, `server/common`.
+  - `server/auth`, `server/config`, `server/lib`.
+- `src/proxy.ts` — Next.js 16 proxy: `Cache-Control` for marketing routes (`/`, `/privacy`, `/terms`, `/llms.txt`, `/sitemap.xml`, `/robots.txt`).
 
 ### Data model (Appwrite TablesDB)
 
@@ -92,9 +92,11 @@ The full list is in [`.env.example`](.env.example). Key ones:
 | `APPWRITE_DATABASE_ID`                         | TablesDB database (`mappy_stars_dev` / `mappy_stars_prod`) |
 | `APPWRITE_STORAGE_BUCKET`                      | private user image bucket                                  |
 | `NEXT_PUBLIC_API_URL`                          | client‑side API base (empty = relative `/api`)             |
-| `NEXT_PUBLIC_EDITOR_AUTOSAVE_DEBOUNCE_SECONDS` | editor autosave debounce                                   |
+| `NEXT_PUBLIC_EDITOR_AUTOSAVE_DEBOUNCE_SECONDS` | editor autosave persist delay after quiet period           |
 | `EXPORT_MAX_WIDTH`, `EXPORT_MAX_HEIGHT`        | export size limits (px)                                    |
 | `STAR_MAP_ASSETS_DIR`                          | override for the map engine assets path                    |
+| `PAYMENT_PROVIDER`                             | `mock` (dev) or `freemius` (production checkout)           |
+| `SITE_URL`                                     | canonical URL for OG, sitemap, OAuth redirects             |
 
 ---
 
@@ -106,7 +108,7 @@ The full list is in [`.env.example`](.env.example). Key ones:
 npm install
 cp .env.example .env        # fill in Appwrite endpoint, project id, API key, database, bucket
 npm run appwrite -- bootstrap  # creates tables in mappy_stars_dev and mappy_stars_prod
-npm run start:dev           # dev server at http://localhost:4000
+npm run dev                 # dev server at http://localhost:4000
 ```
 
 Useful scripts:
@@ -116,6 +118,7 @@ npm run build      # next build
 npm run start      # production server
 npm run lint       # eslint --max-warnings 0
 npm run typecheck  # tsc --noEmit
+npm run test       # vitest run
 npm run appwrite -- bootstrap  # idempotent TablesDB setup
 ```
 
@@ -135,10 +138,10 @@ The app comes up on port `3000`; database rows live in Appwrite TablesDB and upl
 
 All endpoints live under `/api`:
 
-- **Auth**: `auth/register`, `auth/login`, `auth/logout`, `auth/refresh`, `auth/me`
+- **Auth**: `auth/otp/send`, `auth/otp/verify`, `auth/oauth/google`, `auth/oauth/callback`, `auth/logout`, `auth/refresh`, `auth/me`, `auth/profile`
 - **Projects**: `projects`, `projects/[projectId]`, `projects/[projectId]/editor-state`, `projects/[projectId]/star-map` (+ `/preview`)
 - **Guest projects**: `projects/guest`, `projects/guest/[projectId]/editor-state`, `projects/guest/[projectId]/claim`
-- **User images**: `user-images`, `user-images/[id]`, `user-images/[id]/file`
-- **Export**: `exports/projects/[projectId]/jobs`, `exports/jobs/[jobId]` (+ `/download`)
-- **Billing**: `billing/me`, `billing/promo-codes/redeem`
-- **Other**: `contact`, `health`, `health/version`, `health/changelog`
+- **User images**: `user-images`, `user-images/[id]`, `user-images/[id]/file`, `user-images/[id]/thumb`
+- **Export**: `exports/projects/[projectId]/jobs` (returns `202`), `exports/jobs/[jobId]`, `exports/jobs/[jobId]/download`
+- **Billing**: `billing/me`, `billing/pricing`, `billing/checkout`, `billing/sync`, `billing/webhooks/freemius`
+- **Other**: `contact`, `health`

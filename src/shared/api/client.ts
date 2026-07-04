@@ -459,7 +459,12 @@ export async function exportProjectPoster(projectId: string, format: "pdf" | "pn
   URL.revokeObjectURL(url);
 }
 
-export async function submitContactMessage(payload: { contact: string; message: string; origin?: ContactFormOrigin }) {
+export async function submitContactMessage(payload: {
+  contact: string;
+  message: string;
+  company?: string;
+  origin?: ContactFormOrigin;
+}) {
   return publicJsonRequest<{ success: true }>("/contact", {
     method: "POST",
     body: JSON.stringify(payload),

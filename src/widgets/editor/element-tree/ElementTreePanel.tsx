@@ -78,6 +78,7 @@ const ElementTreePanelView = ({
     projectId,
     isAuthenticated,
     projectName,
+    sessionUserId: user?.id,
     onProjectMetaPatched,
     onDuplicateProject,
   });

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import { getAuthUser } from "@/server/http/auth";
 import { BadRequestError, withErrorHandling } from "@/server/http/errors";
+import { rateLimit } from "@/server/http/rate-limit";
 import { parseQuery } from "@/server/http/validate";
 import {
   getStarMapSkeletonSvgWithOverrides,
@@ -72,7 +73,17 @@ export const GET = withErrorHandling(async (req: Request, ctx: Ctx) => {
   const query = parseQuery(req, starMapPreviewQuerySchema);
   const overrides = decodeStarMapPreviewConfigParam(query.config);
 
+  // Each render spins up jsdom + the Celestial engine. Limit the per-user render rate
+  // (concurrency is separately bounded in the service); cache hits below return 304
+  // before this, so they don't consume the budget. Generous enough for interactive
+  // editing, which debounces preview requests.
+  const enforceRenderRateLimit = (): void => {
+    rateLimit(req, { bucket: `star-map-preview:${user.userId}`, limit: 120, windowMs: 60_000 });
+  };
+
   if (query.clientBake) {
+    enforceRenderRateLimit();
+
     const svg = await getStarMapSkeletonSvgWithOverrides(projectId, user.userId, overrides);
 
     return new Response(svg, {
@@ -97,6 +108,8 @@ export const GET = withErrorHandling(async (req: Request, ctx: Ctx) => {
   if (ifNoneMatchSatisfies(req.headers.get("if-none-match"), etag)) {
     return new Response(null, { status: 304, headers: sharedHeaders });
   }
+
+  enforceRenderRateLimit();
 
   const svg = await getStarMapSvgWithOverrides(projectId, user.userId, overrides);
 

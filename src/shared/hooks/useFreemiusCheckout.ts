@@ -9,7 +9,6 @@ import { type BillingBaseline, useAuth } from "@/entities/user";
 import { type FreemiusCheckoutOptions, type FreemiusClientConfig, syncBillingPurchase } from "@/shared/api/client";
 import { toSubscriptionTier } from "@/shared/lib/billing-tier";
 import { CheckoutUnavailableError } from "@/shared/lib/checkout-errors";
-import { createFreemiusCheckoutHandler } from "@/shared/lib/create-freemius-checkout-handler";
 import { pollBillingAfterPurchase } from "@/shared/lib/poll-billing-after-purchase";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 
@@ -89,6 +88,10 @@ export function useFreemiusCheckout() {
         currentTier: session.user.subscriptionTier,
       };
 
+      // Load the Freemius overlay builder (which pulls in the ~236KB @freemius/checkout
+      // package) only when a checkout actually starts, keeping it out of the initial
+      // landing/editor bundle.
+      const { createFreemiusCheckoutHandler } = await import("@/shared/lib/create-freemius-checkout-handler");
       const handler = createFreemiusCheckoutHandler(overlay.checkoutOptions, credentials);
 
       const startBillingSync = () => {

@@ -4,7 +4,7 @@
  * can be unit-tested without booting Next.
  *
  * `'unsafe-inline'` for script/style is required by Next's inline bootstrap/hydration
- * scripts and injected styles (a nonce policy would need per-request middleware); this
+ * scripts and injected styles (a nonce policy would need per-request proxy); this
  * CSP is defense-in-depth, not a substitute for output encoding. The locked directives
  * (object-src/base-uri/frame-ancestors) and the allow-listed connect/img/frame sources
  * are the meaningful protections (clickjacking + exfiltration).
@@ -12,6 +12,8 @@
 
 /** Freemius overlay checkout injects an iframe/script from this origin. */
 const FREEMIUS_ORIGIN = "https://*.freemius.com";
+/** Google OAuth profile photos (UserAvatar after sign-in). */
+const GOOGLE_AVATAR_ORIGIN = "https://*.googleusercontent.com";
 
 export interface SecurityHeader {
   key: string;
@@ -37,7 +39,7 @@ export function buildContentSecurityPolicy(options: { isProd: boolean; umamiOrig
     "form-action": ["'self'"],
     "script-src": scriptSrc,
     "style-src": ["'self'", "'unsafe-inline'"],
-    "img-src": ["'self'", "data:", "blob:"],
+    "img-src": ["'self'", "data:", "blob:", GOOGLE_AVATAR_ORIGIN],
     "font-src": ["'self'", "data:"],
     "connect-src": connectSrc,
     "frame-src": [FREEMIUS_ORIGIN],

@@ -14,12 +14,22 @@ type OtpDigitBoxProps = {
   index: number;
   value: string;
   onChange: (index: number, event: React.ChangeEvent<HTMLInputElement>) => void;
+  onFocus: (index: number) => void;
   onKeyDown: (index: number, event: React.KeyboardEvent<HTMLInputElement>) => void;
   onPaste: (event: React.ClipboardEvent<HTMLInputElement>) => void;
   registerRef: (index: number, element: HTMLInputElement | null) => void;
 };
 
-const OtpDigitBox = ({ ariaLabel, index, onChange, onKeyDown, onPaste, registerRef, value }: OtpDigitBoxProps) => {
+const OtpDigitBox = ({
+  ariaLabel,
+  index,
+  onChange,
+  onFocus,
+  onKeyDown,
+  onPaste,
+  registerRef,
+  value,
+}: OtpDigitBoxProps) => {
   const handleChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
       onChange(index, event);
@@ -34,6 +44,10 @@ const OtpDigitBox = ({ ariaLabel, index, onChange, onKeyDown, onPaste, registerR
     [index, onKeyDown],
   );
 
+  const handleFocus = useCallback(() => {
+    onFocus(index);
+  }, [index, onFocus]);
+
   const setRef = useCallback(
     (element: HTMLInputElement | null) => {
       registerRef(index, element);
@@ -44,11 +58,15 @@ const OtpDigitBox = ({ ariaLabel, index, onChange, onKeyDown, onPaste, registerR
   return (
     <input
       aria-label={`${ariaLabel} ${index + 1}`}
+      // one-time-code lets the OS offer the SMS/email code. It's set on the first box
+      // only; the code arrives as one multi-digit change there and handleChange spreads
+      // it across the boxes. No maxLength: the box must be able to receive the full
+      // autofilled string — the controlled value still renders a single digit per box.
       autoComplete={index === 0 ? "one-time-code" : "off"}
       className={cn(otpBoxClass)}
       inputMode="numeric"
-      maxLength={1}
       onChange={handleChange}
+      onFocus={handleFocus}
       onKeyDown={handleKeyDown}
       onPaste={onPaste}
       ref={setRef}
@@ -86,34 +104,60 @@ export const OtpDigitInput = ({ ariaLabel, onChange, onComplete, value }: OtpDig
 
   const handleChange = useCallback(
     (index: number, event: React.ChangeEvent<HTMLInputElement>) => {
-      const digit = event.target.value.replace(/\D/g, "").slice(-1);
+      const digits = event.target.value.replace(/\D/g, "");
 
-      if (!digit) {
-        const chars = value.padEnd(OTP_LENGTH, " ").split("");
-
-        chars[index] = " ";
-        updateValue(chars.join("").trimEnd());
+      // Cleared box (selected + deleted): drop this digit, keeping the value compact.
+      if (!digits) {
+        if (index < value.length) {
+          updateValue(value.slice(0, index) + value.slice(index + 1));
+        }
 
         return;
       }
 
-      const chars = value.padEnd(OTP_LENGTH, " ").split("");
+      // More than one digit in a single change is an OS one-time-code autofill (or a
+      // multi-char insert) landing in this box — spread it across the boxes from here,
+      // like a paste, instead of keeping only the last digit.
+      if (digits.length > 1) {
+        const filled = (value.slice(0, index) + digits).slice(0, OTP_LENGTH);
 
-      chars[index] = digit;
+        updateValue(filled);
 
-      const nextValue = chars.join("").trimEnd();
+        if (filled.length === OTP_LENGTH) {
+          onComplete?.(filled);
+        } else {
+          focusInput(Math.min(filled.length, OTP_LENGTH - 1));
+        }
+
+        return;
+      }
+
+      // Single digit: write it at this box, but never past the end of the filled prefix,
+      // so the compact value can't grow a gap (the gap is what previously desynced the
+      // rendered digit from the focused box when typing into a non-adjacent cell).
+      const writeIndex = Math.min(index, value.length);
+      const nextValue = (value.slice(0, writeIndex) + digits + value.slice(writeIndex + 1)).slice(0, OTP_LENGTH);
 
       updateValue(nextValue);
 
-      const normalizedNextValue = nextValue.replace(/\D/g, "");
-
-      if (normalizedNextValue.length === OTP_LENGTH) {
-        onComplete?.(normalizedNextValue);
-      } else if (index < OTP_LENGTH - 1) {
-        focusInput(index + 1);
+      if (nextValue.length === OTP_LENGTH) {
+        onComplete?.(nextValue);
+      } else {
+        focusInput(Math.min(writeIndex + 1, OTP_LENGTH - 1));
       }
     },
     [focusInput, onComplete, updateValue, value],
+  );
+
+  const handleFocus = useCallback(
+    (index: number) => {
+      // Keep the caret on the first empty box: an incomplete code has no digit past
+      // value.length, so letting focus rest on a later box would desync typing.
+      if (index > value.length) {
+        focusInput(value.length);
+      }
+    },
+    [focusInput, value.length],
   );
 
   const handleKeyDown = useCallback(
@@ -178,6 +222,7 @@ export const OtpDigitInput = ({ ariaLabel, onChange, onComplete, value }: OtpDig
           index={index}
           key={index}
           onChange={handleChange}
+          onFocus={handleFocus}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
           registerRef={registerRef}

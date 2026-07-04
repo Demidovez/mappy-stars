@@ -5,7 +5,7 @@ import { Color } from "react-beautiful-color";
 import { createPortal } from "react-dom";
 
 import { useColorPickerPopover } from "../hooks/useColorPickerPopover";
-import { formatHexColor, hexColorsEqual, parseHexColor } from "../lib/color";
+import { expandHexDigits, formatHexColor, hexColorsEqual, parseHexColor } from "../lib/color";
 import { cn } from "../lib/utils";
 import { FALLBACK, rgbToHexDigits } from "../utils/color-input-utils";
 
@@ -88,12 +88,9 @@ export const ColorInput = ({
 
   const commitHex = useCallback(
     (digits: string) => {
-      const upper = digits
-        .toUpperCase()
-        .replace(/[^0-9A-F]/g, "")
-        .slice(0, 6);
+      const upper = expandHexDigits(digits);
 
-      if (upper.length !== 6) {
+      if (!upper) {
         return;
       }
 
@@ -114,21 +111,11 @@ export const ColorInput = ({
   const handleHexBlur = useCallback(() => {
     setHexFocus(false);
 
-    const upper = hexDraft
-      .toUpperCase()
-      .replace(/[^0-9A-F]/g, "")
-      .slice(0, 6);
+    const expanded = expandHexDigits(hexDraft);
 
-    if (upper.length === 3) {
-      const expanded = upper
-        .split("")
-        .map((c) => c + c)
-        .join("");
-
+    if (expanded) {
       setHexDraft(expanded);
       commitHex(expanded);
-    } else if (upper.length === 6) {
-      commitHex(upper);
     } else {
       setHexDraft("");
     }
@@ -175,9 +162,19 @@ export const ColorInput = ({
   }, [pickerOpen, dismiss, openPicker]);
 
   const handleHexFocus = useCallback(() => {
+    if (pickerOpen) {
+      dismiss();
+    }
+
     setHexFocus(true);
     setHexDraft(rgbToHexDigits(parsed.r, parsed.g, parsed.b));
-  }, [parsed.r, parsed.g, parsed.b]);
+  }, [dismiss, parsed.r, parsed.g, parsed.b, pickerOpen]);
+
+  const handleHexMouseDown = useCallback(() => {
+    if (pickerOpen) {
+      dismiss();
+    }
+  }, [dismiss, pickerOpen]);
 
   const handleHexChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -188,7 +185,7 @@ export const ColorInput = ({
 
       setHexDraft(next);
 
-      if (next.length === 6) {
+      if (next.length === 3 || next.length === 6) {
         commitHex(next);
       }
     },
@@ -258,7 +255,7 @@ export const ColorInput = ({
             #
           </span>
           <Input
-            aria-label="Color hex (RRGGBB)"
+            aria-label="Color hex (RGB or RRGGBB)"
             autoComplete="off"
             className="h-full min-w-0 flex-1 border-0 bg-transparent px-1.5 py-0 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent md:text-sm"
             disabled={disabled}
@@ -267,6 +264,7 @@ export const ColorInput = ({
             onBlur={handleHexBlur}
             onChange={handleHexChange}
             onFocus={handleHexFocus}
+            onMouseDown={handleHexMouseDown}
             spellCheck={false}
             type="text"
             value={hexDisplay}

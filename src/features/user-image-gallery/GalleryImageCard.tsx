@@ -1,6 +1,7 @@
 import { ImageIcon, MoreVertical } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useRef } from "react";
+import { toast } from "sonner";
 
 import { fetchUserImageBlob } from "@/shared/api";
 import { trackUmamiEvent } from "@/shared/lib/umami";
@@ -129,7 +130,9 @@ export const GalleryImageCard = ({
       URL.revokeObjectURL(url);
       trackUmamiEvent("gallery_image_download");
     } catch {
-      // Parent dialog shows global errors on load; download failures are rare.
+      // Surface the failure instead of silently doing nothing (expired session, network
+      // drop) — consistent with rename/delete/upload, which all toast on error.
+      toast.error("Could not download the image. Please try again.");
     }
   }, [img.displayName, img.id, img.mimeType]);
 

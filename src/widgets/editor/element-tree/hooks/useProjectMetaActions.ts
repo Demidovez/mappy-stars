@@ -3,12 +3,15 @@ import { useCallback, useState } from "react";
 
 import { deleteProject, updateProject } from "@/shared/api";
 import { resolveApiErrorMessage } from "@/shared/lib/api-errors";
+import { removeProjectFromProjectsListCache } from "@/shared/lib/projects-list-cache";
+import { restoreBodyPointerEventsIfStuck } from "@/shared/lib/restore-body-pointer-events";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
 type ProjectMetaActionsParams = {
   isAuthenticated: boolean;
   projectId: string;
   projectName: string;
+  sessionUserId?: string;
   onProjectMetaPatched: (patch: { name?: string; updatedAt?: string }) => void;
   onDuplicateProject?: () => Promise<void>;
 };
@@ -21,6 +24,7 @@ export function useProjectMetaActions({
   projectId,
   isAuthenticated,
   projectName,
+  sessionUserId,
   onProjectMetaPatched,
   onDuplicateProject,
 }: ProjectMetaActionsParams) {
@@ -73,14 +77,22 @@ export function useProjectMetaActions({
     try {
       await deleteProject(projectId);
       trackUmamiEvent("project_delete_confirm", { source: "editor" });
+
+      if (sessionUserId) {
+        removeProjectFromProjectsListCache(sessionUserId, projectId);
+      }
+
       setDeleteProjectDialogOpen(false);
-      router.push("/projects");
+      window.setTimeout(() => {
+        restoreBodyPointerEventsIfStuck();
+        router.push("/projects");
+      }, 150);
     } catch (err) {
       setDeleteProjectError(resolveApiErrorMessage(err, "Could not delete the project"));
     } finally {
       setDeleteProjectSaving(false);
     }
-  }, [isAuthenticated, projectId, router]);
+  }, [isAuthenticated, projectId, router, sessionUserId]);
 
   const handleDuplicateProjectSelect = useCallback(() => {
     if (!onDuplicateProject) {
@@ -108,7 +120,10 @@ export function useProjectMetaActions({
 
   const handleOpenDeleteProjectSelect = useCallback(() => {
     setDeleteProjectError(null);
-    setDeleteProjectDialogOpen(true);
+
+    window.setTimeout(() => {
+      setDeleteProjectDialogOpen(true);
+    }, 0);
   }, []);
 
   const handleRenameProjectDialogOpenChange = useCallback((open: boolean) => {

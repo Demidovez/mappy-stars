@@ -45,6 +45,7 @@ export const AuthFormFields = ({
     return (
       <>
         <Input
+          aria-label="First name"
           autoComplete="given-name"
           className={inputLandingClass}
           onChange={onFirstNameChange}
@@ -53,6 +54,7 @@ export const AuthFormFields = ({
         />
 
         <Input
+          aria-label="Last name"
           autoComplete="family-name"
           className={inputLandingClass}
           onChange={onLastNameChange}
@@ -61,6 +63,7 @@ export const AuthFormFields = ({
         />
 
         <Input
+          aria-label="Email"
           autoComplete="email"
           className={inputLandingClass}
           onChange={onEmailChange}
@@ -75,6 +78,7 @@ export const AuthFormFields = ({
   if (step === "credentials") {
     return (
       <Input
+        aria-label="Email"
         autoComplete="email"
         className={inputLandingClass}
         onChange={onEmailChange}
@@ -118,6 +122,7 @@ export const AuthFormFields = ({
     return (
       <>
         <Input
+          aria-label="First name"
           autoComplete="given-name"
           className={inputLandingClass}
           onChange={onFirstNameChange}
@@ -126,6 +131,7 @@ export const AuthFormFields = ({
         />
 
         <Input
+          aria-label="Last name"
           autoComplete="family-name"
           className={inputLandingClass}
           onChange={onLastNameChange}

@@ -143,6 +143,8 @@ export async function main() {
     await ensureVarchar(databaseId, tableId, "mimeType", 127, false);
     await ensureLongtext(databaseId, tableId, "payloadBase64", false);
     await ensureVarchar(databaseId, tableId, "storageFileId", 64, false);
+    // sha256 hex of the render-relevant project config — the export-reuse cache key.
+    await ensureVarchar(databaseId, tableId, "contentSignature", 64, false);
     await ensureText(databaseId, tableId, "errorMessage", false);
     await ensureDatetime(databaseId, tableId, "createdAt", true);
     await ensureDatetime(databaseId, tableId, "updatedAt", true);

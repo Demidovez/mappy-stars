@@ -29,7 +29,7 @@ type ExportCreditsBreakdownDialogProps = {
   onOpenChange: (open: boolean) => void;
 };
 
-const BREAKDOWN_SECTION_CLASS = "flex flex-col gap-3 rounded-[24px] bg-[#00373e]/8 px-4 py-4";
+const BREAKDOWN_SECTION_CLASS = "flex flex-col gap-3 rounded-[24px] bg-[#00373e]/8 px-4 py-4 dark:bg-foreground/10";
 
 const BREAKDOWN_ROW_CLASS =
   "flex items-center justify-between gap-4 text-[15px] leading-snug tracking-[0.3px] text-muted-foreground";

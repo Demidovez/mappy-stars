@@ -5,7 +5,7 @@ import type { NextRequest } from "next/server";
 const MARKETING_CACHE_CONTROL = "public, s-maxage=3600, stale-while-revalidate=86400";
 const MARKETING_PATHS = new Set(["/", "/privacy", "/terms", "/llms.txt", "/sitemap.xml", "/robots.txt"]);
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const response = NextResponse.next();
 
   if (MARKETING_PATHS.has(request.nextUrl.pathname)) {

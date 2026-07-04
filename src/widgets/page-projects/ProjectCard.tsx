@@ -139,7 +139,7 @@ export const ProjectCard = ({
   };
 
   return (
-    <ContextMenu onOpenChange={setContextMenuOpen}>
+    <ContextMenu modal={false} onOpenChange={setContextMenuOpen}>
       <ContextMenuTrigger asChild>
         <article
           className={cn(
@@ -169,7 +169,7 @@ export const ProjectCard = ({
                 />
               </div>
             ) : (
-              <DropdownMenu onOpenChange={setDropdownOpen}>
+              <DropdownMenu modal={false} onOpenChange={setDropdownOpen}>
                 <DropdownMenuTrigger asChild>
                   <Button
                     aria-label={menuAriaLabel}

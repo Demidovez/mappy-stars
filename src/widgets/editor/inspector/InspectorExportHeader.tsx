@@ -143,7 +143,7 @@ export const InspectorExportHeader = ({
             <DownloadIcon aria-hidden className="size-3.5 shrink-0" />
             {!compact ? <span>Download</span> : null}
             <span className="inline-flex items-center tabular-nums">
-              <span aria-hidden className="ml-1 mr-2 h-3.5 w-px shrink-0 bg-white/35" />
+              <span aria-hidden className="ml-1 mr-2 h-3.5 w-px shrink-0 bg-white/35 dark:bg-black/45" />
               <span className="inline-flex items-center gap-1">
                 <CreditsIcon className="size-3 shrink-0" />
                 <span>{exportBaseCreditCost.toLocaleString()}</span>

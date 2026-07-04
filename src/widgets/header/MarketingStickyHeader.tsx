@@ -28,9 +28,15 @@ type MarketingStickyHeaderProps = {
   children: ReactNode;
   maxWidth: "720" | "1240";
   compact?: boolean;
+  sticky?: boolean;
 };
 
-export const MarketingStickyHeader = ({ children, compact = false, maxWidth }: MarketingStickyHeaderProps) => {
+export const MarketingStickyHeader = ({
+  children,
+  compact = false,
+  maxWidth,
+  sticky = true,
+}: MarketingStickyHeaderProps) => {
   const isCompact = useMarketingHeaderCompactFromScroll(compact);
   const [transitionEnabled, setTransitionEnabled] = useState(false);
 
@@ -59,11 +65,14 @@ export const MarketingStickyHeader = ({ children, compact = false, maxWidth }: M
     <MarketingHeaderCompactContext.Provider value={{ isCompact: isCompactActive }}>
       <header
         className={cn(
-          "sticky top-0 z-50 w-full bg-[#f7f6f4]/90 backdrop-blur supports-backdrop-filter:bg-[#f7f6f4]/80",
+          "w-full",
+          sticky
+            ? "sticky top-0 z-50 bg-[#f7f6f4]/90 backdrop-blur supports-backdrop-filter:bg-[#f7f6f4]/80"
+            : "bg-[#f7f6f4]",
           compact && layoutTransition,
           shellPadding,
         )}
-        data-marketing-sticky-header=""
+        {...(sticky ? { "data-marketing-sticky-header": "" } : {})}
         suppressHydrationWarning
       >
         <div

@@ -1,35 +1,30 @@
-# Internationalization & theming
+# Theming
 
-The UI ships in **English and Russian** and supports **light/dark** (plus system) themes.
+The UI supports **light/dark** themes (plus system). **Localization is not implemented** — copy is English-only (`lang="en"` on `<html>`, static strings in components, legal text in `widgets/legal/legal-content.ts`).
 
 Key files:
-- i18n: `src/shared/lib/i18n/{locale-context,dictionaries}.ts` (+ `wellness-landing`,
-  `terms-legal`, `privacy-legal` dictionaries)
-- Theming: `next-themes`, `src/shared/ui/theme-toggle.tsx`, `src/shared/ui/locale-switcher.tsx`
 
-## i18n
-
-- **Locales**: `"en" | "ru"` (`SUPPORTED_LOCALES`). Server default falls back to `"ru"`.
-- **Persistence**: a cookie `mappy-stars-locale` (1-year, SameSite=Lax) plus `localStorage`
-  as a mirror. The root layout reads the cookie server-side and passes `initialLocale` into
-  the providers; the `LocaleProvider` reconciles cookie/localStorage on first paint and sets
-  `document.documentElement.lang`.
-- **API**: `useLocale()` returns `{ locale, setLocale, t }`. `t(key)` looks the key up across
-  the dictionaries (`dictionaries` → `wellnessLanding` → `termsLegal` → `privacyLegal`) and
-  returns the key itself if not found (safe fallback).
-- **Dictionaries**: flat key→string maps per locale, grouped by prefix (`app*`, `landing*`,
-  `inspector*`, `editor*`, `auth*`, `image*`, `project*`, `changelog*`, `workspace*`,
-  `poster*`), ~300+ entries each.
-- **Switching**: `<LocaleSwitcher>` is a dropdown that calls `setLocale`, re-rendering all
-  `useLocale()` consumers and rewriting the cookie.
+- Theming: `next-themes`, `src/shared/ui/ThemeProvider.tsx`, `src/shared/ui/ThemeToggle.tsx`
+- Global styles: `src/app/globals.css`
+- Provider stack: `src/shared/ui/Providers.tsx` (wired in `src/app/layout.tsx`)
 
 ## Theming
 
-- Managed by **`next-themes`** (`defaultTheme="system"`, `enableSystem`,
-  `disableTransitionOnChange`). The injected inline script prevents a flash of unstyled
-  content.
+- Managed by **`next-themes`** via `ThemeProvider` (`attribute="class"`, `defaultTheme="light"`, `enableSystem`,
+  `disableTransitionOnChange`). The injected inline script prevents a flash of unstyled content.
 - Tailwind dark variants (`dark:`) provide the styling. `useTheme().resolvedTheme` reflects
   the system preference when in "system" mode.
 - `ThemeToggle` flips light/dark with a Sun/Moon button and is disabled until mounted
-  (`useSyncExternalStore` mount guard) to avoid hydration mismatches.
+  (`useSyncExternalStore` mount guard) to avoid hydration mismatches. Used in `AppSideRail` and the account menu.
 - The logo swaps between `/logo.svg` and `/logo-light.svg` based on `resolvedTheme`.
+- Freemius checkout iframe uses a separate light palette (`shared/styles/hide-freemius-loader.css`) decoupled from site theme.
+
+## Future i18n (not implemented)
+
+If localization is added later, a typical approach would be:
+
+- Locales: `"en" | "ru"` with a cookie + `LocaleProvider`
+- Flat key→string dictionaries grouped by prefix (`app*`, `editor*`, `landing*`, …)
+- `useLocale()` hook and a `<LocaleSwitcher>` in the workspace rail
+
+No `src/shared/lib/i18n/` module exists in the current codebase.

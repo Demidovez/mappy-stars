@@ -65,6 +65,27 @@ export function parseHexColor(input: string): null | {
   return null;
 }
 
+/** Expands 3- or 6-digit hex body (no `#`) to six digits, or returns null if invalid. */
+export function expandHexDigits(digits: string): null | string {
+  const upper = digits
+    .trim()
+    .toUpperCase()
+    .replace(/[^0-9A-F]/g, "");
+
+  if (upper.length === 3) {
+    return upper
+      .split("")
+      .map((character) => character + character)
+      .join("");
+  }
+
+  if (upper.length === 6) {
+    return upper;
+  }
+
+  return null;
+}
+
 export function formatHexColor(r: number, g: number, b: number, a: number): string {
   const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
   const R = Math.round(clamp(r, 0, 255));

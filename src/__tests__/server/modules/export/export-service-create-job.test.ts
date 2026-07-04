@@ -137,6 +137,18 @@ describe("createJob — reuse and charging decisions", () => {
     expect(mocks.jobUpdate).toHaveBeenCalledWith("job1", expect.objectContaining({ status: "failed" }));
   });
 
+  it("keys reuse and stamps the job on the project's content signature (not its mtime)", async () => {
+    mocks.findReusableCompleted.mockResolvedValue(null);
+
+    await createJob("u1", "proj1", "png");
+
+    const signature = mocks.findReusableCompleted.mock.calls[0]?.[2] as string;
+
+    expect(signature).toMatch(/^[0-9a-f]{64}$/);
+    // The same signature is persisted on the new job so a later export can match it.
+    expect(mocks.jobInsert).toHaveBeenCalledWith(expect.objectContaining({ contentSignature: signature }));
+  });
+
   it("throws before any project lookup when the user does not exist", async () => {
     mocks.findUser.mockResolvedValue(null);
 

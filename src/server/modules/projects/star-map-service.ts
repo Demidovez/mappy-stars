@@ -1,4 +1,6 @@
+import { getEnvNumber } from "@/server/config/env";
 import * as projectsRepo from "@/server/db/repositories/projects";
+import { createSemaphore } from "@/server/lib/semaphore";
 import { ProjectElementType } from "@/server/modules/common/enums";
 import { normalizeStarMapElementConfig } from "@/server/modules/editor/editor-service";
 import { renderStarMapSkeleton } from "@/server/star-map";
@@ -8,6 +10,20 @@ import { buildStarMapServicePayload } from "./star-map-service-payload";
 import { bakeStarMapSkeleton } from "./star-map-skeleton-bake";
 
 import type { EditorElement } from "@/entities/project/types";
+
+/**
+ * Bounds how many star-map skeletons render at once. Rendering spins up jsdom +
+ * the Celestial engine (heavy CPU/memory), so concurrent requests queue here
+ * instead of piling up and exhausting the container — the DoS guard for the
+ * preview/POST/guest render endpoints, which are otherwise unbounded.
+ *
+ * This is a DISTINCT instance from the export render semaphore. The export path
+ * already holds its own semaphore while its artifact render calls into this one
+ * (render-star-map.ts), so sharing a single instance would self-deadlock. Override
+ * with STAR_MAP_RENDER_MAX_CONCURRENCY.
+ */
+const STAR_MAP_RENDER_CONCURRENCY = Math.max(1, Math.floor(getEnvNumber("STAR_MAP_RENDER_MAX_CONCURRENCY", 2)));
+const renderSemaphore = createSemaphore(STAR_MAP_RENDER_CONCURRENCY);
 
 async function findStarMapElement(projectId: string): Promise<EditorElement | null> {
   const project = await projectsRepo.findById(projectId);
@@ -31,7 +47,7 @@ async function getStarMapSkeletonRaw(
     element as null | { config?: Record<string, unknown>; height?: number; width?: number },
   );
 
-  return renderStarMapSkeleton(payload);
+  return renderSemaphore.run(() => renderStarMapSkeleton(payload));
 }
 
 async function renderStarMapSvgFor(

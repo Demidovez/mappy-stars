@@ -19,6 +19,17 @@ export function writeCachedProjectsList(userId: string, projects: ProjectSummary
   projectsListCache = { projects, userId };
 }
 
+export function removeProjectFromProjectsListCache(userId: string, projectId: string): void {
+  if (projectsListCache?.userId !== userId) {
+    return;
+  }
+
+  projectsListCache = {
+    projects: projectsListCache.projects.filter((project) => project.id !== projectId),
+    userId,
+  };
+}
+
 export function resetProjectsListCacheForTests(): void {
   projectsListCache = null;
 }

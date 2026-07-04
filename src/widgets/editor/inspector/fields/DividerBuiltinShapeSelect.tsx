@@ -57,7 +57,7 @@ const DividerBuiltinShapePreviewFrame = ({
       {previewMarkup ? (
         <span
           aria-hidden
-          className="block size-full [&_svg]:block [&_svg]:size-full"
+          className="block size-full [&_svg]:block [&_svg]:size-full dark:[&_svg]:invert"
           dangerouslySetInnerHTML={{ __html: previewMarkup }}
         />
       ) : (
@@ -96,7 +96,7 @@ const DividerBuiltinShapeOption = ({
       aria-pressed={isSelected}
       className={cn(
         "flex w-full flex-col gap-1.5 rounded-xl border bg-muted/20 p-1.5 text-left transition-colors",
-        isSelected ? "border-2 border-[#00373e]" : "border-border hover:border-primary/40",
+        isSelected ? "border-2 border-[#00373e] dark:border-white" : "border-border hover:border-primary/40",
       )}
       onClick={handleSelect}
       type="button"

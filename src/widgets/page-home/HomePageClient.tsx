@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
@@ -18,7 +19,6 @@ import { cn } from "@/shared/lib/utils";
 import { SectionViewTracker } from "@/shared/ui/SectionViewTracker";
 import { SkipToContent } from "@/shared/ui/SkipToContent";
 import { useAuthModal } from "@/widgets/auth-modal";
-import { BuyCreditsModal } from "@/widgets/editor/ui/BuyCreditsModal";
 import { MARKETING_HEADER_SCROLL_PT } from "@/widgets/header/marketing-layout";
 import { MARKETING_LIGHT_CLASS } from "@/widgets/header/marketing-light-class";
 import { CREAM } from "@/widgets/page-home/constants";
@@ -36,6 +36,13 @@ import { TestimonialsSection } from "@/widgets/page-home/sections/TestimonialsSe
 import { PlusPlanAlreadyActiveDialog } from "@/widgets/page-home/ui/PlusPlanAlreadyActiveDialog";
 import { ResourceExampleLightbox } from "@/widgets/page-home/ui/ResourceExampleLightbox";
 import { ProjectsPlusUpgradeDialog } from "@/widgets/page-projects/ProjectsPlusUpgradeDialog";
+
+// Only Plus users can open this, and only on click — code-split it (and its topup pricing
+// logic) out of the initial landing chunk.
+const BuyCreditsModal = dynamic(
+  () => import("@/widgets/editor/ui/BuyCreditsModal").then((m) => ({ default: m.BuyCreditsModal })),
+  { ssr: false },
+);
 
 export const HomePageClient = () => {
   const router = useRouter();

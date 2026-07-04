@@ -1,6 +1,7 @@
 "use client";
 
 import { type EditorProject } from "@/entities/project";
+import { useAuth } from "@/entities/user";
 import { cn } from "@/shared/lib/utils";
 import { Card } from "@/shared/ui";
 
@@ -33,10 +34,13 @@ export const MobileEditorTopBar = ({
   onProjectMetaPatched,
   onDuplicateProject,
 }: MobileEditorTopBarProps) => {
+  const { session } = useAuth();
+
   const projectMeta = useProjectMetaActions({
     projectId: project.id,
     isAuthenticated,
     projectName: project.name,
+    sessionUserId: session?.user.id,
     onProjectMetaPatched,
     onDuplicateProject,
   });
