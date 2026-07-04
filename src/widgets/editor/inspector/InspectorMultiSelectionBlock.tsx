@@ -36,7 +36,6 @@ type InspectorMultiSelectionBlockProps = {
   onClearSelection: () => void;
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
   onElementChange: (elementId: string, patch: Partial<EditorElement>) => void;
-  t: (key: string) => string;
 };
 
 /** Renders the per-type multi-edit fields for non-image, non-canvas-frame selections (or the mixed hint). */
@@ -93,7 +92,6 @@ export const InspectorMultiSelectionBlock = ({
   posterWidth,
   posterHeight,
   user,
-  t,
   onClearSelection,
   onElementChange,
   onConfigChange,
@@ -108,7 +106,6 @@ export const InspectorMultiSelectionBlock = ({
     onElementChange,
     posterHeight,
     posterWidth,
-    t,
   });
 
   const handleClearSelection = useCallback(() => {
@@ -121,22 +118,18 @@ export const InspectorMultiSelectionBlock = ({
 
   const layoutSections = (
     <>
-      <InspectorSectionCard title={t("inspectorSectionPosition")}>
-        {layoutFieldGroups.positionFields}
-      </InspectorSectionCard>
+      <InspectorSectionCard title="Position">{layoutFieldGroups.positionFields}</InspectorSectionCard>
 
-      <InspectorSectionCard title={t("inspectorSectionSize")}>{layoutFieldGroups.sizeFields}</InspectorSectionCard>
+      <InspectorSectionCard title="Size">{layoutFieldGroups.sizeFields}</InspectorSectionCard>
 
-      <InspectorSectionCard title={t("inspectorSectionRotation")}>
-        {layoutFieldGroups.rotationField}
-      </InspectorSectionCard>
+      <InspectorSectionCard title="Rotation">{layoutFieldGroups.rotationField}</InspectorSectionCard>
 
       {showContentCard ? (
-        <InspectorSectionCard title={t("inspectorSectionLayerSettings")}>
+        <InspectorSectionCard title="Layer settings">
           <InspectorMultiNonImageFields
             elements={elements}
             layerType={layerType}
-            mixedHint={t("inspectorMultiMixedTypesHint")}
+            mixedHint="Select layers of the same type to edit their shared settings here. Layout fields above still apply to every selected layer."
             onConfigChange={onConfigChange}
             onElementChange={onElementChange}
             sameType={sameType}
@@ -146,7 +139,7 @@ export const InspectorMultiSelectionBlock = ({
       ) : null}
 
       {showImageFieldsCard ? (
-        <InspectorSectionCard title={t("inspectorImageLayerSectionLabel")}>
+        <InspectorSectionCard title="Image">
           <ImageFieldsMulti elements={elements as ImageElement[]} onConfigChange={onConfigChange} user={user} />
         </InspectorSectionCard>
       ) : null}
@@ -154,11 +147,14 @@ export const InspectorMultiSelectionBlock = ({
   );
 
   const canvasFrameSection = (
-    <InspectorSectionCard title={t("inspectorSectionLayerSettings")}>
+    <InspectorSectionCard title="Layer settings">
       {sameType ? (
         <CanvasFrameFieldsMulti elements={elements as CanvasFrameElement[]} onConfigChange={onConfigChange} />
       ) : (
-        <p className="text-sm text-muted-foreground">{t("inspectorMultiMixedTypesHint")}</p>
+        <p className="text-sm text-muted-foreground">
+          Select layers of the same type to edit their shared settings here. Layout fields above still apply to every
+          selected layer.
+        </p>
       )}
     </InspectorSectionCard>
   );
@@ -170,7 +166,7 @@ export const InspectorMultiSelectionBlock = ({
           selectionRow={
             <>
               <Button
-                aria-label={t("inspectorClearSelectionAria")}
+                aria-label="Clear layer selection"
                 className={INSPECTOR_SELECTION_BACK_BUTTON_CLASS}
                 onClick={handleClearSelection}
                 size="icon"
@@ -179,9 +175,7 @@ export const InspectorMultiSelectionBlock = ({
               >
                 <ArrowLeftIcon aria-hidden className="size-4" />
               </Button>
-              <h3 className="text-base font-semibold leading-none text-foreground">
-                {t("inspectorMultipleSelectionTitle")}
-              </h3>
+              <h3 className="text-base font-semibold leading-none text-foreground">Multiple selection</h3>
               <Badge className="tabular-nums" variant="secondary">
                 {elements.length}
               </Badge>

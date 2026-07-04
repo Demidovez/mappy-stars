@@ -1,5 +1,3 @@
-import { dictionaries, type Locale, type TranslationKey } from "@/shared/lib/i18n/dictionaries";
-
 export type OgImageContent = {
   alt: string;
   bodyAfter: string;
@@ -10,24 +8,15 @@ export type OgImageContent = {
   title: string;
 };
 
-function dictionaryText(locale: Locale, key: TranslationKey): string {
-  const text = dictionaries[locale][key] ?? dictionaries.en[key];
-
-  if (text === undefined) {
-    return key;
-  }
-
-  return text;
-}
-
-export function buildOgImageContent(locale: Locale): OgImageContent {
+export function buildOgImageContent(): OgImageContent {
   return {
-    alt: dictionaryText(locale, "homeAboutIllustrationAlt"),
-    bodyAfter: dictionaryText(locale, "homeAboutBodyAfter"),
-    bodyBefore: dictionaryText(locale, "homeAboutBodyBefore"),
-    bodyEmphasis: dictionaryText(locale, "homeAboutBodyEmphasis"),
-    cta: dictionaryText(locale, "homeAboutCta"),
-    eyebrow: dictionaryText(locale, "homeAboutEyebrow"),
-    title: dictionaryText(locale, "homeAboutTitle"),
+    alt: "Illustration of a smiling person under a star map, remembering a happy moment with a loved one",
+    bodyAfter: " All that’s left is to print it and hang it on the wall.",
+    bodyBefore:
+      "Add your star map, enter the date, time, and place. You’ll see the stars exactly as they were at the best moment of your life. Add a few personal touches — and ",
+    bodyEmphasis: "you’re done!",
+    cta: "Try it",
+    eyebrow: "How it works",
+    title: "Create your star map in a minute",
   };
 }

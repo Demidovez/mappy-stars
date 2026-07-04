@@ -34,6 +34,7 @@ export type GalleryDialogRenameState = {
 export type GalleryDialogDeleteState = {
   loading: boolean;
   open: boolean;
+  imageName?: string;
   onCancel: () => void;
   onConfirm: () => void;
   onOpenChange: (open: boolean) => void;

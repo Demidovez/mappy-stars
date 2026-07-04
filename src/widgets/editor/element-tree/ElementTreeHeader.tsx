@@ -21,7 +21,6 @@ type ElementTreeHeaderProps = {
   onDuplicateProjectSelect: () => void;
   onOpenDeleteProjectSelect: () => void;
   onOpenRenameProjectSelect: () => void;
-  t: (key: string) => string;
 };
 
 export const ElementTreeHeader = ({
@@ -33,7 +32,6 @@ export const ElementTreeHeader = ({
   onDuplicateProjectSelect,
   onOpenRenameProjectSelect,
   onOpenDeleteProjectSelect,
-  t,
 }: ElementTreeHeaderProps) => {
   const handleNavProjects = useCallback(() => {
     trackUmamiEvent("nav_projects");
@@ -57,7 +55,7 @@ export const ElementTreeHeader = ({
         size="icon"
         variant="ghost"
       >
-        <Link aria-label={t("backToProjects")} href="/projects" onClick={handleNavProjects}>
+        <Link aria-label="Back to projects" href="/projects" onClick={handleNavProjects}>
           <ArrowLeftIcon className="size-4" strokeWidth={2.5} />
         </Link>
       </Button>
@@ -69,7 +67,7 @@ export const ElementTreeHeader = ({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
-            aria-label={t("projectMenuAriaLabel")}
+            aria-label="Project menu"
             className="size-7 shrink-0 bg-transparent hover:bg-transparent active:translate-y-0 active:bg-transparent aria-expanded:bg-transparent data-[state=open]:bg-transparent focus-visible:border-transparent focus-visible:ring-0 dark:hover:bg-transparent dark:aria-expanded:bg-transparent dark:data-[state=open]:bg-transparent"
             disabled={!isAuthenticated}
             size="icon"
@@ -86,7 +84,7 @@ export const ElementTreeHeader = ({
             onSelect={handleDuplicateProject}
           >
             <Copy aria-hidden className="size-4" />
-            {t("duplicateProject")}
+            Duplicate project
           </DropdownMenuItem>
           <DropdownMenuItem
             className={APP_DROPDOWN_MENU_ITEM_CLASS}
@@ -94,7 +92,7 @@ export const ElementTreeHeader = ({
             onSelect={onOpenRenameProjectSelect}
           >
             <PencilLine aria-hidden className="size-4" />
-            {t("renameProject")}
+            Rename
           </DropdownMenuItem>
           <DropdownMenuItem
             className={APP_DROPDOWN_DESTRUCTIVE_MENU_ITEM_CLASS}
@@ -103,7 +101,7 @@ export const ElementTreeHeader = ({
             variant="destructive"
           >
             <Trash2 aria-hidden className="size-4" />
-            {t("deleteProject")}
+            Delete project
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

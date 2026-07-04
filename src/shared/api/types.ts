@@ -193,7 +193,6 @@ export interface ApiUser {
 }
 
 export interface OtpSendResponse {
-  accountExists: boolean;
   email: string;
   otpSent: true;
   userId: string;

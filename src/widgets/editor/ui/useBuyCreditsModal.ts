@@ -11,7 +11,6 @@ import {
   resolveCheckoutFailureToast,
 } from "@/shared/lib/checkout-errors";
 import { isFreemiusCheckoutTarget } from "@/shared/lib/freemius-checkout-dom";
-import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
 import { OPEN_DISMISS_GUARD_MS } from "./buy-credits-modal-constants";
@@ -24,7 +23,6 @@ type UseBuyCreditsModalOptions = {
 };
 
 export function useBuyCreditsModal({ open, onOpenChange, insufficient = false }: UseBuyCreditsModalOptions) {
-  const { locale, t } = useLocale();
   const { refreshProfile, applyBillingSnapshot } = useAuth();
   const { openFreemiusCheckout } = useFreemiusCheckout();
   const [pricing, setPricing] = useState<CreditsPricing | null>(null);
@@ -178,8 +176,8 @@ export function useBuyCreditsModal({ open, onOpenChange, insufficient = false }:
           );
 
           if (checkoutResult.purchaseCompleted) {
-            toast.success(t("buyCreditsThanksTitle"), {
-              description: t("buyCreditsThanksDescription"),
+            toast.success("Thanks for your purchase!", {
+              description: "Your credits have been added to your account.",
             });
             closeModal();
           }
@@ -197,8 +195,8 @@ export function useBuyCreditsModal({ open, onOpenChange, insufficient = false }:
         credits: result.credits,
         subscriptionTier: toSubscriptionTier(result.currentTier),
       });
-      toast.success(t("buyCreditsThanksTitle"), {
-        description: t("buyCreditsThanksDescription"),
+      toast.success("Thanks for your purchase!", {
+        description: "Your credits have been added to your account.",
       });
       await refreshProfile();
       closeModal();
@@ -206,22 +204,13 @@ export function useBuyCreditsModal({ open, onOpenChange, insufficient = false }:
       trackUmamiEvent("checkout_failed", { kind: "credits_topup" });
       reportCheckoutFailure(checkoutError, { kind: "credits_topup" });
 
-      toast.error(resolveCheckoutFailureMessage(checkoutError, { locale, t }), {
-        description: resolveCheckoutFailureToast(checkoutError, { locale, t }).description,
+      toast.error(resolveCheckoutFailureMessage(checkoutError), {
+        description: resolveCheckoutFailureToast(checkoutError).description,
       });
     } finally {
       setPending(false);
     }
-  }, [
-    applyBillingSnapshot,
-    checkoutInProgress,
-    closeModal,
-    locale,
-    openFreemiusCheckout,
-    refreshProfile,
-    selectedTier,
-    t,
-  ]);
+  }, [applyBillingSnapshot, checkoutInProgress, closeModal, openFreemiusCheckout, refreshProfile, selectedTier]);
 
   const shouldBlockDismiss = checkoutInProgress;
 
@@ -274,8 +263,11 @@ export function useBuyCreditsModal({ open, onOpenChange, insufficient = false }:
     [closeModal, isOpeningDismissGuarded, shouldBlockDismiss],
   );
 
-  const title = insufficient ? t("insufficientCreditsTitle") : t("buyCreditsTitle");
-  const description = insufficient ? t("insufficientCreditsDescription") : t("buyCreditsDescription");
+  const title = insufficient ? "Not enough credits" : "Get more credits";
+
+  const description = insufficient
+    ? "You don't have enough credits for downloads and extended features. Top up to continue."
+    : "Credits are used for downloads and extended features.\nChoose a credit pack below.";
 
   return {
     checkoutActive,
@@ -288,12 +280,10 @@ export function useBuyCreditsModal({ open, onOpenChange, insufficient = false }:
     handleEscapeKeyDown,
     handleInteractOutside,
     handleTierSelect,
-    locale,
     packSavings,
     pricing,
     selectedTier,
     selectedTierIndex,
-    t,
     title,
     topupOptions,
   };

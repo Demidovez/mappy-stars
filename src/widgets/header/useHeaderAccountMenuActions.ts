@@ -6,7 +6,6 @@ import { toast } from "sonner";
 
 import { createProject } from "@/shared/api";
 import { resolveApiErrorDescription, resolveApiErrorMessage } from "@/shared/lib/api-errors";
-import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
 import { isProjectQuotaExceededError } from "@/shared/lib/projects-limits";
 import { trackUmamiEvent } from "@/shared/lib/umami";
@@ -45,7 +44,6 @@ export function useHeaderAccountMenuActions({
   startPlusCheckout,
 }: UseHeaderAccountMenuActionsOptions) {
   const router = useRouter();
-  const { t, locale } = useLocale();
 
   const handleOpenProjects = useCallback(() => {
     router.push("/projects");
@@ -80,8 +78,8 @@ export function useHeaderAccountMenuActions({
         return;
       }
 
-      toast.error(resolveApiErrorMessage(err, { locale, t }, "createProjectFailed"), {
-        description: resolveApiErrorDescription(err, { locale, t }, "createProjectFailed"),
+      toast.error(resolveApiErrorMessage(err, "Could not create the project"), {
+        description: resolveApiErrorDescription(err, "Could not create the project"),
       });
     } finally {
       setCreatePending(false);
@@ -91,11 +89,9 @@ export function useHeaderAccountMenuActions({
     closeAccountMenu,
     createPending,
     hasPlusPlan,
-    locale,
     router,
     setCreatePending,
     setProjectsPlusUpgradeOpen,
-    t,
   ]);
 
   const handleGetPlusPlanCheckout = useCallback(async () => {

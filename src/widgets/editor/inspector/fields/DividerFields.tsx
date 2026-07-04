@@ -7,7 +7,6 @@ import {
 } from "@/shared/lib/divider-shapes/custom-shape";
 import { coerceDividerPattern, coerceDividerType } from "@/shared/lib/divider-type";
 import { DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON } from "@/shared/lib/export-credit-pricing";
-import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { ColorInput } from "@/shared/ui";
 
@@ -33,7 +32,6 @@ type DividerFieldsProps = {
 };
 
 export const DividerFields = ({ element, onConfigChange, onElementChange, user }: DividerFieldsProps) => {
-  const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
   const dividerType = coerceDividerType(element.config.type);
   const pattern = coerceDividerPattern(element.config.pattern);
@@ -102,13 +100,13 @@ export const DividerFields = ({ element, onConfigChange, onElementChange, user }
 
   return (
     <div className="flex flex-col gap-3">
-      <Field label={t("dividerType")}>
+      <Field label="Type">
         <SelectField
           onBlur={handleBlur}
           onChange={handleTypeChange}
           options={DIVIDER_TYPE_OPTIONS.map((option) => ({
             creditAddon: option.value === "custom-shape" ? DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON : undefined,
-            label: t(option.labelKey),
+            label: option.labelKey,
             value: option.value,
           }))}
           value={dividerType}
@@ -131,7 +129,7 @@ export const DividerFields = ({ element, onConfigChange, onElementChange, user }
         />
       )}
 
-      <Field label={t("elementColor")}>
+      <Field label="Color">
         <ColorInput
           {...colorPickerSessionProps}
           onBlur={handleBlur}

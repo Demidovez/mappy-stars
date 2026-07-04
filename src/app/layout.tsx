@@ -1,18 +1,9 @@
-import { cookies, headers } from "next/headers";
-
 import { AuthProvider } from "@/entities/user";
-import {
-  LOCALE_PREFERENCE_KEY,
-  parseLocalePreferenceValue,
-  resolveMetadataLocale,
-} from "@/shared/lib/i18n/locale-preference";
 import { buildRootMetadata } from "@/shared/lib/site-metadata";
-import { resolveRequestMetadataLocale } from "@/shared/lib/site-metadata.server";
 import { JsonLd, Providers, UmamiAnalytics } from "@/shared/ui";
 import { AuthModalProvider } from "@/widgets/auth-modal";
 import { MarketingHeaderCompactBootstrap } from "@/widgets/header/MarketingHeaderCompactBootstrap";
 
-import type { Locale } from "@/shared/lib/i18n/dictionaries";
 import type { Metadata, Viewport } from "next";
 
 import "./globals.css";
@@ -22,34 +13,21 @@ export const viewport: Viewport = {
   themeColor: "#00373e",
 };
 
-export async function generateMetadata(): Promise<Metadata> {
-  const locale = await resolveRequestMetadataLocale();
-
-  return buildRootMetadata(locale);
+export function generateMetadata(): Metadata {
+  return buildRootMetadata();
 }
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const cookieStore = await cookies();
-  const headerStore = await headers();
-  const fromCookie = parseLocalePreferenceValue(cookieStore.get(LOCALE_PREFERENCE_KEY)?.value);
-  const cookiePresent = fromCookie !== null;
-
-  const initialLocale: Locale =
-    fromCookie ??
-    resolveMetadataLocale({
-      acceptLanguage: headerStore.get("accept-language"),
-    });
-
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html className="font-sans" data-marketing-header-compact="false" lang={initialLocale} suppressHydrationWarning>
+    <html className="font-sans" data-marketing-header-compact="false" lang="en" suppressHydrationWarning>
       <head>
         <MarketingHeaderCompactBootstrap />
       </head>
       <body>
-        <JsonLd locale={initialLocale} />
+        <JsonLd />
         <AuthProvider>
           <UmamiAnalytics />
-          <Providers cookiePresent={cookiePresent} initialLocale={initialLocale}>
+          <Providers>
             <AuthModalProvider>{children}</AuthModalProvider>
           </Providers>
         </AuthProvider>

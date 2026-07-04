@@ -2,7 +2,6 @@ import { Search, X } from "lucide-react";
 import { useCallback } from "react";
 
 import { type GalleryListSortOption } from "@/shared/lib/gallery-list-view";
-import { useLocale } from "@/shared/lib/i18n";
 import { Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
 import {
   APP_DROPDOWN_SELECT_CONTENT_CLASS,
@@ -45,8 +44,6 @@ export const GalleryToolbar = ({
   typeFilterAriaLabel,
   onToggleType,
 }: GalleryToolbarProps) => {
-  const { t } = useLocale();
-
   const handleSearchChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
       onSearchQueryChange(event.target.value);
@@ -79,7 +76,7 @@ export const GalleryToolbar = ({
           />
           {showClearSearch ? (
             <button
-              aria-label={t("imageGallerySearchClear")}
+              aria-label="Clear search"
               className="absolute top-1/2 right-1 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-foreground transition-colors hover:bg-foreground/10"
               onClick={handleClearSearch}
               type="button"

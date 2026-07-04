@@ -3,7 +3,6 @@
 import { Layers, LayoutGrid, Plus, SlidersHorizontal } from "lucide-react";
 import { useCallback } from "react";
 
-import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Badge, Button } from "@/shared/ui";
 
@@ -19,8 +18,6 @@ const NAV_BUTTON_CLASS =
   "flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-lg px-1 py-1.5 text-[10px] font-medium leading-none";
 
 export const MobileEditorBottomNav = ({ activePanel, selectedCount, onPanelChange }: MobileEditorBottomNavProps) => {
-  const { t } = useLocale();
-
   const handleCanvasClick = useCallback(() => {
     onPanelChange(null);
   }, [onPanelChange]);
@@ -39,7 +36,7 @@ export const MobileEditorBottomNav = ({ activePanel, selectedCount, onPanelChang
 
   return (
     <nav
-      aria-label={t("mobileEditorBottomNavAria")}
+      aria-label="Editor panels"
       className="editor-mobile-bottom-nav pointer-events-auto relative z-10 flex shrink-0 items-stretch gap-0.5 border-t border-border bg-background/95 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm"
     >
       <Button
@@ -50,7 +47,7 @@ export const MobileEditorBottomNav = ({ activePanel, selectedCount, onPanelChang
         variant="ghost"
       >
         <LayoutGrid aria-hidden className="size-5 shrink-0" />
-        <span>{t("mobileEditorTabCanvas")}</span>
+        <span>Canvas</span>
       </Button>
 
       <Button
@@ -61,7 +58,7 @@ export const MobileEditorBottomNav = ({ activePanel, selectedCount, onPanelChang
         variant="ghost"
       >
         <Layers aria-hidden className="size-5 shrink-0" />
-        <span>{t("mobileEditorTabLayers")}</span>
+        <span>Layers</span>
       </Button>
 
       <Button
@@ -72,7 +69,7 @@ export const MobileEditorBottomNav = ({ activePanel, selectedCount, onPanelChang
         variant="ghost"
       >
         <Plus aria-hidden className="size-5 shrink-0" />
-        <span>{t("mobileEditorTabAdd")}</span>
+        <span>Add</span>
       </Button>
 
       <Button
@@ -83,7 +80,7 @@ export const MobileEditorBottomNav = ({ activePanel, selectedCount, onPanelChang
         variant="ghost"
       >
         <SlidersHorizontal aria-hidden className="size-5 shrink-0" />
-        <span>{t("mobileEditorTabProperties")}</span>
+        <span>Properties</span>
         {selectedCount > 0 ? (
           <Badge className="absolute top-0.5 right-2 min-w-4 px-1 py-0 text-[9px]" variant="secondary">
             {selectedCount}

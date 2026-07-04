@@ -1,21 +1,33 @@
 import { NextResponse } from "next/server";
 
-import { API_ERROR } from "@/shared/lib/i18n/error-codes";
-import { translateKey } from "@/shared/lib/i18n/translate";
+import { API_ERROR } from "@/shared/lib/error-codes";
+import { API_ERROR_MESSAGES } from "@/shared/lib/error-messages";
+import { formatTemplate } from "@/shared/lib/format-template";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
-
-import { getRequestLocale } from "./request-locale";
-
-import type { Locale } from "@/shared/lib/i18n/dictionaries";
 
 type AppErrorOptions = {
   detail?: string | string[];
   params?: Record<string, number | string>;
 };
 
+export type AppErrorResponseBody = {
+  code: string;
+  error: string;
+  message: string | string[];
+  statusCode: number;
+  params?: Record<string, number | string>;
+};
+
+/** English message for a stable API error code, falling back to the code itself. */
+function messageForCode(code: string, params?: Record<string, number | string>): string {
+  const template = API_ERROR_MESSAGES[code] ?? code;
+
+  return params ? formatTemplate(template, params) : template;
+}
+
 /**
  * Mirrors NestJS HttpException bodies: `{ statusCode, message, error, code }` where
- * `message` is localized for the request locale, `code` is a stable i18n key.
+ * `message` is the English text for the stable `code`.
  */
 export class AppError extends Error {
   readonly status: number;
@@ -30,7 +42,7 @@ export class AppError extends Error {
         ? options.detail
         : Array.isArray(options?.detail)
           ? options.detail.join("\n")
-          : translateKey("en", code, options?.params);
+          : messageForCode(code, options?.params);
 
     super(fallbackMessage);
     this.name = "AppError";
@@ -41,24 +53,18 @@ export class AppError extends Error {
     this.params = options?.params;
   }
 
-  localizedMessage(locale: Locale): string | string[] {
+  responseMessage(): string | string[] {
     if (this.detail !== undefined) {
       return this.detail;
     }
 
-    return translateKey(locale, this.code, this.params);
+    return messageForCode(this.code, this.params);
   }
 
-  localizedBody(locale: Locale): {
-    code: string;
-    error: string;
-    message: string | string[];
-    statusCode: number;
-    params?: Record<string, number | string>;
-  } {
+  responseBody(): AppErrorResponseBody {
     return {
       statusCode: this.status,
-      message: this.localizedMessage(locale),
+      message: this.responseMessage(),
       error: this.reason,
       code: this.code,
       ...(this.params ? { params: this.params } : {}),
@@ -120,9 +126,32 @@ export class BadGatewayError extends AppError {
   }
 }
 
-export function toErrorResponse(err: unknown, locale: Locale = "en"): NextResponse {
+export function toErrorResponse(err: unknown): NextResponse {
   if (err instanceof AppError) {
-    return NextResponse.json(err.localizedBody(locale), { status: err.status });
+    // Client-facing 4xx: return the coded body as-is (includes any explanatory `detail`).
+    if (err.status < 500) {
+      return NextResponse.json(err.responseBody(), { status: err.status });
+    }
+
+    // Intentional 5xx are still bugs/outages: capture them in Sentry (the early return here
+    // used to hide them), and never leak the internal `detail` — respond with the generic
+    // coded message only (M10).
+    reportUnexpectedError(err, {
+      feature: "api",
+      surface: "server",
+      code: err.code,
+      status: String(err.status),
+    });
+
+    return NextResponse.json(
+      {
+        statusCode: err.status,
+        message: messageForCode(err.code),
+        error: err.reason,
+        code: err.code,
+      },
+      { status: err.status },
+    );
   }
 
   console.error("[api] unhandled error:", err);
@@ -131,7 +160,7 @@ export function toErrorResponse(err: unknown, locale: Locale = "en"): NextRespon
   return NextResponse.json(
     {
       statusCode: 500,
-      message: translateKey(locale, API_ERROR.INTERNAL_SERVER_ERROR),
+      message: messageForCode(API_ERROR.INTERNAL_SERVER_ERROR),
       error: "Internal Server Error",
       code: API_ERROR.INTERNAL_SERVER_ERROR,
     },
@@ -150,10 +179,7 @@ export function withErrorHandling<Args extends unknown[]>(
     try {
       return await handler(...args);
     } catch (err) {
-      const request = args.find((arg): arg is Request => arg instanceof Request);
-      const locale = request ? getRequestLocale(request) : "en";
-
-      return toErrorResponse(err, locale);
+      return toErrorResponse(err);
     }
   };
 }

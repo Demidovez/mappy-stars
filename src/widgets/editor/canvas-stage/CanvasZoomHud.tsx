@@ -23,7 +23,6 @@ interface CanvasZoomHudProps {
   onZoomPanelWheel: (event: React.WheelEvent<HTMLDivElement>) => void;
   onZoomPercentButtonClick: () => void;
   onZoomSliderChange: (value: number[]) => void;
-  t: (key: string) => string;
   onRedo?: () => void;
   onUndo?: () => void;
 }
@@ -41,7 +40,6 @@ export const CanvasZoomHud = ({
   onZoomPanelWheel,
   onZoomPercentButtonClick,
   onZoomSliderChange,
-  t,
   zoomHudRef,
   zoomPercent,
   zoomSliderOpen,
@@ -85,7 +83,7 @@ export const CanvasZoomHud = ({
           onWheel={onZoomPanelWheel}
         >
           <Slider
-            aria-label={t("editorCanvasZoomSliderAria")}
+            aria-label="Poster zoom scale"
             max={ZOOM_HUD_MAX_PERCENT_OF_FIT}
             min={ZOOM_HUD_MIN_PERCENT_OF_FIT}
             onValueChange={handleZoomSliderChangeTracked}
@@ -103,24 +101,24 @@ export const CanvasZoomHud = ({
         {historyControlsVisible && onUndo && onRedo ? (
           <>
             <Button
-              aria-label={t("editorUndoAria")}
+              aria-label="Undo"
               className="size-7"
               disabled={!canUndo}
               onClick={handleUndoClick}
               size="icon-sm"
-              title={t("editorUndoAria")}
+              title="Undo"
               type="button"
               variant="secondary"
             >
               <Undo2 aria-hidden className="size-3.5 opacity-80" />
             </Button>
             <Button
-              aria-label={t("editorRedoAria")}
+              aria-label="Redo"
               className="size-7"
               disabled={!canRedo}
               onClick={handleRedoClick}
               size="icon-sm"
-              title={t("editorRedoAria")}
+              title="Redo"
               type="button"
               variant="secondary"
             >
@@ -131,7 +129,7 @@ export const CanvasZoomHud = ({
         ) : null}
         <button
           aria-expanded={zoomSliderOpen}
-          aria-label={t("editorCanvasZoomPercentAria")}
+          aria-label="Show zoom scale slider (0–100 corresponds to minimum–maximum zoom)"
           className={cn(
             "min-w-11 rounded-md px-1 py-0.5 text-left tabular-nums text-muted-foreground transition-colors",
             ICON_BUTTON_HOVER_CLASS,
@@ -144,11 +142,11 @@ export const CanvasZoomHud = ({
           {zoomPercent}%
         </button>
         <Button
-          aria-label={t("editorCanvasZoomFitAria")}
+          aria-label="Reset zoom to fit the poster in the viewport and center it"
           className="size-7"
           onClick={handleFitClick}
           size="icon-sm"
-          title={t("editorCanvasZoomFitAria")}
+          title="Reset zoom to fit the poster in the viewport and center it"
           type="button"
           variant="secondary"
         >
@@ -158,11 +156,11 @@ export const CanvasZoomHud = ({
           <>
             <div aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-border" />
             <Button
-              aria-label={isMultiSelection ? t("editorCanvasDeleteSelectedAria") : t("delete")}
+              aria-label={isMultiSelection ? "Delete selected elements" : "Delete"}
               className="size-7 text-destructive hover:bg-destructive/10 hover:text-destructive"
               onClick={onDeleteSelected}
               size="icon-sm"
-              title={isMultiSelection ? t("editorCanvasDeleteSelectedAria") : t("delete")}
+              title={isMultiSelection ? "Delete selected elements" : "Delete"}
               type="button"
               variant="secondary"
             >

@@ -1,5 +1,5 @@
 import { BadRequestError } from "@/server/http/errors";
-import { API_ERROR } from "@/shared/lib/i18n/error-codes";
+import { API_ERROR } from "@/shared/lib/error-codes";
 
 export function assertSessionSecret(secret: null | string | undefined): asserts secret is string {
   if (!secret?.trim()) {

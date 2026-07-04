@@ -54,7 +54,6 @@ type InspectorSingleSelectionBlockProps = {
   onOpenLayerRename: (payload: { draft: string; elementId: string }) => void;
   onRemoveLayer: (elementId: string) => void;
   onToggleLayerVisibility: (elementId: string) => void;
-  t: (key: string) => string;
 };
 
 export const InspectorSingleSelectionBlock = ({
@@ -63,7 +62,6 @@ export const InspectorSingleSelectionBlock = ({
   posterWidth,
   posterHeight,
   user,
-  t,
   mapRingFrameEditor,
   onMapRingFrameEditorChange,
   onElementChange,
@@ -264,16 +262,16 @@ export const InspectorSingleSelectionBlock = ({
 
   const canvasFrameSection =
     primaryElement.type === "canvas-frame" ? (
-      <InspectorSectionCard title={t("inspectorSectionLayerSettings")}>
+      <InspectorSectionCard title="Layer settings">
         <CanvasFrameFields element={primaryElement} onConfigChange={onConfigChange} />
       </InspectorSectionCard>
     ) : null;
 
   const layoutSections = (
     <>
-      <InspectorSectionCard title={t("inspectorSectionPosition")}>
+      <InspectorSectionCard title="Position">
         <div className="grid grid-cols-2 gap-4">
-          <Field label={t("positionX")}>
+          <Field label="X from center (cm)">
             <CmBackedPosterPxInput
               centerOffsetSnapMaxAbsPx={1}
               onKeyDown={handlePositionXKeyDown}
@@ -282,7 +280,7 @@ export const InspectorSingleSelectionBlock = ({
             />
           </Field>
 
-          <Field label={t("positionY")}>
+          <Field label="Y from center (cm)">
             <CmBackedPosterPxInput
               centerOffsetSnapMaxAbsPx={1}
               onKeyDown={handlePositionYKeyDown}
@@ -293,9 +291,9 @@ export const InspectorSingleSelectionBlock = ({
         </div>
       </InspectorSectionCard>
 
-      <InspectorSectionCard title={t("inspectorSectionSize")}>
+      <InspectorSectionCard title="Size">
         <div className="grid grid-cols-2 gap-4">
-          <Field label={t("width")}>
+          <Field label="Width (cm)">
             <CmBackedPosterPxInput
               onKeyDown={handleWidthKeyDown}
               onPxChange={handleWidthChange}
@@ -303,7 +301,7 @@ export const InspectorSingleSelectionBlock = ({
             />
           </Field>
 
-          <Field label={t("height")}>
+          <Field label="Height (cm)">
             <CmBackedPosterPxInput
               aria-disabled={primaryHeightLocked}
               disabled={primaryHeightLocked}
@@ -315,14 +313,14 @@ export const InspectorSingleSelectionBlock = ({
         </div>
       </InspectorSectionCard>
 
-      <InspectorSectionCard title={t("inspectorSectionRotation")}>
-        <Field label={t("rotation")}>
+      <InspectorSectionCard title="Rotation">
+        <Field label="Rotation (°)">
           <ShadcnInput onChange={handleRotationChange} type="number" value={primaryElement.rotation} />
         </Field>
       </InspectorSectionCard>
 
       {hasTypeContent ? (
-        <InspectorSectionCard title={t("inspectorSectionLayerSettings")}>
+        <InspectorSectionCard title="Layer settings">
           {primaryElement.type === "star-map" && (
             <StarMapFields element={primaryElement} onConfigChange={onConfigChange} />
           )}
@@ -343,7 +341,7 @@ export const InspectorSingleSelectionBlock = ({
       ) : null}
 
       {primaryElement.type === "star-map" ? (
-        <InspectorSectionCard title={t("starMapRingsSection")}>
+        <InspectorSectionCard title="Map rings">
           <StarMapRingsListSection
             element={primaryElement}
             onConfigChange={onConfigChange}
@@ -353,7 +351,7 @@ export const InspectorSingleSelectionBlock = ({
       ) : null}
 
       {primaryElement.type === "image" ? (
-        <InspectorSectionCard title={t("inspectorImageLayerSectionLabel")}>
+        <InspectorSectionCard title="Image">
           <ImageFields element={primaryElement} onConfigChange={onConfigChange} user={user} />
         </InspectorSectionCard>
       ) : null}
@@ -367,7 +365,7 @@ export const InspectorSingleSelectionBlock = ({
           selectionRow={
             <>
               <Button
-                aria-label={t("inspectorClearSelectionAria")}
+                aria-label="Clear layer selection"
                 className={INSPECTOR_SELECTION_BACK_BUTTON_CLASS}
                 onClick={handleClearSelection}
                 size="icon"
@@ -385,7 +383,6 @@ export const InspectorSingleSelectionBlock = ({
                 onOpenLayerRename={onOpenLayerRename}
                 onRemoveLayer={onRemoveLayer}
                 onToggleLayerVisibility={onToggleLayerVisibility}
-                t={t}
               />
             </>
           }

@@ -11,7 +11,6 @@ import {
   resolveCheckoutFailureToast,
 } from "@/shared/lib/checkout-errors";
 import { isFreemiusCheckoutTarget } from "@/shared/lib/freemius-checkout-dom";
-import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { OPEN_DISMISS_GUARD_MS } from "@/widgets/editor/ui/buy-credits-modal-constants";
 
@@ -22,7 +21,6 @@ type UsePlusUpgradeDialogOptions = {
 };
 
 export function usePlusUpgradeDialog({ open, onOpenChange, source }: UsePlusUpgradeDialogOptions) {
-  const { locale, t } = useLocale();
   const { refreshProfile, getSessionSync, applyBillingSnapshot } = useAuth();
   const { openFreemiusCheckout } = useFreemiusCheckout();
   const [pending, setPending] = useState(false);
@@ -104,7 +102,7 @@ export function usePlusUpgradeDialog({ open, onOpenChange, source }: UsePlusUpgr
     const activeSession = getSessionSync();
 
     if (!activeSession) {
-      toast.error(t("buyCreditsError"));
+      toast.error("Something went wrong. Please try again.");
 
       return;
     }
@@ -150,7 +148,9 @@ export function usePlusUpgradeDialog({ open, onOpenChange, source }: UsePlusUpgr
           );
 
           if (checkoutResult.purchaseCompleted) {
-            toast.success(t("buyCreditsThanksTitle"), { description: t("buyCreditsThanksDescription") });
+            toast.success("Thanks for your purchase!", {
+              description: "Your credits have been added to your account.",
+            });
             closeDialog();
           }
         } finally {
@@ -167,15 +167,15 @@ export function usePlusUpgradeDialog({ open, onOpenChange, source }: UsePlusUpgr
         credits: result.credits,
         subscriptionTier: toSubscriptionTier(result.currentTier),
       });
-      toast.success(t("buyCreditsThanksTitle"), { description: t("buyCreditsThanksDescription") });
+      toast.success("Thanks for your purchase!", { description: "Your credits have been added to your account." });
       await refreshProfile();
       closeDialog();
     } catch (err) {
       trackUmamiEvent("checkout_failed", { kind: "plus_plan", source });
       reportCheckoutFailure(err, { kind: "plus_plan" });
 
-      toast.error(resolveCheckoutFailureMessage(err, { locale, t }), {
-        description: resolveCheckoutFailureToast(err, { locale, t }).description,
+      toast.error(resolveCheckoutFailureMessage(err), {
+        description: resolveCheckoutFailureToast(err).description,
       });
     } finally {
       setPending(false);
@@ -185,11 +185,9 @@ export function usePlusUpgradeDialog({ open, onOpenChange, source }: UsePlusUpgr
     checkoutInProgress,
     closeDialog,
     getSessionSync,
-    locale,
     openFreemiusCheckout,
     refreshProfile,
     source,
-    t,
   ]);
 
   const shouldBlockDismiss = checkoutInProgress;

@@ -3,7 +3,6 @@
 import { ChevronDownIcon } from "lucide-react";
 import { useCallback, useId } from "react";
 
-import { useLocale } from "@/shared/lib/i18n";
 import {
   POSTER_BACKGROUND_OBJECT_POSITION_GRID,
   type PosterBackgroundObjectPosition,
@@ -60,7 +59,6 @@ export const ObjectPositionPicker = ({
   disabled = false,
   triggerLabel,
 }: ObjectPositionPickerProps) => {
-  const { t } = useLocale();
   const dropdownId = useId();
   const { onOpenChange, open } = useInspectorDropdownSession(dropdownId);
 
@@ -72,7 +70,7 @@ export const ObjectPositionPicker = ({
     [onOpenChange, onValueChange],
   );
 
-  const label = triggerLabel ?? t(posterBackgroundPositionTranslationKey(value));
+  const label = triggerLabel ?? posterBackgroundPositionTranslationKey(value);
 
   return (
     <DropdownMenu onOpenChange={onOpenChange} open={open}>
@@ -90,7 +88,7 @@ export const ObjectPositionPicker = ({
           {POSTER_BACKGROUND_OBJECT_POSITION_GRID.flat().map((position) => (
             <ObjectPositionOption
               key={position}
-              label={t(posterBackgroundPositionTranslationKey(position))}
+              label={posterBackgroundPositionTranslationKey(position)}
               onSelect={handleSelect}
               position={position}
               selected={value === position}

@@ -1,8 +1,6 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useSyncExternalStore } from "react";
 
-import { useLocale } from "@/shared/lib/i18n";
-
 import { useResourceExamplesCarousel } from "../hooks/useResourceExamplesCarousel";
 
 import { CarouselScrollProgress } from "./CarouselScrollProgress";
@@ -41,8 +39,6 @@ const CarouselNavButton = ({ direction, label, onClick }: CarouselNavButtonProps
 };
 
 const ResourceExamplesCarouselLoaded = ({ cards, onOpenExample }: ResourceExamplesCarouselProps) => {
-  const { t } = useLocale();
-
   const {
     animate,
     containerRef,
@@ -61,8 +57,8 @@ const ResourceExamplesCarouselLoaded = ({ cards, onOpenExample }: ResourceExampl
     translateX,
   } = useResourceExamplesCarousel({ itemCount: cards.length });
 
-  const prevLabel = t("homeAriaCarouselPrev");
-  const nextLabel = t("homeAriaCarouselNext");
+  const prevLabel = "Previous";
+  const nextLabel = "Next";
 
   return (
     <div>

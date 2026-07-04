@@ -16,7 +16,9 @@ export const POST = withErrorHandling(async (req: Request) => {
   if (!isFreemiusConfigured()) {
     console.error("[freemius-webhook] PAYMENT_PROVIDER=freemius but Freemius env is incomplete");
 
-    return NextResponse.json({ ok: true, skipped: "freemius_not_configured" });
+    // 5xx (not 200) so Freemius retries instead of dropping the event — a misconfig here
+    // must not silently lose paid purchases while ops fixes the env (M9).
+    return NextResponse.json({ ok: false, error: "freemius_not_configured" }, { status: 503 });
   }
 
   try {

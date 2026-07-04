@@ -2,30 +2,30 @@ import type { PosterBackgroundObjectFit, PosterBackgroundObjectPosition } from "
 
 export function posterBackgroundFitTranslationKey(fit: PosterBackgroundObjectFit): string {
   if (fit === "contain") {
-    return "posterBackgroundObjectFitContain";
+    return "Contain (letterbox)";
   }
 
   if (fit === "fill") {
-    return "posterBackgroundObjectFitFill";
+    return "Stretch to fill";
   }
 
-  return "posterBackgroundObjectFitCover";
+  return "Cover (crop)";
 }
 
 export function posterBackgroundPositionTranslationKey(position: PosterBackgroundObjectPosition): string {
-  const keys: Record<PosterBackgroundObjectPosition, string> = {
-    center: "posterBackgroundPositionCenter",
-    top: "posterBackgroundPositionTop",
-    bottom: "posterBackgroundPositionBottom",
-    left: "posterBackgroundPositionLeft",
-    right: "posterBackgroundPositionRight",
-    topLeft: "posterBackgroundPositionTopLeft",
-    topRight: "posterBackgroundPositionTopRight",
-    bottomLeft: "posterBackgroundPositionBottomLeft",
-    bottomRight: "posterBackgroundPositionBottomRight",
+  const labels: Record<PosterBackgroundObjectPosition, string> = {
+    center: "Center",
+    top: "Top",
+    bottom: "Bottom",
+    left: "Left",
+    right: "Right",
+    topLeft: "Top left",
+    topRight: "Top right",
+    bottomLeft: "Bottom left",
+    bottomRight: "Bottom right",
   };
 
-  return keys[position];
+  return labels[position];
 }
 
 /** ISO edge in mm → cm label consistent with poster width/height strings in the inspector. */

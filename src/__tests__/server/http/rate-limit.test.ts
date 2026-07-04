@@ -1,19 +1,49 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { clientIp, rateLimit } from "@/server/http/rate-limit";
 
 const TEST_URL = "http://localhost";
 
 describe("clientIp", () => {
-  it("extracts IP from x-forwarded-for", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("takes the proxy-appended (last) hop from x-forwarded-for, not the client-supplied first", () => {
     const req = new Request(TEST_URL, {
       headers: { "x-forwarded-for": "192.168.1.1, 10.0.0.1" },
     });
 
-    expect(clientIp(req)).toBe("192.168.1.1");
+    // 10.0.0.1 is what our nginx observed; 192.168.1.1 is whatever the client sent.
+    expect(clientIp(req)).toBe("10.0.0.1");
   });
 
-  it("falls back to x-real-ip", () => {
+  it("ignores forged left entries so the key cannot be rotated per request", () => {
+    const forged = new Request(TEST_URL, {
+      headers: { "x-forwarded-for": "1.1.1.1, 2.2.2.2, 203.0.113.9" },
+    });
+
+    const honest = new Request(TEST_URL, {
+      headers: { "x-forwarded-for": "9.9.9.9, 203.0.113.9" },
+    });
+
+    // Both requests come from the same real client (203.0.113.9) → same key.
+    expect(clientIp(forged)).toBe("203.0.113.9");
+    expect(clientIp(honest)).toBe("203.0.113.9");
+  });
+
+  it("honors TRUSTED_PROXY_COUNT for multi-proxy topologies (e.g. Cloudflare → nginx)", () => {
+    vi.stubEnv("TRUSTED_PROXY_COUNT", "2");
+
+    const req = new Request(TEST_URL, {
+      headers: { "x-forwarded-for": "203.0.113.9, 10.0.0.1, 10.0.0.2" },
+    });
+
+    // With 2 trusted proxies the real client sits 2nd-from-last (length - 2).
+    expect(clientIp(req)).toBe("10.0.0.1");
+  });
+
+  it("falls back to x-real-ip when x-forwarded-for is absent", () => {
     const req = new Request(TEST_URL, {
       headers: { "x-real-ip": "10.0.0.1" },
     });

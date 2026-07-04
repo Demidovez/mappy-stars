@@ -1,9 +1,7 @@
 import { buildFaqJsonLdSchema } from "@/shared/lib/site-metadata";
-import { resolveRequestMetadataLocale } from "@/shared/lib/site-metadata.server";
 
-export const HomeFaqJsonLd = async () => {
-  const locale = await resolveRequestMetadataLocale();
-  const schema = buildFaqJsonLdSchema(locale);
+export const HomeFaqJsonLd = () => {
+  const schema = buildFaqJsonLdSchema();
 
   return <script dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} type="application/ld+json" />;
 };

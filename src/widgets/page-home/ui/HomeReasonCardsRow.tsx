@@ -1,12 +1,28 @@
-import { useLocale } from "@/shared/lib/i18n";
-
 const HOME_REASON_CARD_KEYS = [
-  ["homeTestimonial1", "homeTestimonial1Author"],
-  ["homeTestimonial2", "homeTestimonial2Author"],
-  ["homeTestimonial3", "homeTestimonial3Author"],
-  ["homeTestimonial4", "homeTestimonial4Author"],
-  ["homeTestimonial5", "homeTestimonial5Author"],
-  ["homeTestimonial6", "homeTestimonial6Author"],
+  [
+    "“A star map poster is a thoughtful birthday gift — the sky on their day, in the place that matters to them.”",
+    "— Birthday gift",
+  ],
+  [
+    "“A star map poster is a meaningful wedding gift — the night sky from the ceremony, the first dance, or the place where yes was said.”",
+    "— Wedding gift",
+  ],
+  [
+    "“New home, new chapter — a star map from the day you got the keys is a housewarming gift with a real story behind it.”",
+    "— Housewarming",
+  ],
+  [
+    "“Celebrate an anniversary with the sky from your wedding, first date, or the night you met — same stars, years later.”",
+    "— Anniversary",
+  ],
+  [
+    "“For a birth or adoption day, capture the sky the moment they arrived — a keepsake new parents can treasure.”",
+    "— New baby",
+  ],
+  [
+    "“Valentine’s or any day you want to say ‘I love you’ — a star map built around a moment only the two of you share.”",
+    "— For someone special",
+  ],
 ] as const;
 
 export const HOME_REASON_PAGE_COUNT = HOME_REASON_CARD_KEYS.length / 2;
@@ -49,7 +65,6 @@ export const HOME_REASONS_ROW_LAYOUT_CLASS =
 
 /** One carousel “page”: two full cards (fragment) so slide animations keep `> *` selectors. */
 export const HomeReasonCardsRow = ({ pageIndex }: { pageIndex: number }) => {
-  const { t } = useLocale();
   const reasonsOffset = pageIndex * 2;
   const cardKeys0 = HOME_REASON_CARD_KEYS[reasonsOffset];
   const cardKeys1 = HOME_REASON_CARD_KEYS[reasonsOffset + 1];
@@ -64,12 +79,12 @@ export const HomeReasonCardsRow = ({ pageIndex }: { pageIndex: number }) => {
   return (
     <>
       <div className={homeReasonCardShellClass(reasonsOffset)}>
-        <p className={homeReasonCardBodyClass(reasonsOffset)}>{t(reasonQuote0)}</p>
-        <p className={homeReasonCardAuthorClass(reasonsOffset)}>{t(reasonAuthor0)}</p>
+        <p className={homeReasonCardBodyClass(reasonsOffset)}>{reasonQuote0}</p>
+        <p className={homeReasonCardAuthorClass(reasonsOffset)}>{reasonAuthor0}</p>
       </div>
       <div className={homeReasonCardShellClass(reasonsOffset + 1)}>
-        <p className={homeReasonCardBodyClass(reasonsOffset + 1)}>{t(reasonQuote1)}</p>
-        <p className={homeReasonCardAuthorClass(reasonsOffset + 1)}>{t(reasonAuthor1)}</p>
+        <p className={homeReasonCardBodyClass(reasonsOffset + 1)}>{reasonQuote1}</p>
+        <p className={homeReasonCardAuthorClass(reasonsOffset + 1)}>{reasonAuthor1}</p>
       </div>
     </>
   );

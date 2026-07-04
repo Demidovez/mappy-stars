@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 
-import { useLocale } from "@/shared/lib/i18n/use-locale";
 import { cn } from "@/shared/lib/utils";
 
 import { AlignmentGuidesOverlay } from "./AlignmentGuidesOverlay";
@@ -30,8 +29,6 @@ export const CanvasStage = (props: CanvasStageProps) => {
     isMobile = false,
     zoomHudBottomOffsetClassName,
   } = props;
-
-  const { t } = useLocale();
 
   const {
     alignmentGuides,
@@ -228,7 +225,6 @@ export const CanvasStage = (props: CanvasStageProps) => {
           onZoomPanelWheel={handleZoomPanelWheel}
           onZoomPercentButtonClick={handleZoomPercentButtonClick}
           onZoomSliderChange={handleZoomSliderChange}
-          t={t}
           zoomHudBottomOffsetClassName={zoomHudBottomOffsetClassName}
           zoomHudRef={zoomHudRef}
           zoomPercent={zoomPercentForHud}

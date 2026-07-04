@@ -1,6 +1,6 @@
 import { getAuthUser } from "@/server/http/auth";
-import { withErrorHandling } from "@/server/http/errors";
-import { getStarMapSvg, getStarMapSvgWithOverrides } from "@/server/modules/projects/projects-service";
+import { UnauthorizedError, withErrorHandling } from "@/server/http/errors";
+import { getGuestStarMapSvg, getStarMapSvgWithOverrides } from "@/server/modules/projects/projects-service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,9 +18,18 @@ export const POST = withErrorHandling(async (req: Request, ctx: Ctx) => {
   return new Response(svg, { headers: SVG_HEADERS });
 });
 
-export const GET = withErrorHandling(async (_req: Request, ctx: Ctx) => {
+// GET is the guest `<img>` fallback. It embeds date/time/lat/lon-derived imagery, so it
+// must be authorized: the guest token arrives as a query param (an <img> can't send the
+// X-Guest-Token header) and is verified before rendering.
+export const GET = withErrorHandling(async (req: Request, ctx: Ctx) => {
   const { projectId } = await ctx.params;
-  const svg = await getStarMapSvg(projectId);
+  const token = new URL(req.url).searchParams.get("token")?.trim();
+
+  if (!token) {
+    throw new UnauthorizedError();
+  }
+
+  const svg = await getGuestStarMapSvg(projectId, token);
 
   return new Response(svg, { headers: SVG_HEADERS });
 });

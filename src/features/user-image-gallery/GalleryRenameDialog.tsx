@@ -1,6 +1,5 @@
 import { useCallback, useMemo } from "react";
 
-import { useLocale } from "@/shared/lib/i18n";
 import { isValidDisplayNameBasename } from "@/shared/lib/sanitize-display-name";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import {
@@ -45,20 +44,19 @@ export const GalleryRenameDialog = ({
   onCancel,
   onSave,
 }: GalleryRenameDialogProps) => {
-  const { t } = useLocale();
   const extensionSuffix = fileExtensionLabel(mimeType);
 
   const validationError = useMemo(() => {
     if (!value.trim()) {
-      return t("imageGalleryRenameEmptyError");
+      return "Name must not be empty";
     }
 
     if (!isValidDisplayNameBasename(value)) {
-      return t("imageGalleryRenameInvalidError");
+      return "Name contains invalid characters";
     }
 
     return null;
-  }, [t, value]);
+  }, [value]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -83,12 +81,12 @@ export const GalleryRenameDialog = ({
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent className={APP_DIALOG_SHELL_CLASS} showCloseButton>
         <DialogHeader className="gap-4 text-center sm:text-left">
-          <DialogTitle className={APP_DIALOG_TITLE_CLASS}>{t("imageGalleryRenameTitle")}</DialogTitle>
+          <DialogTitle className={APP_DIALOG_TITLE_CLASS}>Rename image</DialogTitle>
         </DialogHeader>
 
         <div className="grid gap-2">
           <Label className={APP_DIALOG_LABEL_CLASS} htmlFor="gallery-rename-input">
-            {t("imageGalleryRenameLabel")}
+            Display name
           </Label>
           <div className="flex items-center gap-1">
             <Input
@@ -105,7 +103,7 @@ export const GalleryRenameDialog = ({
 
         <DialogFooter className="mx-auto flex w-full max-w-[420px] flex-col gap-3 sm:flex-row sm:justify-center">
           <button className={`${APP_DIALOG_CANCEL_BUTTON_CLASS} flex-1`} onClick={onCancel} type="button">
-            {t("imageGalleryCancel")}
+            Cancel
           </button>
           <button
             aria-busy={saving || undefined}
@@ -114,7 +112,7 @@ export const GalleryRenameDialog = ({
             onClick={handleSave}
             type="button"
           >
-            <PrimaryButtonContent loading={saving}>{t("imageGalleryRenameSave")}</PrimaryButtonContent>
+            <PrimaryButtonContent loading={saving}>Save</PrimaryButtonContent>
           </button>
         </DialogFooter>
       </DialogContent>

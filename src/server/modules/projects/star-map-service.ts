@@ -3,7 +3,7 @@ import { ProjectElementType } from "@/server/modules/common/enums";
 import { normalizeStarMapElementConfig } from "@/server/modules/editor/editor-service";
 import { renderStarMapSkeleton } from "@/server/star-map";
 
-import { getOwnedProject } from "./project-access";
+import { assertGuestProject, getOwnedProject } from "./project-access";
 import { buildStarMapServicePayload } from "./star-map-service-payload";
 import { bakeStarMapSkeleton } from "./star-map-skeleton-bake";
 
@@ -50,6 +50,17 @@ export async function getStarMapSvg(projectId: string): Promise<string> {
   const element = await findStarMapElement(projectId);
 
   return renderStarMapSvgFor(element, undefined);
+}
+
+/**
+ * Guest-authorized star-map render. The image URL is used as an `<img src>`, which
+ * can't send the X-Guest-Token header, so the token arrives as a query param and is
+ * validated here — closing the previously unauthenticated PII/CPU leak.
+ */
+export async function getGuestStarMapSvg(projectId: string, guestToken: string): Promise<string> {
+  await assertGuestProject(projectId, guestToken);
+
+  return getStarMapSvg(projectId);
 }
 
 export async function getStarMapSvgWithOverrides(

@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import { type EditorProject } from "@/entities/project";
 import { useAuth } from "@/entities/user";
 import { resolveApiErrorMessage } from "@/shared/lib/api-errors";
-import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
 import { Alert, AlertDescription } from "@/shared/ui";
 import { DocumentTitle } from "@/shared/ui/DocumentTitle";
@@ -19,14 +18,11 @@ type ProjectEditorLoadedProps = {
 };
 
 export const ProjectEditorLoaded = ({ projectId, guestAccessToken }: ProjectEditorLoadedProps) => {
-  const { locale, t } = useLocale();
   const { session } = useAuth();
   const isAuthenticated = session !== null;
   const [project, setProject] = useState<EditorProject | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<null | string>(null);
-  const localeRef = useRef(locale);
-  const tRef = useRef(t);
   const loadedProjectIdRef = useRef<null | string>(null);
   const [prevProjectId, setPrevProjectId] = useState(projectId);
 
@@ -36,11 +32,6 @@ export const ProjectEditorLoaded = ({ projectId, guestAccessToken }: ProjectEdit
     setIsLoading(true);
     setError(null);
   }
-
-  useEffect(() => {
-    localeRef.current = locale;
-    tRef.current = t;
-  }, [locale, t]);
 
   useEffect(() => {
     let cancelled = false;
@@ -64,7 +55,7 @@ export const ProjectEditorLoaded = ({ projectId, guestAccessToken }: ProjectEdit
       } catch (err) {
         if (!cancelled) {
           console.error("ProjectEditorPage: Failed to load project", err);
-          setError(resolveApiErrorMessage(err, { locale: localeRef.current, t: tRef.current }, "loadProjectFailed"));
+          setError(resolveApiErrorMessage(err, "Could not load the project"));
         }
       } finally {
         if (!cancelled && isInitialLoad) {
@@ -95,7 +86,7 @@ export const ProjectEditorLoaded = ({ projectId, guestAccessToken }: ProjectEdit
   if (isLoading) {
     return (
       <>
-        <DocumentTitle title={t("loading")} />
+        <DocumentTitle title="Loading..." />
         <EditorSkeleton />
       </>
     );
@@ -104,7 +95,7 @@ export const ProjectEditorLoaded = ({ projectId, guestAccessToken }: ProjectEdit
   if (error) {
     return (
       <>
-        <DocumentTitle title={t("loadProjectFailed")} />
+        <DocumentTitle title="Could not load the project" />
         <div className="flex h-full min-h-0 flex-1 items-center justify-center p-8">
           <Alert className="max-w-md" variant="destructive">
             <AlertDescription>{error}</AlertDescription>
@@ -117,9 +108,9 @@ export const ProjectEditorLoaded = ({ projectId, guestAccessToken }: ProjectEdit
   if (!project) {
     return (
       <>
-        <DocumentTitle title={t("noSelection")} />
+        <DocumentTitle title="Nothing is selected" />
         <div className="flex h-full min-h-0 flex-1 items-center justify-center p-8">
-          <p className="text-muted-foreground">{t("noSelection")}</p>
+          <p className="text-muted-foreground">Nothing is selected</p>
         </div>
       </>
     );

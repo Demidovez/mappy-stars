@@ -1,16 +1,8 @@
 import { ApiRequestError } from "@/shared/api/http-error";
 
-import { API_ERROR } from "./i18n/error-codes";
-import { translateKey } from "./i18n/translate";
-
-import type { Locale } from "./i18n/dictionaries";
-
-type TranslateFn = (key: string) => string;
-
-export type ApiErrorResolverContext = {
-  locale: Locale;
-  t: TranslateFn;
-};
+import { API_ERROR } from "./error-codes";
+import { API_ERROR_MESSAGES } from "./error-messages";
+import { formatTemplate } from "./format-template";
 
 function extractApiErrorCode(body: unknown): string | undefined {
   if (!body || typeof body !== "object") {
@@ -44,33 +36,32 @@ function extractApiErrorParams(body: unknown): Record<string, number | string> |
   return Object.keys(params).length > 0 ? params : undefined;
 }
 
-function resolveCodedApiErrorMessage(
-  code: string,
-  params: Record<string, number | string> | undefined,
-  locale: Locale,
-  t: TranslateFn,
-): string {
-  const translated = translateKey(locale, code, params);
+/** English message for a known API error code, or undefined if the code is unknown. */
+export function messageForApiErrorCode(code: string, params?: Record<string, number | string>): string | undefined {
+  const template = API_ERROR_MESSAGES[code];
 
-  if (translated !== code) {
-    return translated;
+  if (template === undefined) {
+    return undefined;
   }
 
-  return t(code);
+  return params ? formatTemplate(template, params) : template;
 }
 
 /** Resolve a user-visible message from an API or client error. */
 export function resolveApiErrorMessage(
   err: unknown,
-  { locale, t }: ApiErrorResolverContext,
-  fallbackKey: string = API_ERROR.REQUEST_FAILED,
+  fallbackMessage: string = API_ERROR_MESSAGES[API_ERROR.REQUEST_FAILED] ?? "Request failed",
 ): string {
   if (err instanceof ApiRequestError) {
     const code = err.code ?? extractApiErrorCode(err.body);
     const params = err.params ?? extractApiErrorParams(err.body);
 
     if (code) {
-      return resolveCodedApiErrorMessage(code, params, locale, t);
+      const message = messageForApiErrorCode(code, params);
+
+      if (message !== undefined) {
+        return message;
+      }
     }
 
     if (err.message.trim()) {
@@ -82,27 +73,20 @@ export function resolveApiErrorMessage(
     return err.message;
   }
 
-  return t(fallbackKey);
+  return fallbackMessage;
 }
 
-/** Optional toast description when the API returns extra detail beyond the title code. */
-export function resolveApiErrorDescription(
-  err: unknown,
-  context: ApiErrorResolverContext,
-  titleKey: string,
-): string | undefined {
+/** Optional toast description when the API returns extra detail beyond the title message. */
+export function resolveApiErrorDescription(err: unknown, titleMessage: string): string | undefined {
   if (!(err instanceof ApiRequestError)) {
     return undefined;
   }
 
-  const title = resolveApiErrorMessage(err, context, titleKey);
+  const title = resolveApiErrorMessage(err, titleMessage);
   const code = err.code ?? extractApiErrorCode(err.body);
+  const codeMessage = code ? messageForApiErrorCode(code, err.params ?? extractApiErrorParams(err.body)) : undefined;
 
-  if (
-    code &&
-    title ===
-      resolveCodedApiErrorMessage(code, err.params ?? extractApiErrorParams(err.body), context.locale, context.t)
-  ) {
+  if (codeMessage !== undefined && title === codeMessage) {
     return undefined;
   }
 
@@ -111,8 +95,4 @@ export function resolveApiErrorDescription(
   }
 
   return undefined;
-}
-
-export function localizeApiErrorCode(code: string, locale: Locale, params?: Record<string, number | string>): string {
-  return translateKey(locale, code, params);
 }

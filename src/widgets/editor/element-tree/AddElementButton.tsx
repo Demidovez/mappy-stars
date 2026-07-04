@@ -8,33 +8,18 @@ import { Button } from "@/shared/ui";
 
 import { LAYER_TYPE_ICONS } from "../constants";
 
-export type AddElementLabelKey =
-  | "addCanvasFrame"
-  | "addCoordinates"
-  | "addDate"
-  | "addDivider"
-  | "addImage"
-  | "addStarMap"
-  | "addText";
+export type AddElementLabelKey = string;
 
-export type AddElementDescriptionKey =
-  | "addCanvasFrameDesc"
-  | "addCoordinatesDesc"
-  | "addDateDesc"
-  | "addDividerDesc"
-  | "addImageDesc"
-  | "addStarMapDesc"
-  | "addTextDesc";
+export type AddElementDescriptionKey = string;
 
 type AddElementButtonProps = {
   descriptionKey: AddElementDescriptionKey;
   labelKey: AddElementLabelKey;
   type: ElementType;
   onAdd: (elementType: ElementType) => void;
-  t: (key: string) => string;
 };
 
-export const AddElementButton = ({ type, labelKey, descriptionKey, onAdd, t }: AddElementButtonProps) => {
+export const AddElementButton = ({ type, labelKey, descriptionKey, onAdd }: AddElementButtonProps) => {
   const AddTypeIcon = LAYER_TYPE_ICONS[type];
 
   const handleClick = useCallback(() => {
@@ -57,16 +42,16 @@ export const AddElementButton = ({ type, labelKey, descriptionKey, onAdd, t }: A
             strokeWidth={2}
           />
           <div className="min-w-0 flex-1 text-left">
-            <span className="block text-sm font-medium leading-tight">{t(labelKey)}</span>
+            <span className="block text-sm font-medium leading-tight">{labelKey}</span>
             <span className="mt-0.5 block text-pretty text-xs leading-snug text-[#00373e]/70 dark:text-muted-foreground">
-              {t(descriptionKey)}
+              {descriptionKey}
             </span>
           </div>
         </div>
 
         <div className="mt-3 flex justify-end">
           <Button className="h-8 rounded-full px-4 text-xs font-semibold" onClick={handleClick} type="button">
-            {t("editorTabAdd")}
+            Add
           </Button>
         </div>
       </div>

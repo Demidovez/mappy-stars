@@ -1,8 +1,8 @@
-import { type EditorProject } from "@/entities/project";
+import { type EditorElement, type EditorProject } from "@/entities/project";
 
 export type PostSaveSyncDecision = { action: "retry" } | { action: "sync"; saved: EditorProject };
 
-type ComparableElement = EditorProject["config"]["elements"][number];
+type ComparableElement = EditorElement;
 
 function projectElementSnapshotForCompare(element: ComparableElement) {
   return {
@@ -19,10 +19,7 @@ function projectElementSnapshotForCompare(element: ComparableElement) {
   };
 }
 
-function elementsConfigDeepEqual(
-  persistedElements: EditorProject["config"]["elements"],
-  savedElements: EditorProject["config"]["elements"],
-): boolean {
+function elementsConfigDeepEqual(persistedElements: EditorElement[], savedElements: EditorElement[]): boolean {
   if (persistedElements.length !== savedElements.length) {
     return false;
   }

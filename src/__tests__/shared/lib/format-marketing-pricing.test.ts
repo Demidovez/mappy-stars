@@ -18,15 +18,8 @@ describe("formatUsdPrice", () => {
 });
 
 describe("formatCreditsCount", () => {
-  it("formats with US locale", () => {
-    expect(formatCreditsCount(1000, "en")).toBe("1,000");
-  });
-
-  it("formats with RU locale", () => {
-    const result = formatCreditsCount(1000, "ru");
-
-    expect(typeof result).toBe("string");
-    expect(result.length).toBeGreaterThan(0);
+  it("formats with thousands separators", () => {
+    expect(formatCreditsCount(1000)).toBe("1,000");
   });
 });
 

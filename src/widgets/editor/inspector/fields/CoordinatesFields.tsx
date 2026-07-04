@@ -1,6 +1,5 @@
 import { useCallback } from "react";
 
-import { useLocale } from "@/shared/lib/i18n";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { CmBackedPosterPxInput, ColorInput, Input as ShadcnInput } from "@/shared/ui";
@@ -18,7 +17,6 @@ type CoordinatesFieldsProps = {
 };
 
 export const CoordinatesFields = ({ element, onConfigChange }: CoordinatesFieldsProps) => {
-  const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
 
   const handleBlur = useCallback(() => {
@@ -72,7 +70,7 @@ export const CoordinatesFields = ({ element, onConfigChange }: CoordinatesFields
 
   return (
     <div className="flex flex-col gap-3">
-      <Field label={t("latField")}>
+      <Field label="Latitude">
         <ShadcnInput
           onBlur={handleBlur}
           onChange={handleLatChange}
@@ -82,7 +80,7 @@ export const CoordinatesFields = ({ element, onConfigChange }: CoordinatesFields
         />
       </Field>
 
-      <Field label={t("lonField")}>
+      <Field label="Longitude">
         <ShadcnInput
           onBlur={handleBlur}
           onChange={handleLonChange}
@@ -92,7 +90,7 @@ export const CoordinatesFields = ({ element, onConfigChange }: CoordinatesFields
         />
       </Field>
 
-      <Field label={t("textColor")}>
+      <Field label="Text color">
         <ColorInput
           {...colorPickerSessionProps}
           onBlur={handleBlur}
@@ -102,11 +100,11 @@ export const CoordinatesFields = ({ element, onConfigChange }: CoordinatesFields
         />
       </Field>
 
-      <Field label={t("fontFamily")}>
+      <Field label="Font family">
         <ShadcnInput onBlur={handleBlur} onChange={handleFontFamilyChange} value={element.config.fontFamily} />
       </Field>
 
-      <Field label={t("fontSize")}>
+      <Field label="Font size (cm)">
         <CmBackedPosterPxInput
           onBlur={handleBlur}
           onKeyDown={handleFontSizeKeyDown}
@@ -116,14 +114,14 @@ export const CoordinatesFields = ({ element, onConfigChange }: CoordinatesFields
         />
       </Field>
 
-      <Field label={t("align")}>
+      <Field label="Alignment">
         <SelectField
           onBlur={handleBlur}
           onChange={handleAlignChange}
           options={[
-            { value: "left", label: t("left") },
-            { value: "center", label: t("center") },
-            { value: "right", label: t("right") },
+            { value: "left", label: "Left" },
+            { value: "center", label: "Center" },
+            { value: "right", label: "Right" },
           ]}
           value={element.config.align}
         />

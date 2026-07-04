@@ -2,8 +2,6 @@
 
 import { useCallback, useMemo, useState } from "react";
 
-import { useLocale } from "@/shared/lib/i18n";
-
 import { buildErrorReportContext } from "./build-report-context";
 import { ContactSupportDialog } from "./ContactSupportDialog";
 import { errorPageLinkClassName } from "./error-page-styles";
@@ -15,7 +13,6 @@ type ErrorPageSupportLinkProps = {
 };
 
 export const ErrorPageSupportLink = ({ defaultMessage, digest, errorMessage }: ErrorPageSupportLinkProps) => {
-  const { t } = useLocale();
   const [open, setOpen] = useState(false);
 
   const handleOpen = useCallback(() => {
@@ -35,7 +32,7 @@ export const ErrorPageSupportLink = ({ defaultMessage, digest, errorMessage }: E
   return (
     <>
       <button className={errorPageLinkClassName} onClick={handleOpen} type="button">
-        {t("errorPageContactSupportLink")}
+        Report a problem
       </button>
 
       <ContactSupportDialog

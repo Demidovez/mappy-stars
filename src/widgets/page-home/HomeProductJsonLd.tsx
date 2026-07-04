@@ -1,15 +1,7 @@
-import { buildHowToJsonLdSchema, buildSoftwareApplicationJsonLdSchema } from "@/shared/lib/site-metadata";
-import { resolveRequestMetadataLocale } from "@/shared/lib/site-metadata.server";
+import { buildSoftwareApplicationJsonLdSchema } from "@/shared/lib/site-metadata";
 
-export const HomeProductJsonLd = async () => {
-  const locale = await resolveRequestMetadataLocale();
-  const softwareSchema = buildSoftwareApplicationJsonLdSchema(locale);
-  const howToSchema = buildHowToJsonLdSchema(locale);
+export const HomeProductJsonLd = () => {
+  const softwareSchema = buildSoftwareApplicationJsonLdSchema();
 
-  return (
-    <>
-      <script dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareSchema) }} type="application/ld+json" />
-      <script dangerouslySetInnerHTML={{ __html: JSON.stringify(howToSchema) }} type="application/ld+json" />
-    </>
-  );
+  return <script dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareSchema) }} type="application/ld+json" />;
 };

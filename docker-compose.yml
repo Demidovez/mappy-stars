@@ -11,8 +11,14 @@ services:
       APPWRITE_API_KEY: ${APPWRITE_API_KEY:?set APPWRITE_API_KEY}
       APPWRITE_DATABASE_ID: ${APPWRITE_DATABASE_ID:-mappy_stars_prod}
       APPWRITE_STORAGE_BUCKET: ${APPWRITE_STORAGE_BUCKET:-mappy-stars-prod-user-images}
-      EXPORT_MAX_WIDTH: ${EXPORT_MAX_WIDTH:-100000}
-      EXPORT_MAX_HEIGHT: ${EXPORT_MAX_HEIGHT:-100000}
+      # Export dimension caps (px). Defaults fit ISO A0 @ 300 DPI (~9932×14043)
+      # while bounding the rasterizer's memory. EXPORT_MAX_AREA_PX caps width×height
+      # so a wide-and-tall poster can't OOM even within the per-edge limits.
+      EXPORT_MAX_WIDTH: ${EXPORT_MAX_WIDTH:-16000}
+      EXPORT_MAX_HEIGHT: ${EXPORT_MAX_HEIGHT:-16000}
+      EXPORT_MAX_AREA_PX: ${EXPORT_MAX_AREA_PX:-200000000}
       NODE_ENV: production
+    # Bind to loopback only — a reverse proxy (nginx/Caddy) terminates TLS and forwards
+    # to 127.0.0.1:3000. Never publish plaintext :3000 on all interfaces (LOW).
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"

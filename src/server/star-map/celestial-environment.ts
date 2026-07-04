@@ -4,6 +4,8 @@ import * as path from "path";
 
 import { JSDOM } from "jsdom";
 
+import { assertEngineAssetsPresent, ENGINE_MODULE_FILES } from "./engine-assets";
+
 import type { RenderOptions } from "./render-types";
 
 /** Runtime location of the vendored D3 libs, compiled engine, and astronomy data. */
@@ -41,6 +43,30 @@ function wireLoadedModuleExports(win: any, cleanName: string, exported: any): vo
 
 function assetsDir(): string {
   return process.env.STAR_MAP_ASSETS_DIR ?? path.join(process.cwd(), "star-map-assets");
+}
+
+/**
+ * Caches raw file text (immutable vendored JS + astronomy JSON) across renders so we
+ * don't re-read ~1.1 MB of engine/D3 source and up to 31 MB of catalogs from disk on
+ * every request. NOTE: only the *text* is cached — JSON is re-parsed per render into a
+ * fresh object because the Celestial engine mutates loaded features in place
+ * (`getData` overwrites `geometry.coordinates` for non-equatorial transforms), so a
+ * shared parsed object would corrupt subsequent maps.
+ */
+const fileTextCache = new Map<string, string>();
+
+function readCachedText(filePath: string): string {
+  const cached = fileTextCache.get(filePath);
+
+  if (cached !== undefined) {
+    return cached;
+  }
+
+  const content = fs.readFileSync(filePath, "utf8");
+
+  fileTextCache.set(filePath, content);
+
+  return content;
 }
 
 /**
@@ -85,7 +111,7 @@ export function createCelestialEnvironment(options: RenderOptions): { Celestial:
 
   for (const file of d3Files) {
     const filePath = path.join(ASSETS, "lib", file);
-    const content = fs.readFileSync(filePath, "utf8");
+    const content = readCachedText(filePath);
 
     (window as any).eval(`
       (function() {
@@ -149,7 +175,7 @@ export function createCelestialEnvironment(options: RenderOptions): { Celestial:
       return {};
     }
 
-    let content = fs.readFileSync(filePath, "utf8");
+    let content = readCachedText(filePath);
 
     content = content.replace(/^(const|let|var)\s+Celestial\b/m, "var Celestial");
     content = content.replace(/^(const|let|var)\s+d3\b/m, "var d3");
@@ -197,26 +223,12 @@ export function createCelestialEnvironment(options: RenderOptions): { Celestial:
     return loadModule(modName);
   };
 
-  // Load compiled engine modules in dependency order
-  const engineFiles = [
-    "util",
-    "config",
-    "celestial",
-    "projection",
-    "transform",
-    "horizontal",
-    "add",
-    "get",
-    "canvas",
-    "form",
-    "location",
-    "kepler",
-    "moon",
-    "svg",
-    "datetimepicker",
-  ];
+  // Fail loudly if the vendored engine wasn't deployed, instead of silently rendering a
+  // blank poster (loadModule returns {} for a missing file).
+  assertEngineAssetsPresent(ASSETS);
 
-  engineFiles.forEach((m) => loadModule(m));
+  // Load compiled engine modules in dependency order.
+  ENGINE_MODULE_FILES.forEach((m) => loadModule(m));
 
   const Celestial = (window as any).Celestial;
 
@@ -227,7 +239,9 @@ export function createCelestialEnvironment(options: RenderOptions): { Celestial:
       const filePath = path.join(ASSETS, "data", fileName);
 
       if (fs.existsSync(filePath)) {
-        const data = JSON.parse(fs.readFileSync(filePath, "utf8"));
+        // Parse fresh each call: the engine mutates loaded features in place, so the
+        // cached text (not a shared parsed object) is what's reused across renders.
+        const data = JSON.parse(readCachedText(filePath));
 
         callback(null, data);
       } else {

@@ -1,6 +1,5 @@
 import { useCallback } from "react";
 
-import { useLocale } from "@/shared/lib/i18n";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
 import { CmBackedPosterPxInput, ColorInput, Input as ShadcnInput, Textarea } from "@/shared/ui";
 
@@ -17,7 +16,6 @@ type TextFieldsMultiProps = {
 };
 
 export const TextFieldsMulti = ({ elements, onConfigChange }: TextFieldsMultiProps) => {
-  const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
   const textU = pickUniform(elements, (e) => e.config.text);
   const colorU = pickUniform(elements, (e) => e.config.color);
@@ -70,16 +68,16 @@ export const TextFieldsMulti = ({ elements, onConfigChange }: TextFieldsMultiPro
 
   return (
     <div className="flex flex-col gap-3">
-      <Field label={t("textField")}>
+      <Field label="Text">
         <Textarea
           onChange={handleTextChange}
-          placeholder={textU === null ? t("inspectorMixedValues") : undefined}
+          placeholder={textU === null ? "Various" : undefined}
           rows={4}
           value={textU ?? ""}
         />
       </Field>
 
-      <Field label={t("textColor")}>
+      <Field label="Text color">
         <ColorInput
           {...colorPickerSessionProps}
           onChange={handleColorChange}
@@ -87,17 +85,17 @@ export const TextFieldsMulti = ({ elements, onConfigChange }: TextFieldsMultiPro
         />
       </Field>
 
-      <Field label={t("fontFamily")}>
+      <Field label="Font family">
         <ShadcnInput
           onChange={handleFontFamilyChange}
-          placeholder={fontU === null ? t("inspectorMixedValues") : undefined}
+          placeholder={fontU === null ? "Various" : undefined}
           value={fontU ?? ""}
         />
       </Field>
 
-      <Field label={t("fontSize")}>
+      <Field label="Font size (cm)">
         <CmBackedPosterPxInput
-          mixedPlaceholder={sizeU === null ? t("inspectorMixedValues") : undefined}
+          mixedPlaceholder={sizeU === null ? "Various" : undefined}
           onKeyDown={handleFontSizeKeyDown}
           onPxChange={handleFontSizePxChange}
           px={sizeU}
@@ -105,14 +103,14 @@ export const TextFieldsMulti = ({ elements, onConfigChange }: TextFieldsMultiPro
         />
       </Field>
 
-      <Field label={t("align")}>
+      <Field label="Alignment">
         <SelectFieldMixed
-          mixedLabel={t("inspectorMixedValues")}
+          mixedLabel="Various"
           onChange={handleAlignChange}
           options={[
-            { value: "left", label: t("left") },
-            { value: "center", label: t("center") },
-            { value: "right", label: t("right") },
+            { value: "left", label: "Left" },
+            { value: "center", label: "Center" },
+            { value: "right", label: "Right" },
           ]}
           value={alignU}
         />

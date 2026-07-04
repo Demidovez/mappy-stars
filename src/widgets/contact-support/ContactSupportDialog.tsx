@@ -1,6 +1,5 @@
 "use client";
 
-import { useLocale } from "@/shared/lib/i18n";
 import { Dialog, DialogContent } from "@/shared/ui";
 
 import { ContactSupportForm } from "./ContactSupportForm";
@@ -26,8 +25,6 @@ export const ContactSupportDialog = ({
   showDescription = true,
   source,
 }: ContactSupportDialogProps) => {
-  const { t } = useLocale();
-
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent
@@ -36,11 +33,11 @@ export const ContactSupportDialog = ({
       >
         <div className="flex flex-col gap-2 text-left">
           <h2 className="text-balance text-2xl font-semibold leading-tight tracking-[0.5px] sm:text-[30px]">
-            {t("homeFormHeading")}
+            Send us a message
           </h2>
           {showDescription ? (
             <p className="text-[17px] leading-snug tracking-[0.3px] text-[#00373e]/85">
-              {t("errorPageContactSupportHint")}
+              Tell us what happened and how we can reach you.
             </p>
           ) : null}
         </div>

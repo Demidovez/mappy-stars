@@ -22,7 +22,6 @@ type UserImageInspectorNameBarProps = {
   loadingLabelKey: string;
   removeAriaKey: string;
   onRemove: () => void;
-  t: (key: string) => string;
 };
 
 export const UserImageInspectorNameBar = ({
@@ -32,10 +31,9 @@ export const UserImageInspectorNameBar = ({
   loadingLabelKey,
   removeAriaKey,
   fallbackNameKey,
-  t,
 }: UserImageInspectorNameBarProps) => {
   const trimmedId = imageId.trim();
-  const fallbackBase = t(fallbackNameKey);
+  const fallbackBase = fallbackNameKey;
   const staticLabel = userImageFileNameWithExt(undefined, undefined, fallbackBase);
   const [fileLabel, setFileLabel] = useState<null | string>(null);
   const [loading, setLoading] = useState(false);
@@ -125,14 +123,14 @@ export const UserImageInspectorNameBar = ({
         {isLoading ? (
           <span className="inline-flex items-center gap-1.5 text-muted-foreground">
             <Loader2Icon aria-hidden className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none" />
-            <span className="sr-only">{t(loadingLabelKey)}</span>
+            <span className="sr-only">{loadingLabelKey}</span>
           </span>
         ) : (
           (displayLabel ?? fullLabel)
         )}
       </span>
       <Button
-        aria-label={t(removeAriaKey)}
+        aria-label={removeAriaKey}
         className={cn(
           USER_IMAGE_INSPECTOR_ICON_BUTTON_CLASS,
           "size-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive",

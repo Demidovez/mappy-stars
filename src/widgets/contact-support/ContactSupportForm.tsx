@@ -5,7 +5,6 @@ import { toast } from "sonner";
 
 import { submitContactMessage } from "@/shared/api";
 import { resolveApiErrorDescription } from "@/shared/lib/api-errors";
-import { useLocale } from "@/shared/lib/i18n";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { PrimaryButtonContent } from "@/shared/ui";
@@ -32,7 +31,6 @@ export const ContactSupportForm = ({
   source = "contact_dialog",
 }: ContactSupportFormProps) => {
   const fieldId = useId();
-  const { locale, t } = useLocale();
   const [formContact, setFormContact] = useState("");
   const [formMessage, setFormMessage] = useState(defaultMessage);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -66,33 +64,35 @@ export const ContactSupportForm = ({
       try {
         await submitContactMessage({
           contact,
-          locale,
           message: appendReportContext(message, reportContext),
           origin,
         });
         trackUmamiEvent("contact_success", { source });
-        toast.success(t("homeContactSubmitSuccess"));
+        toast.success("Message sent. We’ll get back to you soon.");
         setFormContact("");
         setFormMessage("");
         onOpenChange(false);
       } catch (error) {
         trackUmamiEvent("contact_failed", { source });
         reportUnexpectedError(error, { feature: "contact", source, surface: "client" });
-        toast.error(t("homeContactSubmitError"), {
-          description: resolveApiErrorDescription(error, { locale, t }, "homeContactSubmitError"),
+        toast.error("Could not send the message. Please try again or write to us by email.", {
+          description: resolveApiErrorDescription(
+            error,
+            "Could not send the message. Please try again or write to us by email.",
+          ),
         });
       } finally {
         setIsSubmitting(false);
       }
     },
-    [formContact, formMessage, locale, onOpenChange, origin, reportContext, source, t],
+    [formContact, formMessage, onOpenChange, origin, reportContext, source],
   );
 
   return (
     <form className="mt-8 flex flex-col gap-6" onSubmit={handleSubmit}>
       <div>
         <label className="mb-2 block text-[17px] tracking-[0.5px] text-[#00373e]" htmlFor={`${fieldId}-contact`}>
-          {t("homeFormContactLabel")}
+          Your contact
         </label>
         <input
           autoComplete="email"
@@ -101,7 +101,7 @@ export const ContactSupportForm = ({
           id={`${fieldId}-contact`}
           maxLength={100}
           onChange={handleFormContactChange}
-          placeholder={t("homePlaceholderContact")}
+          placeholder="How to reach you (email)"
           required
           type="text"
           value={formContact}
@@ -110,7 +110,7 @@ export const ContactSupportForm = ({
 
       <div>
         <label className="mb-2 block text-[17px] tracking-[0.5px] text-[#00373e]" htmlFor={`${fieldId}-message`}>
-          {t("homeFormMessageLabel")}
+          Message
         </label>
         <textarea
           className={textareaLandingUnderlineClass}
@@ -118,12 +118,12 @@ export const ContactSupportForm = ({
           id={`${fieldId}-message`}
           maxLength={3000}
           onChange={handleFormMessageChange}
-          placeholder={t("homePlaceholderMessage")}
+          placeholder="Your message"
           required
           rows={4}
           value={formMessage}
         />
-        <p className="mt-2 text-sm tracking-[0.5px] text-[#00373e]/60">{t("homeFormMessageHint")}</p>
+        <p className="mt-2 text-sm tracking-[0.5px] text-[#00373e]/60">Up to 3000 characters</p>
       </div>
 
       <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:justify-center">
@@ -133,7 +133,7 @@ export const ContactSupportForm = ({
           onClick={handleCancelClick}
           type="button"
         >
-          {t("cancel")}
+          Cancel
         </button>
         <button
           aria-busy={isSubmitting || undefined}
@@ -141,7 +141,7 @@ export const ContactSupportForm = ({
           disabled={isSubmitting}
           type="submit"
         >
-          <PrimaryButtonContent loading={isSubmitting}>{t("homeBtnSend")}</PrimaryButtonContent>
+          <PrimaryButtonContent loading={isSubmitting}>Send message</PrimaryButtonContent>
         </button>
       </div>
     </form>

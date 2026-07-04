@@ -1,7 +1,5 @@
 import { useRef, useState } from "react";
 
-import { useLocale } from "@/shared/lib/i18n";
-
 import {
   RESOURCE_EXAMPLE_IMAGES,
   RESOURCES_CONSTELLATION_LEFT_MASK,
@@ -15,15 +13,60 @@ import { RevealSwap } from "../ui/RevealSwap";
 import { useRevealOnceOnIntersect } from "../useRevealOnceOnIntersect";
 
 const RESOURCE_CARDS = [
-  { title: "homeResArticlesTitle", desc: "homeResArticlesDesc", preLine: false, img: RESOURCE_EXAMPLE_IMAGES[0] },
-  { title: "homeResMeditationTitle", desc: "homeResMeditationDesc", preLine: false, img: RESOURCE_EXAMPLE_IMAGES[1] },
-  { title: "homeResWebinarsTitle", desc: "homeResWebinarsDesc", preLine: true, img: RESOURCE_EXAMPLE_IMAGES[2] },
-  { title: "homeResMinimalTitle", desc: "homeResMinimalDesc", preLine: false, img: RESOURCE_EXAMPLE_IMAGES[3] },
-  { title: "homeResFocusTitle", desc: "homeResFocusDesc", preLine: false, img: RESOURCE_EXAMPLE_IMAGES[4] },
-  { title: "homeResKeepsakeTitle", desc: "homeResKeepsakeDesc", preLine: false, img: RESOURCE_EXAMPLE_IMAGES[5] },
-  { title: "homeResAtlasTitle", desc: "homeResAtlasDesc", preLine: false, img: RESOURCE_EXAMPLE_IMAGES[6] },
-  { title: "homeResMonogramTitle", desc: "homeResMonogramDesc", preLine: false, img: RESOURCE_EXAMPLE_IMAGES[7] },
-  { title: "homeResHorizonTitle", desc: "homeResHorizonDesc", preLine: false, img: RESOURCE_EXAMPLE_IMAGES[8] },
+  {
+    title: "Classic",
+    desc: "Clean balanced layout — a familiar star map poster done right.",
+    preLine: false,
+    img: RESOURCE_EXAMPLE_IMAGES[0],
+  },
+  {
+    title: "Tenderness",
+    desc: "Soft tones and gentle type for a quiet, tender moment.",
+    preLine: false,
+    img: RESOURCE_EXAMPLE_IMAGES[1],
+  },
+  {
+    title: "Night",
+    desc: "Dark sky, bright stars —\nbold night look for your memory.",
+    preLine: true,
+    img: RESOURCE_EXAMPLE_IMAGES[2],
+  },
+  {
+    title: "Minimal",
+    desc: "White space and one short line — the star map stays center stage.",
+    preLine: false,
+    img: RESOURCE_EXAMPLE_IMAGES[3],
+  },
+  {
+    title: "Focus",
+    desc: "Oversized date, bold stars — everything else steps back.",
+    preLine: false,
+    img: RESOURCE_EXAMPLE_IMAGES[4],
+  },
+  {
+    title: "Keepsake",
+    desc: "Neat frame, handwritten caption — like a postcard to keep.",
+    preLine: false,
+    img: RESOURCE_EXAMPLE_IMAGES[5],
+  },
+  {
+    title: "Atlas",
+    desc: "Wide layout, slim legend — coords, quote, and tiny star notes.",
+    preLine: false,
+    img: RESOURCE_EXAMPLE_IMAGES[6],
+  },
+  {
+    title: "Monogram",
+    desc: "Corner monogram with your initials — the sky feels personal.",
+    preLine: false,
+    img: RESOURCE_EXAMPLE_IMAGES[7],
+  },
+  {
+    title: "Horizon",
+    desc: "Soft horizon grounds the map; the title floats above it.",
+    preLine: false,
+    img: RESOURCE_EXAMPLE_IMAGES[8],
+  },
 ] as const;
 
 type ResourcesSectionProps = {
@@ -33,7 +76,6 @@ type ResourcesSectionProps = {
 };
 
 export const ResourcesSection = ({ createPending, onCreateProject, onOpenExample }: ResourcesSectionProps) => {
-  const { t } = useLocale();
   const resourcesTitleRef = useRef<HTMLDivElement>(null);
   const [resourcesTitleVisible, setResourcesTitleVisible] = useState(false);
   const coachingTitleRef = useRef<HTMLHeadingElement>(null);
@@ -50,18 +92,24 @@ export const ResourcesSection = ({ createPending, onCreateProject, onOpenExample
             className="text-[26px] font-semibold tracking-[0.5px] text-[#00373e] lg:text-[34px]"
             ref={coachingTitleRef}
           >
-            {t("homeSvcCoachingTitleBefore")}
+            {"Simple "}
             <HeroHandUnderline compact strokeBottomOffsetPx={4} strokeReady={coachingTitleVisible}>
-              {t("homeSvcCoachingTitleEmphasis")}
+              builder
             </HeroHandUnderline>
-            {t("homeSvcCoachingTitleAfter")}
+            {" & editor"}
           </h3>
           <div className="w-full max-w-full space-y-4 text-[17px] leading-[22px] tracking-[0.5px] text-[#00373e] lg:max-w-[617px]">
-            <p>{t("homeSvcCoachingP1")}</p>
-            <p>{t("homeSvcCoachingP2")}</p>
+            <p>
+              An online editor for star map posters: enter the date, time, and place — and see the stars exactly as they
+              were at your special moment.
+            </p>
+            <p>
+              Add captions, layers, and finishing touches, arrange the layout, and download a print - ready file — all
+              in the browser, with no extra apps.
+            </p>
           </div>
           <PrimaryButton className="mt-2 w-fit text-[17px]!" disabled={createPending} onClick={onCreateProject}>
-            {t("homeAboutCta")}
+            Try it
           </PrimaryButton>
         </div>
         <div className="relative w-full min-w-0 overflow-hidden bg-white lg:min-h-[455px] lg:shrink-0 lg:basis-1/2">
@@ -104,16 +152,17 @@ export const ResourcesSection = ({ createPending, onCreateProject, onOpenExample
           </RevealSwap>
         </div>
         <div className="relative z-10 mx-auto max-w-3xl text-center" ref={resourcesTitleRef}>
-          <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">{t("homeResourcesEyebrow")}</p>
+          <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">For inspiration</p>
           <h2 className="mt-4 text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px]">
-            {t("homeResourcesTitleBefore")}
+            {"Examples for your "}
             <HeroHandUnderline strokeBottomOffsetPx={-5} strokeReady={resourcesTitleVisible}>
-              {t("homeResourcesTitleEmphasis")}
+              ideas
             </HeroHandUnderline>
-            {t("homeResourcesTitleAfter")}
+            {" and plans"}
           </h2>
           <p className="mt-4 text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
-            {t("homeResourcesIntro")}
+            Here are a few ways to put together your star map poster. Use them as a starting point and make your version
+            unique!
           </p>
         </div>
         <ResourceExamplesCarousel cards={RESOURCE_CARDS} onOpenExample={onOpenExample} />

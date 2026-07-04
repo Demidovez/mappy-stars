@@ -1,6 +1,5 @@
 import { useCallback } from "react";
 
-import { useLocale } from "@/shared/lib/i18n";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { CmBackedPosterPxInput, ColorInput, Input as ShadcnInput } from "@/shared/ui";
@@ -17,7 +16,6 @@ type DateFieldsProps = {
 };
 
 export const DateFields = ({ element, onConfigChange }: DateFieldsProps) => {
-  const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
 
   const handleBlur = useCallback(() => {
@@ -75,31 +73,31 @@ export const DateFields = ({ element, onConfigChange }: DateFieldsProps) => {
 
   return (
     <div className="flex flex-col gap-3">
-      <Field label={t("dateField")}>
+      <Field label="Date">
         <ShadcnInput onBlur={handleBlur} onChange={handleDateChange} type="date" value={element.config.date} />
       </Field>
 
-      <Field label={t("dateFormat")}>
+      <Field label="Date format">
         <SelectField
           onChange={handleFormatChange}
           options={[
-            { value: "long", label: t("dateFormatLong") },
-            { value: "short", label: t("dateFormatShort") },
-            { value: "numeric", label: t("dateFormatNumeric") },
+            { value: "long", label: "Long" },
+            { value: "short", label: "Short" },
+            { value: "numeric", label: "Numeric" },
           ]}
           value={element.config.format}
         />
       </Field>
 
-      <Field label={t("textColor")}>
+      <Field label="Text color">
         <ColorInput {...colorPickerSessionProps} onChange={handleColorChange} value={element.config.color} />
       </Field>
 
-      <Field label={t("fontFamily")}>
+      <Field label="Font family">
         <ShadcnInput onChange={handleFontFamilyChange} value={element.config.fontFamily} />
       </Field>
 
-      <Field label={t("fontSize")}>
+      <Field label="Font size (cm)">
         <CmBackedPosterPxInput
           onKeyDown={handleFontSizeKeyDown}
           onPxChange={handleFontSizePxChange}
@@ -108,7 +106,7 @@ export const DateFields = ({ element, onConfigChange }: DateFieldsProps) => {
         />
       </Field>
 
-      <Field label={t("fontWeight")}>
+      <Field label="Font weight">
         <ShadcnInput onChange={handleFontWeightChange} type="number" value={element.config.fontWeight} />
       </Field>
     </div>

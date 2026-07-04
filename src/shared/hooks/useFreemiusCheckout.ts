@@ -10,7 +10,6 @@ import { type FreemiusCheckoutOptions, type FreemiusClientConfig, syncBillingPur
 import { toSubscriptionTier } from "@/shared/lib/billing-tier";
 import { CheckoutUnavailableError } from "@/shared/lib/checkout-errors";
 import { createFreemiusCheckoutHandler } from "@/shared/lib/create-freemius-checkout-handler";
-import { useLocale } from "@/shared/lib/i18n";
 import { pollBillingAfterPurchase } from "@/shared/lib/poll-billing-after-purchase";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 
@@ -54,7 +53,6 @@ function resolveLicenseId(response: FreemiusCheckoutResponse): null | string {
 const CHECKOUT_OVERLAY_OPEN_TIMEOUT_MS = 30_000;
 
 export function useFreemiusCheckout() {
-  const { t } = useLocale();
   const { getSessionSync, syncBillingState, applyBillingSnapshot } = useAuth();
   const stopPollingRef = useRef<(() => void) | null>(null);
 
@@ -101,8 +99,8 @@ export function useFreemiusCheckout() {
               return;
             }
 
-            toast.success(t("purchaseReturnTitle"), {
-              description: t("purchaseReturnDescription"),
+            toast.success("Thanks for your purchase!", {
+              description: "Your balance will update in a few seconds after payment is confirmed.",
             });
           },
           onCreditsUpdated: (currentBaseline) => syncBillingState(currentBaseline),
@@ -230,7 +228,7 @@ export function useFreemiusCheckout() {
           .catch(fail);
       });
     },
-    [getSessionSync, syncBillingState, syncLicensePurchase, t],
+    [getSessionSync, syncBillingState, syncLicensePurchase],
   );
 
   return { openFreemiusCheckout };

@@ -22,7 +22,6 @@ type InspectorMultiLayoutFieldsProps = {
   posterHeight: number;
   posterWidth: number;
   onElementChange: (elementId: string, patch: Partial<EditorElement>) => void;
-  t: (key: string) => string;
 };
 
 const useInspectorMultiLayoutFieldGroups = ({
@@ -31,7 +30,6 @@ const useInspectorMultiLayoutFieldGroups = ({
   posterHeight,
   layerType,
   onElementChange,
-  t,
 }: InspectorMultiLayoutFieldsProps) => {
   const patchAllLayout = useCallback(
     (patch: Partial<EditorElement>) => {
@@ -255,19 +253,19 @@ const useInspectorMultiLayoutFieldGroups = ({
     () => ({
       positionFields: (
         <div className="grid grid-cols-2 gap-4">
-          <Field label={t("positionX")}>
+          <Field label="X from center (cm)">
             <CmBackedPosterPxInput
               centerOffsetSnapMaxAbsPx={1}
-              mixedPlaceholder={centerXU === null ? t("inspectorMixedValues") : undefined}
+              mixedPlaceholder={centerXU === null ? "Various" : undefined}
               onKeyDown={handlePositionXKeyDown}
               onPxChange={handlePositionXChange}
               px={centerXU}
             />
           </Field>
-          <Field label={t("positionY")}>
+          <Field label="Y from center (cm)">
             <CmBackedPosterPxInput
               centerOffsetSnapMaxAbsPx={1}
-              mixedPlaceholder={centerYU === null ? t("inspectorMixedValues") : undefined}
+              mixedPlaceholder={centerYU === null ? "Various" : undefined}
               onKeyDown={handlePositionYKeyDown}
               onPxChange={handlePositionYChange}
               px={centerYU}
@@ -276,10 +274,10 @@ const useInspectorMultiLayoutFieldGroups = ({
         </div>
       ),
       rotationField: (
-        <Field label={t("rotation")}>
+        <Field label="Rotation (°)">
           <ShadcnInput
             onChange={handleRotationChange}
-            placeholder={rU === null ? t("inspectorMixedValues") : undefined}
+            placeholder={rU === null ? "Various" : undefined}
             type="number"
             value={rU ?? ""}
           />
@@ -287,19 +285,19 @@ const useInspectorMultiLayoutFieldGroups = ({
       ),
       sizeFields: (
         <div className="grid grid-cols-2 gap-4">
-          <Field label={t("width")}>
+          <Field label="Width (cm)">
             <CmBackedPosterPxInput
-              mixedPlaceholder={wU === null ? t("inspectorMixedValues") : undefined}
+              mixedPlaceholder={wU === null ? "Various" : undefined}
               onKeyDown={handleWidthKeyDown}
               onPxChange={handleWidthChange}
               px={wU}
             />
           </Field>
-          <Field label={t("height")}>
+          <Field label="Height (cm)">
             <CmBackedPosterPxInput
               aria-disabled={heightLocked}
               disabled={heightLocked}
-              mixedPlaceholder={hU === null ? t("inspectorMixedValues") : undefined}
+              mixedPlaceholder={hU === null ? "Various" : undefined}
               onKeyDown={handleHeightKeyDown}
               onPxChange={handleHeightChange}
               px={hU}
@@ -323,7 +321,6 @@ const useInspectorMultiLayoutFieldGroups = ({
       handleWidthChange,
       handleWidthKeyDown,
       rU,
-      t,
       wU,
     ],
   );

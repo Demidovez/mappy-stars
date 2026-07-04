@@ -1,30 +1,14 @@
-import { PRIVACY_SECTION_KEYS, TERMS_SECTION_KEYS } from "@/shared/lib/i18n/dictionaries/legal-sections";
-import { translateKey } from "@/shared/lib/i18n/translate";
+import { formatTemplate } from "@/shared/lib/format-template";
 import { MARKETING_CREAM } from "@/widgets/header/marketing-layout";
 
+import { LEGAL_DOCUMENTS } from "./legal-content";
 import { LegalPageHeader } from "./LegalPageHeader";
-
-import type { Locale } from "@/shared/lib/i18n/dictionaries";
 
 type LegalDocumentKind = "privacy" | "terms";
 
 type LegalDocumentPageProps = {
   kind: LegalDocumentKind;
-  locale: Locale;
 };
-
-const LEGAL_PAGE_CONFIG = {
-  privacy: {
-    sectionKeys: PRIVACY_SECTION_KEYS,
-    pageTitleKey: "privacyPageTitle",
-    lastUpdatedKey: "privacyPageLastUpdated",
-  },
-  terms: {
-    sectionKeys: TERMS_SECTION_KEYS,
-    pageTitleKey: "termsPageTitle",
-    lastUpdatedKey: "termsPageLastUpdated",
-  },
-} as const;
 
 type LegalParagraph = {
   id: string;
@@ -49,8 +33,8 @@ function renderParagraphs(body: string, bodyKey: string) {
   return splitLegalParagraphs(body, bodyKey).map((paragraph) => <p key={paragraph.id}>{paragraph.text}</p>);
 }
 
-export const LegalDocumentPage = ({ kind, locale }: LegalDocumentPageProps) => {
-  const config = LEGAL_PAGE_CONFIG[kind];
+export const LegalDocumentPage = ({ kind }: LegalDocumentPageProps) => {
+  const doc = LEGAL_DOCUMENTS[kind];
   const copyrightYear = new Date().getFullYear();
 
   return (
@@ -58,26 +42,22 @@ export const LegalDocumentPage = ({ kind, locale }: LegalDocumentPageProps) => {
       <LegalPageHeader />
 
       <main className="mx-auto max-w-[720px] px-4 pb-[max(30px,env(safe-area-inset-bottom))] pt-2 sm:px-6">
-        <h1 className="text-balance text-3xl font-bold tracking-[0.5px] text-[#00373e] sm:text-4xl">
-          {translateKey(locale, config.pageTitleKey)}
-        </h1>
-        <p className="mt-3 text-sm tracking-[0.4px] text-[#00373e]/70">{translateKey(locale, config.lastUpdatedKey)}</p>
+        <h1 className="text-balance text-3xl font-bold tracking-[0.5px] text-[#00373e] sm:text-4xl">{doc.pageTitle}</h1>
+        <p className="mt-3 text-sm tracking-[0.4px] text-[#00373e]/70">{doc.lastUpdated}</p>
 
         <div className="mt-12 space-y-10">
-          {config.sectionKeys.map(([titleKey, bodyKey]) => (
-            <section key={titleKey}>
-              <h2 className="text-xl font-semibold tracking-[0.5px] text-[#00373e]">
-                {translateKey(locale, titleKey)}
-              </h2>
+          {doc.sections.map(([title, body]) => (
+            <section key={title}>
+              <h2 className="text-xl font-semibold tracking-[0.5px] text-[#00373e]">{title}</h2>
               <div className="mt-3 space-y-3 text-[17px] leading-relaxed tracking-[0.4px] text-[#00373e]/90">
-                {renderParagraphs(translateKey(locale, bodyKey), bodyKey)}
+                {renderParagraphs(body, title)}
               </div>
             </section>
           ))}
         </div>
 
         <p className="mt-12 text-center text-lg text-[#b8b8b8] sm:mt-16">
-          {translateKey(locale, "homeCopyright", { year: copyrightYear })}
+          {formatTemplate("© {{year}} Mappy Stars. All rights reserved.", { year: copyrightYear })}
         </p>
       </main>
     </div>

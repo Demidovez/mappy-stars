@@ -8,7 +8,6 @@ import {
 } from "@/shared/lib/divider-shapes/custom-shape";
 import { coerceDividerPattern, coerceDividerType } from "@/shared/lib/divider-type";
 import { DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON } from "@/shared/lib/export-credit-pricing";
-import { useLocale } from "@/shared/lib/i18n";
 import { ColorInput } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
@@ -33,7 +32,6 @@ type DividerFieldsMultiProps = {
 };
 
 export const DividerFieldsMulti = ({ elements, onConfigChange, onElementChange, user }: DividerFieldsMultiProps) => {
-  const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
 
   const patchAll = useCallback(
@@ -121,13 +119,13 @@ export const DividerFieldsMulti = ({ elements, onConfigChange, onElementChange, 
 
   return (
     <div className="flex flex-col gap-3">
-      <Field label={t("dividerType")}>
+      <Field label="Type">
         <SelectFieldMixed
-          mixedLabel={t("inspectorMixedValues")}
+          mixedLabel="Various"
           onChange={handleTypeChange}
           options={DIVIDER_TYPE_OPTIONS.map((option) => ({
             creditAddon: option.value === "custom-shape" ? DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON : undefined,
-            label: t(option.labelKey),
+            label: option.labelKey,
             value: option.value,
           }))}
           value={dividerTypeU}
@@ -142,13 +140,13 @@ export const DividerFieldsMulti = ({ elements, onConfigChange, onElementChange, 
             user={user}
           />
         ) : (
-          <p className="text-sm text-muted-foreground">{t("inspectorMixedValues")}</p>
+          <p className="text-sm text-muted-foreground">Various</p>
         )
       ) : dividerTypeU ? (
         <DividerPatternFields dividerType={dividerType} onPatternChange={handlePatternChange} pattern={pattern} />
       ) : null}
 
-      <Field label={t("elementColor")}>
+      <Field label="Color">
         <ColorInput {...colorPickerSessionProps} onChange={handleColorChange} value={mergedColorValue} />
       </Field>
     </div>

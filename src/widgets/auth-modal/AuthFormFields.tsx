@@ -1,7 +1,8 @@
 import { type AuthIntent } from "@/entities/user/auth/auth-types";
+import { formatTemplate } from "@/shared/lib/format-template";
 import { Input } from "@/shared/ui";
 
-import { type AuthFormTranslate, type AuthStep } from "./auth-form-step";
+import { type AuthStep } from "./auth-form-step";
 import { inputLandingClass } from "./constants";
 import { OtpDigitInput } from "./OtpDigitInput";
 
@@ -14,7 +15,6 @@ type AuthFormFieldsProps = {
   otp: string;
   resendCooldown: number;
   step: AuthStep;
-  t: AuthFormTranslate;
   onBackToCredentials: () => void;
   onEmailChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onFirstNameChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
@@ -40,7 +40,6 @@ export const AuthFormFields = ({
   otp,
   resendCooldown,
   step,
-  t,
 }: AuthFormFieldsProps) => {
   if (step === "credentials" && mode === "register") {
     return (
@@ -49,7 +48,7 @@ export const AuthFormFields = ({
           autoComplete="given-name"
           className={inputLandingClass}
           onChange={onFirstNameChange}
-          placeholder={t("firstName")}
+          placeholder="First name"
           value={firstName}
         />
 
@@ -57,7 +56,7 @@ export const AuthFormFields = ({
           autoComplete="family-name"
           className={inputLandingClass}
           onChange={onLastNameChange}
-          placeholder={t("lastName")}
+          placeholder="Last name"
           value={lastName}
         />
 
@@ -65,7 +64,7 @@ export const AuthFormFields = ({
           autoComplete="email"
           className={inputLandingClass}
           onChange={onEmailChange}
-          placeholder={t("email")}
+          placeholder="Email"
           type="email"
           value={email}
         />
@@ -79,7 +78,7 @@ export const AuthFormFields = ({
         autoComplete="email"
         className={inputLandingClass}
         onChange={onEmailChange}
-        placeholder={t("email")}
+        placeholder="Email"
         type="email"
         value={email}
       />
@@ -89,7 +88,7 @@ export const AuthFormFields = ({
   if (step === "otp") {
     return (
       <>
-        <OtpDigitInput ariaLabel={t("authOtpCode")} onChange={onOtpChange} onComplete={onOtpComplete} value={otp} />
+        <OtpDigitInput ariaLabel="6-digit code" onChange={onOtpChange} onComplete={onOtpComplete} value={otp} />
 
         <div className="flex flex-col items-center gap-2 text-[15px] tracking-[0.2px] text-[#00373e]/75">
           <button
@@ -98,7 +97,9 @@ export const AuthFormFields = ({
             onClick={onResendClick}
             type="button"
           >
-            {resendCooldown > 0 ? t("authOtpResendCooldown", { seconds: String(resendCooldown) }) : t("authOtpResend")}
+            {resendCooldown > 0
+              ? formatTemplate("Resend available in {{seconds}} s", { seconds: String(resendCooldown) })
+              : "Resend code"}
           </button>
 
           <button
@@ -106,7 +107,7 @@ export const AuthFormFields = ({
             onClick={onBackToCredentials}
             type="button"
           >
-            {t("authOtpChangeEmail")}
+            Use a different email
           </button>
         </div>
       </>
@@ -120,7 +121,7 @@ export const AuthFormFields = ({
           autoComplete="given-name"
           className={inputLandingClass}
           onChange={onFirstNameChange}
-          placeholder={t("firstName")}
+          placeholder="First name"
           value={firstName}
         />
 
@@ -128,7 +129,7 @@ export const AuthFormFields = ({
           autoComplete="family-name"
           className={inputLandingClass}
           onChange={onLastNameChange}
-          placeholder={t("lastName")}
+          placeholder="Last name"
           value={lastName}
         />
       </>

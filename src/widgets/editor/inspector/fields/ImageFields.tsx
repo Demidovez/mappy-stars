@@ -3,7 +3,6 @@
 import { useCallback, useState } from "react";
 
 import { UserImageGalleryDialog } from "@/features/user-image-gallery";
-import { useLocale } from "@/shared/lib/i18n";
 import { POSTER_BACKGROUND_OBJECT_FITS } from "@/shared/lib/poster-background";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
@@ -27,8 +26,6 @@ type ImageFieldsProps = {
 };
 
 export const ImageFields = ({ element, user, onConfigChange }: ImageFieldsProps) => {
-  const { t } = useLocale();
-
   const { onOpenChange: onImageObjectFitOpenChange, open: imageObjectFitOpen } = useInspectorDropdownSession(
     INSPECTOR_DROPDOWN_IDS.imageObjectFit,
   );
@@ -81,13 +78,13 @@ export const ImageFields = ({ element, user, onConfigChange }: ImageFieldsProps)
 
   return (
     <div className="flex flex-col gap-4">
-      <InspectorImageFieldRow label={t("inspectorImageLayerSectionLabel")}>
+      <InspectorImageFieldRow label="Image">
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
             <UserImageInspectorSwatch
               canFetch={canFetch}
               onOpenGallery={handleOpenGallery}
-              openGalleryAriaLabel={t("posterBackgroundSwatchOpenGalleryAria")}
+              openGalleryAriaLabel="Open gallery to choose or change the background image"
               userImageId={element.config.userImageId || null}
             />
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
@@ -98,28 +95,31 @@ export const ImageFields = ({ element, user, onConfigChange }: ImageFieldsProps)
                   onClick={handleOpenGallery}
                   type="button"
                 >
-                  {t("posterBackgroundChooseFromGallery")}
+                  Choose from gallery
                 </PrimaryButton>
               ) : null}
               {hasImage && element.config.userImageId ? (
                 <UserImageInspectorNameBar
                   canFetch={canFetch}
-                  fallbackNameKey="posterBackgroundImageNameFallback"
+                  fallbackNameKey="Image"
                   imageId={element.config.userImageId}
-                  loadingLabelKey="posterBackgroundImageLoading"
+                  loadingLabelKey="Loading name..."
                   onRemove={handleRemoveImage}
-                  removeAriaKey="posterBackgroundRemoveAria"
-                  t={t}
+                  removeAriaKey="Remove background image"
                 />
               ) : null}
             </div>
           </div>
-          {!user ? <p className="text-xs text-muted-foreground">{t("posterBackgroundSignInHint")}</p> : null}
+          {!user ? (
+            <p className="text-xs text-muted-foreground">
+              Sign in to pick a background image from your uploaded gallery.
+            </p>
+          ) : null}
         </div>
       </InspectorImageFieldRow>
 
       <div className="flex flex-col gap-1.5">
-        <Label className="text-xs text-muted-foreground">{t("inspectorImageObjectFitLabel")}</Label>
+        <Label className="text-xs text-muted-foreground">Fit</Label>
         <Select
           disabled={!hasImage}
           onOpenChange={onImageObjectFitOpenChange}
@@ -133,7 +133,7 @@ export const ImageFields = ({ element, user, onConfigChange }: ImageFieldsProps)
           <SelectContent align="start" avoidCollisions={false} position="popper" side="bottom" sideOffset={4}>
             {POSTER_BACKGROUND_OBJECT_FITS.map((f) => (
               <SelectItem key={f} value={f}>
-                {t(posterBackgroundFitTranslationKey(f))}
+                {posterBackgroundFitTranslationKey(f)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -142,7 +142,7 @@ export const ImageFields = ({ element, user, onConfigChange }: ImageFieldsProps)
 
       {fit !== "fill" ? (
         <div className="flex flex-col gap-1.5">
-          <Label className="text-xs text-muted-foreground">{t("posterBackgroundPositionLabel")}</Label>
+          <Label className="text-xs text-muted-foreground">Position</Label>
           <ObjectPositionPicker disabled={!hasImage} onValueChange={handleObjectPositionChange} value={position} />
         </div>
       ) : null}

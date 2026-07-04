@@ -26,10 +26,9 @@ type LayerRenameDialogProps = {
   layerRename: LayerRename;
   setLayerRename: Dispatch<SetStateAction<LayerRename>>;
   onRenameLayer: (elementId: string, name: string) => void;
-  t: (key: string) => string;
 };
 
-export const LayerRenameDialog = ({ layerRename, setLayerRename, onRenameLayer, t }: LayerRenameDialogProps) => {
+export const LayerRenameDialog = ({ layerRename, setLayerRename, onRenameLayer }: LayerRenameDialogProps) => {
   const trimmedDraft = layerRename?.draft.trim() ?? "";
 
   const handleOpenChange = useCallback(
@@ -75,12 +74,12 @@ export const LayerRenameDialog = ({ layerRename, setLayerRename, onRenameLayer, 
     <Dialog onOpenChange={handleOpenChange} open={layerRename !== null}>
       <DialogContent className={APP_DIALOG_SHELL_CLASS} showCloseButton={false}>
         <DialogHeader className="gap-4 text-center sm:text-left">
-          <DialogTitle className={APP_DIALOG_TITLE_CLASS}>{t("renameLayer")}</DialogTitle>
+          <DialogTitle className={APP_DIALOG_TITLE_CLASS}>Rename</DialogTitle>
         </DialogHeader>
 
         <div className="flex flex-col gap-2 text-left">
           <label className={APP_DIALOG_LABEL_CLASS} htmlFor="editor-layer-rename-input">
-            {t("layerName")}
+            Layer name
           </label>
           <Input
             className={APP_DIALOG_INPUT_CLASS}
@@ -94,7 +93,7 @@ export const LayerRenameDialog = ({ layerRename, setLayerRename, onRenameLayer, 
 
         <DialogFooter className="mx-auto flex w-full max-w-[420px] flex-col gap-3 sm:flex-row sm:justify-center">
           <button className={`${APP_DIALOG_CANCEL_BUTTON_CLASS} flex-1`} onClick={handleCancelClick} type="button">
-            {t("cancel")}
+            Cancel
           </button>
           <button
             className={`${APP_DIALOG_PRIMARY_BUTTON_CLASS} flex-1`}
@@ -102,7 +101,7 @@ export const LayerRenameDialog = ({ layerRename, setLayerRename, onRenameLayer, 
             onClick={handleSave}
             type="button"
           >
-            <PrimaryButtonContent loading={false}>{t("save")}</PrimaryButtonContent>
+            <PrimaryButtonContent loading={false}>Save</PrimaryButtonContent>
           </button>
         </DialogFooter>
       </DialogContent>

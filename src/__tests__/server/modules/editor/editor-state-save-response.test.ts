@@ -73,7 +73,12 @@ function projectRowFromConfig(config: ProjectConfig): ProjectRow {
 describe("editor-state save response", () => {
   it("preserves builtin divider shape through validate, merge, and db round-trip", () => {
     const dto = updateEditorStateSchema.parse(dividerSavePayload("floral-scroll-g"));
-    const merged = mergeProjectConfig(createDefaultProjectConfig(), dto.config!);
+
+    if (!dto.config) {
+      throw new Error("expected parsed config");
+    }
+
+    const merged = mergeProjectConfig(createDefaultProjectConfig(), dto.config);
     const reloaded = parseProjectConfig(serializeProjectConfig(merged));
     const response = toEditorState(projectRowFromConfig(reloaded));
     const divider = response.config.elements.find((element) => element.id === DIVIDER_ID) as DividerElement;
@@ -84,7 +89,12 @@ describe("editor-state save response", () => {
 
   it("syncing the save response keeps the selected divider shape in editor state", () => {
     const dto = updateEditorStateSchema.parse(dividerSavePayload("floral-scroll-h"));
-    const merged = mergeProjectConfig(createDefaultProjectConfig(), dto.config!);
+
+    if (!dto.config) {
+      throw new Error("expected parsed config");
+    }
+
+    const merged = mergeProjectConfig(createDefaultProjectConfig(), dto.config);
     const reloaded = parseProjectConfig(serializeProjectConfig(merged));
     const response = toEditorState(projectRowFromConfig(reloaded));
 

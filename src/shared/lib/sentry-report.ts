@@ -1,7 +1,7 @@
 import * as Sentry from "@sentry/nextjs";
 
 import { ApiRequestError } from "@/shared/api/http-error";
-import { API_ERROR } from "@/shared/lib/i18n/error-codes";
+import { API_ERROR } from "@/shared/lib/error-codes";
 
 type DeliveryChannel = "resend" | "telegram";
 type DeliveryFailureKind = "config" | "network";

@@ -14,7 +14,6 @@ import {
 } from "@/shared/api";
 import { resolveApiErrorDescription, resolveApiErrorMessage } from "@/shared/lib/api-errors";
 import { userHasPlusPlan } from "@/shared/lib/billing-tier";
-import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
 import {
   useProjectsBackToEditorProjectId,
@@ -47,7 +46,6 @@ const ABOVE_FOLD_PROJECT_CARD_COUNT = 3;
 export const ProjectsListContent = () => {
   const router = useRouter();
   const { session } = useAuth();
-  const { t, locale } = useLocale();
 
   useSyncProjectsBackToEditorNavigation();
 
@@ -111,13 +109,13 @@ export const ProjectsListContent = () => {
 
   const sortOptions = useMemo(
     () => [
-      { value: "updated-desc" as const, label: t("projectsSortUpdatedDesc") },
-      { value: "updated-asc" as const, label: t("projectsSortUpdatedAsc") },
-      { value: "name-asc" as const, label: t("projectsSortNameAsc") },
-      { value: "name-desc" as const, label: t("projectsSortNameDesc") },
-      { value: "created-desc" as const, label: t("projectsSortCreatedDesc") },
+      { value: "updated-desc" as const, label: "Last saved (newest)" },
+      { value: "updated-asc" as const, label: "Last saved (oldest)" },
+      { value: "name-asc" as const, label: "Name (A–Z)" },
+      { value: "name-desc" as const, label: "Name (Z–A)" },
+      { value: "created-desc" as const, label: "Date created (newest)" },
     ],
-    [t],
+    [],
   );
 
   const visibleProjects = useMemo(
@@ -177,13 +175,13 @@ export const ProjectsListContent = () => {
         return;
       }
 
-      toast.error(resolveApiErrorMessage(err, { locale, t }, "createProjectFailed"), {
-        description: resolveApiErrorDescription(err, { locale, t }, "createProjectFailed"),
+      toast.error(resolveApiErrorMessage(err, "Could not create the project"), {
+        description: resolveApiErrorDescription(err, "Could not create the project"),
       });
     } finally {
       setCreatePending(false);
     }
-  }, [createPending, hasPlusPlan, locale, projects.length, router, showProjectsPlusUpgrade, subscriptionTier, t]);
+  }, [createPending, hasPlusPlan, projects.length, router, showProjectsPlusUpgrade, subscriptionTier]);
 
   const handleBackToEditor = useCallback(() => {
     if (!backToEditorProjectId) {
@@ -240,11 +238,11 @@ export const ProjectsListContent = () => {
       trackUmamiEvent("project_rename_save", { source: "projects_list" });
       setRenameTarget(null);
     } catch (err) {
-      setProjectDialogError(resolveApiErrorMessage(err, { locale, t }, "projectUpdateFailed"));
+      setProjectDialogError(resolveApiErrorMessage(err, "Could not update the project"));
     } finally {
       setRenameSaving(false);
     }
-  }, [renameTarget, renameName, session, locale, t]);
+  }, [renameName, renameTarget, session]);
 
   const handleDeleteCancelClick = useCallback(() => {
     setDeleteTarget(null);
@@ -266,13 +264,13 @@ export const ProjectsListContent = () => {
       setDeleteTarget(null);
       setProjects((prev) => prev.filter((p) => p.id !== removedId));
     } catch (err) {
-      toast.error(resolveApiErrorMessage(err, { locale, t }, "deleteProjectFailed"), {
-        description: resolveApiErrorDescription(err, { locale, t }, "deleteProjectFailed"),
+      toast.error(resolveApiErrorMessage(err, "Could not delete the project"), {
+        description: resolveApiErrorDescription(err, "Could not delete the project"),
       });
     } finally {
       setDeleteSaving(false);
     }
-  }, [deleteTarget, session, locale, t]);
+  }, [deleteTarget, session]);
 
   const handleCardDuplicate = useCallback(
     async (project: ProjectSummary) => {
@@ -286,7 +284,7 @@ export const ProjectsListContent = () => {
 
       try {
         const source = await getEditorState(project.id);
-        const copyLabel = locale === "ru" ? `Копия: ${source.name}` : `Copy of ${source.name}`;
+        const copyLabel = `Copy of ${source.name}`;
         const duplicated = await duplicateEditorProject(source, copyLabel);
 
         setProjects((prev) => [...prev, projectSummaryFromEditorDuplicate(duplicated, project)]);
@@ -298,14 +296,14 @@ export const ProjectsListContent = () => {
           return;
         }
 
-        toast.error(resolveApiErrorMessage(err, { locale, t }, "duplicateProjectFailed"), {
-          description: resolveApiErrorDescription(err, { locale, t }, "duplicateProjectFailed"),
+        toast.error(resolveApiErrorMessage(err, "Could not duplicate the project"), {
+          description: resolveApiErrorDescription(err, "Could not duplicate the project"),
         });
       } finally {
         setDuplicatingProjectId(null);
       }
     },
-    [hasPlusPlan, locale, projects.length, showProjectsPlusUpgrade, subscriptionTier, t],
+    [hasPlusPlan, projects.length, showProjectsPlusUpgrade, subscriptionTier],
   );
 
   const handleCardRename = useCallback((project: ProjectSummary) => {
@@ -342,13 +340,13 @@ export const ProjectsListContent = () => {
           <>
             {showProjectsToolbar ? (
               <ProjectsListToolbar
-                noResultsLabel={t("projectsSearchNoResults")}
+                noResultsLabel="No projects match your search"
                 onSearchQueryChange={handleSearchQueryChange}
                 onSortOptionChange={handleSortOptionChange}
-                searchPlaceholder={t("projectsSearchPlaceholder")}
+                searchPlaceholder="Search projects"
                 searchQuery={searchQuery}
                 showNoResults={showSearchNoResults}
-                sortLabel={t("projectsSortLabel")}
+                sortLabel="Sort projects"
                 sortOption={sortOption}
                 sortOptions={sortOptions}
               />
@@ -357,7 +355,7 @@ export const ProjectsListContent = () => {
             {projects.length === 0 ? (
               <Card className="rounded-[50px] border-0 shadow-none ring-0">
                 <CardContent className="flex flex-col items-center gap-6 py-12 text-center">
-                  <p className="text-lg text-muted-foreground">{t("emptyProjects")}</p>
+                  <p className="text-lg text-muted-foreground">You have no projects yet</p>
                   <EmptyProjectsIllustration className="h-auto w-40 text-muted-foreground/35" />
                 </CardContent>
               </Card>
@@ -365,19 +363,19 @@ export const ProjectsListContent = () => {
               <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
                 {visibleProjects.map((project, index) => (
                   <ProjectCard
-                    deleteLabel={t("deleteProject")}
+                    deleteLabel="Delete project"
                     deleteSaving={deleteSaving}
-                    duplicateLabel={t("duplicateProject")}
+                    duplicateLabel="Duplicate project"
                     duplicatingProjectId={duplicatingProjectId}
                     key={project.id}
-                    lastSavedLabel={t("lastSaved")}
-                    menuAriaLabel={t("projectMenuAriaLabel")}
+                    lastSavedLabel="Last saved"
+                    menuAriaLabel="Project menu"
                     onDelete={handleCardDelete}
                     onDuplicate={handleCardDuplicate}
                     onRename={handleCardRename}
                     priority={index < ABOVE_FOLD_PROJECT_CARD_COUNT}
                     project={project}
-                    renameLabel={t("renameProject")}
+                    renameLabel="Rename"
                   />
                 ))}
               </div>
@@ -401,6 +399,7 @@ export const ProjectsListContent = () => {
           onConfirm={handleDeleteConfirmClick}
           onOpenChange={handleDeleteDialogOpenChange}
           open={deleteTarget !== null}
+          projectName={deleteTarget?.name}
           saving={deleteSaving}
         />
 

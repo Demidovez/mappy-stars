@@ -198,11 +198,20 @@ export function useEditorAutosave({ state, stateRef, flushSaveHolderRef }: Edito
     });
   }, [scheduleAutosaveDebounced]);
 
-  return {
-    autosaveFooterVisible,
-    onCanvasElementDragStart,
-    onCanvasElementDragEnd,
-    handleInspectorColorPickerOpen,
-    handleInspectorColorPickerDismiss,
-  };
+  return useMemo(
+    () => ({
+      autosaveFooterVisible,
+      onCanvasElementDragStart,
+      onCanvasElementDragEnd,
+      handleInspectorColorPickerOpen,
+      handleInspectorColorPickerDismiss,
+    }),
+    [
+      autosaveFooterVisible,
+      onCanvasElementDragStart,
+      onCanvasElementDragEnd,
+      handleInspectorColorPickerOpen,
+      handleInspectorColorPickerDismiss,
+    ],
+  );
 }

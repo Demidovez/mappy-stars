@@ -1,4 +1,4 @@
-import { ID, Query } from "node-appwrite";
+import { AppwriteException, ID, Query } from "node-appwrite";
 
 import { getServerTablesDb } from "@/server/appwrite/client";
 import { getAppwriteDatabaseId } from "@/server/appwrite/config";
@@ -160,6 +160,33 @@ export async function insertPayment(input: {
   });
 
   return parsePayment(row);
+}
+
+/**
+ * Inserts a payment row, returning `null` if the `uniq_provider_ref` unique index
+ * rejects it (a row for this provider+providerRef already exists). Used as an
+ * idempotency claim: the winning caller inserts first, then grants credits, so a
+ * concurrent delivery on another instance can never double-grant.
+ */
+export async function insertPaymentClaim(input: {
+  amountUsdCents: number;
+  creditsGranted: number;
+  kind: string;
+  quantity: number;
+  userId: string;
+  provider?: string;
+  providerRef?: null | string;
+  status?: string;
+}): Promise<null | PaymentRow> {
+  try {
+    return await insertPayment(input);
+  } catch (error) {
+    if (error instanceof AppwriteException && error.code === 409) {
+      return null;
+    }
+
+    throw error;
+  }
 }
 
 export async function updatePaymentStatus(paymentId: string, status: string): Promise<PaymentRow> {

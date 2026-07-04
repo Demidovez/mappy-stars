@@ -1,11 +1,24 @@
 import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
 
+import { buildSecurityHeaders } from "./src/shared/lib/security-headers";
+
+/** Umami analytics origin (loads /script.js and receives beacons); default matches the Docker build arg. */
+const UMAMI_ORIGIN = (process.env.NEXT_PUBLIC_UMAMI_HOST || "https://analytics.shoomit.com").trim().replace(/\/+$/, "");
+
+const SECURITY_HEADERS = buildSecurityHeaders({
+  isProd: process.env.NODE_ENV === "production",
+  umamiOrigin: UMAMI_ORIGIN,
+});
+
 const nextConfig: NextConfig = {
   output: "standalone",
-  reactStrictMode: false,
+  reactStrictMode: true,
   devIndicators: {
     position: "bottom-right",
+  },
+  async headers() {
+    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
   // Native / CJS-heavy server packages must not be bundled by Turbopack/webpack.
   serverExternalPackages: ["@resvg/resvg-js", "pdf-lib", "jsdom", "canvas", "@xmldom/xmldom", "node-appwrite"],

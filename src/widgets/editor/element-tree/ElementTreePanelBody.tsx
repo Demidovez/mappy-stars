@@ -4,7 +4,6 @@ import { Layers, Plus } from "lucide-react";
 import { type Dispatch, type SetStateAction, useCallback, useState } from "react";
 
 import { type EditorElement, type ElementType } from "@/entities/project";
-import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui";
 
@@ -66,7 +65,6 @@ export const ElementTreePanelBody = ({
   showTabs = true,
   touchFriendlyDrag = false,
 }: ElementTreePanelBodyProps) => {
-  const { t } = useLocale();
   const hasLayers = elements.length > 0;
   const [panelTab, setPanelTab] = useState<ElementTreePanelTab>("layers");
   const resolvedTab: ElementTreePanelTab = forcedTab ?? (hasLayers ? panelTab : "add");
@@ -128,11 +126,11 @@ export const ElementTreePanelBody = ({
             <TabsList className="grid w-full grid-cols-2 rounded-2xl">
               <TabsTrigger className={panelTabTriggerClassName} disabled={!hasLayers} value="layers">
                 <Layers aria-hidden className="size-4 shrink-0" />
-                {t("layersPanel")}
+                Layers
               </TabsTrigger>
               <TabsTrigger className={panelTabTriggerClassName} value="add">
                 <Plus aria-hidden className="size-4 shrink-0" />
-                {t("editorTabAdd")}
+                Add
               </TabsTrigger>
             </TabsList>
           </div>
@@ -157,22 +155,16 @@ export const ElementTreePanelBody = ({
               selectedElementIds={selectedElementIds}
               sensors={dnd.sensors}
               showDragHandle={touchFriendlyDrag}
-              t={t}
             />
           </TabsContent>
 
           <TabsContent className="mt-0 flex-none px-3 pt-1 pb-3 outline-none" value="add">
-            <AddElementsTab isAuthenticated={isAuthenticated} onAdd={handleAddElement} t={t} />
+            <AddElementsTab isAuthenticated={isAuthenticated} onAdd={handleAddElement} />
           </TabsContent>
         </EditorSimpleBarScroll>
       </Tabs>
 
-      <LayerRenameDialog
-        layerRename={layerRename}
-        onRenameLayer={onRenameLayer}
-        setLayerRename={setLayerRename}
-        t={t}
-      />
+      <LayerRenameDialog layerRename={layerRename} onRenameLayer={onRenameLayer} setLayerRename={setLayerRename} />
     </>
   );
 };

@@ -3,7 +3,6 @@
 import { Pipette } from "lucide-react";
 import { type Color, ColorPicker } from "react-beautiful-color";
 
-import { useLocale } from "../lib/i18n";
 import { cn } from "../lib/utils";
 
 import { ICON_BUTTON_HOVER_CLASS } from "./dropdown-item-interaction";
@@ -17,11 +16,9 @@ interface ColorPickerPopoverProps {
 
 /** Floating saturation/hue/eyedropper panel rendered into a portal by the host. */
 export const ColorPickerPopover = ({ color, onChange, popoverRect, popoverRef }: ColorPickerPopoverProps) => {
-  const { t } = useLocale();
-
   return (
     <div
-      aria-label={t("colorSwatchOpenPicker")}
+      aria-label="Choose color"
       className={cn("touch-none bg-transparent")}
       ref={popoverRef}
       role="dialog"
@@ -47,7 +44,7 @@ export const ColorPickerPopover = ({ color, onChange, popoverRect, popoverRef }:
               "shrink-0 rounded-xl border border-input bg-transparent shadow-xs text-foreground",
               ICON_BUTTON_HOVER_CLASS,
             )}
-            title={t("colorSwatchOpenPicker")}
+            title="Choose color"
           >
             <Pipette aria-hidden className="size-4" />
           </ColorPicker.EyeDropper>

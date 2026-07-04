@@ -2,26 +2,23 @@ export const CONTACT_FORM_ORIGIN_VALUES = ["editor", "error_page", "home"] as co
 
 export type ContactFormOrigin = (typeof CONTACT_FORM_ORIGIN_VALUES)[number];
 
-const ORIGIN_LABELS: Record<ContactFormOrigin, { en: string; ru: string }> = {
-  editor: { en: "Editor", ru: "Редактор" },
-  error_page: { en: "Error page", ru: "Страница ошибки" },
-  home: { en: "Home page", ru: "Главная страница" },
+const ORIGIN_LABELS: Record<ContactFormOrigin, string> = {
+  editor: "Editor",
+  error_page: "Error page",
+  home: "Home page",
 };
 
-const ORIGIN_FIELD_LABEL = { en: "Opened from", ru: "Откуда" } as const;
+const ORIGIN_FIELD_LABEL = "Opened from";
 
 export function formatContactFormOriginField(
   origin: ContactFormOrigin | undefined,
-  locale?: "en" | "ru",
 ): null | { label: string; value: string } {
   if (!origin) {
     return null;
   }
 
-  const language = locale ?? "en";
-
   return {
-    label: ORIGIN_FIELD_LABEL[language],
-    value: ORIGIN_LABELS[origin][language],
+    label: ORIGIN_FIELD_LABEL,
+    value: ORIGIN_LABELS[origin],
   };
 }

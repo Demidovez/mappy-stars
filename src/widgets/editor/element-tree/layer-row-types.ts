@@ -14,7 +14,6 @@ export type SortableLayerRowProps = {
   onSelect: (elementId: string, additive: boolean) => void;
   onToggleLayerVisibility: (elementId: string) => void;
   registerLayerRowRef: (elementId: string, node: HTMLDivElement | null) => void;
-  t: (key: string) => string;
 };
 
 export type LayerRowActions = {
@@ -23,5 +22,4 @@ export type LayerRowActions = {
   onOpenRename: () => void;
   onRemove: () => void;
   onToggleVisibility: () => void;
-  t: (key: string) => string;
 };

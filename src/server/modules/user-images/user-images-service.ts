@@ -10,19 +10,21 @@ import * as projectsRepo from "@/server/db/repositories/projects";
 import * as userImagesRepo from "@/server/db/repositories/user-images";
 import { type UserImageRow } from "@/server/db/types";
 import { BadRequestError, NotFoundError } from "@/server/http/errors";
+import { withKeyedLock } from "@/server/lib/keyed-lock";
 import {
   sendGalleryHighCountAlert,
   sendGalleryLargeUploadAlert,
 } from "@/server/modules/notifications/notifications-service";
 import * as usersService from "@/server/modules/users/users-service";
+import { API_ERROR } from "@/shared/lib/error-codes";
 import { shouldUseOriginalSvgForGalleryPreview } from "@/shared/lib/gallery-svg-preview";
-import { API_ERROR } from "@/shared/lib/i18n/error-codes";
 import {
   isValidDisplayNameBasename,
   sanitizeDisplayNameBasename,
   sanitizeDisplayNameFromUpload,
 } from "@/shared/lib/sanitize-display-name";
 
+import { sanitizeSvgBuffer } from "./sanitize-svg";
 import { generateThumbFromBuffer, resolveThumbMaxEdgePx } from "./thumb-generator";
 import { assertGalleryUploadAllowed } from "./upload-validation";
 import { USER_IMAGE_HIGH_COUNT_ALERT_THRESHOLD, USER_IMAGE_LARGE_UPLOAD_ALERT_BYTES } from "./user-images-limits";
@@ -167,71 +169,100 @@ export async function createFromUpload(userId: string, file: UploadFile): Promis
     throw new BadRequestError(API_ERROR.USER_NOT_FOUND);
   }
 
-  const tier = user.subscriptionTier;
-  const previousCount = await userImagesRepo.countForUser(userId);
+  // Serialize per user so parallel uploads can't each read an under-limit count and
+  // both insert (TOCTOU gallery-limit bypass). Holds the lock across the upload so the
+  // count re-check reflects any in-flight upload by the same user.
+  return withKeyedLock(`image-quota:${userId}`, async () => {
+    const tier = user.subscriptionTier;
+    const previousCount = await userImagesRepo.countForUser(userId);
 
-  const { ext, mime, uploadBody } = assertGalleryUploadAllowed({
-    file,
-    imageCount: previousCount,
-    tier,
+    const {
+      ext,
+      mime,
+      uploadBody: rawBody,
+    } = assertGalleryUploadAllowed({
+      file,
+      imageCount: previousCount,
+      tier,
+    });
+
+    // Strip scripts/handlers from SVGs before storing so what we serve is inert (M2).
+    // SVG stays allowed — only active content is removed.
+    let uploadBody = rawBody;
+
+    if (mime === "image/svg+xml") {
+      const sanitized = sanitizeSvgBuffer(rawBody);
+
+      if (!sanitized) {
+        throw new BadRequestError(API_ERROR.IMAGE_UNSUPPORTED_TYPE);
+      }
+
+      uploadBody = sanitized;
+    }
+
+    const displayName = sanitizeDisplayNameFromUpload(file.originalname);
+    const storageFileId = ID.unique();
+    const fileName = `${userId}/${randomUUID()}.${ext}`;
+
+    const { heightPx, thumbStorageFileId, widthPx } = await tryGenerateUploadThumb(
+      userId,
+      uploadBody,
+      mime,
+      uploadBody.length,
+    );
+
+    try {
+      await getServerStorage().createFile({
+        bucketId: getStorageBucket(),
+        fileId: storageFileId,
+        file: InputFile.fromBuffer(uploadBody, fileName),
+      });
+    } catch (error) {
+      if (thumbStorageFileId) {
+        await deleteStorageFile(thumbStorageFileId);
+      }
+
+      const message = error instanceof Error ? error.message : "Upload failed";
+
+      throw new BadRequestError(API_ERROR.IMAGE_UPLOAD_FAILED, {
+        detail: `Failed to upload image: ${message}`,
+      });
+    }
+
+    try {
+      const row = await userImagesRepo.insert({
+        userId,
+        displayName,
+        storageFileId,
+        thumbStorageFileId,
+        mimeType: mime,
+        sizeBytes: file.size,
+        widthPx,
+        heightPx,
+      });
+
+      if (thumbStorageFileId && !row.thumbStorageFileId) {
+        await deleteStorageFile(thumbStorageFileId);
+      }
+
+      scheduleGalleryAlerts({
+        userId,
+        email: user.email,
+        displayName: user.displayName ?? displayName,
+        subscriptionTier: tier,
+        fileName: `${displayName}.${ext}`,
+        sizeBytes: file.size,
+        previousCount,
+        newCount: previousCount + 1,
+      });
+
+      return row;
+    } catch (error) {
+      await deleteUploadFiles(storageFileId, thumbStorageFileId);
+
+      throw error;
+    }
   });
-
-  const displayName = sanitizeDisplayNameFromUpload(file.originalname);
-  const storageFileId = ID.unique();
-  const fileName = `${userId}/${randomUUID()}.${ext}`;
-  const { heightPx, thumbStorageFileId, widthPx } = await tryGenerateUploadThumb(userId, uploadBody, mime, file.size);
-
-  try {
-    await getServerStorage().createFile({
-      bucketId: getStorageBucket(),
-      fileId: storageFileId,
-      file: InputFile.fromBuffer(uploadBody, fileName),
-    });
-  } catch (error) {
-    if (thumbStorageFileId) {
-      await deleteStorageFile(thumbStorageFileId);
-    }
-
-    const message = error instanceof Error ? error.message : "Upload failed";
-
-    throw new BadRequestError(API_ERROR.IMAGE_UPLOAD_FAILED, {
-      detail: `Failed to upload image: ${message}`,
-    });
-  }
-
-  try {
-    const row = await userImagesRepo.insert({
-      userId,
-      displayName,
-      storageFileId,
-      thumbStorageFileId,
-      mimeType: mime,
-      sizeBytes: file.size,
-      widthPx,
-      heightPx,
-    });
-
-    if (thumbStorageFileId && !row.thumbStorageFileId) {
-      await deleteStorageFile(thumbStorageFileId);
-    }
-
-    scheduleGalleryAlerts({
-      userId,
-      email: user.email,
-      displayName: user.displayName ?? displayName,
-      subscriptionTier: tier,
-      fileName: `${displayName}.${ext}`,
-      sizeBytes: file.size,
-      previousCount,
-      newCount: previousCount + 1,
-    });
-
-    return row;
-  } catch (error) {
-    await deleteUploadFiles(storageFileId, thumbStorageFileId);
-
-    throw error;
-  }
 }
 
 export async function updateDisplayName(userId: string, imageId: string, displayName: string): Promise<UserImageRow> {

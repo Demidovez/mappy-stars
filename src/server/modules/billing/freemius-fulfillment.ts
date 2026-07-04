@@ -2,7 +2,7 @@ import { getFreemiusConfig } from "@/server/config/freemius";
 import { BadRequestError, ForbiddenError } from "@/server/http/errors";
 import { getFreemius } from "@/server/lib/freemius";
 import * as usersService from "@/server/modules/users/users-service";
-import { API_ERROR } from "@/shared/lib/i18n/error-codes";
+import { API_ERROR } from "@/shared/lib/error-codes";
 
 import { fulfillPurchaseFromWebhook } from "./billing-service";
 import {

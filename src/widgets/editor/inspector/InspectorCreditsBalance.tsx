@@ -4,7 +4,6 @@ import { useCallback, useState } from "react";
 
 import { type ApiUser } from "@/shared/api";
 import { userHasPlusPlan } from "@/shared/lib/billing-tier";
-import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui";
@@ -19,7 +18,6 @@ type InspectorCreditsBalanceProps = {
 };
 
 export const InspectorCreditsBalance = ({ className, onBuyCredits, user }: InspectorCreditsBalanceProps) => {
-  const { t } = useLocale();
   const [creditsPlusUpgradeOpen, setCreditsPlusUpgradeOpen] = useState(false);
 
   const handleBuyCreditsClick = useCallback(() => {
@@ -39,7 +37,7 @@ export const InspectorCreditsBalance = ({ className, onBuyCredits, user }: Inspe
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
-            aria-label={t("creditsBalanceAria")}
+            aria-label="Credits balance"
             className={cn(
               ICON_BUTTON_HOVER_CLASS,
               "h-8 w-fit shrink-0 gap-1.5 rounded-full px-3 tabular-nums active:translate-y-0",
@@ -57,7 +55,9 @@ export const InspectorCreditsBalance = ({ className, onBuyCredits, user }: Inspe
             </span>
           </Button>
         </TooltipTrigger>
-        <TooltipContent className="max-w-46 rounded-xl leading-snug">{t("creditsTooltipLine1")}</TooltipContent>
+        <TooltipContent className="max-w-46 rounded-xl leading-snug">
+          Credits are used for downloads and extended features.
+        </TooltipContent>
       </Tooltip>
 
       <ProjectsPlusUpgradeDialog

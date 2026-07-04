@@ -6,7 +6,6 @@ import { toast } from "sonner";
 
 import { useAuth } from "@/entities/user";
 import { readGuestProjectToken } from "@/shared/lib/guest-project-token";
-import { useLocale } from "@/shared/lib/i18n";
 
 type UseRequireAuthOptions = {
   projectId?: string;
@@ -16,7 +15,6 @@ export function useRequireAuth(options?: UseRequireAuthOptions) {
   const projectId = options?.projectId;
   const router = useRouter();
   const { session, isLoading: authLoading } = useAuth();
-  const { t } = useLocale();
   const didRedirectRef = useRef(false);
   const [guestAccessResolved, setGuestAccessResolved] = useState(!projectId);
   const [hasGuestAccess, setHasGuestAccess] = useState(false);
@@ -50,9 +48,9 @@ export function useRequireAuth(options?: UseRequireAuthOptions) {
     }
 
     didRedirectRef.current = true;
-    toast.warning(t("authRequired"));
+    toast.warning("You need to sign in to access this page");
     router.replace("/");
-  }, [isAuthorized, isChecking, router, t]);
+  }, [isAuthorized, isChecking, router]);
 
   return {
     isAuthorized,

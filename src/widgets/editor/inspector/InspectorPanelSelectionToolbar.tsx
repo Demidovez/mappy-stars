@@ -17,12 +17,10 @@ type InspectorSingleSelectionToolbarProps = {
   onOpenLayerRename: (payload: { draft: string; elementId: string }) => void;
   onRemoveLayer: (elementId: string) => void;
   onToggleLayerVisibility: (elementId: string) => void;
-  t: (key: string) => string;
 };
 
 export const InspectorSingleSelectionToolbar = ({
   element,
-  t,
   onClearSelection,
   onDuplicateLayer,
   onRemoveLayer,
@@ -36,7 +34,7 @@ export const InspectorSingleSelectionToolbar = ({
   return (
     <>
       <Button
-        aria-label={t("inspectorClearSelectionAria")}
+        aria-label="Clear layer selection"
         className={INSPECTOR_SELECTION_BACK_BUTTON_CLASS}
         onClick={handleClearSelection}
         size="icon"
@@ -52,7 +50,6 @@ export const InspectorSingleSelectionToolbar = ({
         onOpenLayerRename={onOpenLayerRename}
         onRemoveLayer={onRemoveLayer}
         onToggleLayerVisibility={onToggleLayerVisibility}
-        t={t}
       />
     </>
   );
@@ -61,10 +58,9 @@ export const InspectorSingleSelectionToolbar = ({
 type InspectorMultiSelectionToolbarProps = {
   count: number;
   onClearSelection: () => void;
-  t: (key: string) => string;
 };
 
-export const InspectorMultiSelectionToolbar = ({ count, t, onClearSelection }: InspectorMultiSelectionToolbarProps) => {
+export const InspectorMultiSelectionToolbar = ({ count, onClearSelection }: InspectorMultiSelectionToolbarProps) => {
   const handleClearSelection = useCallback(() => {
     onClearSelection();
   }, [onClearSelection]);
@@ -72,7 +68,7 @@ export const InspectorMultiSelectionToolbar = ({ count, t, onClearSelection }: I
   return (
     <>
       <Button
-        aria-label={t("inspectorClearSelectionAria")}
+        aria-label="Clear layer selection"
         className={INSPECTOR_SELECTION_BACK_BUTTON_CLASS}
         onClick={handleClearSelection}
         size="icon"
@@ -81,7 +77,7 @@ export const InspectorMultiSelectionToolbar = ({ count, t, onClearSelection }: I
       >
         <ArrowLeftIcon aria-hidden className="size-4" />
       </Button>
-      <h3 className="text-base font-semibold leading-none text-foreground">{t("inspectorMultipleSelectionTitle")}</h3>
+      <h3 className="text-base font-semibold leading-none text-foreground">Multiple selection</h3>
       <Badge className="tabular-nums" variant="secondary">
         {count}
       </Badge>

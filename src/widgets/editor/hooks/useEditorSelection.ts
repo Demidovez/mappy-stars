@@ -1,4 +1,4 @@
-import { type RefObject, useCallback, useRef, useState } from "react";
+import { type RefObject, useCallback, useMemo, useRef, useState } from "react";
 
 import { type EditorAction, type EditorState } from "@/entities/project";
 import { trackUmamiEvent } from "@/shared/lib/umami";
@@ -147,14 +147,26 @@ export function useEditorSelection({ stateRef, dispatchWithHistory }: EditorSele
     handleCanvasSelect(null);
   }, [handleCanvasSelect]);
 
-  return {
-    revealCanvasSelectionRequest,
-    revealLayerListRequest,
-    handleRevealCanvasSelectionRequestHandled,
-    handleRevealLayerListRequestHandled,
-    handleLayerSelect,
-    handleCanvasSelect,
-    handleMarqueeSelect,
-    handleClearSelection,
-  };
+  return useMemo(
+    () => ({
+      revealCanvasSelectionRequest,
+      revealLayerListRequest,
+      handleRevealCanvasSelectionRequestHandled,
+      handleRevealLayerListRequestHandled,
+      handleLayerSelect,
+      handleCanvasSelect,
+      handleMarqueeSelect,
+      handleClearSelection,
+    }),
+    [
+      revealCanvasSelectionRequest,
+      revealLayerListRequest,
+      handleRevealCanvasSelectionRequestHandled,
+      handleRevealLayerListRequestHandled,
+      handleLayerSelect,
+      handleCanvasSelect,
+      handleMarqueeSelect,
+      handleClearSelection,
+    ],
+  );
 }

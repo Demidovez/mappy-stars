@@ -45,14 +45,14 @@ One-off migrations (e.g. `drop-project-description`) use the same entrypoint: `n
 
 ## Docker
 
-Multi-stage build on `node:20-bookworm-slim` (Debian 12 / libc 2.36, needed by the
+Multi-stage build on `node:22-bookworm-slim` (Debian 12 / libc 2.36, needed by the
 `canvas`/`@resvg` native prebuilds):
 
 1. **deps** — build toolchain + Cairo/Pango/JPEG/GIF/RSVG `-dev` headers, `npm ci`.
 2. **builder** — copies source, sets `NEXT_PUBLIC_API_URL=""` (same-origin) and
    `NEXT_TELEMETRY_DISABLED=1`, runs `npm run build`.
 3. **runner** — runtime libs only; copies `.next/standalone`, `.next/static`, `public`,
-   `changelog.json`, and (belt-and-suspenders) `star-map-assets`, `node_modules/canvas`,
+   and (belt-and-suspenders) `star-map-assets`, `node_modules/canvas`,
    `node_modules/@resvg`. Runs as the non-root `node` user, `PORT=3000`, entry
    `node server.js`.
 
@@ -69,4 +69,4 @@ For local development, keep the app local but point it at the same remote Appwri
 - **eslint**: Next core-web-vitals + Prettier + perfectionist/sonarjs/import/unused-imports
   and type-aware `@typescript-eslint` rules. Notable rules: `eqeqeq`, no `any`, consistent
   type imports, `T[]` array style, `no-console` (warn/error allowed).
-- **Scripts**: `start:dev` (port 4000), `build`, `start`, `lint`, `typecheck`, `appwrite` (TablesDB CLI).
+- **Scripts**: `dev` (port 4000), `build`, `start`, `lint`, `typecheck`, `test` / `test:coverage` (vitest), `appwrite` (TablesDB CLI).

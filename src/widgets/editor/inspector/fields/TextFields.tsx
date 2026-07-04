@@ -1,6 +1,5 @@
 import { useCallback } from "react";
 
-import { useLocale } from "@/shared/lib/i18n";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { CmBackedPosterPxInput, ColorInput, Input as ShadcnInput, Textarea } from "@/shared/ui";
@@ -17,7 +16,6 @@ type TextFieldsProps = {
 };
 
 export const TextFields = ({ element, onConfigChange }: TextFieldsProps) => {
-  const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
 
   const handleBlur = useCallback(() => {
@@ -67,19 +65,19 @@ export const TextFields = ({ element, onConfigChange }: TextFieldsProps) => {
 
   return (
     <div className="flex flex-col gap-3">
-      <Field label={t("textField")}>
+      <Field label="Text">
         <Textarea onBlur={handleBlur} onChange={handleTextChange} rows={4} value={element.config.text} />
       </Field>
 
-      <Field label={t("textColor")}>
+      <Field label="Text color">
         <ColorInput {...colorPickerSessionProps} onChange={handleColorChange} value={element.config.color} />
       </Field>
 
-      <Field label={t("fontFamily")}>
+      <Field label="Font family">
         <ShadcnInput onChange={handleFontFamilyChange} value={element.config.fontFamily} />
       </Field>
 
-      <Field label={t("fontSize")}>
+      <Field label="Font size (cm)">
         <CmBackedPosterPxInput
           onKeyDown={handleFontSizeKeyDown}
           onPxChange={handleFontSizePxChange}
@@ -88,13 +86,13 @@ export const TextFields = ({ element, onConfigChange }: TextFieldsProps) => {
         />
       </Field>
 
-      <Field label={t("align")}>
+      <Field label="Alignment">
         <SelectField
           onChange={handleAlignChange}
           options={[
-            { value: "left", label: t("left") },
-            { value: "center", label: t("center") },
-            { value: "right", label: t("right") },
+            { value: "left", label: "Left" },
+            { value: "center", label: "Center" },
+            { value: "right", label: "Right" },
           ]}
           value={element.config.align}
         />

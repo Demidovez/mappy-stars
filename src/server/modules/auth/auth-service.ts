@@ -12,7 +12,7 @@ import { AUTH_SESSION_MIN_AGE_SECONDS } from "@/server/http/auth-cookie";
 import { BadRequestError, UnauthorizedError } from "@/server/http/errors";
 import { normalizeEmail } from "@/server/modules/users/normalize-email";
 import * as usersService from "@/server/modules/users/users-service";
-import { API_ERROR } from "@/shared/lib/i18n/error-codes";
+import { API_ERROR } from "@/shared/lib/error-codes";
 import { derivePersonNameFromEmail } from "@/shared/lib/person-name";
 import { getSiteUrl } from "@/shared/lib/site-metadata";
 import { formatPersonName, normalizeComparableDisplayName } from "@/shared/lib/user-avatar";
@@ -34,7 +34,6 @@ export interface AuthSessionPack {
 }
 
 export interface OtpSendResponse {
-  accountExists: boolean;
   email: string;
   otpSent: true;
   userId: string;
@@ -438,8 +437,11 @@ export async function sendOtp(dto: OtpSendInput): Promise<OtpSendResponse> {
     mapOtpSendError(error);
   }
 
+  // Constant response regardless of whether the account already existed — the
+  // send path must not be an account-enumeration oracle (M6). The client only
+  // needs the (opaque) userId to complete verification; `existingAccount` is
+  // derived server-side at verify time from the authenticated identity.
   return {
-    accountExists: existing !== null,
     email,
     otpSent: true,
     userId,

@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 
+import { coerceStarMapShape } from "@/shared/lib/star-map-config";
+
 type StarMapElementLike = null | { config?: Record<string, unknown> };
 
 /**
@@ -37,8 +39,8 @@ export function resolveStarMapGeometry(merged: Record<string, unknown>, _element
   const lon = Number.isFinite(lonN) ? lonN : 37.6173;
   const tzN = Number(merged.timezone);
   const timezone = Number.isFinite(tzN) ? tzN : 3;
-  const shape = merged.shape === "rect" || merged.shape === "square" ? "rect" : "circle";
-  const lang = typeof merged.lang === "string" ? merged.lang : "ru";
+  const shape = coerceStarMapShape(merged.shape);
+  const lang = typeof merged.lang === "string" ? merged.lang : "en";
 
   return { date, time, lat, lon, timezone, shape, width, lang };
 }

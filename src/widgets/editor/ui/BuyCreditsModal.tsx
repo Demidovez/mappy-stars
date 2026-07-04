@@ -27,12 +27,10 @@ export const BuyCreditsModal = ({ open, onOpenChange, insufficient = false }: Bu
     handleEscapeKeyDown,
     handleInteractOutside,
     handleTierSelect,
-    locale,
     packSavings,
     pricing,
     selectedTier,
     selectedTierIndex,
-    t,
     title,
     topupOptions,
   } = useBuyCreditsModal({ insufficient, onOpenChange, open });
@@ -61,11 +59,9 @@ export const BuyCreditsModal = ({ open, onOpenChange, insufficient = false }: Bu
           {pricing && selectedTier ? (
             <BuyCreditsTierList
               checkoutInProgress={checkoutInProgress}
-              locale={locale}
               onTierSelect={handleTierSelect}
               packSavings={packSavings}
               selectedTierIndex={selectedTierIndex}
-              t={t}
               topupOptions={topupOptions}
             />
           ) : (
@@ -81,7 +77,7 @@ export const BuyCreditsModal = ({ open, onOpenChange, insufficient = false }: Bu
               onClick={handleCancel}
               type="button"
             >
-              {t("cancel")}
+              Cancel
             </button>
             <PrimaryButton
               className="min-w-0! w-full flex-1 text-[17px]!"
@@ -90,7 +86,7 @@ export const BuyCreditsModal = ({ open, onOpenChange, insufficient = false }: Bu
               onClick={handleBuyTopup}
               type="button"
             >
-              {t("buyCreditsBuyTopup")}
+              Buy credits
             </PrimaryButton>
           </DialogFooter>
         </div>

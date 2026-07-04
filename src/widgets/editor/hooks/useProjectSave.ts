@@ -2,15 +2,15 @@ import { type RefObject, useCallback, useEffect, useRef } from "react";
 import { toast } from "sonner";
 
 import { type EditorAction, type EditorProject, type EditorState } from "@/entities/project";
-import { refreshProjectStarMapImage } from "@/shared/api";
+import { ApiRequestError, refreshProjectStarMapImage } from "@/shared/api";
 import { resolveApiErrorMessage } from "@/shared/lib/api-errors";
 import {
+  type PostSaveSyncDecision,
   reconcileSelectedElementIdsAfterSave,
   resolvePostSaveSync,
   resolveProjectToPersist,
   resolveSyncedProjectAfterSave,
 } from "@/shared/lib/editor-save-sync";
-import { type Locale } from "@/shared/lib/i18n/dictionaries";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 
 type SaveFn = (project: EditorProject) => Promise<EditorProject>;
@@ -18,12 +18,10 @@ type SaveFn = (project: EditorProject) => Promise<EditorProject>;
 export type FlushSaveFn = (project: EditorProject, silent: boolean) => Promise<EditorProject>;
 
 type ProjectSaveParams = {
-  locale: Locale;
   save: SaveFn;
   sessionRef: RefObject<unknown>;
   stateRef: RefObject<EditorState>;
   dispatchRaw: (action: EditorAction) => void;
-  t: (key: string) => string;
 };
 
 function enqueueSaveTask<T>(queueRef: RefObject<Promise<void>>, task: () => Promise<T>): Promise<T> {
@@ -45,7 +43,7 @@ function enqueueSaveTask<T>(queueRef: RefObject<Promise<void>>, task: () => Prom
  * latest `flushSave` without a render-order dependency) and the shared
  * `pendingStarMapRasterRefreshRef` flag consumed here and set by the resize logic.
  */
-export function useProjectSave({ stateRef, sessionRef, dispatchRaw, save, locale, t }: ProjectSaveParams) {
+export function useProjectSave({ stateRef, sessionRef, dispatchRaw, save }: ProjectSaveParams) {
   const saveRef = useRef(save);
   const saveErrorToastIdRef = useRef<null | number>(null);
   const saveErrorToastSeqRef = useRef(0);
@@ -104,25 +102,48 @@ export function useProjectSave({ stateRef, sessionRef, dispatchRaw, save, locale
   const executeSaveLoop = useCallback(
     async (requestedProject: EditorProject, silent: boolean): Promise<EditorProject> => {
       let lastSaved = resolveProjectToPersist(requestedProject, stateRef.current.project);
+      // Freshest revision the server acknowledged in this loop. On the edited-during-save
+      // retry path the reducer still holds the pre-save revision (only the sync branch
+      // writes it back), so re-reading `updatedAt` from live state would re-send a stale
+      // optimistic-concurrency base and 409 against our own previous save.
+      let serverRevision: string | undefined;
 
       while (stateRef.current.isDirty) {
         const liveProject = stateRef.current.project;
         const projectAtSaveStart = liveProject;
-        const projectToSave = resolveProjectToPersist(requestedProject, liveProject);
+
+        let projectToSave = resolveProjectToPersist(requestedProject, liveProject);
+
+        if (serverRevision !== undefined && projectToSave.updatedAt !== serverRevision) {
+          projectToSave = { ...projectToSave, updatedAt: serverRevision };
+        }
 
         lastSaved = await saveRef.current(projectToSave);
+        serverRevision = lastSaved.updatedAt ?? serverRevision;
 
-        const decision = resolvePostSaveSync(projectAtSaveStart, stateRef.current.project, lastSaved);
+        const decision: PostSaveSyncDecision = resolvePostSaveSync(
+          projectAtSaveStart,
+          stateRef.current.project,
+          lastSaved,
+        );
 
         if (decision.action === "retry") {
+          // Persist the advanced base into the reducer as well, so a save that leaves
+          // the loop later (error, unmount) doesn't strand a stale revision behind.
+          if (lastSaved.updatedAt !== undefined) {
+            dispatchRaw({ type: "patchProjectMeta", patch: { updatedAt: lastSaved.updatedAt } });
+          }
+
           continue;
         }
 
-        syncSavedProject(projectToSave, decision.saved);
-        await maybeRefreshStarMapRaster(decision.saved);
+        const savedProject = decision.saved;
+
+        syncSavedProject(projectToSave, savedProject);
+        await maybeRefreshStarMapRaster(savedProject);
 
         if (!silent) {
-          toast.success(t("saveSuccess"), { closeButton: true, duration: 4000 });
+          toast.success("All changes saved", { closeButton: true, duration: 4000 });
         }
 
         dismissSaveErrorToast();
@@ -130,28 +151,53 @@ export function useProjectSave({ stateRef, sessionRef, dispatchRaw, save, locale
 
       return lastSaved;
     },
-    [dismissSaveErrorToast, maybeRefreshStarMapRaster, stateRef, syncSavedProject, t],
+    [dismissSaveErrorToast, dispatchRaw, maybeRefreshStarMapRaster, stateRef, syncSavedProject],
   );
 
   const flushSave = async (project: EditorProject, silent: boolean) => {
     try {
       return await enqueueSaveTask(saveQueueRef, () => executeSaveLoop(project, silent));
     } catch (saveError) {
+      // Optimistic-concurrency conflict: another tab/device saved a newer version.
+      // Don't retry (it would re-send the same stale base and loop) — offer a reload,
+      // which re-fetches the authoritative server state.
+      if (saveError instanceof ApiRequestError && saveError.status === 409) {
+        dismissSaveErrorToast();
+
+        const conflictToastId = ++saveErrorToastSeqRef.current;
+
+        saveErrorToastIdRef.current = conflictToastId;
+        toast.error("Project changed elsewhere", {
+          id: conflictToastId,
+          description: resolveApiErrorMessage(saveError, "Save failed"),
+          duration: Number.POSITIVE_INFINITY,
+          action: {
+            label: "Reload",
+            onClick: () => {
+              if (typeof window !== "undefined") {
+                window.location.reload();
+              }
+            },
+          },
+        });
+        throw saveError;
+      }
+
       reportUnexpectedError(saveError, { feature: "editor", surface: "client", action: "save" });
 
-      const message = resolveApiErrorMessage(saveError, { locale, t }, "saveFailed");
+      const message = resolveApiErrorMessage(saveError, "Save failed");
 
       dismissSaveErrorToast();
 
       const toastId = ++saveErrorToastSeqRef.current;
 
       saveErrorToastIdRef.current = toastId;
-      toast.error(t("saveErrorToastTitle"), {
+      toast.error("Save failed", {
         id: toastId,
         description: message,
         duration: Number.POSITIVE_INFINITY,
         action: {
-          label: t("retry"),
+          label: "Retry",
           onClick: (event) => {
             event.preventDefault();
             dismissSaveErrorToast();

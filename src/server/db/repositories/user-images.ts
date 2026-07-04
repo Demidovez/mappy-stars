@@ -2,6 +2,7 @@ import { ID, Query } from "node-appwrite";
 
 import { getServerTablesDb } from "@/server/appwrite/client";
 import { getAppwriteDatabaseId } from "@/server/appwrite/config";
+import { isAppwriteNotFound } from "@/server/db/appwrite-error";
 import { listAllRows } from "@/server/db/pagination";
 import { type AppwriteRow, mapRow, rowParsers, toRowData } from "@/server/db/rows";
 import { TableId } from "@/server/db/tables";
@@ -69,8 +70,12 @@ export async function findByIdForUser(userId: string, imageId: string): Promise<
     const image = parseUserImage(row);
 
     return image.userId === userId ? image : null;
-  } catch {
-    return null;
+  } catch (error) {
+    if (isAppwriteNotFound(error)) {
+      return null;
+    }
+
+    throw error;
   }
 }
 
@@ -178,7 +183,11 @@ export async function remove(imageId: string): Promise<null | UserImageRow> {
     });
 
     return image;
-  } catch {
-    return null;
+  } catch (error) {
+    if (isAppwriteNotFound(error)) {
+      return null;
+    }
+
+    throw error;
   }
 }

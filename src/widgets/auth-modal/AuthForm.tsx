@@ -5,7 +5,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/entities/user";
 import { type AuthIntent } from "@/entities/user/auth/auth-types";
 import { resolveApiErrorMessage } from "@/shared/lib/api-errors";
-import { useLocale } from "@/shared/lib/i18n";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { formatPersonName } from "@/shared/lib/user-avatar";
@@ -48,7 +47,6 @@ export const AuthForm = ({
   onSuccess,
 }: AuthFormProps) => {
   const { completeProfileName, sendOtp, session, verifyOtp } = useAuth();
-  const { locale, t } = useLocale();
   const [mode, setMode] = useState<AuthIntent>(initialMode);
   const [step, setStep] = useState<AuthStep>(initialStep);
   const [firstName, setFirstName] = useState("");
@@ -56,7 +54,6 @@ export const AuthForm = ({
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [otpUserId, setOtpUserId] = useState<null | string>(null);
-  const [accountExistedAtSend, setAccountExistedAtSend] = useState(false);
   const [updatedAccountName, setUpdatedAccountName] = useState("");
   const [error, setError] = useState<null | string>(initialError);
   const [isLoading, setIsLoading] = useState(false);
@@ -89,7 +86,7 @@ export const AuthForm = ({
     const firstNameError = validatePersonNamePart(firstName);
 
     if (firstNameError) {
-      setError(t(firstNameError));
+      setError(firstNameError);
 
       return false;
     }
@@ -97,13 +94,13 @@ export const AuthForm = ({
     const lastNameError = validatePersonNamePart(lastName);
 
     if (lastNameError) {
-      setError(t(lastNameError));
+      setError(lastNameError);
 
       return false;
     }
 
     return true;
-  }, [firstName, lastName, t]);
+  }, [firstName, lastName]);
 
   const finishAuthFlow = useCallback(async () => {
     await onSuccess();
@@ -123,10 +120,10 @@ export const AuthForm = ({
     setError(null);
 
     const normalizedEmail = email.trim();
-    const validationKey = validateOtpEmail(normalizedEmail);
+    const validationError = validateOtpEmail(normalizedEmail);
 
-    if (validationKey) {
-      setError(t(validationKey));
+    if (validationError) {
+      setError(validationError);
 
       return;
     }
@@ -142,18 +139,17 @@ export const AuthForm = ({
       const result = await sendOtp({ email: normalizedEmail });
 
       setOtpUserId(result.userId);
-      setAccountExistedAtSend(result.accountExists);
       setStep("otp");
       setOtp("");
       setResendCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (authError) {
       trackUmamiEvent("auth_otp_send_failed");
       reportUnexpectedError(authError, { action: "otp-send", feature: "auth", surface: "client" });
-      setError(resolveApiErrorMessage(authError, { locale, t }, "authFailed"));
+      setError(resolveApiErrorMessage(authError, "Something went wrong. Please try again."));
     } finally {
       setIsLoading(false);
     }
-  }, [email, locale, mode, sendOtp, t, validateRegisterNames]);
+  }, [email, mode, sendOtp, validateRegisterNames]);
 
   const handleVerifyOtp = useCallback(
     async (codeOverride?: string) => {
@@ -164,10 +160,10 @@ export const AuthForm = ({
       setError(null);
 
       const normalizedOtp = (codeOverride ?? otpValueRef.current).trim();
-      const validationKey = validateOtpCode(normalizedOtp);
+      const validationError = validateOtpCode(normalizedOtp);
 
-      if (validationKey) {
-        setError(t(validationKey));
+      if (validationError) {
+        setError(validationError);
 
         return;
       }
@@ -181,7 +177,6 @@ export const AuthForm = ({
         const normalizedLastName = lastName.trim();
 
         const pack = await verifyOtp({
-          accountExistedAtSend,
           firstName: mode === "register" ? normalizedFirstName : undefined,
           intent: mode,
           lastName: mode === "register" ? normalizedLastName : undefined,
@@ -208,13 +203,13 @@ export const AuthForm = ({
       } catch (authError) {
         trackUmamiEvent("auth_otp_verify_failed");
         reportUnexpectedError(authError, { action: "otp-verify", feature: "auth", surface: "client" });
-        setError(resolveApiErrorMessage(authError, { locale, t }, "authFailed"));
+        setError(resolveApiErrorMessage(authError, "Something went wrong. Please try again."));
       } finally {
         verifyInFlightRef.current = false;
         setIsLoading(false);
       }
     },
-    [accountExistedAtSend, finishAuthFlow, firstName, isLoading, lastName, locale, mode, otpUserId, t, verifyOtp],
+    [finishAuthFlow, firstName, isLoading, lastName, mode, otpUserId, verifyOtp],
   );
 
   const handleSaveProfileName = useCallback(async () => {
@@ -234,11 +229,11 @@ export const AuthForm = ({
       await finishAuthFlow();
     } catch (authError) {
       reportUnexpectedError(authError, { action: "profile-name", feature: "auth", surface: "client" });
-      setError(resolveApiErrorMessage(authError, { locale, t }, "authFailed"));
+      setError(resolveApiErrorMessage(authError, "Something went wrong. Please try again."));
     } finally {
       setIsLoading(false);
     }
-  }, [completeProfileName, finishAuthFlow, firstName, lastName, locale, t, validateRegisterNames]);
+  }, [completeProfileName, finishAuthFlow, firstName, lastName, validateRegisterNames]);
 
   const handleResend = useCallback(async () => {
     if (resendCooldown > 0 || isResending) {
@@ -256,17 +251,16 @@ export const AuthForm = ({
       });
 
       setOtpUserId(result.userId);
-      setAccountExistedAtSend(result.accountExists);
       setOtp("");
       setResendCooldown(RESEND_COOLDOWN_SECONDS);
     } catch (resendError) {
       reportUnexpectedError(resendError, { action: "otp-resend", feature: "auth", surface: "client" });
-      setError(resolveApiErrorMessage(resendError, { locale, t }, "authFailed"));
+      setError(resolveApiErrorMessage(resendError, "Something went wrong. Please try again."));
     } finally {
       verifyInFlightRef.current = false;
       setIsResending(false);
     }
-  }, [email, isResending, locale, otpUserId, resendCooldown, sendOtp, t]);
+  }, [email, isResending, otpUserId, resendCooldown, sendOtp]);
 
   const handleResendClick = useCallback(() => {
     void handleResend();
@@ -276,7 +270,6 @@ export const AuthForm = ({
     setStep("credentials");
     setOtp("");
     setOtpUserId(null);
-    setAccountExistedAtSend(false);
     verifyInFlightRef.current = false;
     setError(null);
   }, []);
@@ -361,18 +354,17 @@ export const AuthForm = ({
         onLoginTabClick={handleLoginTabClick}
         onRegisterTabClick={handleRegisterTabClick}
         step={step}
-        t={t}
         updatedAccountName={displayUpdatedAccountName}
       />
 
       <form className="mt-4 flex flex-col gap-4" onSubmit={handleFormSubmit}>
         {step === "credentials" ? (
           <>
-            <GoogleSignInButton label={t("authContinueWithGoogle")} onClick={handleGoogleSignIn} />
+            <GoogleSignInButton label="Continue with Google" onClick={handleGoogleSignIn} />
 
             <div className="flex items-center gap-3 text-[14px] tracking-[0.2px] text-[#00373e]/55">
               <span className="h-px flex-1 bg-[#00373e]/12" />
-              <span>{t("authOrDivider")}</span>
+              <span>or</span>
               <span className="h-px flex-1 bg-[#00373e]/12" />
             </div>
           </>
@@ -394,7 +386,6 @@ export const AuthForm = ({
           otp={otp}
           resendCooldown={resendCooldown}
           step={step}
-          t={t}
         />
 
         {error ? (
@@ -407,7 +398,7 @@ export const AuthForm = ({
         ) : null}
 
         <button aria-busy={isLoading || undefined} className={primarySubmitClass} disabled={isLoading} type="submit">
-          <PrimaryButtonContent loading={isLoading}>{resolveAuthFormSubmitLabel(step, t)}</PrimaryButtonContent>
+          <PrimaryButtonContent loading={isLoading}>{resolveAuthFormSubmitLabel(step)}</PrimaryButtonContent>
         </button>
       </form>
     </div>

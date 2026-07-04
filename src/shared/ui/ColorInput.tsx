@@ -6,7 +6,6 @@ import { createPortal } from "react-dom";
 
 import { useColorPickerPopover } from "../hooks/useColorPickerPopover";
 import { formatHexColor, hexColorsEqual, parseHexColor } from "../lib/color";
-import { useLocale } from "../lib/i18n";
 import { cn } from "../lib/utils";
 import { FALLBACK, rgbToHexDigits } from "../utils/color-input-utils";
 
@@ -39,7 +38,6 @@ export const ColorInput = ({
   disabled,
   hideOpacity = false,
 }: ColorInputProps) => {
-  const { t } = useLocale();
   const pickerAlphaRef = useRef(1);
   const onChangeRef = useRef(onChange);
   const parsed = useMemo(() => parseHexColor(value) ?? FALLBACK, [value]);
@@ -231,7 +229,7 @@ export const ColorInput = ({
       <div className="flex items-center gap-2" ref={anchorRowRef}>
         <button
           aria-expanded={pickerOpen}
-          aria-label={t("colorSwatchOpenPicker")}
+          aria-label="Choose color"
           className={cn(
             "relative h-9 w-9 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-input outline-none transition-opacity",
             "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
@@ -260,7 +258,7 @@ export const ColorInput = ({
             #
           </span>
           <Input
-            aria-label={t("colorHexInputAria")}
+            aria-label="Color hex (RRGGBB)"
             autoComplete="off"
             className="h-full min-w-0 flex-1 border-0 bg-transparent px-1.5 py-0 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent md:text-sm"
             disabled={disabled}
@@ -280,9 +278,9 @@ export const ColorInput = ({
 
       {!hideOpacity ? (
         <SliderField
-          aria-label={t("colorOpacityPercent")}
+          aria-label="Opacity"
           disabled={disabled}
-          label={t("colorOpacityPercent")}
+          label="Opacity"
           max={100}
           min={0}
           onValueChange={handleOpacityChange}

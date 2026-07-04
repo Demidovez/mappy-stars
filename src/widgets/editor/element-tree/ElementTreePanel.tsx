@@ -1,10 +1,9 @@
 "use client";
 
-import { type Dispatch, type SetStateAction } from "react";
+import { type Dispatch, memo, type SetStateAction } from "react";
 
 import { type EditorElement, type ElementType } from "@/entities/project";
 import { type ApiUser } from "@/shared/api";
-import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Card } from "@/shared/ui";
 
@@ -49,7 +48,7 @@ interface ElementTreePanelProps {
   onRevealLayerListRequestHandled?: () => void;
 }
 
-export const ElementTreePanel = ({
+const ElementTreePanelView = ({
   projectId,
   isAuthenticated,
   saveFooterPending,
@@ -75,16 +74,12 @@ export const ElementTreePanel = ({
   onLayerOrderDragActiveIdChange,
   onBuyCredits,
 }: ElementTreePanelProps) => {
-  const { locale, t } = useLocale();
-
   const projectMeta = useProjectMetaActions({
     projectId,
     isAuthenticated,
-    locale,
     projectName,
     onProjectMetaPatched,
     onDuplicateProject,
-    t,
   });
 
   return (
@@ -99,7 +94,6 @@ export const ElementTreePanel = ({
           onOpenDeleteProjectSelect={projectMeta.handleOpenDeleteProjectSelect}
           onOpenRenameProjectSelect={projectMeta.handleOpenRenameProjectSelect}
           projectName={projectName}
-          t={t}
         />
       </Card>
 
@@ -148,7 +142,6 @@ export const ElementTreePanel = ({
         onSave={projectMeta.handleRenameProjectSaveClick}
         open={projectMeta.renameOpen}
         saving={projectMeta.renameSaving}
-        t={t}
       />
 
       <DeleteProjectDialog
@@ -158,8 +151,11 @@ export const ElementTreePanel = ({
         onOpenChange={projectMeta.handleDeleteProjectDialogOpenChange}
         open={projectMeta.deleteProjectDialogOpen}
         saving={projectMeta.deleteProjectSaving}
-        t={t}
       />
     </div>
   );
 };
+
+// Memoized: skips re-render when the layout re-renders but the layer list's inputs
+// (elements, selection, handlers) are unchanged.
+export const ElementTreePanel = memo(ElementTreePanelView);

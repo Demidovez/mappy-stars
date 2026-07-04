@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { ProjectElementType } from "@/server/modules/common/enums";
 import { mergeStarMapThemeDefaults } from "@/server/modules/map-theme/merge-defaults";
 import { DEFAULT_DIVIDER_PATTERN } from "@/shared/lib/divider-type";
+import { STAR_MAP_DEFAULTS } from "@/shared/lib/star-map-config";
 
 import { dividerStrokeColorForCanvas, starMapContrastColorsFromPosterBackground } from "./contrast-colors";
 import { getElementDefaults } from "./element-defaults";
@@ -181,31 +182,10 @@ export function createStarterElements(canvas: NormalizedPosterCanvas): Normalize
         width: mapW,
         height: mapH,
         config: {
+          ...STAR_MAP_DEFAULTS,
           date: new Date().toISOString().slice(0, 10),
-          time: "21:00:00",
-          lat: 55.7558,
-          lon: 37.6173,
-          lang: "ru",
-          showEquatorialLine: false,
-          showGalacticPlane: false,
-          showEclipticLine: false,
-          showSupergalacticPlane: false,
-          showMilkyWay: true,
-          showGrid: true,
-          showPlanets: true,
-          showStars: true,
-          showStarNames: true,
-          showPlanetNames: true,
-          showDSOs: true,
-          showDSONames: true,
-          showConstellationLines: true,
-          showConstellationNames: true,
-          showConstellationBoundaries: false,
-          shape: "circle",
           starColor,
           backgroundColor: mapBackground,
-          useSpectralColors: false,
-          timezone: 3,
           width: mapW,
           mapRingFrames: [],
           mapTheme: mergeStarMapThemeDefaults({

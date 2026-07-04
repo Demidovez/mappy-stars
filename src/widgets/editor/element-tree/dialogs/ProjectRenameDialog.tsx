@@ -30,7 +30,6 @@ type ProjectRenameDialogProps = {
   onNameChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onOpenChange: (open: boolean) => void;
   onSave: () => void;
-  t: (key: string) => string;
 };
 
 export const ProjectRenameDialog = ({
@@ -42,7 +41,6 @@ export const ProjectRenameDialog = ({
   onNameChange,
   onCancel,
   onSave,
-  t,
 }: ProjectRenameDialogProps) => {
   const handleSave = useCallback(() => {
     trackUmamiEvent("project_rename_save", { source: "editor" });
@@ -65,12 +63,12 @@ export const ProjectRenameDialog = ({
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent className={APP_DIALOG_SHELL_CLASS} showCloseButton={false}>
         <DialogHeader className="gap-4 text-center sm:text-left">
-          <DialogTitle className={APP_DIALOG_TITLE_CLASS}>{t("renameProject")}</DialogTitle>
+          <DialogTitle className={APP_DIALOG_TITLE_CLASS}>Rename</DialogTitle>
         </DialogHeader>
 
         <div className="flex flex-col gap-2 text-left">
           <label className={APP_DIALOG_LABEL_CLASS} htmlFor="editor-project-rename-input">
-            {t("projectName")}
+            Project name
           </label>
           <Input
             className={APP_DIALOG_INPUT_CLASS}
@@ -92,7 +90,7 @@ export const ProjectRenameDialog = ({
             onClick={onCancel}
             type="button"
           >
-            {t("cancel")}
+            Cancel
           </button>
           <button
             aria-busy={saving || undefined}
@@ -101,7 +99,7 @@ export const ProjectRenameDialog = ({
             onClick={handleSave}
             type="button"
           >
-            <PrimaryButtonContent loading={saving}>{t("save")}</PrimaryButtonContent>
+            <PrimaryButtonContent loading={saving}>Save</PrimaryButtonContent>
           </button>
         </DialogFooter>
       </DialogContent>

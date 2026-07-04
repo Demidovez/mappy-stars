@@ -128,4 +128,24 @@ describe("updateEditorStateSchema", () => {
 
     expect(result.success).toBe(false);
   });
+
+  it("rejects more than the maximum number of elements", () => {
+    const element = { type: "text" as const, x: 0, y: 0, width: 10, height: 10 };
+
+    const result = updateEditorStateSchema.safeParse({
+      config: { elements: Array.from({ length: 201 }, () => ({ ...element })) },
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a config that exceeds the serialized size cap", () => {
+    const huge = "x".repeat(1_100_000);
+
+    const result = updateEditorStateSchema.safeParse({
+      config: { elements: [{ type: "text", x: 0, y: 0, width: 10, height: 10, config: { note: huge } }] },
+    });
+
+    expect(result.success).toBe(false);
+  });
 });

@@ -2,7 +2,6 @@ import { Plus } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 
 import { HOME_FAQ_ITEMS } from "@/shared/lib/home-faq";
-import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
 import { FAQ_CONSTELLATION_MASK, SCROLL_REVEAL_OBSERVER_INIT_LATE } from "../constants";
@@ -16,8 +15,6 @@ type FaqItemProps = {
 };
 
 const FaqItem = ({ questionKey, answerKey }: FaqItemProps) => {
-  const { t } = useLocale();
-
   const handleToggle = useCallback(
     (event: React.SyntheticEvent<HTMLDetailsElement>) => {
       if (event.currentTarget.open) {
@@ -33,20 +30,19 @@ const FaqItem = ({ questionKey, answerKey }: FaqItemProps) => {
       onToggle={handleToggle}
     >
       <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-2xl text-lg font-medium tracking-[0.5px] text-[#00373e]">
-        <span>{t(questionKey)}</span>
+        <span>{questionKey}</span>
         <Plus
           aria-hidden
           className="h-[29px] w-[29px] shrink-0 text-[#00373e] transition-transform duration-200 ease-out group-open:rotate-45"
           strokeWidth={1.75}
         />
       </summary>
-      <p className="mt-3 text-base leading-relaxed text-[#00373e]/80">{t(answerKey)}</p>
+      <p className="mt-3 text-base leading-relaxed text-[#00373e]/80">{answerKey}</p>
     </details>
   );
 };
 
 export const FaqSection = () => {
-  const { t } = useLocale();
   const faqExplosionDecorRef = useRef<HTMLElement>(null);
   const [faqExplosionDecorVisible, setFaqExplosionDecorVisible] = useState(false);
 
@@ -59,16 +55,18 @@ export const FaqSection = () => {
       ref={faqExplosionDecorRef}
     >
       <div className="space-y-6">
-        <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">{t("homeFaqEyebrow")}</p>
+        <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">Need help?</p>
         <h2 className="text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px] lg:leading-tight">
-          {t("homeFaqTitle")}
+          Frequently asked questions
         </h2>
         <div className="relative max-w-[476px]">
           <p className="text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
             <HeroHandUnderline compact strokeReady={faqExplosionDecorVisible}>
-              {t("homeFaqIntroEmphasis")}
+              Answers
             </HeroHandUnderline>
-            {t("homeFaqIntroRest")}
+            {
+              " to common questions about creating, editing, and exporting your poster in Mappy Stars — and about the product itself."
+            }
           </p>
           <div
             aria-hidden

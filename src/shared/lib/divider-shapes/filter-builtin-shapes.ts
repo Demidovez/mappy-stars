@@ -1,12 +1,8 @@
-import { type DIVIDER_BUILTIN_SHAPES } from "./catalog";
-
-type DividerBuiltinShape = (typeof DIVIDER_BUILTIN_SHAPES)[number];
-
-export function filterDividerBuiltinShapesByLabel(
-  shapes: readonly DividerBuiltinShape[],
+export function filterDividerBuiltinShapesByLabel<T extends { labelKey: string }>(
+  shapes: readonly T[],
   query: string,
-  getLabel: (shape: DividerBuiltinShape) => string,
-): DividerBuiltinShape[] {
+  getLabel: (shape: T) => string,
+): T[] {
   const normalizedQuery = query.trim().toLowerCase();
 
   if (!normalizedQuery) {

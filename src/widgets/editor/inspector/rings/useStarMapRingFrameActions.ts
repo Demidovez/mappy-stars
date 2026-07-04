@@ -9,7 +9,6 @@ type UseStarMapRingFrameActionsParams = {
   frame: StarMapRingFrame;
   onBack: () => void;
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
-  t: (key: string) => string;
 };
 
 export const useStarMapRingFrameActions = ({
@@ -17,7 +16,6 @@ export const useStarMapRingFrameActions = ({
   frame,
   onBack,
   onConfigChange,
-  t,
 }: UseStarMapRingFrameActionsParams) => {
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameDraft, setRenameDraft] = useState(frame.name);
@@ -46,7 +44,7 @@ export const useStarMapRingFrameActions = ({
     const copy: StarMapRingFrame = {
       ...frame,
       id,
-      name: `${frame.name} (${t("starMapRingCopySuffix")})`,
+      name: `${frame.name} (${"copy"})`,
     };
 
     const index = config.mapRingFrames.findIndex((ringFrame) => ringFrame.id === frame.id);
@@ -54,7 +52,7 @@ export const useStarMapRingFrameActions = ({
 
     next.splice(index + 1, 0, copy);
     onConfigChange(element.id, { mapRingFrames: next });
-  }, [element, frame, onConfigChange, t]);
+  }, [element, frame, onConfigChange]);
 
   const remove = useCallback(() => {
     trackUmamiEvent("star_map_ring_edit", { action: "delete" });

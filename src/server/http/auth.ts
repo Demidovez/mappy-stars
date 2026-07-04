@@ -23,10 +23,6 @@ export async function getAuthUser(req: Request): Promise<AuthenticatedUser> {
   return verifyAuthToken(token);
 }
 
-export async function assertEmailVerified(req: Request): Promise<AuthenticatedUser> {
-  return getAuthUser(req);
-}
-
 function toAuthenticatedUser(authUser: {
   $id: string;
   email?: string;

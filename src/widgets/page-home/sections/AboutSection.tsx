@@ -1,7 +1,5 @@
 import { useRef, useState } from "react";
 
-import { useLocale } from "@/shared/lib/i18n";
-
 import { ABOUT_CONSTELLATION_MASK, SCROLL_REVEAL_OBSERVER_INIT_LATE } from "../constants";
 import { HeroHandUnderline } from "../ui/HeroHandUnderline";
 import { PrimaryButton } from "../ui/PrimaryButton";
@@ -14,7 +12,6 @@ type AboutSectionProps = {
 };
 
 export const AboutSection = ({ createPending, onCreateProject }: AboutSectionProps) => {
-  const { t } = useLocale();
   const aboutDecorRef = useRef<HTMLDivElement>(null);
   const [aboutDecorVisible, setAboutDecorVisible] = useState(false);
 
@@ -42,17 +39,19 @@ export const AboutSection = ({ createPending, onCreateProject }: AboutSectionPro
         </div>
       </div>
       <div className="mx-0 max-w-xl scroll-mt-24 space-y-6 text-left max-lg:mx-auto max-lg:text-center" id="therapists">
-        <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">{t("homeAboutEyebrow")}</p>
+        <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">How it works</p>
         <h2 className="text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px] lg:leading-tight">
-          {t("homeAboutTitle")}
+          Create your star map in a minute
         </h2>
         <div className="relative">
           <p className="text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
-            {t("homeAboutBodyBefore")}
+            {
+              "Add your star map, enter the date, time, and place. You’ll see the stars exactly as they were at the best moment of your life. Add a few personal touches — and "
+            }
             <HeroHandUnderline compact strokeReady={aboutDecorVisible}>
-              {t("homeAboutBodyEmphasis")}
+              you’re done!
             </HeroHandUnderline>
-            {t("homeAboutBodyAfter")}
+            {" All that’s left is to print it and hang it on the wall."}
           </p>
           <div
             aria-hidden
@@ -66,7 +65,7 @@ export const AboutSection = ({ createPending, onCreateProject }: AboutSectionPro
           </div>
         </div>
         <PrimaryButton className="mt-2 mx-0 max-lg:mx-auto" disabled={createPending} onClick={onCreateProject}>
-          {t("homeAboutCta")}
+          Try it
         </PrimaryButton>
       </div>
     </section>

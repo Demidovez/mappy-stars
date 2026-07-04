@@ -36,6 +36,6 @@ describe("resolveOAuthReturnAction", () => {
       { isAuthenticated: false, hasSession: false },
     );
 
-    expect(action).toEqual({ type: "show-error", authErrorKey: "authOAuthFailed" });
+    expect(action).toEqual({ type: "show-error", authErrorKey: "Google sign-in failed. Please try again." });
   });
 });

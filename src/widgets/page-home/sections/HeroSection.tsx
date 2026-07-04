@@ -1,7 +1,5 @@
 import { useRef, useState } from "react";
 
-import { useLocale } from "@/shared/lib/i18n";
-
 import {
   HERO_CONSTELLATION_1_MASK,
   HERO_CONSTELLATION_2_MASK,
@@ -19,7 +17,6 @@ type HeroSectionProps = {
 };
 
 export const HeroSection = ({ createPending, onCreateProject }: HeroSectionProps) => {
-  const { t } = useLocale();
   const heroDecorRef = useRef<HTMLDivElement>(null);
   const [heroDecorVisible, setHeroDecorVisible] = useState(false);
 
@@ -56,17 +53,17 @@ export const HeroSection = ({ createPending, onCreateProject }: HeroSectionProps
         <div className="flex w-full flex-col items-start text-left max-lg:items-center max-lg:text-center">
           <h1 className="max-w-[640px] overflow-visible whitespace-pre-line text-balance text-4xl font-bold leading-tight tracking-[0.5px] text-[#00373e] sm:text-5xl lg:max-w-none lg:text-[56px] lg:leading-[1.08] xl:text-[64px]">
             <>
-              {t("homeHeroTitleLead")}
-              <HeroHandUnderline strokeReady={heroDecorVisible}>{t("homeHeroTitleEmphasis")}</HeroHandUnderline>
+              {"Your date\nYour stars\nYour "}
+              <HeroHandUnderline strokeReady={heroDecorVisible}>story</HeroHandUnderline>
             </>
           </h1>
           <p className="mt-6 max-w-[564px] text-pretty text-lg leading-normal tracking-[0.5px] text-[#00373e] lg:mt-8 lg:text-xl xl:text-2xl">
-            {t("homeHeroSubtitle")}
+            Capture the stars exactly as they shone in your special moment.
           </p>
           <div className="mt-8 lg:mt-10">
             <div className="relative inline-block shrink-0">
               <PrimaryButton disabled={createPending} onClick={onCreateProject}>
-                {t("homeHeroCta")}
+                Create
               </PrimaryButton>
               <div
                 aria-hidden
@@ -86,7 +83,7 @@ export const HeroSection = ({ createPending, onCreateProject }: HeroSectionProps
         <div className="flex justify-center lg:justify-end">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            alt={t("homeHeroPosterAlt")}
+            alt="Example personalized star map poster"
             className={`block h-auto w-full max-w-[280px] object-contain sm:max-w-[320px] lg:max-w-[min(420px,100%)] ${heroDecorVisible ? "hero-poster-pop" : "hero-poster-pop-pending"}`}
             decoding="async"
             height={594}

@@ -2,7 +2,6 @@
 
 import { Loader2Icon } from "lucide-react";
 
-import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
 type InspectorSaveIndicatorProps = {
@@ -10,8 +9,6 @@ type InspectorSaveIndicatorProps = {
 };
 
 export const InspectorSaveIndicator = ({ saveFooterPending }: InspectorSaveIndicatorProps) => {
-  const { t } = useLocale();
-
   return (
     <span
       aria-live="polite"
@@ -21,7 +18,7 @@ export const InspectorSaveIndicator = ({ saveFooterPending }: InspectorSaveIndic
       )}
     >
       <Loader2Icon aria-hidden className="size-3.5 shrink-0 animate-spin motion-reduce:animate-none" />
-      <span className="sr-only sm:not-sr-only sm:truncate">{t("statusSaving")}</span>
+      <span className="sr-only sm:not-sr-only sm:truncate">Saving…</span>
     </span>
   );
 };

@@ -1,35 +1,35 @@
 import { type AuthIntent } from "@/entities/user/auth/auth-types";
 
-import { type AuthFormTranslate, type AuthStep } from "./auth-form-step";
+import { type AuthStep } from "./auth-form-step";
 
-export function resolveAuthFormTitle(step: AuthStep, mode: AuthIntent, t: AuthFormTranslate): string {
+export function resolveAuthFormTitle(step: AuthStep, mode: AuthIntent): string {
   if (step === "profileName") {
-    return t("authProfileTitle");
+    return "What's your name?";
   }
 
   if (step === "existingAccountNotice") {
-    return t("authExistingAccountTitle");
+    return "Welcome back";
   }
 
   if (step === "otp") {
-    return mode === "register" ? t("authOtpTitleRegister") : t("authOtpTitleLogin");
+    return mode === "register" ? "Confirm your email" : "Enter your code";
   }
 
-  return mode === "register" ? t("authRegisterTitle") : t("authLoginTitle");
+  return mode === "register" ? "Create account" : "Sign in";
 }
 
-export function resolveAuthFormSubmitLabel(step: AuthStep, t: AuthFormTranslate): string {
+export function resolveAuthFormSubmitLabel(step: AuthStep): string {
   if (step === "profileName") {
-    return t("authProfileSave");
+    return "Save and continue";
   }
 
   if (step === "existingAccountNotice") {
-    return t("authExistingAccountContinue");
+    return "Continue";
   }
 
   if (step === "otp") {
-    return t("authContinue");
+    return "Continue";
   }
 
-  return t("authSendCode");
+  return "Send code";
 }

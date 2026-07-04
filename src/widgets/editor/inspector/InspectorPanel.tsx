@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { memo, useCallback, useMemo } from "react";
 
 import { type EditorElement, type EditorProject } from "@/entities/project";
 import { normalizeStarMapConfig } from "@/shared/api";
-import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
 import { type OnBackgroundFieldChange, type OnPosterCanvasSizeChange } from "../layout/editor-layout-types";
@@ -47,7 +46,7 @@ interface InspectorPanelProps {
   onColorPickerOpen?: () => void;
 }
 
-export const InspectorPanel = ({
+const InspectorPanelView = ({
   project,
   selectedElements,
   user,
@@ -69,8 +68,6 @@ export const InspectorPanel = ({
   onOpenLayerRename,
   onClearSelection,
 }: InspectorPanelProps) => {
-  const { t } = useLocale();
-
   const colorPickerSessionContextValue = useMemo((): InspectorColorPickerSession => {
     const next: InspectorColorPickerSession = {};
 
@@ -148,7 +145,6 @@ export const InspectorPanel = ({
               onOpenLayerRename={onOpenLayerRename}
               onRemoveLayer={onRemoveLayer}
               onToggleLayerVisibility={onToggleLayerVisibility}
-              t={t}
             />
           }
         />
@@ -158,7 +154,7 @@ export const InspectorPanel = ({
     return (
       <InspectorPanelHeaderCard
         exportRow={exportHeader}
-        selectionRow={<InspectorMultiSelectionToolbar count={multiCount} onClearSelection={onClearSelection} t={t} />}
+        selectionRow={<InspectorMultiSelectionToolbar count={multiCount} onClearSelection={onClearSelection} />}
         selectionRowClassName="flex-wrap"
       />
     );
@@ -177,7 +173,6 @@ export const InspectorPanel = ({
     primaryElement,
     ringDetailFrame,
     showExportHeader,
-    t,
     project,
   ]);
 
@@ -212,7 +207,6 @@ export const InspectorPanel = ({
                     posterHeight={project.config.height}
                     posterWidth={project.config.width}
                     primaryElement={primaryElement}
-                    t={t}
                     user={user}
                   />
                 ) : (
@@ -224,7 +218,6 @@ export const InspectorPanel = ({
                     onElementChange={onElementChange}
                     posterHeight={project.config.height}
                     posterWidth={project.config.width}
-                    t={t}
                     user={user}
                   />
                 )}
@@ -236,3 +229,7 @@ export const InspectorPanel = ({
     </InspectorColorPickerSessionProvider>
   );
 };
+
+// Memoized: skips re-render when the layout re-renders but this panel's inputs
+// (project, selection, handlers) are unchanged.
+export const InspectorPanel = memo(InspectorPanelView);

@@ -1,6 +1,6 @@
 import { type z, type ZodType } from "zod";
 
-import { API_ERROR } from "@/shared/lib/i18n/error-codes";
+import { API_ERROR } from "@/shared/lib/error-codes";
 
 import { BadRequestError } from "./errors";
 

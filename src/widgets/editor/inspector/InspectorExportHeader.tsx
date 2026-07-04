@@ -11,7 +11,6 @@ import {
   projectUsesDividerCustomShape,
 } from "@/shared/lib/export-credit-pricing";
 import { applyTemplate } from "@/shared/lib/format-marketing-pricing";
-import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import {
   Button,
@@ -30,6 +29,7 @@ import {
 import { PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
 
 import { ExportCreditsBreakdownDialog } from "./ExportCreditsBreakdownDialog";
+import { useFreeReexportFormats } from "./ExportReuseContext";
 import { INSPECTOR_DROPDOWN_IDS, useInspectorDropdownSession } from "./ui/InspectorDropdownSessionProvider";
 
 type InspectorExportHeaderProps = {
@@ -47,7 +47,7 @@ export const InspectorExportHeader = ({
   onExportPdf,
   onExportPng,
 }: InspectorExportHeaderProps) => {
-  const { t } = useLocale();
+  const freeReexportFormats = useFreeReexportFormats();
 
   const { onOpenChange: onExportMenuOpenChange, open: exportMenuOpen } = useInspectorDropdownSession(
     INSPECTOR_DROPDOWN_IDS.export,
@@ -68,10 +68,10 @@ export const InspectorExportHeader = ({
 
   const exportCreditCostLabel = useMemo(
     () =>
-      applyTemplate(t("exportCreditCost"), {
+      applyTemplate("{{count}} credits per export", {
         count: exportBaseCreditCost.toLocaleString(),
       }),
-    [exportBaseCreditCost, t],
+    [exportBaseCreditCost],
   );
 
   const exportMenuItemClassName = useMemo(
@@ -86,7 +86,9 @@ export const InspectorExportHeader = ({
 
   const renderExportMenuItem = useCallback(
     (format: ExportFormat, label: string, onSelect: () => void) => {
-      const formatAddon = getExportFormatAddon(format);
+      // A free re-download of an already-paid, unchanged export shows no credit cost.
+      const isFreeReexport = freeReexportFormats.includes(format);
+      const formatAddon = isFreeReexport ? 0 : getExportFormatAddon(format);
 
       return (
         <DropdownMenuItem className={exportMenuItemClassName} disabled={isExporting} onSelect={onSelect}>
@@ -97,7 +99,7 @@ export const InspectorExportHeader = ({
         </DropdownMenuItem>
       );
     },
-    [exportMenuItemClassName, isExporting],
+    [exportMenuItemClassName, freeReexportFormats, isExporting],
   );
 
   const handleSelectExportPng = useCallback(() => {
@@ -117,7 +119,7 @@ export const InspectorExportHeader = ({
       className={cn("flex min-w-0 items-center gap-1.5", compact ? "shrink-0 justify-end" : "w-full justify-between")}
     >
       <Button
-        aria-label={t("exportCreditsInfoButtonAria")}
+        aria-label="How export credits are calculated"
         className="size-8 shrink-0 rounded-lg text-muted-foreground hover:text-foreground"
         onClick={handleOpenExportCreditsInfo}
         size="icon-sm"
@@ -139,7 +141,7 @@ export const InspectorExportHeader = ({
             type="button"
           >
             <DownloadIcon aria-hidden className="size-3.5 shrink-0" />
-            {!compact ? <span>{t("export")}</span> : null}
+            {!compact ? <span>Download</span> : null}
             <span className="inline-flex items-center tabular-nums">
               <span aria-hidden className="ml-1 mr-2 h-3.5 w-px shrink-0 bg-white/35" />
               <span className="inline-flex items-center gap-1">
@@ -155,8 +157,16 @@ export const InspectorExportHeader = ({
           className={cn(APP_DROPDOWN_PANEL_CLASS, "flex min-w-48 flex-col gap-0.5 ring-0")}
           sideOffset={8}
         >
-          {renderExportMenuItem("png", t("exportPng"), handleSelectExportPng)}
-          {renderExportMenuItem("pdf", t("exportPdf"), handleSelectExportPdf)}
+          {renderExportMenuItem(
+            "png",
+            freeReexportFormats.includes("png") ? "Re-download PNG (free)" : "Download PNG",
+            handleSelectExportPng,
+          )}
+          {renderExportMenuItem(
+            "pdf",
+            freeReexportFormats.includes("pdf") ? "Re-download PDF (free)" : "Download PDF",
+            handleSelectExportPdf,
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
 

@@ -6,7 +6,6 @@ import {
   type DividerCustomShapeSource,
 } from "@/shared/lib/divider-shapes/custom-shape";
 import { dividerShapeSvgAspectRatio } from "@/shared/lib/divider-shapes/tint-shape-svg";
-import { useLocale } from "@/shared/lib/i18n";
 import { looksLikeSvgFromBlob } from "@/shared/lib/looks-like-svg";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
@@ -23,14 +22,13 @@ export function useDividerCustomShapeGallery({
   onCustomShapeChange,
   user,
 }: UseDividerCustomShapeGalleryParams) {
-  const { t } = useLocale();
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [isSelecting, setIsSelecting] = useState(false);
   const [selectError, setSelectError] = useState<null | string>(null);
 
   const handleOpenGallery = useCallback(() => {
     if (!user) {
-      setSelectError(t("dividerCustomShapeGalleryAuthRequired"));
+      setSelectError("Sign in to choose a shape from your gallery.");
 
       return;
     }
@@ -38,7 +36,7 @@ export function useDividerCustomShapeGallery({
     setSelectError(null);
     trackUmamiEvent("divider_shape_gallery_open");
     setGalleryOpen(true);
-  }, [t, user]);
+  }, [user]);
 
   const handleSelectImage = useCallback(
     async (imageId: string) => {
@@ -51,7 +49,7 @@ export function useDividerCustomShapeGallery({
         const isSvg = await looksLikeSvgFromBlob(blob);
 
         if (!isSvg) {
-          setSelectError(t("dividerCustomShapeGallerySvgOnlyError"));
+          setSelectError("Only SVG files are supported.");
 
           return;
         }
@@ -62,12 +60,12 @@ export function useDividerCustomShapeGallery({
         onCustomShapeChange({ aspectRatio, kind: "user", userImageId: imageId });
         onBlur?.();
       } catch {
-        setSelectError(t("dividerCustomShapeGallerySelectError"));
+        setSelectError("Could not use the selected image.");
       } finally {
         setIsSelecting(false);
       }
     },
-    [onBlur, onCustomShapeChange, t],
+    [onBlur, onCustomShapeChange],
   );
 
   const handleRemoveUserShape = useCallback(() => {

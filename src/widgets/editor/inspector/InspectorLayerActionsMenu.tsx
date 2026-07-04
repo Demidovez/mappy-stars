@@ -18,12 +18,10 @@ type InspectorLayerActionsMenuProps = {
   onOpenLayerRename: (payload: { draft: string; elementId: string }) => void;
   onRemoveLayer: (elementId: string) => void;
   onToggleLayerVisibility: (elementId: string) => void;
-  t: (key: string) => string;
 };
 
 export const InspectorLayerActionsMenu = ({
   element,
-  t,
   onDuplicateLayer,
   onRemoveLayer,
   onToggleLayerVisibility,
@@ -51,7 +49,7 @@ export const InspectorLayerActionsMenu = ({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          aria-label={t("layerActionsMenuAriaLabel")}
+          aria-label="Layer actions"
           className={INSPECTOR_LAYER_HEADER_ICON_BUTTON_CLASS}
           size="icon"
           type="button"
@@ -63,15 +61,15 @@ export const InspectorLayerActionsMenu = ({
       <DropdownMenuContent align="end" className={APP_DROPDOWN_CONTENT_CLASS} sideOffset={8}>
         <DropdownMenuItem className={APP_DROPDOWN_MENU_ITEM_CLASS} onSelect={handleDuplicate}>
           <Copy aria-hidden className="size-4" />
-          {t("duplicateLayer")}
+          Duplicate
         </DropdownMenuItem>
         <DropdownMenuItem className={APP_DROPDOWN_MENU_ITEM_CLASS} onSelect={handleRename}>
           <PencilLine aria-hidden className="size-4" />
-          {t("renameLayer")}
+          Rename
         </DropdownMenuItem>
         <DropdownMenuItem className={APP_DROPDOWN_MENU_ITEM_CLASS} onSelect={handleToggleVisibility}>
           {layerVisible ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
-          {layerVisible ? t("layerHideFromCanvas") : t("layerShowOnCanvas")}
+          {layerVisible ? "Hide" : "Show"}
         </DropdownMenuItem>
         <DropdownMenuItem
           className={APP_DROPDOWN_DESTRUCTIVE_MENU_ITEM_CLASS}
@@ -79,7 +77,7 @@ export const InspectorLayerActionsMenu = ({
           variant="destructive"
         >
           <Trash2 aria-hidden className="size-4" />
-          {t("delete")}
+          Delete
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

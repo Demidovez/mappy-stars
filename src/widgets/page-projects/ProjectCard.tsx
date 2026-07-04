@@ -6,7 +6,6 @@ import { useCallback, useMemo, useState } from "react";
 import { type ProjectSummary } from "@/shared/api";
 import { formatCoordinatesInline } from "@/shared/lib/format-coordinates";
 import { formatStarMapDisplayDate } from "@/shared/lib/format-star-map-display";
-import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import {
@@ -72,7 +71,6 @@ export const ProjectCard = ({
   deleteLabel,
   menuAriaLabel,
 }: ProjectCardProps) => {
-  const { locale } = useLocale();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
   const isMenuActive = dropdownOpen || contextMenuOpen;
@@ -82,8 +80,8 @@ export const ProjectCard = ({
       return null;
     }
 
-    return formatStarMapDisplayDate(project.starMapDate, locale);
-  }, [locale, project.starMapDate]);
+    return formatStarMapDisplayDate(project.starMapDate);
+  }, [project.starMapDate]);
 
   const starMapLocationLabel = useMemo(() => {
     if (project.starMapLat === null || project.starMapLon === null) {
@@ -94,8 +92,8 @@ export const ProjectCard = ({
   }, [project.starMapLat, project.starMapLon]);
 
   const lastSavedDateLabel = useMemo(
-    () => new Date(project.updatedAt).toLocaleDateString(locale === "ru" ? "ru-RU" : "en-US"),
-    [locale, project.updatedAt],
+    () => new Date(project.updatedAt).toLocaleDateString("en-US"),
+    [project.updatedAt],
   );
 
   const previewAspectRatio = useMemo(() => {

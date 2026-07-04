@@ -46,7 +46,6 @@ export interface ExportJobRow {
   format: string;
   id: string;
   mimeType: null | string;
-  payloadBase64: null | string;
   projectId: string;
   status: string;
   storageFileId: null | string;

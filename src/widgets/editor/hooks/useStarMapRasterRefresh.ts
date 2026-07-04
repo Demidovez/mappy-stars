@@ -85,5 +85,5 @@ export function useStarMapRasterRefresh({
     pendingStarMapRasterRefreshRef.current = true;
   }, [pendingStarMapRasterRefreshRef]);
 
-  return { onStarMapResize, onStarMapResizeGestureEnd };
+  return useMemo(() => ({ onStarMapResize, onStarMapResizeGestureEnd }), [onStarMapResize, onStarMapResizeGestureEnd]);
 }

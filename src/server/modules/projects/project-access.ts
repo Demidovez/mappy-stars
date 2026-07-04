@@ -1,6 +1,6 @@
 import { verifyGuestToken } from "@/server/auth/guest-token";
 import { ForbiddenError, NotFoundError } from "@/server/http/errors";
-import { API_ERROR } from "@/shared/lib/i18n/error-codes";
+import { API_ERROR } from "@/shared/lib/error-codes";
 
 import { loadGuestProject, loadOwnedProject } from "./project-repository";
 import { sortElements } from "./project-serializers";

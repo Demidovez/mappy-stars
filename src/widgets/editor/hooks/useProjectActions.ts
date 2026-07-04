@@ -1,4 +1,4 @@
-import { type RefObject, useCallback } from "react";
+import { type RefObject, useCallback, useMemo } from "react";
 import { toast } from "sonner";
 
 import { type EditorState } from "@/entities/project";
@@ -6,7 +6,6 @@ import { type AuthSession } from "@/entities/user/auth/auth-types";
 import { ApiRequestError, duplicateEditorProject } from "@/shared/api";
 import { resolveApiErrorMessage } from "@/shared/lib/api-errors";
 import { userHasPlusPlan } from "@/shared/lib/billing-tier";
-import { type Locale } from "@/shared/lib/i18n/dictionaries";
 import { isProjectQuotaExceededError } from "@/shared/lib/projects-limits";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 import { trackUmamiEvent } from "@/shared/lib/umami";
@@ -18,14 +17,14 @@ type EditorRouter = { push: (href: string) => void };
 
 type ProjectActionsParams = {
   flushSaveHolderRef: RefObject<{ fn: FlushSaveFn }>;
-  locale: Locale;
   router: EditorRouter;
   session: AuthSession | null;
   stateRef: RefObject<EditorState>;
   exportPoster: (projectId: string, format: "pdf" | "png") => Promise<void>;
   onInsufficientCredits: () => void;
   onProjectQuotaExceeded: () => void;
-  t: (key: string) => string;
+  /** Records a successful export so the same, unchanged state can be re-downloaded for free. */
+  onExportSucceeded?: (format: "pdf" | "png", projectRevision: string | undefined) => void;
 };
 
 /**
@@ -36,12 +35,11 @@ export function useProjectActions({
   stateRef,
   flushSaveHolderRef,
   session,
-  locale,
   router,
   exportPoster,
   onInsufficientCredits,
   onProjectQuotaExceeded,
-  t,
+  onExportSucceeded,
 }: ProjectActionsParams) {
   const { openAuthModal } = useAuthModal();
   const hasPlusPlan = userHasPlusPlan(session?.user.subscriptionTier);
@@ -58,7 +56,7 @@ export function useProjectActions({
         source = await flushSaveHolderRef.current.fn(source, true);
       }
 
-      const copyLabel = locale === "ru" ? `Копия: ${source.name}` : `Copy of ${source.name}`;
+      const copyLabel = `Copy of ${source.name}`;
       const duplicated = await duplicateEditorProject(source, copyLabel);
 
       trackUmamiEvent("project_duplicate", { source: "editor" });
@@ -73,11 +71,11 @@ export function useProjectActions({
         return;
       }
 
-      const msg = resolveApiErrorMessage(duplicateError, { locale, t }, "duplicateProjectFailed");
+      const msg = resolveApiErrorMessage(duplicateError, "Could not duplicate the project");
 
       toast.error(msg, { closeButton: true, duration: 8000 });
     }
-  }, [stateRef, flushSaveHolderRef, hasPlusPlan, locale, onProjectQuotaExceeded, router, session, t]);
+  }, [stateRef, flushSaveHolderRef, hasPlusPlan, onProjectQuotaExceeded, router, session]);
 
   const runExport = useCallback(
     async (format: "pdf" | "png") => {
@@ -89,6 +87,8 @@ export function useProjectActions({
         }
 
         await exportPoster(activeProject.id, format);
+        // The just-exported state can now be re-downloaded for free until the project changes.
+        onExportSucceeded?.(format, activeProject.updatedAt);
       } catch (exportError) {
         // 402 = not enough credits; prompt to buy instead of showing a raw error.
         if (exportError instanceof ApiRequestError && exportError.status === 402) {
@@ -98,14 +98,14 @@ export function useProjectActions({
           return;
         }
 
-        const msg = resolveApiErrorMessage(exportError, { locale, t }, "exportFailed");
+        // Always surface an export failure — it's a distinct action from saving, so a
+        // pending unsaved change (isDirty) must not swallow the "export failed" toast (M15).
+        const msg = resolveApiErrorMessage(exportError, "Export failed");
 
-        if (!stateRef.current.isDirty) {
-          toast.error(msg, { closeButton: true, duration: 8000 });
-        }
+        toast.error(msg, { closeButton: true, duration: 8000 });
       }
     },
-    [stateRef, flushSaveHolderRef, exportPoster, locale, onInsufficientCredits, t],
+    [stateRef, flushSaveHolderRef, exportPoster, onInsufficientCredits, onExportSucceeded],
   );
 
   const handleExport = useCallback(
@@ -132,5 +132,8 @@ export function useProjectActions({
     void handleExport("pdf");
   }, [handleExport]);
 
-  return { handleDuplicateProject, handleExportPng, handleExportPdf };
+  return useMemo(
+    () => ({ handleDuplicateProject, handleExportPng, handleExportPdf }),
+    [handleDuplicateProject, handleExportPng, handleExportPdf],
+  );
 }

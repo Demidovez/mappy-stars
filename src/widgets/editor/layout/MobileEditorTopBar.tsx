@@ -1,7 +1,6 @@
 "use client";
 
 import { type EditorProject } from "@/entities/project";
-import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Card } from "@/shared/ui";
 
@@ -34,16 +33,12 @@ export const MobileEditorTopBar = ({
   onProjectMetaPatched,
   onDuplicateProject,
 }: MobileEditorTopBarProps) => {
-  const { locale, t } = useLocale();
-
   const projectMeta = useProjectMetaActions({
     projectId: project.id,
     isAuthenticated,
-    locale,
     projectName: project.name,
     onProjectMetaPatched,
     onDuplicateProject,
-    t,
   });
 
   return (
@@ -66,7 +61,6 @@ export const MobileEditorTopBar = ({
               onOpenDeleteProjectSelect={projectMeta.handleOpenDeleteProjectSelect}
               onOpenRenameProjectSelect={projectMeta.handleOpenRenameProjectSelect}
               projectName={project.name}
-              t={t}
             />
           </div>
           <InspectorSaveIndicator saveFooterPending={saveFooterPending} />
@@ -89,7 +83,6 @@ export const MobileEditorTopBar = ({
         onSave={projectMeta.handleRenameProjectSaveClick}
         open={projectMeta.renameOpen}
         saving={projectMeta.renameSaving}
-        t={t}
       />
 
       <DeleteProjectDialog
@@ -99,7 +92,6 @@ export const MobileEditorTopBar = ({
         onOpenChange={projectMeta.handleDeleteProjectDialogOpenChange}
         open={projectMeta.deleteProjectDialogOpen}
         saving={projectMeta.deleteProjectSaving}
-        t={t}
       />
     </>
   );

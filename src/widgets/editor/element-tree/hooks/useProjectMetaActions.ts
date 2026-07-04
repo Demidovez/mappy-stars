@@ -3,16 +3,13 @@ import { useCallback, useState } from "react";
 
 import { deleteProject, updateProject } from "@/shared/api";
 import { resolveApiErrorMessage } from "@/shared/lib/api-errors";
-import { type Locale } from "@/shared/lib/i18n/dictionaries";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
 type ProjectMetaActionsParams = {
   isAuthenticated: boolean;
-  locale: Locale;
   projectId: string;
   projectName: string;
   onProjectMetaPatched: (patch: { name?: string; updatedAt?: string }) => void;
-  t: (key: string) => string;
   onDuplicateProject?: () => Promise<void>;
 };
 
@@ -23,11 +20,9 @@ type ProjectMetaActionsParams = {
 export function useProjectMetaActions({
   projectId,
   isAuthenticated,
-  locale,
   projectName,
   onProjectMetaPatched,
   onDuplicateProject,
-  t,
 }: ProjectMetaActionsParams) {
   const router = useRouter();
   const [renameOpen, setRenameOpen] = useState(false);
@@ -61,11 +56,11 @@ export function useProjectMetaActions({
       trackUmamiEvent("project_rename_save", { source: "editor" });
       setRenameOpen(false);
     } catch (err) {
-      setProjectDialogError(resolveApiErrorMessage(err, { locale, t }, "projectUpdateFailed"));
+      setProjectDialogError(resolveApiErrorMessage(err, "Could not update the project"));
     } finally {
       setRenameSaving(false);
     }
-  }, [renameName, isAuthenticated, locale, projectId, onProjectMetaPatched, t]);
+  }, [renameName, isAuthenticated, projectId, onProjectMetaPatched]);
 
   const handleDeleteProjectConfirm = useCallback(async () => {
     if (!isAuthenticated) {
@@ -81,11 +76,11 @@ export function useProjectMetaActions({
       setDeleteProjectDialogOpen(false);
       router.push("/projects");
     } catch (err) {
-      setDeleteProjectError(resolveApiErrorMessage(err, { locale, t }, "deleteProjectFailed"));
+      setDeleteProjectError(resolveApiErrorMessage(err, "Could not delete the project"));
     } finally {
       setDeleteProjectSaving(false);
     }
-  }, [isAuthenticated, locale, projectId, router, t]);
+  }, [isAuthenticated, projectId, router]);
 
   const handleDuplicateProjectSelect = useCallback(() => {
     if (!onDuplicateProject) {

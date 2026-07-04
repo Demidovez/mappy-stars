@@ -74,14 +74,14 @@ export function layerOuterFramePlacementStyle(
 
 export function resizeHandleLabelKey(elementType: EditorElement["type"]): string {
   if (elementType === "star-map") {
-    return "editorStarMapResizeHandleAria";
+    return "Resize star map (free width and height; hold ⌘ or Ctrl to lock aspect ratio)";
   }
 
   if (elementType === "image") {
-    return "editorImageResizeHandleAria";
+    return "Resize image (free width and height; hold ⌘ or Ctrl to lock aspect ratio)";
   }
 
-  return "editorDividerResizeHandleAria";
+  return "Resize divider (free width and height; hold ⌘ or Ctrl to lock aspect ratio)";
 }
 
 export function layerElementCursorClass(dragActive: boolean, element: EditorElement, spaceHeld: boolean): string {

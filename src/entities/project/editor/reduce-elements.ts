@@ -20,14 +20,7 @@ export function reduceAddElement(
 
   const nextElements = normalizeElementsOrder([
     ...config.elements,
-    createElement(
-      action.elementType,
-      config.elements.length,
-      action.locale,
-      config.background.color,
-      config.width,
-      config.height,
-    ),
+    createElement(action.elementType, config.elements.length, config.background.color, config.width, config.height),
   ]);
 
   const newId = nextElements.at(-1)?.id;
