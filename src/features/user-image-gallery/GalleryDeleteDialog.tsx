@@ -1,6 +1,5 @@
 import { useCallback } from "react";
 
-import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import {
   Dialog,
@@ -22,26 +21,34 @@ import {
 type GalleryDeleteDialogProps = {
   loading: boolean;
   open: boolean;
+  imageName?: string;
   onCancel: () => void;
   onConfirm: () => void;
   onOpenChange: (open: boolean) => void;
 };
 
-export const GalleryDeleteDialog = ({ open, loading, onOpenChange, onCancel, onConfirm }: GalleryDeleteDialogProps) => {
-  const { t } = useLocale();
-
+export const GalleryDeleteDialog = ({
+  open,
+  loading,
+  imageName,
+  onOpenChange,
+  onCancel,
+  onConfirm,
+}: GalleryDeleteDialogProps) => {
   const handleConfirm = useCallback(() => {
     trackUmamiEvent("gallery_image_delete");
     onConfirm();
   }, [onConfirm]);
 
+  const trimmedName = imageName?.trim();
+
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent className={APP_DIALOG_SHELL_CLASS} showCloseButton={false}>
         <DialogHeader className="gap-4 text-center sm:text-left">
-          <DialogTitle className={APP_DIALOG_TITLE_CLASS}>{t("imageGalleryDeleteConfirmTitle")}</DialogTitle>
+          <DialogTitle className={APP_DIALOG_TITLE_CLASS}>Delete image?</DialogTitle>
           <DialogDescription className={APP_DIALOG_DESCRIPTION_CLASS}>
-            {t("imageGalleryDeleteConfirmDescription")}
+            {trimmedName ? `“${trimmedName}” will be permanently deleted. ` : ""}This cannot be undone.
           </DialogDescription>
         </DialogHeader>
 
@@ -52,7 +59,7 @@ export const GalleryDeleteDialog = ({ open, loading, onOpenChange, onCancel, onC
             onClick={onCancel}
             type="button"
           >
-            {t("imageGalleryCancel")}
+            Cancel
           </button>
           <button
             aria-busy={loading || undefined}
@@ -61,7 +68,7 @@ export const GalleryDeleteDialog = ({ open, loading, onOpenChange, onCancel, onC
             onClick={handleConfirm}
             type="button"
           >
-            <PrimaryButtonContent loading={loading}>{t("imageGalleryDeleteConfirm")}</PrimaryButtonContent>
+            <PrimaryButtonContent loading={loading}>Delete</PrimaryButtonContent>
           </button>
         </DialogFooter>
       </DialogContent>

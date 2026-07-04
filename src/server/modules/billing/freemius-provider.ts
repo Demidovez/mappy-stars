@@ -2,7 +2,7 @@ import { getFreemiusConfig, isFreemiusSandbox } from "@/server/config/freemius";
 import { BadRequestError } from "@/server/http/errors";
 import { getFreemius } from "@/server/lib/freemius";
 import * as usersService from "@/server/modules/users/users-service";
-import { API_ERROR } from "@/shared/lib/i18n/error-codes";
+import { API_ERROR } from "@/shared/lib/error-codes";
 
 import type { CheckoutInput, CheckoutResult, PaymentProvider } from "./payment-provider";
 

@@ -2,7 +2,6 @@
 
 import { useCallback } from "react";
 
-import { useLocale } from "@/shared/lib/i18n";
 import { APP_DIALOG_CANCEL_BUTTON_CLASS } from "@/widgets/header/app-dialog-styles";
 
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./shadcn/dialog";
@@ -20,8 +19,6 @@ type SignOutConfirmDialogProps = {
 };
 
 export const SignOutConfirmDialog = ({ open, onOpenChange, onConfirm }: SignOutConfirmDialogProps) => {
-  const { t } = useLocale();
-
   const handleCancel = useCallback(() => {
     onOpenChange(false);
   }, [onOpenChange]);
@@ -36,19 +33,19 @@ export const SignOutConfirmDialog = ({ open, onOpenChange, onConfirm }: SignOutC
       <DialogContent className={dialogShellClass} showCloseButton={false}>
         <DialogHeader className="gap-4 text-center sm:text-left">
           <DialogTitle className="text-balance text-3xl font-bold leading-tight tracking-[0.5px] text-[#00373e] sm:text-4xl">
-            {t("signOutConfirmTitle")}
+            Sign out?
           </DialogTitle>
           <DialogDescription className="text-balance text-[17px] font-normal leading-snug tracking-[0.3px] text-[#00373e]/85">
-            {t("signOutConfirmDescription")}
+            You will need to sign in again to access your projects.
           </DialogDescription>
         </DialogHeader>
 
         <DialogFooter className="mx-auto flex w-full max-w-[420px] flex-col gap-3 sm:flex-row sm:justify-center">
           <button className={`${APP_DIALOG_CANCEL_BUTTON_CLASS} flex-1`} onClick={handleCancel} type="button">
-            {t("cancel")}
+            Cancel
           </button>
           <button className={`${signOutButtonClass} flex-1`} onClick={handleConfirm} type="button">
-            {t("signOut")}
+            Sign out
           </button>
         </DialogFooter>
       </DialogContent>

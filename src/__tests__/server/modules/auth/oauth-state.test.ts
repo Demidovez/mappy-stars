@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   createOAuthStateCookieValue,
@@ -56,6 +56,17 @@ describe("oauth-state", () => {
 
     // Signed with the dedicated secret; the API-key fallback must reject it.
     expect(parseOAuthStateCookieValue(cookieValue)).toBeNull();
+  });
+
+  it("throws in production when OAUTH_STATE_SECRET is unset (no API-key fallback)", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    delete process.env.OAUTH_STATE_SECRET;
+
+    try {
+      expect(() => createOAuthStateCookieValue({ intent: "login", returnTo: "/" })).toThrow(/OAUTH_STATE_SECRET/);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("rejects tampered oauth state cookie", () => {

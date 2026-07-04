@@ -16,5 +16,6 @@ export const POST = withErrorHandling(async (req: Request) => {
 
   await submitContact(dto);
 
-  return NextResponse.json({ ok: true as const });
+  // Consistent success envelope with the other action endpoints (M10).
+  return NextResponse.json({ success: true as const });
 });

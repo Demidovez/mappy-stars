@@ -1,5 +1,4 @@
 import { usePlusUpgradeDialog } from "@/shared/hooks/usePlusUpgradeDialog";
-import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import {
   Dialog,
@@ -25,8 +24,6 @@ type GalleryPlusUpgradeDialogProps = {
 };
 
 export const GalleryPlusUpgradeDialog = ({ open, onOpenChange }: GalleryPlusUpgradeDialogProps) => {
-  const { t } = useLocale();
-
   const {
     checkoutActive,
     checkoutInProgress,
@@ -50,9 +47,9 @@ export const GalleryPlusUpgradeDialog = ({ open, onOpenChange }: GalleryPlusUpgr
         showOverlay={false}
       >
         <DialogHeader className="gap-4 text-center sm:text-left">
-          <DialogTitle className={APP_DIALOG_TITLE_CLASS}>{t("imageGalleryPlusTitle")}</DialogTitle>
+          <DialogTitle className={APP_DIALOG_TITLE_CLASS}>Upgrade to Plus</DialogTitle>
           <DialogDescription className={APP_DIALOG_DESCRIPTION_CLASS}>
-            {t("imageGalleryPlusDescription")}
+            Free plan includes up to 10 images (10 MB each). Get Plus for up to 1,000 images and 300 MB per file.
           </DialogDescription>
         </DialogHeader>
 
@@ -63,7 +60,7 @@ export const GalleryPlusUpgradeDialog = ({ open, onOpenChange }: GalleryPlusUpgr
             onClick={handleClose}
             type="button"
           >
-            {t("imageGalleryCancel")}
+            Cancel
           </button>
           <button
             aria-busy={checkoutInProgress || undefined}
@@ -72,7 +69,7 @@ export const GalleryPlusUpgradeDialog = ({ open, onOpenChange }: GalleryPlusUpgr
             onClick={handleUpgradeClick}
             type="button"
           >
-            <PrimaryButtonContent loading={checkoutInProgress}>{t("imageGalleryPlusCta")}</PrimaryButtonContent>
+            <PrimaryButtonContent loading={checkoutInProgress}>Get Plus Plan</PrimaryButtonContent>
           </button>
         </DialogFooter>
       </DialogContent>

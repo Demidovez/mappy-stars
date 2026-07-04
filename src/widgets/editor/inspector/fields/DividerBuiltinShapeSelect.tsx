@@ -8,8 +8,7 @@ import {
   type DividerBuiltinShapeId,
   findDividerBuiltinShape,
 } from "@/shared/lib/divider-shapes/catalog";
-import { filterDividerBuiltinShapesByLabel } from "@/shared/lib/divider-shapes/filter-builtin-shapes";
-import { useLocale } from "@/shared/lib/i18n";
+import { DIVIDER_BUILTIN_SHAPE_LABEL_BY_ID } from "@/shared/lib/divider-shapes/divider-builtin-shape-labels";
 import { cn } from "@/shared/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Input } from "@/shared/ui";
 
@@ -58,7 +57,7 @@ const DividerBuiltinShapePreviewFrame = ({
       {previewMarkup ? (
         <span
           aria-hidden
-          className="block size-full [&_svg]:block [&_svg]:size-full"
+          className="block size-full [&_svg]:block [&_svg]:size-full dark:[&_svg]:invert"
           dangerouslySetInnerHTML={{ __html: previewMarkup }}
         />
       ) : (
@@ -97,7 +96,7 @@ const DividerBuiltinShapeOption = ({
       aria-pressed={isSelected}
       className={cn(
         "flex w-full flex-col gap-1.5 rounded-xl border bg-muted/20 p-1.5 text-left transition-colors",
-        isSelected ? "border-2 border-[#00373e]" : "border-border hover:border-primary/40",
+        isSelected ? "border-2 border-[#00373e] dark:border-white" : "border-border hover:border-primary/40",
       )}
       onClick={handleSelect}
       type="button"
@@ -126,7 +125,6 @@ export const DividerBuiltinShapeSelect = ({
   onSelect,
   selectedBuiltinId,
 }: DividerBuiltinShapeSelectProps) => {
-  const { t } = useLocale();
   const dropdownId = useId();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
@@ -134,15 +132,22 @@ export const DividerBuiltinShapeSelect = ({
   const selectedShape = selectedBuiltinId ? findDividerBuiltinShape(selectedBuiltinId) : null;
 
   const triggerLabel = hasUserShape
-    ? t("dividerCustomShapeGallerySelected")
-    : selectedShape
-      ? t(selectedShape.labelKey)
-      : t("dividerCustomShape");
+    ? "Custom SVG selected"
+    : selectedBuiltinId
+      ? DIVIDER_BUILTIN_SHAPE_LABEL_BY_ID[selectedBuiltinId]
+      : "Shape";
 
-  const filteredShapes = useMemo(
-    () => filterDividerBuiltinShapesByLabel(DIVIDER_BUILTIN_SHAPES, query, (shape) => t(shape.labelKey)),
-    [query, t],
-  );
+  const filteredShapes = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
+
+    if (!normalizedQuery) {
+      return [...DIVIDER_BUILTIN_SHAPES];
+    }
+
+    return DIVIDER_BUILTIN_SHAPES.filter((shape) =>
+      DIVIDER_BUILTIN_SHAPE_LABEL_BY_ID[shape.id].toLowerCase().includes(normalizedQuery),
+    );
+  }, [query]);
 
   const handleOpenChange = useCallback(
     (nextOpen: boolean) => {
@@ -219,7 +224,7 @@ export const DividerBuiltinShapeSelect = ({
             className="border-0 bg-transparent pl-8 shadow-none focus-visible:border-0 focus-visible:ring-0"
             onChange={handleSearchChange}
             onKeyDown={handleSearchKeyDown}
-            placeholder={t("dividerShapeSearch")}
+            placeholder="Search shapes…"
             ref={searchInputRef}
             value={query}
           />
@@ -238,12 +243,12 @@ export const DividerBuiltinShapeSelect = ({
                   fileName={shape.fileName}
                   isSelected={!hasUserShape && selectedBuiltinId === shape.id}
                   key={shape.id}
-                  label={t(shape.labelKey)}
+                  label={DIVIDER_BUILTIN_SHAPE_LABEL_BY_ID[shape.id]}
                   onSelect={handleSelect}
                 />
               ))
             ) : (
-              <p className="px-1 py-2 text-center text-xs text-muted-foreground">{t("dividerShapeSearchEmpty")}</p>
+              <p className="px-1 py-2 text-center text-xs text-muted-foreground">No shapes found</p>
             )}
           </div>
         </EditorSimpleBarScroll>

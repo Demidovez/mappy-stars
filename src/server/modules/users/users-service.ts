@@ -3,7 +3,7 @@ import * as usersRepo from "@/server/db/repositories/users";
 import { ConflictError } from "@/server/http/errors";
 import { FREE_SIGNUP_CREDITS } from "@/server/modules/billing/credits-config";
 import { resolveAvatarUrlFromGoogle } from "@/shared/lib/avatar-url";
-import { API_ERROR } from "@/shared/lib/i18n/error-codes";
+import { API_ERROR } from "@/shared/lib/error-codes";
 import { pickRandomAvatarColor } from "@/shared/lib/user-avatar";
 
 import { normalizeEmail } from "./normalize-email";

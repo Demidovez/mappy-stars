@@ -2,28 +2,23 @@ import { Coins } from "lucide-react";
 
 import { type TopupPricingOption } from "@/shared/api";
 import { applyTemplate, formatUsdPrice } from "@/shared/lib/format-marketing-pricing";
-import { type LocaleContextValue } from "@/shared/lib/i18n/locale-context-value";
 
 import { tierButtonClass, tierIconWrapClass } from "./buy-credits-modal-constants";
 import { type TopupPackSavings } from "./buy-credits-topup-pricing";
 
 type BuyCreditsTierListProps = {
   checkoutInProgress: boolean;
-  locale: LocaleContextValue["locale"];
   packSavings: Array<null | TopupPackSavings>;
   selectedTierIndex: number;
-  t: LocaleContextValue["t"];
   topupOptions: TopupPricingOption[];
   onTierSelect: (event: React.MouseEvent<HTMLButtonElement>) => void;
 };
 
 export const BuyCreditsTierList = ({
   checkoutInProgress,
-  locale,
   onTierSelect,
   packSavings,
   selectedTierIndex,
-  t,
   topupOptions,
 }: BuyCreditsTierListProps) => {
   return (
@@ -54,7 +49,7 @@ export const BuyCreditsTierList = ({
             </span>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="text-[20px] font-semibold tabular-nums tracking-[0.3px]">
-                {option.credits.toLocaleString(locale === "ru" ? "ru-RU" : "en-US")} {t("credits")}
+                {option.credits.toLocaleString("en-US")} credits
               </span>
               <span className={`text-[15px] tracking-[0.3px] ${isSelected ? "text-white/80" : "text-[#00373e]/70"}`}>
                 {formatUsdPrice(option.priceUsd)}
@@ -66,7 +61,7 @@ export const BuyCreditsTierList = ({
                   isSelected ? "bg-white/15 text-white" : "bg-[#00373e]/7 text-[#00373e]/80"
                 }`}
               >
-                {applyTemplate(t("buyCreditsPackSavings"), { percent: String(savings.percent) })}
+                {applyTemplate("Save {{percent}}%", { percent: String(savings.percent) })}
               </span>
             ) : null}
           </button>

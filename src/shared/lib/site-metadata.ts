@@ -2,15 +2,37 @@ import { DEFAULT_CREDITS_PRICING } from "@/shared/lib/credits-pricing-default";
 import { EXPORT_BASE_CREDIT_COST } from "@/shared/lib/export-credit-pricing";
 import { estimatePosterDownloads, formatUsdPrice } from "@/shared/lib/format-marketing-pricing";
 import { HOME_FAQ_ITEMS } from "@/shared/lib/home-faq";
-import { dictionaries, type Locale, type TranslationKey } from "@/shared/lib/i18n/dictionaries";
-import { metadataKeywords as enMetadataKeywords } from "@/shared/lib/i18n/dictionaries/en/seo";
-import { metadataKeywords as ruMetadataKeywords } from "@/shared/lib/i18n/dictionaries/ru/seo";
 import { OG_IMAGE_SIZE } from "@/shared/lib/og/og-image-constants";
 
 import type { Metadata } from "next";
 
 export const SITE_NAME = "Mappy Stars";
 export const DEFAULT_SITE_URL = "https://mappy-stars.shoomit.com";
+
+const METADATA_KEYWORDS = [
+  "star map",
+  "custom star map",
+  "personalized star map",
+  "personalized poster",
+  "star map poster",
+  "star map generator",
+  "create star map",
+  "night sky poster",
+  "custom night sky",
+  "personalized night sky",
+  "star chart",
+  "constellation map",
+  "printable star map",
+  "wedding star map",
+  "anniversary star map",
+  "birthday star map",
+  "birth star map",
+  "the night we met",
+  "stars on my birthday",
+  "stars on our wedding day",
+  "custom celestial map",
+  "Mappy Stars",
+] as const;
 
 export function formatPageTitle(pageTitle: string): string {
   const trimmed = pageTitle.trim();
@@ -20,16 +42,6 @@ export function formatPageTitle(pageTitle: string): string {
   }
 
   return `${trimmed} | ${SITE_NAME}`;
-}
-
-function dictionaryText(locale: Locale, key: TranslationKey): string {
-  const text = dictionaries[locale][key];
-
-  if (text === undefined) {
-    return key;
-  }
-
-  return text;
 }
 
 export function getSiteUrl(): string {
@@ -50,8 +62,8 @@ function buildDefaultOgImageUrl(): string {
   return absoluteUrl("/opengraph-image/default");
 }
 
-function buildDefaultOgImageMetadata(locale: Locale) {
-  const alt = dictionaryText(locale, "homeAboutIllustrationAlt");
+function buildDefaultOgImageMetadata() {
+  const alt = "Illustration of a smiling person under a star map, remembering a happy moment with a loved one";
 
   return {
     url: buildDefaultOgImageUrl(),
@@ -64,7 +76,6 @@ function buildDefaultOgImageMetadata(locale: Locale) {
 
 type BuildSocialMetadataInput = {
   description: string;
-  locale: Locale;
   title: string;
   noIndex?: boolean;
   path?: string;
@@ -73,8 +84,8 @@ type BuildSocialMetadataInput = {
 export function buildSocialMetadata(input: BuildSocialMetadataInput): Metadata {
   const canonicalPath = input.path ?? "/";
   const canonicalUrl = absoluteUrl(canonicalPath);
-  const keywords: readonly string[] = input.locale === "ru" ? ruMetadataKeywords : enMetadataKeywords;
-  const ogImage = buildDefaultOgImageMetadata(input.locale);
+  const keywords: readonly string[] = METADATA_KEYWORDS;
+  const ogImage = buildDefaultOgImageMetadata();
 
   return {
     title: input.title,
@@ -116,8 +127,8 @@ export function buildSocialMetadata(input: BuildSocialMetadataInput): Metadata {
       title: input.title,
       description: input.description,
       url: canonicalUrl,
-      locale: input.locale === "ru" ? "ru_RU" : "en_US",
-      alternateLocale: input.locale === "ru" ? ["en_US"] : ["ru_RU"],
+      locale: "en_US",
+      alternateLocale: [],
       images: [ogImage],
     },
     twitter: {
@@ -137,14 +148,14 @@ export function buildSocialMetadata(input: BuildSocialMetadataInput): Metadata {
   };
 }
 
-export function buildRootMetadata(locale: Locale): Metadata {
-  const title = dictionaryText(locale, "homePageTitle");
+export function buildRootMetadata(): Metadata {
+  const title = "Mappy Stars - Your date. Your stars. Your story";
 
   return {
     ...buildSocialMetadata({
-      locale,
       title,
-      description: dictionaryText(locale, "homeMetaDescription"),
+      description:
+        "Create a star map for your date and place. Design in the editor, export print-ready PNG or PDF — weddings and gifts.",
       path: "/",
     }),
     title: {
@@ -154,30 +165,35 @@ export function buildRootMetadata(locale: Locale): Metadata {
   };
 }
 
-export function buildPrivacyMetadata(locale: Locale): Metadata {
+export function buildPrivacyMetadata(): Metadata {
   return buildSocialMetadata({
-    locale,
-    title: dictionaryText(locale, "privacyPageTitle"),
-    description: dictionaryText(locale, "privacyS1Body").slice(0, 160),
+    title: "Privacy policy",
+    description:
+      "This policy describes how Mappy Stars (“we”, “us”) handles personal information when you use our website and online poster editor (the “Service”). It applies to visitors, registered users, and guest sessions unless we say otherwise.".slice(
+        0,
+        160,
+      ),
     path: "/privacy",
   });
 }
 
-export function buildTermsMetadata(locale: Locale): Metadata {
+export function buildTermsMetadata(): Metadata {
   return buildSocialMetadata({
-    locale,
-    title: dictionaryText(locale, "termsPageTitle"),
-    description: dictionaryText(locale, "termsS1Body").slice(0, 160),
+    title: "Terms of use",
+    description:
+      "By accessing or using Mappy Stars (the “Service”), you agree to these Terms of use. If you do not agree, do not use the Service. We may update these terms from time to time; the “Effective” date above will change when we do.".slice(
+        0,
+        160,
+      ),
     path: "/terms",
   });
 }
 
-export function buildNoIndexMetadata(locale: Locale, title: string, description: string, path: string): Metadata {
+export function buildNoIndexMetadata(title: string, description: string, path: string): Metadata {
   const brandedTitle = formatPageTitle(title);
 
   return {
     ...buildSocialMetadata({
-      locale,
       title: brandedTitle,
       description,
       noIndex: true,
@@ -189,31 +205,23 @@ export function buildNoIndexMetadata(locale: Locale, title: string, description:
   };
 }
 
-export function buildNotFoundMetadata(locale: Locale): Metadata {
+export function buildNotFoundMetadata(): Metadata {
   return buildNoIndexMetadata(
-    locale,
-    dictionaryText(locale, "notFoundPageTitle"),
-    dictionaryText(locale, "notFoundPageDescription"),
+    "Page not found",
+    "The page you are looking for does not exist or has been moved.",
     "/404",
   );
 }
 
-/** @deprecated Use resolveRequestMetadataLocale from site-metadata.server or resolveMetadataLocale. */
-export function resolveRequestLocale(
-  cookieValue: string | undefined,
-  parseLocale: (value: string | undefined) => Locale | null,
-): Locale {
-  return parseLocale(cookieValue) ?? "en";
-}
-
-export function buildWebSiteJsonLdSchema(locale: Locale) {
+export function buildWebSiteJsonLdSchema() {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: SITE_NAME,
     url: getSiteUrl(),
-    description: dictionaryText(locale, "homeMetaDescription"),
-    inLanguage: locale === "ru" ? "ru-RU" : "en-US",
+    description:
+      "Create a star map for your date and place. Design in the editor, export print-ready PNG or PDF — weddings and gifts.",
+    inLanguage: "en-US",
     publisher: {
       "@type": "Organization",
       name: SITE_NAME,
@@ -226,23 +234,23 @@ export function buildWebSiteJsonLdSchema(locale: Locale) {
   };
 }
 
-export function buildFaqJsonLdSchema(locale: Locale) {
+export function buildFaqJsonLdSchema() {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
     mainEntity: HOME_FAQ_ITEMS.map(([questionKey, answerKey]) => ({
       "@type": "Question",
-      name: dictionaryText(locale, questionKey),
+      name: questionKey,
       acceptedAnswer: {
         "@type": "Answer",
-        text: dictionaryText(locale, answerKey),
+        text: answerKey,
       },
     })),
   };
 }
 
-function buildPricingOfferDescription(locale: Locale, credits: number, downloads: number, extra?: string): string {
-  const creditsLabel = credits.toLocaleString(locale === "ru" ? "ru-RU" : "en-US");
+function buildPricingOfferDescription(credits: number, downloads: number, extra?: string): string {
+  const creditsLabel = credits.toLocaleString("en-US");
   const base = `${creditsLabel} credits (~${downloads} A4/A5 PNG exports)`;
 
   if (!extra) {
@@ -252,7 +260,7 @@ function buildPricingOfferDescription(locale: Locale, credits: number, downloads
   return `${base}. ${extra}`;
 }
 
-export function buildSoftwareApplicationJsonLdSchema(locale: Locale) {
+export function buildSoftwareApplicationJsonLdSchema() {
   const pricing = DEFAULT_CREDITS_PRICING;
   const freeDownloads = estimatePosterDownloads(pricing.freeSignupCredits, EXPORT_BASE_CREDIT_COST);
   const plusDownloads = estimatePosterDownloads(pricing.plusCredits, EXPORT_BASE_CREDIT_COST);
@@ -266,70 +274,36 @@ export function buildSoftwareApplicationJsonLdSchema(locale: Locale) {
     applicationCategory: "DesignApplication",
     operatingSystem: "Web",
     url: getSiteUrl(),
-    description: dictionaryText(locale, "homeMetaDescription"),
-    inLanguage: locale === "ru" ? "ru-RU" : "en-US",
+    description:
+      "Create a star map for your date and place. Design in the editor, export print-ready PNG or PDF — weddings and gifts.",
+    inLanguage: "en-US",
     offers: [
       {
         "@type": "Offer",
-        name: dictionaryText(locale, "homeSvcFreeTitle"),
+        name: "Free Plan",
         price: "0",
         priceCurrency: "USD",
-        description: buildPricingOfferDescription(locale, pricing.freeSignupCredits, freeDownloads),
+        description: buildPricingOfferDescription(pricing.freeSignupCredits, freeDownloads),
       },
       {
         "@type": "Offer",
-        name: dictionaryText(locale, "homeSvcPlusTitle"),
+        name: "Plus Plan",
         price: String(pricing.plusPriceUsd),
         priceCurrency: "USD",
-        description: buildPricingOfferDescription(
-          locale,
-          pricing.plusCredits,
-          plusDownloads,
-          dictionaryText(locale, "homeSvcPlusBadge"),
-        ),
+        description: buildPricingOfferDescription(pricing.plusCredits, plusDownloads, "one-time"),
       },
       {
         "@type": "Offer",
         name: "Credit top-up",
         price: String(pricing.topupOptions[0]?.priceUsd ?? pricing.topupUnitPriceUsd),
         priceCurrency: "USD",
-        description: `${topupPrice} for ${topupCredits.toLocaleString(locale === "ru" ? "ru-RU" : "en-US")} credits`,
+        description: `${topupPrice} for ${topupCredits.toLocaleString("en-US")} credits`,
       },
     ],
     featureList: [
-      dictionaryText(locale, "homeAboutTitle"),
-      dictionaryText(locale, "homeCommunityTitleEmphasis") + dictionaryText(locale, "homeCommunityTitleAfter"),
-      dictionaryText(locale, "homeSvcCoachingP1"),
-    ],
-  };
-}
-
-export function buildHowToJsonLdSchema(locale: Locale) {
-  return {
-    "@context": "https://schema.org",
-    "@type": "HowTo",
-    name: dictionaryText(locale, "homeAboutTitle"),
-    description: dictionaryText(locale, "homeAboutBodyBefore") + dictionaryText(locale, "homeAboutBodyEmphasis"),
-    step: [
-      {
-        "@type": "HowToStep",
-        position: 1,
-        name: dictionaryText(locale, "homeAboutEyebrow"),
-        text: dictionaryText(locale, "homeSvcCoachingP1"),
-      },
-      {
-        "@type": "HowToStep",
-        position: 2,
-        name:
-          dictionaryText(locale, "homeSvcCoachingTitleBefore") + dictionaryText(locale, "homeSvcCoachingTitleEmphasis"),
-        text: dictionaryText(locale, "homeSvcCoachingP2"),
-      },
-      {
-        "@type": "HowToStep",
-        position: 3,
-        name: dictionaryText(locale, "homeCommunityTitleEmphasis"),
-        text: dictionaryText(locale, "homeCommunityBody"),
-      },
+      "Create your star map in a minute",
+      "Export" + " in high resolution",
+      "An online editor for star map posters: enter the date, time, and place — and see the stars exactly as they were at your special moment.",
     ],
   };
 }

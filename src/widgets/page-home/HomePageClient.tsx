@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
@@ -10,15 +11,14 @@ import { usePlusCheckout } from "@/shared/hooks/usePlusCheckout";
 import { resolveApiErrorDescription, resolveApiErrorMessage } from "@/shared/lib/api-errors";
 import { userHasPlusPlan } from "@/shared/lib/billing-tier";
 import { writeGuestProjectToken } from "@/shared/lib/guest-project-token";
-import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
 import { useSyncProjectsBackToEditorNavigation } from "@/shared/lib/projects-back-to-editor.hooks";
 import { isProjectQuotaExceededError } from "@/shared/lib/projects-limits";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import { SectionViewTracker } from "@/shared/ui/SectionViewTracker";
+import { SkipToContent } from "@/shared/ui/SkipToContent";
 import { useAuthModal } from "@/widgets/auth-modal";
-import { BuyCreditsModal } from "@/widgets/editor/ui/BuyCreditsModal";
 import { MARKETING_HEADER_SCROLL_PT } from "@/widgets/header/marketing-layout";
 import { MARKETING_LIGHT_CLASS } from "@/widgets/header/marketing-light-class";
 import { CREAM } from "@/widgets/page-home/constants";
@@ -37,8 +37,14 @@ import { PlusPlanAlreadyActiveDialog } from "@/widgets/page-home/ui/PlusPlanAlre
 import { ResourceExampleLightbox } from "@/widgets/page-home/ui/ResourceExampleLightbox";
 import { ProjectsPlusUpgradeDialog } from "@/widgets/page-projects/ProjectsPlusUpgradeDialog";
 
+// Only Plus users can open this, and only on click — code-split it (and its topup pricing
+// logic) out of the initial landing chunk.
+const BuyCreditsModal = dynamic(
+  () => import("@/widgets/editor/ui/BuyCreditsModal").then((m) => ({ default: m.BuyCreditsModal })),
+  { ssr: false },
+);
+
 export const HomePageClient = () => {
-  const { locale, t } = useLocale();
   const router = useRouter();
 
   useSyncProjectsBackToEditorNavigation();
@@ -110,13 +116,13 @@ export const HomePageClient = () => {
         return;
       }
 
-      toast.error(resolveApiErrorMessage(err, { locale, t }, "createProjectFailed"), {
-        description: resolveApiErrorDescription(err, { locale, t }, "createProjectFailed"),
+      toast.error(resolveApiErrorMessage(err, "Could not create the project"), {
+        description: resolveApiErrorDescription(err, "Could not create the project"),
       });
     } finally {
       setIsHeroCreatePending(false);
     }
-  }, [hasPlusPlan, locale, router, session, t]);
+  }, [hasPlusPlan, router, session]);
 
   const handleCreateProjectClick = useCallback(
     (source: string) => {
@@ -177,9 +183,13 @@ export const HomePageClient = () => {
       data-marketing-light-page=""
       style={{ backgroundColor: CREAM }}
     >
+      <SkipToContent />
       <SiteHeader />
 
-      <main className="mx-auto max-w-[1240px] space-y-20 px-4 pb-[max(30px,env(safe-area-inset-bottom))] pt-4 sm:px-6 lg:space-y-28 lg:px-8">
+      <main
+        className="mx-auto max-w-[1240px] space-y-20 px-4 pb-[max(30px,env(safe-area-inset-bottom))] pt-4 sm:px-6 lg:space-y-28 lg:px-8"
+        id="main-content"
+      >
         <SectionViewTracker section="hero">
           <HeroSection createPending={isHeroCreatePending} onCreateProject={onCreateFromHero} />
         </SectionViewTracker>
@@ -213,15 +223,11 @@ export const HomePageClient = () => {
         <SiteFooter createPending={isHeroCreatePending} onCreateProject={onCreateFromFooter} />
 
         <p className="text-center text-lg text-[#b8b8b8]">
-          {t("homeCopyright").replace("{{year}}", String(new Date().getFullYear()))}
+          {"© {{year}} Mappy Stars. All rights reserved.".replace("{{year}}", String(new Date().getFullYear()))}
         </p>
       </main>
 
-      <ResourceExampleLightbox
-        closeLabel={t("homeAriaCloseLightbox")}
-        onClose={closeResourceLightbox}
-        src={resourceLightboxSrc}
-      />
+      <ResourceExampleLightbox closeLabel="Close" onClose={closeResourceLightbox} src={resourceLightboxSrc} />
 
       <PlusPlanAlreadyActiveDialog
         onBuyCredits={handleOpenBuyCredits}

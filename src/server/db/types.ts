@@ -40,13 +40,19 @@ export interface UserImageRow {
 }
 
 export interface ExportJobRow {
+  /**
+   * Fingerprint of the project state this artifact was rendered from
+   * ({@link computeProjectContentSignature}). The export cache reuses a completed
+   * job whose signature matches the current project, so a non-visual save no
+   * longer forces a paid re-export. Null on jobs created before this field existed.
+   */
+  contentSignature: null | string;
   createdAt: Date;
   errorMessage: null | string;
   fileName: null | string;
   format: string;
   id: string;
   mimeType: null | string;
-  payloadBase64: null | string;
   projectId: string;
   status: string;
   storageFileId: null | string;

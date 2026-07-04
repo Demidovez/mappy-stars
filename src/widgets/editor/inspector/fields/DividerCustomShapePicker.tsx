@@ -5,7 +5,6 @@ import { useCallback } from "react";
 import { UserImageGalleryDialog } from "@/features/user-image-gallery";
 import { type DividerBuiltinShapeId, isDividerBuiltinShapeId } from "@/shared/lib/divider-shapes/catalog";
 import { coerceDividerCustomShape, type DividerCustomShapeSource } from "@/shared/lib/divider-shapes/custom-shape";
-import { useLocale } from "@/shared/lib/i18n";
 import { compactPrimaryButtonClass, PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
 
 import { Field } from "../ui/Field";
@@ -32,7 +31,6 @@ export const DividerCustomShapePicker = ({
   onCustomShapeChange,
   user,
 }: DividerCustomShapePickerProps) => {
-  const { t } = useLocale();
   const resolvedCustomShape = coerceDividerCustomShape(customShape);
   const canFetch = Boolean(user);
 
@@ -67,7 +65,7 @@ export const DividerCustomShapePicker = ({
   const userImageId = hasUserShape ? resolvedCustomShape.userImageId : null;
 
   return (
-    <Field label={t("dividerCustomShape")}>
+    <Field label="Shape">
       <div className="flex flex-col gap-3 pb-2">
         <DividerBuiltinShapeSelect
           hasUserShape={hasUserShape}
@@ -78,7 +76,7 @@ export const DividerCustomShapePicker = ({
 
         <div aria-hidden className="flex items-center gap-3 text-xs text-muted-foreground">
           <span className="h-px flex-1 bg-border" />
-          <span>{t("dividerCustomShapeOrSeparator")}</span>
+          <span>or</span>
           <span className="h-px flex-1 bg-border" />
         </div>
 
@@ -87,7 +85,7 @@ export const DividerCustomShapePicker = ({
             <UserImageInspectorSwatch
               canFetch={canFetch}
               onOpenGallery={handleOpenGallery}
-              openGalleryAriaLabel={t("dividerCustomShapeSwatchOpenGalleryAria")}
+              openGalleryAriaLabel="Open gallery to choose a divider shape"
               userImageId={userImageId}
             />
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
@@ -99,23 +97,22 @@ export const DividerCustomShapePicker = ({
                   onClick={handleOpenGallery}
                   type="button"
                 >
-                  {t("dividerCustomShapeChooseFromGallery")}
+                  Choose from gallery
                 </PrimaryButton>
               ) : null}
               {hasUserShape && userImageId ? (
                 <UserImageInspectorNameBar
                   canFetch={canFetch}
-                  fallbackNameKey="dividerCustomShapeGalleryNameFallback"
+                  fallbackNameKey="SVG shape"
                   imageId={userImageId}
-                  loadingLabelKey="dividerCustomShapeGalleryNameLoading"
+                  loadingLabelKey="Loading..."
                   onRemove={handleRemoveUserShape}
-                  removeAriaKey="dividerCustomShapeGalleryRemoveAria"
-                  t={t}
+                  removeAriaKey="Remove custom shape"
                 />
               ) : null}
             </div>
           </div>
-          {!user ? <p className="text-xs text-muted-foreground">{t("dividerCustomShapeGalleryAuthRequired")}</p> : null}
+          {!user ? <p className="text-xs text-muted-foreground">Sign in to choose a shape from your gallery.</p> : null}
           {selectError ? <p className="text-xs text-destructive">{selectError}</p> : null}
         </div>
 

@@ -60,15 +60,17 @@ Seven tables exist in each database:
 
 ### `users`
 
-| Column (camelCase)        | Type     | Notes                          |
-| ------------------------- | -------- | ------------------------------ |
-| `$id`                     | string   | same as Appwrite Account `$id` |
-| `email`                   | string   | unique per database            |
-| `displayName`             | string   | optional                       |
-| `subscriptionTier`        | enum     | `FREE` / `PLUS`                |
-| `credits`                 | integer  |                                |
-| `promoCodeActivatedAt`    | datetime | optional                       |
-| `createdAt` / `updatedAt` | datetime |                                |
+| Column (camelCase)        | Type     | Notes                                        |
+| ------------------------- | -------- | -------------------------------------------- |
+| `$id`                     | string   | same as Appwrite Account `$id`               |
+| `email`                   | string   | unique per database                          |
+| `displayName`             | string   | optional                                     |
+| `avatarUrl`               | string   | optional; Google profile photo or custom URL |
+| `avatarColor`             | string   | optional; fallback avatar tint               |
+| `subscriptionTier`        | enum     | `FREE` / `PLUS`                              |
+| `credits`                 | integer  |                                              |
+| `promoCodeActivatedAt`    | datetime | optional                                     |
+| `createdAt` / `updatedAt` | datetime |                                              |
 
 ### `projects`
 
@@ -114,7 +116,19 @@ in `src/server/modules/editor/project-config.ts`.
 
 ### `export_jobs`
 
-`payloadBase64` holds the rendered file when `status` is `completed`.
+| Column (camelCase)        | Type     | Notes                                   |
+| ------------------------- | -------- | --------------------------------------- |
+| `userId`                  | string   | owner                                   |
+| `projectId`               | string   | source project                          |
+| `format`                  | string   | `png` or `pdf`                          |
+| `status`                  | string   | `processing`, `completed`, or `failed`  |
+| `fileName`                | string   | set when completed                      |
+| `mimeType`                | string   | set when completed                      |
+| `storageFileId`           | string   | Appwrite Storage file id when completed |
+| `errorMessage`            | string   | set when failed                         |
+| `createdAt` / `updatedAt` | datetime |                                         |
+
+Rendered files are stored in the **export artifacts** Appwrite Storage bucket (`storageFileId`), not in the row body. A completed export for an unchanged project can be re-downloaded for free (see `05-export.md`).
 
 ## Resetting dev data
 

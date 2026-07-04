@@ -1,6 +1,5 @@
 import { useCallback } from "react";
 
-import { useLocale } from "@/shared/lib/i18n";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
 import { CmBackedPosterPxInput, ColorInput } from "@/shared/ui";
 
@@ -17,7 +16,6 @@ type CanvasFrameFieldsMultiProps = {
 };
 
 export const CanvasFrameFieldsMulti = ({ elements, onConfigChange }: CanvasFrameFieldsMultiProps) => {
-  const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
 
   const patchAll = useCallback(
@@ -94,7 +92,7 @@ export const CanvasFrameFieldsMulti = ({ elements, onConfigChange }: CanvasFrame
 
   return (
     <div className="flex flex-col gap-3">
-      <Field label={t("frameColor")}>
+      <Field label="Frame color">
         <ColorInput
           {...colorPickerSessionProps}
           onChange={handleColorChange}
@@ -102,27 +100,27 @@ export const CanvasFrameFieldsMulti = ({ elements, onConfigChange }: CanvasFrame
         />
       </Field>
 
-      <Field label={t("frameStrokeWidth")}>
+      <Field label="Stroke width (cm)">
         <CmBackedPosterPxInput
-          mixedPlaceholder={strokeU === null ? t("inspectorMixedValues") : undefined}
+          mixedPlaceholder={strokeU === null ? "Various" : undefined}
           onKeyDown={handleStrokeWidthKeyDown}
           onPxChange={handleStrokeWidthPxChange}
           px={strokeU}
         />
       </Field>
 
-      <Field label={t("frameInset")}>
+      <Field label="Inset from edge (cm)">
         <CmBackedPosterPxInput
-          mixedPlaceholder={insetU === null ? t("inspectorMixedValues") : undefined}
+          mixedPlaceholder={insetU === null ? "Various" : undefined}
           onKeyDown={handleInsetKeyDown}
           onPxChange={handleInsetPxChange}
           px={insetU}
         />
       </Field>
 
-      <Field label={t("frameCornerRadius")}>
+      <Field label="Corner radius (cm)">
         <CmBackedPosterPxInput
-          mixedPlaceholder={radiusU === null ? t("inspectorMixedValues") : undefined}
+          mixedPlaceholder={radiusU === null ? "Various" : undefined}
           onKeyDown={handleBorderRadiusKeyDown}
           onPxChange={handleBorderRadiusPxChange}
           px={radiusU}

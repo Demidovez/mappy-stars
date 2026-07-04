@@ -3,7 +3,6 @@
 import { Menu } from "lucide-react";
 import * as React from "react";
 
-import { useLocale } from "@/shared/lib/i18n";
 import { scrollToPageHash } from "@/shared/lib/scroll-to-page-hash";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
@@ -45,7 +44,6 @@ const MobileNavLink = ({ children, href, onNavigate, umamiTarget }: MobileNavLin
 };
 
 export const HomeMobileNav = () => {
-  const { t } = useLocale();
   const [open, setOpen] = React.useState(false);
 
   const close = React.useCallback(() => {
@@ -74,7 +72,7 @@ export const HomeMobileNav = () => {
       <Button
         aria-controls="home-mobile-nav-panel"
         aria-expanded={open}
-        aria-label={t("homeAriaOpenMenu")}
+        aria-label="Open menu"
         className="relative z-10 shrink-0 text-[#00373e] hover:bg-[#00373e]/8"
         onClick={openMenu}
         size="icon"
@@ -95,23 +93,23 @@ export const HomeMobileNav = () => {
           id="home-mobile-nav-panel"
           showCloseButton
         >
-          <DialogTitle className="sr-only">{t("homeAriaMainNavTitle")}</DialogTitle>
+          <DialogTitle className="sr-only">Site navigation</DialogTitle>
           <div className="flex h-full max-h-dvh flex-col pt-[max(3.5rem,env(safe-area-inset-top))] pr-2 pb-[max(1rem,env(safe-area-inset-bottom))] pl-6">
             <nav className="flex min-h-0 flex-1 flex-col overflow-y-auto">
               <MobileNavLink href="#about" onNavigate={handleSectionNavClick} umamiTarget="about">
-                {t("homeNavAbout")}
+                About
               </MobileNavLink>
               <MobileNavLink href="#services" onNavigate={handleSectionNavClick} umamiTarget="services">
-                {t("homeNavServices")}
+                Pricing
               </MobileNavLink>
               <MobileNavLink href="#examples" onNavigate={handleSectionNavClick} umamiTarget="examples">
-                {t("homeNavExamples")}
+                Examples
               </MobileNavLink>
               <MobileNavLink href="#faq" onNavigate={handleSectionNavClick} umamiTarget="faq">
-                {t("homeFooterQuestions")}
+                FAQ
               </MobileNavLink>
               <MobileNavLink href="#contact" onNavigate={handleSectionNavClick} umamiTarget="contact">
-                {t("homeFooterContact")}
+                Contact
               </MobileNavLink>
             </nav>
             <div className="mt-6 flex shrink-0 flex-wrap items-center gap-4 border-t border-[#00373e]/10 pt-6">

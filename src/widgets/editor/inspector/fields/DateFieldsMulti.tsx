@@ -1,6 +1,5 @@
 import { useCallback } from "react";
 
-import { useLocale } from "@/shared/lib/i18n";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
 import { CmBackedPosterPxInput, ColorInput, Input as ShadcnInput } from "@/shared/ui";
 
@@ -17,7 +16,6 @@ type DateFieldsMultiProps = {
 };
 
 export const DateFieldsMulti = ({ elements, onConfigChange }: DateFieldsMultiProps) => {
-  const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
   const dateU = pickUniform(elements, (e) => e.config.date);
   const formatU = pickUniform(elements, (e) => e.config.format);
@@ -75,29 +73,29 @@ export const DateFieldsMulti = ({ elements, onConfigChange }: DateFieldsMultiPro
 
   return (
     <div className="flex flex-col gap-3">
-      <Field label={t("dateField")}>
+      <Field label="Date">
         <ShadcnInput
           onChange={handleDateChange}
-          placeholder={dateU === null ? t("inspectorMixedValues") : undefined}
+          placeholder={dateU === null ? "Various" : undefined}
           type="date"
           value={dateU ?? ""}
         />
       </Field>
 
-      <Field label={t("dateFormat")}>
+      <Field label="Date format">
         <SelectFieldMixed
-          mixedLabel={t("inspectorMixedValues")}
+          mixedLabel="Various"
           onChange={handleFormatChange}
           options={[
-            { value: "long", label: t("dateFormatLong") },
-            { value: "short", label: t("dateFormatShort") },
-            { value: "numeric", label: t("dateFormatNumeric") },
+            { value: "long", label: "Long" },
+            { value: "short", label: "Short" },
+            { value: "numeric", label: "Numeric" },
           ]}
           value={formatU}
         />
       </Field>
 
-      <Field label={t("textColor")}>
+      <Field label="Text color">
         <ColorInput
           {...colorPickerSessionProps}
           onChange={handleColorChange}
@@ -105,17 +103,17 @@ export const DateFieldsMulti = ({ elements, onConfigChange }: DateFieldsMultiPro
         />
       </Field>
 
-      <Field label={t("fontFamily")}>
+      <Field label="Font family">
         <ShadcnInput
           onChange={handleFontFamilyChange}
-          placeholder={fontU === null ? t("inspectorMixedValues") : undefined}
+          placeholder={fontU === null ? "Various" : undefined}
           value={fontU ?? ""}
         />
       </Field>
 
-      <Field label={t("fontSize")}>
+      <Field label="Font size (cm)">
         <CmBackedPosterPxInput
-          mixedPlaceholder={sizeU === null ? t("inspectorMixedValues") : undefined}
+          mixedPlaceholder={sizeU === null ? "Various" : undefined}
           onKeyDown={handleFontSizeKeyDown}
           onPxChange={handleFontSizePxChange}
           px={sizeU}
@@ -123,10 +121,10 @@ export const DateFieldsMulti = ({ elements, onConfigChange }: DateFieldsMultiPro
         />
       </Field>
 
-      <Field label={t("fontWeight")}>
+      <Field label="Font weight">
         <ShadcnInput
           onChange={handleFontWeightChange}
-          placeholder={weightU === null ? t("inspectorMixedValues") : undefined}
+          placeholder={weightU === null ? "Various" : undefined}
           type="number"
           value={weightU ?? ""}
         />

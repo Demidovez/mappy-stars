@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { readGuestTokenHeader } from "@/server/auth/guest-token";
 import { BadRequestError, withErrorHandling } from "@/server/http/errors";
+import { rateLimit } from "@/server/http/rate-limit";
 import { parseJson } from "@/server/http/validate";
 import { updateEditorStateSchema } from "@/server/modules/editor/schemas";
 import { getGuestEditorState, updateGuestEditorState } from "@/server/modules/projects/projects-service";
@@ -29,6 +30,9 @@ export const GET = withErrorHandling(async (req: Request, ctx: Ctx) => {
 });
 
 export const PUT = withErrorHandling(async (req: Request, ctx: Ctx) => {
+  // Bound unauthenticated guest autosaves per IP.
+  rateLimit(req, { bucket: "guest-editor-save", limit: 60, windowMs: 60_000 });
+
   const { projectId } = await ctx.params;
   const token = requireGuestToken(req);
   const dto = await parseJson(req, updateEditorStateSchema);

@@ -1,11 +1,10 @@
 "use client";
 
 import * as Sentry from "@sentry/nextjs";
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import "@/app/globals.css";
 
-import { getClientLocale, type Locale, LocaleProvider, translateKey } from "@/shared/lib/i18n";
 import { ThemeProvider, Toaster } from "@/shared/ui";
 import {
   buildErrorReportContext,
@@ -22,16 +21,7 @@ interface GlobalErrorProps {
   readonly reset: () => void;
 }
 
-function subscribeToLocale() {
-  return () => {};
-}
-
-function getLocaleServerSnapshot(): Locale {
-  return "en";
-}
-
 const GlobalError = ({ error, reset }: GlobalErrorProps) => {
-  const locale = useSyncExternalStore(subscribeToLocale, getClientLocale, getLocaleServerSnapshot);
   const [supportOpen, setSupportOpen] = useState(false);
 
   const openSupport = useCallback(() => {
@@ -53,37 +43,30 @@ const GlobalError = ({ error, reset }: GlobalErrorProps) => {
   );
 
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <body className="bg-background text-foreground">
         <ThemeProvider attribute="class" defaultTheme="light" disableTransitionOnChange enableSystem>
-          <LocaleProvider cookiePresent={false} initialLocale={locale}>
-            <main className={errorPageMainClassName}>
-              <div className="mx-auto w-full max-w-[480px]">
-                <h1 className={errorPageTitleClassName} suppressHydrationWarning>
-                  {translateKey(locale, "errorPageTitle")}
-                </h1>
-                <p className={errorPageDescriptionClassName} suppressHydrationWarning>
-                  {translateKey(locale, "errorPageDescription")}
-                </p>
-                <div className="mt-8 flex flex-col items-center gap-4">
-                  <button className={errorPageButtonClassName} onClick={reset} suppressHydrationWarning type="button">
-                    {translateKey(locale, "errorPageRetry")}
-                  </button>
-                  <button
-                    className={errorPageLinkClassName}
-                    onClick={openSupport}
-                    suppressHydrationWarning
-                    type="button"
-                  >
-                    {translateKey(locale, "errorPageContactSupportLink")}
-                  </button>
-                </div>
+          <main className={errorPageMainClassName}>
+            <div className="mx-auto w-full max-w-[480px]">
+              <h1 className={errorPageTitleClassName} suppressHydrationWarning>
+                Something went wrong
+              </h1>
+              <p className={errorPageDescriptionClassName} suppressHydrationWarning>
+                An unexpected error occurred. Please try again.
+              </p>
+              <div className="mt-8 flex flex-col items-center gap-4">
+                <button className={errorPageButtonClassName} onClick={reset} suppressHydrationWarning type="button">
+                  Try again
+                </button>
+                <button className={errorPageLinkClassName} onClick={openSupport} suppressHydrationWarning type="button">
+                  Report a problem
+                </button>
               </div>
-            </main>
+            </div>
+          </main>
 
-            <ContactSupportDialog onOpenChange={setSupportOpen} open={supportOpen} reportContext={reportContext} />
-            <Toaster position="top-center" />
-          </LocaleProvider>
+          <ContactSupportDialog onOpenChange={setSupportOpen} open={supportOpen} reportContext={reportContext} />
+          <Toaster position="top-center" />
         </ThemeProvider>
       </body>
     </html>

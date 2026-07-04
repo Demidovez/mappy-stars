@@ -14,7 +14,7 @@ import {
   oauthNoncesMatch,
   parseOAuthStateCookieValue,
 } from "@/server/modules/auth/oauth-state";
-import { API_ERROR } from "@/shared/lib/i18n/error-codes";
+import { API_ERROR } from "@/shared/lib/error-codes";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

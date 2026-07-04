@@ -55,7 +55,6 @@ export const LayerRowInteractiveShell = ({
   onPointerDownStop,
   onVisibilityButtonClick,
   setActivatorNodeRef,
-  t,
 }: LayerRowInteractiveShellProps) => {
   const LayerTypeIcon = LAYER_TYPE_ICONS[element.type];
 
@@ -86,7 +85,7 @@ export const LayerRowInteractiveShell = ({
           ) : null}
           {showDragHandle ? (
             <button
-              aria-label={t("layerDragHandleAria")}
+              aria-label="Drag to reorder layer"
               className="relative z-10 flex size-11 shrink-0 cursor-grab items-center justify-center text-muted-foreground active:cursor-grabbing"
               ref={setActivatorNodeRef}
               type="button"
@@ -136,7 +135,6 @@ export const LayerRowInteractiveShell = ({
             onRemove={onRemove}
             onToggleVisibility={onToggleVisibility}
             onVisibilityButtonClick={onVisibilityButtonClick}
-            t={t}
           />
         </Card>
       </ContextMenuTrigger>
@@ -147,7 +145,6 @@ export const LayerRowInteractiveShell = ({
           onOpenRename={onOpenRename}
           onRemove={onRemove}
           onToggleVisibility={onToggleVisibility}
-          t={t}
         />
       </ContextMenuContent>
     </ContextMenu>

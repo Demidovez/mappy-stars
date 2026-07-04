@@ -20,6 +20,12 @@ export const GET = withErrorHandling(async (req: Request, ctx: Ctx) => {
     headers: {
       "Content-Type": mimeType,
       "Content-Disposition": 'inline; filename="image"',
+      "X-Content-Type-Options": "nosniff",
+      // Defense-in-depth for SVG served on our origin: even a directly-navigated
+      // (or legacy pre-sanitization) SVG can't run scripts, submit forms, or act as
+      // same-origin. Uploads are sanitized; this neutralizes anything stored before
+      // that and hardens the raw-file path (M2).
+      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
     },
   });
 });

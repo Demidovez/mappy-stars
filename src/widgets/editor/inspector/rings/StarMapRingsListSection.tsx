@@ -5,7 +5,6 @@ import { useCallback } from "react";
 
 import { type StarMapElement, type StarMapRingFrame } from "@/entities/project";
 import { normalizeStarMapConfig } from "@/shared/api";
-import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui";
@@ -50,14 +49,13 @@ const RingRow = ({ ring, onOpenRing }: RingRowProps) => {
 };
 
 export const StarMapRingsListSection = ({ element, onConfigChange, onOpenRing }: StarMapRingsListSectionProps) => {
-  const { t } = useLocale();
   const c = normalizeStarMapConfig(element.config);
 
   const addRing = useCallback(() => {
     trackUmamiEvent("star_map_ring_add");
 
     const id = crypto.randomUUID();
-    const nextName = `${t("starMapRingDefaultName")} ${c.mapRingFrames.length + 1}`;
+    const nextName = `${"Ring"} ${c.mapRingFrames.length + 1}`;
 
     const nextFrames: StarMapRingFrame[] = [
       ...c.mapRingFrames,
@@ -73,13 +71,13 @@ export const StarMapRingsListSection = ({ element, onConfigChange, onOpenRing }:
 
     onConfigChange(element.id, { mapRingFrames: nextFrames });
     onOpenRing(id);
-  }, [c.mapRingFrames, element.id, onConfigChange, onOpenRing, t]);
+  }, [c.mapRingFrames, element.id, onConfigChange, onOpenRing]);
 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-end gap-2">
         <Button
-          aria-label={t("starMapRingAddAria")}
+          aria-label="Add ring"
           className="size-8 shrink-0"
           onClick={addRing}
           size="icon"
@@ -91,7 +89,7 @@ export const StarMapRingsListSection = ({ element, onConfigChange, onOpenRing }:
       </div>
 
       {c.mapRingFrames.length === 0 ? (
-        <p className="text-xs text-muted-foreground">{t("starMapRingsEmpty")}</p>
+        <p className="text-xs text-muted-foreground">No rings yet. Click + to add.</p>
       ) : (
         <ul className="flex flex-col gap-1">
           {c.mapRingFrames.map((ring) => (

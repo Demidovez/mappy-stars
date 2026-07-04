@@ -36,11 +36,10 @@ export const LayerRowToolbar = ({
   onRemove,
   onToggleVisibility,
   onVisibilityButtonClick,
-  t,
 }: LayerRowToolbarProps) => (
   <div className="relative z-10 flex shrink-0 items-center gap-0 pr-1">
     <Button
-      aria-label={layerVisible ? t("layerVisibilityHideAriaLabel") : t("layerVisibilityShowAriaLabel")}
+      aria-label={layerVisible ? "Hide layer from canvas" : "Show layer on canvas"}
       className={cn(
         LAYER_ROW_TOOLBAR_BUTTON_BASE_CLASS,
         isSelected ? LAYER_ROW_TOOLBAR_BUTTON_SELECTED_CLASS : LAYER_ROW_TOOLBAR_BUTTON_DEFAULT_CLASS,
@@ -56,7 +55,7 @@ export const LayerRowToolbar = ({
     <DropdownMenu onOpenChange={onDropdownMenuOpenChange} open={dropdownMenuOpen}>
       <DropdownMenuTrigger asChild>
         <Button
-          aria-label={t("layerActionsMenuAriaLabel")}
+          aria-label="Layer actions"
           className={cn(
             LAYER_ROW_TOOLBAR_BUTTON_BASE_CLASS,
             isSelected ? LAYER_ROW_TOOLBAR_BUTTON_SELECTED_CLASS : LAYER_ROW_TOOLBAR_BUTTON_DEFAULT_CLASS,
@@ -72,15 +71,15 @@ export const LayerRowToolbar = ({
       <DropdownMenuContent align="end" className={APP_DROPDOWN_CONTENT_CLASS} sideOffset={8}>
         <DropdownMenuItem className={APP_DROPDOWN_MENU_ITEM_CLASS} onSelect={onDuplicate}>
           <Copy aria-hidden className="size-4" />
-          {t("duplicateLayer")}
+          Duplicate
         </DropdownMenuItem>
         <DropdownMenuItem className={APP_DROPDOWN_MENU_ITEM_CLASS} onSelect={onOpenRename}>
           <PencilLine aria-hidden className="size-4" />
-          {t("renameLayer")}
+          Rename
         </DropdownMenuItem>
         <DropdownMenuItem className={APP_DROPDOWN_MENU_ITEM_CLASS} onSelect={onToggleVisibility}>
           {layerVisible ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
-          {layerVisible ? t("layerHideFromCanvas") : t("layerShowOnCanvas")}
+          {layerVisible ? "Hide" : "Show"}
         </DropdownMenuItem>
         <DropdownMenuItem
           className={APP_DROPDOWN_DESTRUCTIVE_MENU_ITEM_CLASS}
@@ -88,7 +87,7 @@ export const LayerRowToolbar = ({
           variant="destructive"
         >
           <Trash2 aria-hidden className="size-4" />
-          {t("delete")}
+          Delete
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

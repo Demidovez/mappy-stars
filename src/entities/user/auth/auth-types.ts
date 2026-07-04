@@ -42,7 +42,6 @@ export interface AuthContextValue {
     intent: AuthIntent;
     otp: string;
     userId: string;
-    accountExistedAtSend?: boolean;
     firstName?: string;
     lastName?: string;
   }) => Promise<AuthResponse>;

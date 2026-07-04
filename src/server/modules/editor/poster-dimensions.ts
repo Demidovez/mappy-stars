@@ -4,7 +4,12 @@
  */
 export const POSTER_PX_PER_CM = 300 / 2.54;
 
-export const POSTER_MAX_EDGE_PX = 100_000;
+/**
+ * Fits ISO A0 @ 300 DPI (≈ 9932×14043 px) with headroom while bounding the
+ * export rasterizer's memory. Keep in sync with the shared copy in
+ * shared/lib/poster-print.ts.
+ */
+export const POSTER_MAX_EDGE_PX = 16_000;
 
 export const POSTER_MIN_EDGE_PX = 1;
 

@@ -1,6 +1,5 @@
 import { Eye, EyeOff } from "lucide-react";
 
-import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui";
 
@@ -17,15 +16,13 @@ export const PosterBackgroundVisibilityButton = ({
   visible,
   onToggle,
 }: PosterBackgroundVisibilityButtonProps) => {
-  const { t } = useLocale();
-
   if (!hasImage) {
     return null;
   }
 
   return (
     <Button
-      aria-label={visible ? t("posterBackgroundImageVisibilityAriaHide") : t("posterBackgroundImageVisibilityAriaShow")}
+      aria-label={visible ? "Hide background image from the poster" : "Show background image on the poster"}
       aria-pressed={visible}
       className={cn(USER_IMAGE_INSPECTOR_ICON_BUTTON_CLASS, "size-7 text-muted-foreground hover:text-foreground")}
       onClick={onToggle}

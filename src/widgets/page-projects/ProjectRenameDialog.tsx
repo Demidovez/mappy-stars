@@ -1,6 +1,5 @@
 import { useCallback } from "react";
 
-import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import {
   Dialog,
@@ -41,8 +40,6 @@ export const ProjectRenameDialog = ({
   onCancel,
   onSave,
 }: ProjectRenameDialogProps) => {
-  const { t } = useLocale();
-
   const handleSave = useCallback(() => {
     trackUmamiEvent("project_rename_save", { source: "list" });
     onSave();
@@ -64,12 +61,12 @@ export const ProjectRenameDialog = ({
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent className={APP_DIALOG_SHELL_CLASS} showCloseButton={false}>
         <DialogHeader className="gap-4 text-center sm:text-left">
-          <DialogTitle className={APP_DIALOG_TITLE_CLASS}>{t("renameProject")}</DialogTitle>
+          <DialogTitle className={APP_DIALOG_TITLE_CLASS}>Rename</DialogTitle>
         </DialogHeader>
 
         <div className="flex flex-col gap-2 text-left">
           <label className={APP_DIALOG_LABEL_CLASS} htmlFor="project-rename-input">
-            {t("projectName")}
+            Project name
           </label>
           <Input
             className={APP_DIALOG_INPUT_CLASS}
@@ -91,7 +88,7 @@ export const ProjectRenameDialog = ({
             onClick={onCancel}
             type="button"
           >
-            {t("cancel")}
+            Cancel
           </button>
           <button
             aria-busy={saving || undefined}
@@ -100,7 +97,7 @@ export const ProjectRenameDialog = ({
             onClick={handleSave}
             type="button"
           >
-            <PrimaryButtonContent loading={saving}>{t("save")}</PrimaryButtonContent>
+            <PrimaryButtonContent loading={saving}>Save</PrimaryButtonContent>
           </button>
         </DialogFooter>
       </DialogContent>

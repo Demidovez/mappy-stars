@@ -5,7 +5,7 @@
 
 import { getPaymentProviderName, isFreemiusConfigured } from "@/server/config/freemius";
 import { ServiceUnavailableError } from "@/server/http/errors";
-import { API_ERROR } from "@/shared/lib/i18n/error-codes";
+import { API_ERROR } from "@/shared/lib/error-codes";
 
 import { freemiusProvider } from "./freemius-provider";
 

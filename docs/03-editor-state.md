@@ -8,9 +8,9 @@ Key files:
 
 - Types: `src/entities/project/types.ts`, `src/shared/api/types.ts`
 - Reducer & defaults: `src/entities/project/editor/{reducer,defaults}.ts`
-- Server: `src/server/modules/editor/{editor-service,schemas,project-config,poster-background,poster-dimensions}.ts`
+- Server: `src/server/modules/editor/{editor-service,schemas,project-config,poster-background,poster-dimensions,starter-project-template}.ts`
 - API: `src/app/api/projects/[projectId]/editor-state/route.ts`
-- Autosave wiring: `src/widgets/editor/editor-shell.tsx`, `src/features/save-project/index.ts`
+- Autosave wiring: `src/widgets/editor/EditorShell.tsx`, `src/widgets/editor/hooks/{useEditorAutosave,useProjectSave}.ts`, `src/features/save-project/index.ts`, `src/shared/lib/editor-autosave.ts`
 
 ## The document model (`EditorProject`)
 
@@ -91,7 +91,7 @@ State: `{ project, selectedElementIds[], isDirty, lastSavedAt }`. Notable action
 it's re-pinned to `(0, 0, config.width, config.height)`. On load, elements are normalized
 (canvas-frame layout synced, divider/image configs coerced).
 
-History (undo/redo) is managed in `editor-shell.tsx` via past/future snapshot refs;
+History (undo/redo) is managed in `EditorShell.tsx` via `useEditorHistory` (past/future snapshot refs);
 `updateElement` edits coalesce within ~450ms.
 
 ## Defaults for a new project
@@ -129,19 +129,13 @@ A guest variant exists at `…/projects/guest/[projectId]/editor-state` (see
 
 ## Autosave
 
-Implemented in `editor-shell.tsx` as a **two-phase debounce**:
+Implemented in `useEditorAutosave` (`src/widgets/editor/hooks/useEditorAutosave.ts`) as a **two-phase debounce**:
 
-1. **Quiet period** (`NEXT_PUBLIC_EDITOR_AUTOSAVE_DEBOUNCE`-adjacent ~500ms): no UI; resets
-   on each edit.
-2. **Persist countdown** (`NEXT_PUBLIC_EDITOR_AUTOSAVE_DEBOUNCE_SECONDS`, default 2s): the
-   "Saving…" footer appears, then `flushSave` issues the PUT.
+1. **Quiet period** (`EDITOR_AUTOSAVE_QUIET_MS` = 500ms): no UI; resets on each edit.
+2. **Persist countdown** (`getEditorAutosavePersistDelayMs()`, driven by `NEXT_PUBLIC_EDITOR_AUTOSAVE_DEBOUNCE_SECONDS`, default 2s): the "Saving…" indicator appears (`saveFooterPending`), then `flushSave` issues the PUT.
 
-On success → `syncProjectFromServer` (clears `isDirty`, updates `lastSavedAt`). On failure
-→ error toast with a retry, and autosave re-arms.
+On success → `syncProjectFromServer` (clears `isDirty`, updates `lastSavedAt`). On failure → error toast with a retry, and autosave re-arms.
 
-Autosave is **suppressed** while a canvas drag is in flight (live moves use no-history
-actions) and while the inspector color picker is open (live config edits). Resizing a
-circular star map debounces a server-side SVG raster refresh (~300ms) after the save.
+Autosave is **suppressed** while a canvas drag is in flight (live moves use no-history actions) and while the inspector color picker is open (live config edits). Resizing a circular star map debounces a server-side SVG raster refresh (~300ms) after the save.
 
-`src/features/save-project/index.ts` exposes `useSaveProject(guestToken?)` which targets the
-owned or guest editor-state endpoint accordingly.
+`src/features/save-project/useSaveProject.ts` exposes `useSaveProject(guestToken?)` which targets the owned or guest editor-state endpoint accordingly. `EditorShell` wires it through `useProjectSave` for flush/retry coordination.

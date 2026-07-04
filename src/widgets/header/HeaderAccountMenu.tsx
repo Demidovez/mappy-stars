@@ -6,7 +6,6 @@ import { useCallback, useState } from "react";
 import { useAuth } from "@/entities/user";
 import { usePlusCheckout } from "@/shared/hooks/usePlusCheckout";
 import { userHasPlusPlan } from "@/shared/lib/billing-tier";
-import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import {
   DropdownMenu,
@@ -42,7 +41,6 @@ export const HeaderAccountMenu = ({
   const menuAlign = menuAlignProp ?? placementDefaults.menuAlign;
   const menuSide = menuSideProp ?? placementDefaults.menuSide;
   const analyticsSource = placementDefaults.analyticsSource;
-  const { t, locale } = useLocale();
   const { refreshProfile } = useAuth();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
@@ -107,7 +105,7 @@ export const HeaderAccountMenu = ({
       <DropdownMenu onOpenChange={handleMenuOpenChange} open={menuOpen}>
         <DropdownMenuTrigger asChild>
           <button
-            aria-label={`${t("homeAriaAccount")}: ${displayName}`}
+            aria-label={`${"Account"}: ${displayName}`}
             className={triggerClassName}
             data-umami-event="account_click"
             title={displayName}
@@ -125,11 +123,11 @@ export const HeaderAccountMenu = ({
           sideOffset={sideOffset}
         >
           <AccountMenuUserLabel
-            copyEmailLabel={t("accountMenuCopyEmail")}
-            creditsLabel={t("accountMenuCredits").replace("{count}", user.credits.toLocaleString(locale))}
+            copyEmailLabel="Copy email"
+            creditsLabel={"{count} credits".replace("{count}", user.credits.toLocaleString("en-US"))}
             displayName={displayName}
             key={menuOpen ? "open" : "closed"}
-            planLabel={t("plan")}
+            planLabel="Plan"
             secondaryEmail={secondaryEmail}
             subscriptionTier={user.subscriptionTier}
             variant={isMarketingMenu ? "marketing" : "app"}
@@ -137,24 +135,24 @@ export const HeaderAccountMenu = ({
           <DropdownMenuSeparator className={menuSeparatorClass} />
           <DropdownMenuItem className={menuItemClass} disabled={createPending} onSelect={handleCreateProjectSelect}>
             {createPending ? <Loader2 className="animate-spin" /> : <Plus />}
-            {t("accountMenuCreateProject")}
+            Create project
           </DropdownMenuItem>
           <DropdownMenuItem className={menuItemClass} onSelect={handleOpenProjects}>
             <FolderOpen />
-            {t("accountMenuOpenProjects")}
+            Open projects
           </DropdownMenuItem>
           <AccountBillingMenuItem
-            buyCreditsLabel={t("accountMenuBuyCredits")}
+            buyCreditsLabel="Buy credits"
             className={menuItemClass}
             disabled={createPending || (!hasPlusPlan && plusCheckoutInProgress)}
-            getPlusPlanLabel={t("accountMenuGetPlusPlan")}
+            getPlusPlanLabel="Get Plus Plan"
             hasPlusPlan={hasPlusPlan}
             onSelect={handleBillingMenuSelect}
             plusCheckoutInProgress={plusCheckoutInProgress}
           />
           <DropdownMenuItem className={menuItemClass} onSelect={handleOpenSettings}>
             <Settings />
-            {t("userSettings")}
+            Settings
           </DropdownMenuItem>
           <DropdownMenuItem
             className={cn(
@@ -165,7 +163,7 @@ export const HeaderAccountMenu = ({
             variant="destructive"
           >
             <LogOut />
-            {t("signOut")}
+            Sign out
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -183,12 +181,12 @@ export const HeaderAccountMenu = ({
         onSettingsOpenChange={setSettingsOpen}
         plusAlreadyActiveOpen={plusAlreadyActiveOpen}
         projectsPlusUpgradeOpen={projectsPlusUpgradeOpen}
-        settingsDescription={t("settingsDialogDescription")}
+        settingsDescription="Interface preferences"
         settingsOpen={settingsOpen}
-        settingsThemeLabel={t("settingsTheme")}
-        settingsTitle={t("userSettings")}
-        switchToDarkThemeLabel={t("switchToDarkTheme")}
-        switchToLightThemeLabel={t("switchToLightTheme")}
+        settingsThemeLabel="Theme"
+        settingsTitle="Settings"
+        switchToDarkThemeLabel="Dark"
+        switchToLightThemeLabel="Light"
       />
     </>
   );

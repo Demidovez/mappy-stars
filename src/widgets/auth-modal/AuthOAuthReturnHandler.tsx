@@ -8,7 +8,6 @@ import {
   isAuthPendingActionId,
   restoreAuthPendingAction,
 } from "@/shared/lib/auth-pending-action";
-import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
 import { type AuthStep } from "./auth-form-step";
@@ -65,11 +64,11 @@ function resolveInitialStep(authOutcome?: string): AuthStep | undefined {
 
 function resolveAuthErrorKey(authError?: string): string | undefined {
   if (authError === "oauth_failed") {
-    return "authOAuthFailed";
+    return "Google sign-in failed. Please try again.";
   }
 
   if (authError === "account_email_linked") {
-    return "apiErrorAccountEmailLinked";
+    return "This email is linked to a different profile";
   }
 
   return undefined;
@@ -100,7 +99,6 @@ export function resolveOAuthReturnAction(
 export const AuthOAuthReturnHandler = () => {
   const { isAuthenticated, isLoading, session } = useAuth();
   const { openAuthModal } = useAuthModal();
-  const { t } = useLocale();
   const handledRef = useRef(false);
   const oauthParamsRef = useRef<null | OAuthReturnParams>(null);
 
@@ -132,7 +130,7 @@ export const AuthOAuthReturnHandler = () => {
     if (action.type === "show-error") {
       trackUmamiEvent("auth_oauth_failed");
       openAuthModal({
-        initialError: action.authErrorKey ? t(action.authErrorKey) : t("authOAuthFailed"),
+        initialError: action.authErrorKey ?? "Google sign-in failed. Please try again.",
         initialStep: "credentials",
       });
 
@@ -154,7 +152,7 @@ export const AuthOAuthReturnHandler = () => {
 
     restoreAuthPendingAction(params.pendingAction);
     void consumeAndRunAuthPendingAction();
-  }, [isAuthenticated, isLoading, openAuthModal, session, t]);
+  }, [isAuthenticated, isLoading, openAuthModal, session]);
 
   return null;
 };

@@ -27,7 +27,6 @@ type DeleteProjectDialogProps = {
   onCancel: () => void;
   onConfirm: () => void;
   onOpenChange: (open: boolean) => void;
-  t: (key: string) => string;
 };
 
 export const DeleteProjectDialog = ({
@@ -37,7 +36,6 @@ export const DeleteProjectDialog = ({
   onOpenChange,
   onCancel,
   onConfirm,
-  t,
 }: DeleteProjectDialogProps) => {
   const handleConfirm = useCallback(() => {
     trackUmamiEvent("project_delete_confirm", { source: "editor" });
@@ -48,9 +46,9 @@ export const DeleteProjectDialog = ({
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent className={APP_DIALOG_SHELL_CLASS} showCloseButton={false}>
         <DialogHeader className="gap-4 text-center sm:text-left">
-          <DialogTitle className={APP_DIALOG_TITLE_CLASS}>{t("deleteProjectConfirmTitle")}</DialogTitle>
+          <DialogTitle className={APP_DIALOG_TITLE_CLASS}>Delete this project?</DialogTitle>
           <DialogDescription className={APP_DIALOG_DESCRIPTION_CLASS}>
-            {t("deleteProjectConfirmDescription")}
+            This cannot be undone. The poster and all layers will be permanently deleted.
           </DialogDescription>
         </DialogHeader>
 
@@ -63,7 +61,7 @@ export const DeleteProjectDialog = ({
             onClick={onCancel}
             type="button"
           >
-            {t("cancel")}
+            Cancel
           </button>
           <button
             aria-busy={saving || undefined}
@@ -72,7 +70,7 @@ export const DeleteProjectDialog = ({
             onClick={handleConfirm}
             type="button"
           >
-            <PrimaryButtonContent loading={saving}>{t("delete")}</PrimaryButtonContent>
+            <PrimaryButtonContent loading={saving}>Delete</PrimaryButtonContent>
           </button>
         </DialogFooter>
       </DialogContent>

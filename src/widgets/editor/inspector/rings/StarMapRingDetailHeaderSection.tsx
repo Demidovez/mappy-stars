@@ -3,7 +3,6 @@
 import { type ReactNode } from "react";
 
 import { type StarMapElement, type StarMapRingFrame } from "@/entities/project";
-import { useLocale } from "@/shared/lib/i18n";
 import {
   Button,
   Dialog,
@@ -34,8 +33,6 @@ export const StarMapRingDetailHeaderSection = ({
   onBack,
   onConfigChange,
 }: StarMapRingDetailHeaderSectionProps) => {
-  const { t } = useLocale();
-
   const {
     closeRename,
     duplicate,
@@ -52,7 +49,6 @@ export const StarMapRingDetailHeaderSection = ({
     frame,
     onBack,
     onConfigChange,
-    t,
   });
 
   return (
@@ -66,7 +62,6 @@ export const StarMapRingDetailHeaderSection = ({
             onDuplicate={duplicate}
             onOpenRename={openRename}
             onRemove={remove}
-            t={t}
           />
         }
       />
@@ -74,20 +69,20 @@ export const StarMapRingDetailHeaderSection = ({
       <Dialog onOpenChange={setRenameOpen} open={renameOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>{t("starMapRingRenameTitle")}</DialogTitle>
+            <DialogTitle>Rename ring</DialogTitle>
           </DialogHeader>
           <ShadcnInput
             onChange={handleRenameDraftChange}
             onKeyDown={handleRenameKeyDown}
-            placeholder={t("starMapRingNamePlaceholder")}
+            placeholder="Ring name"
             value={renameDraft}
           />
           <DialogFooter>
             <Button onClick={closeRename} type="button" variant="outline">
-              {t("closeNotification")}
+              Close
             </Button>
             <Button onClick={saveRename} type="button">
-              {t("save")}
+              Save
             </Button>
           </DialogFooter>
         </DialogContent>

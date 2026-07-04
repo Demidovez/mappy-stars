@@ -1,6 +1,5 @@
 import { useCallback } from "react";
 
-import { useLocale } from "@/shared/lib/i18n";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { CmBackedPosterPxInput, ColorInput } from "@/shared/ui";
@@ -17,7 +16,6 @@ type CanvasFrameFieldsProps = {
 };
 
 export const CanvasFrameFields = ({ element, onConfigChange }: CanvasFrameFieldsProps) => {
-  const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
 
   const handleColorChange = useCallback(
@@ -75,11 +73,11 @@ export const CanvasFrameFields = ({ element, onConfigChange }: CanvasFrameFields
 
   return (
     <div className="flex flex-col gap-3">
-      <Field label={t("frameColor")}>
+      <Field label="Frame color">
         <ColorInput {...colorPickerSessionProps} onChange={handleColorChange} value={element.config.color} />
       </Field>
 
-      <Field label={t("frameStrokeWidth")}>
+      <Field label="Stroke width (cm)">
         <CmBackedPosterPxInput
           onKeyDown={handleStrokeWidthKeyDown}
           onPxChange={handleStrokeWidthPxChange}
@@ -87,7 +85,7 @@ export const CanvasFrameFields = ({ element, onConfigChange }: CanvasFrameFields
         />
       </Field>
 
-      <Field label={t("frameInset")}>
+      <Field label="Inset from edge (cm)">
         <CmBackedPosterPxInput
           onKeyDown={handleInsetKeyDown}
           onPxChange={handleInsetPxChange}
@@ -95,7 +93,7 @@ export const CanvasFrameFields = ({ element, onConfigChange }: CanvasFrameFields
         />
       </Field>
 
-      <Field label={t("frameCornerRadius")}>
+      <Field label="Corner radius (cm)">
         <CmBackedPosterPxInput
           onKeyDown={handleBorderRadiusKeyDown}
           onPxChange={handleBorderRadiusPxChange}

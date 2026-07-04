@@ -10,10 +10,17 @@ type SelectFieldMixedProps = {
   mixedLabel: string;
   options: Array<{ label: string; value: string; creditAddon?: number }>;
   value: null | string;
+  "aria-labelledby"?: string;
   onChange: (value: string) => void;
 };
 
-export const SelectFieldMixed = ({ value, mixedLabel, onChange, options }: SelectFieldMixedProps) => {
+export const SelectFieldMixed = ({
+  value,
+  mixedLabel,
+  onChange,
+  options,
+  "aria-labelledby": ariaLabelledby,
+}: SelectFieldMixedProps) => {
   const dropdownId = useId();
   const { onOpenChange, open } = useInspectorDropdownSession(dropdownId);
   const selectValue = value ?? INSPECTOR_SELECT_MIXED;
@@ -32,7 +39,7 @@ export const SelectFieldMixed = ({ value, mixedLabel, onChange, options }: Selec
 
   return (
     <Select onOpenChange={onOpenChange} onValueChange={handleValueChange} open={open} value={selectValue}>
-      <SelectTrigger className="w-full">
+      <SelectTrigger aria-labelledby={ariaLabelledby} className="w-full">
         <SelectValue className="min-w-0 flex-1 truncate" />
         {selectedCreditAddon ? (
           <span className="ml-auto flex shrink-0 items-center">

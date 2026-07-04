@@ -2,7 +2,7 @@ import * as Sentry from "@sentry/nextjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiRequestError } from "@/shared/api/http-error";
-import { API_ERROR } from "@/shared/lib/i18n/error-codes";
+import { API_ERROR } from "@/shared/lib/error-codes";
 import { isReportableError, reportUnexpectedError } from "@/shared/lib/sentry-report";
 
 vi.mock("@sentry/nextjs", () => ({

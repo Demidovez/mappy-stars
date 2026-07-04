@@ -1,18 +1,13 @@
 "use client";
 
-import { useCallback, useId, useState } from "react";
-import { toast } from "sonner";
+import { useCallback, useId } from "react";
 
-import { submitContactMessage } from "@/shared/api";
-import { resolveApiErrorDescription } from "@/shared/lib/api-errors";
-import { useLocale } from "@/shared/lib/i18n";
-import { reportUnexpectedError } from "@/shared/lib/sentry-report";
-import { trackUmamiEvent } from "@/shared/lib/umami";
 import { PrimaryButtonContent } from "@/shared/ui";
 import { inputLandingUnderlineClass, textareaLandingUnderlineClass } from "@/shared/ui/landing-form-classes";
 import { APP_DIALOG_CANCEL_BUTTON_CLASS, APP_DIALOG_PRIMARY_BUTTON_CLASS } from "@/widgets/header/app-dialog-styles";
 
-import { appendReportContext } from "./build-report-context";
+import { ContactHoneypotField } from "./ContactHoneypotField";
+import { useContactSubmit } from "./useContactSubmit";
 
 import type { ContactFormOrigin } from "@/shared/lib/contact-form-origin";
 
@@ -32,67 +27,33 @@ export const ContactSupportForm = ({
   source = "contact_dialog",
 }: ContactSupportFormProps) => {
   const fieldId = useId();
-  const { locale, t } = useLocale();
-  const [formContact, setFormContact] = useState("");
-  const [formMessage, setFormMessage] = useState(defaultMessage);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleFormContactChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    setFormContact(event.target.value);
-  }, []);
+  const handleSuccess = useCallback(() => {
+    onOpenChange(false);
+  }, [onOpenChange]);
 
-  const handleFormMessageChange = useCallback((event: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setFormMessage(event.target.value);
-  }, []);
+  const {
+    company,
+    contact,
+    handleCompanyChange,
+    handleContactChange,
+    handleMessageChange,
+    isSubmitting,
+    message,
+    submit,
+  } = useContactSubmit({ defaultMessage, onSuccess: handleSuccess, origin, reportContext, source });
 
   const handleCancelClick = useCallback(() => {
     onOpenChange(false);
   }, [onOpenChange]);
 
-  const handleSubmit = useCallback(
-    async (event: React.SyntheticEvent<HTMLFormElement>) => {
-      event.preventDefault();
-
-      const contact = formContact.trim();
-      const message = formMessage.trim();
-
-      if (!contact || !message) {
-        return;
-      }
-
-      setIsSubmitting(true);
-      trackUmamiEvent("contact_submit", { source });
-
-      try {
-        await submitContactMessage({
-          contact,
-          locale,
-          message: appendReportContext(message, reportContext),
-          origin,
-        });
-        trackUmamiEvent("contact_success", { source });
-        toast.success(t("homeContactSubmitSuccess"));
-        setFormContact("");
-        setFormMessage("");
-        onOpenChange(false);
-      } catch (error) {
-        trackUmamiEvent("contact_failed", { source });
-        reportUnexpectedError(error, { feature: "contact", source, surface: "client" });
-        toast.error(t("homeContactSubmitError"), {
-          description: resolveApiErrorDescription(error, { locale, t }, "homeContactSubmitError"),
-        });
-      } finally {
-        setIsSubmitting(false);
-      }
-    },
-    [formContact, formMessage, locale, onOpenChange, origin, reportContext, source, t],
-  );
-
   return (
-    <form className="mt-8 flex flex-col gap-6" onSubmit={handleSubmit}>
+    <form className="mt-8 flex flex-col gap-6" onSubmit={submit}>
+      <ContactHoneypotField onChange={handleCompanyChange} value={company} />
+
       <div>
         <label className="mb-2 block text-[17px] tracking-[0.5px] text-[#00373e]" htmlFor={`${fieldId}-contact`}>
-          {t("homeFormContactLabel")}
+          Your contact
         </label>
         <input
           autoComplete="email"
@@ -100,30 +61,30 @@ export const ContactSupportForm = ({
           disabled={isSubmitting}
           id={`${fieldId}-contact`}
           maxLength={100}
-          onChange={handleFormContactChange}
-          placeholder={t("homePlaceholderContact")}
+          onChange={handleContactChange}
+          placeholder="How to reach you (email)"
           required
           type="text"
-          value={formContact}
+          value={contact}
         />
       </div>
 
       <div>
         <label className="mb-2 block text-[17px] tracking-[0.5px] text-[#00373e]" htmlFor={`${fieldId}-message`}>
-          {t("homeFormMessageLabel")}
+          Message
         </label>
         <textarea
           className={textareaLandingUnderlineClass}
           disabled={isSubmitting}
           id={`${fieldId}-message`}
           maxLength={3000}
-          onChange={handleFormMessageChange}
-          placeholder={t("homePlaceholderMessage")}
+          onChange={handleMessageChange}
+          placeholder="Your message"
           required
           rows={4}
-          value={formMessage}
+          value={message}
         />
-        <p className="mt-2 text-sm tracking-[0.5px] text-[#00373e]/60">{t("homeFormMessageHint")}</p>
+        <p className="mt-2 text-sm tracking-[0.5px] text-[#00373e]/60">Up to 3000 characters</p>
       </div>
 
       <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:justify-center">
@@ -133,7 +94,7 @@ export const ContactSupportForm = ({
           onClick={handleCancelClick}
           type="button"
         >
-          {t("cancel")}
+          Cancel
         </button>
         <button
           aria-busy={isSubmitting || undefined}
@@ -141,7 +102,7 @@ export const ContactSupportForm = ({
           disabled={isSubmitting}
           type="submit"
         >
-          <PrimaryButtonContent loading={isSubmitting}>{t("homeBtnSend")}</PrimaryButtonContent>
+          <PrimaryButtonContent loading={isSubmitting}>Send message</PrimaryButtonContent>
         </button>
       </div>
     </form>

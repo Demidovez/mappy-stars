@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1
 # Consolidated monolith: Next.js (frontend + API route handlers + in-process
-# star-map renderer). node:20-bookworm-slim so canvas/@resvg native prebuilds
+# star-map renderer). node:22-bookworm-slim so canvas/@resvg native prebuilds
 # (glibc) install cleanly.
 
-FROM node:20-bookworm-slim AS deps
+FROM node:22-bookworm-slim AS deps
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential python3 pkg-config \
     libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev \
@@ -13,7 +13,7 @@ WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN npm ci
 
-FROM node:20-bookworm-slim AS builder
+FROM node:22-bookworm-slim AS builder
 WORKDIR /app
 
 # NEXT_PUBLIC_* vars are baked in at build time — declare ARGs so Dokploy build args reach `next build`.
@@ -21,17 +21,30 @@ ARG NEXT_PUBLIC_API_URL=
 ARG NEXT_PUBLIC_UMAMI_HOST=https://analytics.shoomit.com
 ARG NEXT_PUBLIC_UMAMI_WEBSITE_ID=
 ARG NEXT_PUBLIC_SENTRY_DSN=
+ARG NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE=
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_UMAMI_HOST=$NEXT_PUBLIC_UMAMI_HOST
 ENV NEXT_PUBLIC_UMAMI_WEBSITE_ID=$NEXT_PUBLIC_UMAMI_WEBSITE_ID
 ENV NEXT_PUBLIC_SENTRY_DSN=$NEXT_PUBLIC_SENTRY_DSN
+ENV NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE=$NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE
 ENV NEXT_TELEMETRY_DISABLED=1
+
+# Sentry source-map upload target (org/project are not secret; the auth token is mounted
+# as a build secret below so it never lands in an image layer).
+ARG SENTRY_ORG=
+ARG SENTRY_PROJECT=
+ENV SENTRY_ORG=$SENTRY_ORG
+ENV SENTRY_PROJECT=$SENTRY_PROJECT
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npm run build
+# Mount SENTRY_AUTH_TOKEN as a build secret exposed only for this step (not persisted in
+# any layer). If the secret isn't provided (local builds), the token is unset and
+# next.config.ts skips source-map upload gracefully.
+RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
+    npm run build
 
-FROM node:20-bookworm-slim AS runner
+FROM node:22-bookworm-slim AS runner
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libcairo2 libpango-1.0-0 libpangocairo-1.0-0 libjpeg62-turbo libgif7 librsvg2-2 \
   && rm -rf /var/lib/apt/lists/*

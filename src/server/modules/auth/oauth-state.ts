@@ -1,6 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
-import { getAppwriteApiKey } from "@/server/appwrite/config";
 import { getEnv } from "@/server/config/env";
 
 export const OAUTH_STATE_COOKIE_NAME = "ms_oauth_state";
@@ -37,9 +36,27 @@ export function oauthNoncesMatch(left: null | string | undefined, right: null | 
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** Dedicated signing key; falls back to the Appwrite API key for compatibility. */
+/** Fixed key for local dev only, so OAuth works without extra env setup. Never used in production. */
+const DEV_OAUTH_STATE_SECRET = "dev-only-oauth-state-secret";
+
+/**
+ * Dedicated HMAC key for signing the OAuth-state cookie. Must be an isolated secret —
+ * never the Appwrite admin API key (that would reuse a high-value secret across trust
+ * boundaries and couple its rotation to auth). Required in production; a fixed dev-only
+ * fallback keeps local development working without configuration (M7).
+ */
 function getStateSigningKey(): string {
-  return getEnv("OAUTH_STATE_SECRET")?.trim() || getAppwriteApiKey();
+  const secret = getEnv("OAUTH_STATE_SECRET")?.trim();
+
+  if (secret) {
+    return secret;
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("OAUTH_STATE_SECRET is required in production (do not fall back to the Appwrite API key)");
+  }
+
+  return DEV_OAUTH_STATE_SECRET;
 }
 
 function signPayload(encodedPayload: string): string {

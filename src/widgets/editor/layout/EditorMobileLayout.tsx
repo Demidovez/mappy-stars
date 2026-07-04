@@ -1,8 +1,7 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 
-import { useLocale } from "@/shared/lib/i18n";
 import { Card } from "@/shared/ui";
 
 import { CanvasStage } from "../canvas-stage";
@@ -23,7 +22,7 @@ import { MobileEditorTopBar } from "./MobileEditorTopBar";
 
 type EditorMobileLayoutProps = EditorLayoutSharedProps;
 
-export const EditorMobileLayout = ({
+const EditorMobileLayoutView = ({
   canvas,
   elements,
   isAuthenticated,
@@ -60,7 +59,6 @@ export const EditorMobileLayout = ({
   revealLayerListRequest,
   setLayerRename,
 }: EditorMobileLayoutProps) => {
-  const { t } = useLocale();
   const [panelOverride, setPanelOverride] = useState<MobilePanelOverride>(null);
   const [dismissedSelectionKey, setDismissedSelectionKey] = useState<null | string>(null);
   const selectedCount = selectedElementIds.length;
@@ -84,19 +82,19 @@ export const EditorMobileLayout = ({
 
   const sheetTitle = useMemo(() => {
     if (activePanel === "layers") {
-      return t("mobileEditorTabLayers");
+      return "Layers";
     }
 
     if (activePanel === "add") {
-      return t("mobileEditorTabAdd");
+      return "Add";
     }
 
     if (activePanel === "properties") {
-      return t("mobileEditorTabProperties");
+      return "Properties";
     }
 
     return "";
-  }, [activePanel, t]);
+  }, [activePanel]);
 
   const handleSheetOpenChange = useCallback(
     (open: boolean) => {
@@ -245,3 +243,7 @@ export const EditorMobileLayout = ({
     </div>
   );
 };
+
+// Memoized so EditorShell's local-state re-renders don't recompute the layout
+// tree when the shared layout props are unchanged.
+export const EditorMobileLayout = memo(EditorMobileLayoutView);

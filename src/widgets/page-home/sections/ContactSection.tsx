@@ -1,12 +1,8 @@
 import { Mail } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
+import { useEffect, useRef, useState } from "react";
 
-import { submitContactMessage } from "@/shared/api";
-import { resolveApiErrorDescription } from "@/shared/lib/api-errors";
-import { useLocale } from "@/shared/lib/i18n";
-import { reportUnexpectedError } from "@/shared/lib/sentry-report";
-import { trackUmamiEvent } from "@/shared/lib/umami";
+import { ContactHoneypotField } from "@/widgets/contact-support/ContactHoneypotField";
+import { useContactSubmit } from "@/widgets/contact-support/useContactSubmit";
 
 import { CONTACT_STARS_MASK, HERO_CONSTELLATION_1_MASK, SCROLL_REVEAL_OBSERVER_INIT_EARLY } from "../constants";
 import { HeroHandUnderline } from "../ui/HeroHandUnderline";
@@ -15,13 +11,20 @@ import { RevealSwap } from "../ui/RevealSwap";
 import { useRevealOnceOnIntersect } from "../useRevealOnceOnIntersect";
 
 export const ContactSection = () => {
-  const { locale, t } = useLocale();
   const contactHeaderRef = useRef<HTMLDivElement>(null);
   const [contactHeaderInView, setContactHeaderInView] = useState(false);
-  const [formContact, setFormContact] = useState("");
-  const [formMessage, setFormMessage] = useState("");
-  const [contactSubmitPending, setContactSubmitPending] = useState(false);
   const [contactFieldPlaceholderShort, setContactFieldPlaceholderShort] = useState(false);
+
+  const {
+    company,
+    contact,
+    handleCompanyChange,
+    handleContactChange,
+    handleMessageChange,
+    isSubmitting,
+    message,
+    submit,
+  } = useContactSubmit({ origin: "home" });
 
   useRevealOnceOnIntersect(contactHeaderRef, setContactHeaderInView, SCROLL_REVEAL_OBSERVER_INIT_EARLY);
 
@@ -33,48 +36,6 @@ export const ContactSection = () => {
     mq.addEventListener("change", sync);
 
     return () => mq.removeEventListener("change", sync);
-  }, []);
-
-  const handleContactSubmit = useCallback(
-    async (e: React.FormEvent<HTMLFormElement>) => {
-      e.preventDefault();
-
-      const contact = formContact.trim();
-      const message = formMessage.trim();
-
-      if (!contact || !message) {
-        return;
-      }
-
-      setContactSubmitPending(true);
-      trackUmamiEvent("contact_submit");
-
-      try {
-        await submitContactMessage({ contact, locale, message, origin: "home" });
-        trackUmamiEvent("contact_success");
-        toast.success(t("homeContactSubmitSuccess"));
-        setFormContact("");
-        setFormMessage("");
-      } catch (err) {
-        trackUmamiEvent("contact_failed");
-        reportUnexpectedError(err, { feature: "contact", surface: "client" });
-
-        toast.error(t("homeContactSubmitError"), {
-          description: resolveApiErrorDescription(err, { locale, t }, "homeContactSubmitError"),
-        });
-      } finally {
-        setContactSubmitPending(false);
-      }
-    },
-    [formContact, formMessage, locale, t],
-  );
-
-  const handleFormContactChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormContact(e.target.value);
-  }, []);
-
-  const handleFormMessageChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setFormMessage(e.target.value);
   }, []);
 
   return (
@@ -95,15 +56,17 @@ export const ContactSection = () => {
       </div>
 
       <div className="mx-auto max-w-3xl text-center" ref={contactHeaderRef}>
-        <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">{t("homeContactEyebrow")}</p>
+        <p className="text-sm font-medium uppercase tracking-[0.5px] text-[#00373e]">Get in touch</p>
         <h2 className="mt-4 text-balance text-4xl font-bold tracking-[0.5px] text-[#00373e] lg:text-[52px]">
-          {t("homeContactTitle")}
+          Still have questions about the service?
         </h2>
         <p className="mt-4 text-lg leading-[34px] tracking-[0.5px] text-[#00373e] lg:text-[22px]">
           <HeroHandUnderline compact strokeReady={contactHeaderInView}>
-            {t("homeContactIntroEmphasis")}
+            Ask
           </HeroHandUnderline>
-          {t("homeContactIntroRest")}
+          {
+            " about the editor, exporting your file, your project, or anything else about Mappy Stars — we’re happy to help."
+          }
         </p>
       </div>
 
@@ -124,86 +87,86 @@ export const ContactSection = () => {
         </div>
         <div className="grid gap-10 rounded-[50px] bg-white p-8 sm:p-10 lg:grid-cols-2 lg:gap-16 lg:rounded-[50px] lg:p-12">
           <div className="space-y-8">
-            <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
-              {t("homeContactDetailsHeading")}
-            </h3>
+            <h3 className="text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">Contact details</h3>
             <div className="space-y-4 text-xl tracking-[0.5px] text-[#00373e]">
               <p className="flex items-center gap-3">
                 <a
                   className="block shrink-0 transition-opacity hover:opacity-80"
                   data-umami-event="external_link_click"
                   data-umami-event-type="email"
-                  href={`mailto:${t("homeContactEmailValue")}`}
+                  href={`mailto:${"info@shoomit.com"}`}
                 >
                   <Mail aria-hidden className="h-[25px] w-[25px] text-[#00373e]" strokeWidth={2} />
                 </a>
                 <span>
-                  <span className="font-bold">{t("homeLabelEmail")}</span>
+                  <span className="font-bold">Email</span>
                   {": "}
-                  <a className="hover:underline" href={`mailto:${t("homeContactEmailValue")}`}>
-                    {t("homeContactEmailValue")}
+                  <a className="hover:underline" href={`mailto:${"info@shoomit.com"}`}>
+                    info@shoomit.com
                   </a>
                 </span>
               </p>
             </div>
-            <p className="text-xl leading-relaxed tracking-[0.5px] text-[#00373e]">{t("homeContactHours")}</p>
+            <p className="text-xl leading-relaxed tracking-[0.5px] text-[#00373e]">
+              We typically respond within 12 hours. You can reach out about anything — questions, feedback, or
+              suggestions.
+            </p>
           </div>
 
           <div className="rounded-[50px] bg-transparent p-0 max-sm:rounded-none sm:bg-[#fdf7f1] sm:p-10 lg:p-[40px]">
             <h3 className="mb-8 text-2xl font-semibold tracking-[0.5px] text-[#00373e] lg:text-[30px]">
-              {t("homeFormHeading")}
+              Send us a message
             </h3>
-            <form className="space-y-6" onSubmit={handleContactSubmit}>
+            <form className="space-y-6" onSubmit={submit}>
+              <ContactHoneypotField onChange={handleCompanyChange} value={company} />
               <div>
                 <label className="mb-2 block text-xl tracking-[0.5px] text-[#00373e]" htmlFor="contact-field">
-                  {t("homeFormContactLabel")}
+                  Your contact
                 </label>
                 <div>
                   <input
                     autoComplete="on"
                     className="w-full border-0 border-b border-[#00373e]/20 bg-transparent pb-2 text-xl text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none disabled:opacity-60"
-                    disabled={contactSubmitPending}
+                    disabled={isSubmitting}
                     id="contact-field"
                     maxLength={100}
                     name="contact"
-                    onChange={handleFormContactChange}
-                    placeholder={
-                      contactFieldPlaceholderShort ? t("homePlaceholderContactShort") : t("homePlaceholderContact")
-                    }
+                    onChange={handleContactChange}
+                    placeholder={contactFieldPlaceholderShort ? "How to reach you" : "How to reach you (email)"}
                     required
                     type="text"
-                    value={formContact}
+                    value={contact}
                   />
                 </div>
               </div>
               <div>
                 <label className="mb-2 block text-xl tracking-[0.5px] text-[#00373e]" htmlFor="contact-message">
-                  {t("homeFormMessageLabel")}
+                  Message
                 </label>
                 <div>
                   <textarea
                     className="w-full resize-none border-0 border-b border-[#00373e]/20 bg-transparent pb-2 text-xl text-[#00373e] placeholder:text-[#00373e]/20 focus:border-[#00373e] focus:outline-none disabled:opacity-60"
-                    disabled={contactSubmitPending}
+                    disabled={isSubmitting}
                     id="contact-message"
                     maxLength={3000}
                     name="message"
-                    onChange={handleFormMessageChange}
-                    placeholder={t("homePlaceholderMessage")}
+                    onChange={handleMessageChange}
+                    placeholder="Your message"
                     required
                     rows={4}
-                    value={formMessage}
+                    value={message}
                   />
                 </div>
-                <p className="mt-2 text-sm tracking-[0.5px] text-[#00373e]/60">{t("homeFormMessageHint")}</p>
+                <p className="mt-2 text-sm tracking-[0.5px] text-[#00373e]/60">Up to 3000 characters</p>
               </div>
               <div className="pt-2">
                 <PrimaryButton
                   className="w-full max-w-none lg:w-full"
-                  disabled={contactSubmitPending}
-                  loading={contactSubmitPending}
+                  disabled={isSubmitting}
+                  loading={isSubmitting}
                   type="submit"
                 >
-                  {t("homeBtnSend")}
+                  Send message
                 </PrimaryButton>
               </div>
             </form>

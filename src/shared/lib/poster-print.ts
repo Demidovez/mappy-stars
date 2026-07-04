@@ -5,8 +5,13 @@
 
 export const POSTER_PX_PER_CM = 300 / 2.54;
 
-/** Maximum poster width/height in px (API persistence; large prints). */
-export const POSTER_MAX_EDGE_PX = 100_000;
+/**
+ * Maximum poster width/height in px. Sized to fit the largest supported format
+ * (ISO A0 @ 300 DPI ≈ 9932×14043 px) with headroom, while keeping a single
+ * rasterized poster within safe memory bounds at export time. Must stay in sync
+ * with the server copy in editor/poster-dimensions.ts.
+ */
+export const POSTER_MAX_EDGE_PX = 16_000;
 
 /** Minimum poster edge in px. */
 export const POSTER_MIN_EDGE_PX = 1;
@@ -17,9 +22,9 @@ export const POSTER_PRESET_CUSTOM_ID = "custom";
 
 export interface PosterPreset {
   heightMm: number;
-  /** Key in i18n dictionaries (e.g. posterPresetA4Portrait). */
-  i18nKey: string;
   id: string;
+  /** Human-readable label, e.g. "A4 portrait". */
+  label: string;
   widthMm: number;
 }
 
@@ -27,73 +32,73 @@ export interface PosterPreset {
 export const POSTER_PRESETS: readonly PosterPreset[] = [
   {
     id: "a0-portrait",
-    i18nKey: "posterPresetA0Portrait",
+    label: "A0 portrait",
     widthMm: 841,
     heightMm: 1189,
   },
   {
     id: "a0-landscape",
-    i18nKey: "posterPresetA0Landscape",
+    label: "A0 landscape",
     widthMm: 1189,
     heightMm: 841,
   },
   {
     id: "a1-portrait",
-    i18nKey: "posterPresetA1Portrait",
+    label: "A1 portrait",
     widthMm: 594,
     heightMm: 841,
   },
   {
     id: "a1-landscape",
-    i18nKey: "posterPresetA1Landscape",
+    label: "A1 landscape",
     widthMm: 841,
     heightMm: 594,
   },
   {
     id: "a2-portrait",
-    i18nKey: "posterPresetA2Portrait",
+    label: "A2 portrait",
     widthMm: 420,
     heightMm: 594,
   },
   {
     id: "a2-landscape",
-    i18nKey: "posterPresetA2Landscape",
+    label: "A2 landscape",
     widthMm: 594,
     heightMm: 420,
   },
   {
     id: "a3-portrait",
-    i18nKey: "posterPresetA3Portrait",
+    label: "A3 portrait",
     widthMm: 297,
     heightMm: 420,
   },
   {
     id: "a3-landscape",
-    i18nKey: "posterPresetA3Landscape",
+    label: "A3 landscape",
     widthMm: 420,
     heightMm: 297,
   },
   {
     id: "a4-portrait",
-    i18nKey: "posterPresetA4Portrait",
+    label: "A4 portrait",
     widthMm: 210,
     heightMm: 297,
   },
   {
     id: "a4-landscape",
-    i18nKey: "posterPresetA4Landscape",
+    label: "A4 landscape",
     widthMm: 297,
     heightMm: 210,
   },
   {
     id: "a5-portrait",
-    i18nKey: "posterPresetA5Portrait",
+    label: "A5 portrait",
     widthMm: 148,
     heightMm: 210,
   },
   {
     id: "a5-landscape",
-    i18nKey: "posterPresetA5Landscape",
+    label: "A5 landscape",
     widthMm: 210,
     heightMm: 148,
   },
@@ -126,12 +131,12 @@ export const DEFAULT_NEW_PROJECT_POSTER_PX = mmToPosterPxPair(297, 420);
  * `shortEdgeMm` × `longEdgeMm` is the ISO portrait sheet (width × height in mm).
  */
 export const POSTER_FORMAT_BASES = [
-  { id: "a0", i18nKey: "posterFormatA0", shortEdgeMm: 841, longEdgeMm: 1189 },
-  { id: "a1", i18nKey: "posterFormatA1", shortEdgeMm: 594, longEdgeMm: 841 },
-  { id: "a2", i18nKey: "posterFormatA2", shortEdgeMm: 420, longEdgeMm: 594 },
-  { id: "a3", i18nKey: "posterFormatA3", shortEdgeMm: 297, longEdgeMm: 420 },
-  { id: "a4", i18nKey: "posterFormatA4", shortEdgeMm: 210, longEdgeMm: 297 },
-  { id: "a5", i18nKey: "posterFormatA5", shortEdgeMm: 148, longEdgeMm: 210 },
+  { id: "a0", label: "A0", shortEdgeMm: 841, longEdgeMm: 1189 },
+  { id: "a1", label: "A1", shortEdgeMm: 594, longEdgeMm: 841 },
+  { id: "a2", label: "A2", shortEdgeMm: 420, longEdgeMm: 594 },
+  { id: "a3", label: "A3", shortEdgeMm: 297, longEdgeMm: 420 },
+  { id: "a4", label: "A4", shortEdgeMm: 210, longEdgeMm: 297 },
+  { id: "a5", label: "A5", shortEdgeMm: 148, longEdgeMm: 210 },
 ] as const;
 
 export type PosterFormatBaseId = (typeof POSTER_FORMAT_BASES)[number]["id"];

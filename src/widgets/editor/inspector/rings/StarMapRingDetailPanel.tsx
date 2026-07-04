@@ -3,7 +3,6 @@
 import { useCallback } from "react";
 
 import { type StarMapElement, type StarMapRingFrame, type StarMapRingLineStyle } from "@/entities/project";
-import { useLocale } from "@/shared/lib/i18n";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
 import {
   Button,
@@ -44,8 +43,6 @@ export const StarMapRingDetailPanel = ({
   onConfigChange,
   onBack,
 }: StarMapRingDetailPanelProps) => {
-  const { t } = useLocale();
-
   const {
     closeRename,
     duplicate,
@@ -63,7 +60,6 @@ export const StarMapRingDetailPanel = ({
     frame,
     onBack,
     onConfigChange,
-    t,
   });
 
   const handleColorChange = useCallback(
@@ -121,9 +117,9 @@ export const StarMapRingDetailPanel = ({
   );
 
   const lineOptions: Array<{ label: string; value: StarMapRingLineStyle }> = [
-    { value: "solid", label: t("starMapRingLineSolid") },
-    { value: "dashed", label: t("starMapRingLineDashed") },
-    { value: "dotted", label: t("starMapRingLineDotted") },
+    { value: "solid", label: "Solid" },
+    { value: "dashed", label: "Dashed" },
+    { value: "dotted", label: "Dotted" },
   ];
 
   return (
@@ -138,7 +134,6 @@ export const StarMapRingDetailPanel = ({
                 onDuplicate={duplicate}
                 onOpenRename={openRename}
                 onRemove={remove}
-                t={t}
               />
             }
           />
@@ -146,20 +141,20 @@ export const StarMapRingDetailPanel = ({
           <Dialog onOpenChange={setRenameOpen} open={renameOpen}>
             <DialogContent className="sm:max-w-md">
               <DialogHeader>
-                <DialogTitle>{t("starMapRingRenameTitle")}</DialogTitle>
+                <DialogTitle>Rename ring</DialogTitle>
               </DialogHeader>
               <ShadcnInput
                 onChange={handleRenameDraftChange}
                 onKeyDown={handleRenameKeyDown}
-                placeholder={t("starMapRingNamePlaceholder")}
+                placeholder="Ring name"
                 value={renameDraft}
               />
               <DialogFooter>
                 <Button onClick={closeRename} type="button" variant="outline">
-                  {t("closeNotification")}
+                  Close
                 </Button>
                 <Button onClick={saveRename} type="button">
-                  {t("save")}
+                  Save
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -167,16 +162,16 @@ export const StarMapRingDetailPanel = ({
         </>
       )}
 
-      <InspectorSectionCard title={t("inspectorSectionRingSettings")}>
-        <RingField label={t("frameColor")}>
+      <InspectorSectionCard title="Ring settings">
+        <RingField label="Frame color">
           <ColorInput onChange={handleColorChange} value={frame.color} />
         </RingField>
 
-        <RingField label={t("starMapRingInset")}>
+        <RingField label="Inset (cm)">
           <CmBackedPosterPxInput onKeyDown={handleInsetKeyDown} onPxChange={handleInsetPxChange} px={frame.inset} />
         </RingField>
 
-        <RingField label={t("starMapRingLineStyle")}>
+        <RingField label="Line style">
           <Select onValueChange={handleLineStyleChange} value={frame.lineStyle}>
             <SelectTrigger className="w-full">
               <SelectValue />
@@ -191,7 +186,7 @@ export const StarMapRingDetailPanel = ({
           </Select>
         </RingField>
 
-        <RingField label={t("starMapRingStrokeWidth")}>
+        <RingField label="Thickness (cm)">
           <CmBackedPosterPxInput
             onKeyDown={handleStrokeWidthKeyDown}
             onPxChange={handleStrokeWidthPxChange}

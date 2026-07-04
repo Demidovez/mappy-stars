@@ -35,6 +35,11 @@ export const GET = withErrorHandling(async (req: Request, ctx: Ctx) => {
       "Content-Disposition": 'inline; filename="thumb.webp"',
       "Content-Type": mimeType,
       ETag: etag,
+      "X-Content-Type-Options": "nosniff",
+      // Same defense-in-depth as the raw-file route: small SVGs are served here as their
+      // original bytes, so sandbox them (no scripts/forms/same-origin) in case a
+      // pre-sanitization file slipped through. Harmless on the transcoded webp path.
+      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
     },
   });
 });

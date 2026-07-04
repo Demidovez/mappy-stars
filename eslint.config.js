@@ -18,6 +18,7 @@ export default defineConfig(
       "postcss.config.js",
       "next-env.d.ts",
       ".next/**",
+      "coverage/**",
       "star-map-assets/**",
       "scripts/**",
     ],
@@ -237,6 +238,24 @@ export default defineConfig(
       "jsx-a11y/label-has-associated-control": "warn",
       "jsx-a11y/anchor-is-valid": "warn",
       "jsx-a11y/mouse-events-have-key-events": "warn",
+    },
+  },
+  // Vitest globals (vi, describe, expect) — separate TS project.
+  {
+    files: ["**/*.test.{ts,tsx}", "src/__tests__/setup.ts", "vitest.config.ts"],
+    languageOptions: {
+      parserOptions: {
+        project: ["./tsconfig.vitest.json"],
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    settings: {
+      "import/resolver": {
+        typescript: {
+          alwaysTryTypes: true,
+          project: ["./tsconfig.vitest.json"],
+        },
+      },
     },
   },
   // Next.js App Router route entrypoints use `export default function` by

@@ -3,7 +3,6 @@
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import * as React from "react";
 
-import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
 type InputProps = React.ComponentProps<"input"> & {
@@ -19,7 +18,6 @@ const numberInputChromeClass =
   "appearance-none [-moz-appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
 
 function Input({ className, type, lang, hideNumberStepper, onNumberStep, disabled, readOnly, ...props }: InputProps) {
-  const { t } = useLocale();
   const inputRef = React.useRef<HTMLInputElement>(null);
   const numberLikeType = type === "number" || type === "range";
   const showStepper = type === "number" && !hideNumberStepper;
@@ -82,7 +80,7 @@ function Input({ className, type, lang, hideNumberStepper, onNumberStep, disable
         )}
       >
         <button
-          aria-label={t("numberInputIncrease")}
+          aria-label="Increase value"
           className="flex h-3 cursor-pointer items-center justify-center text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
           disabled={(disabled ?? false) || (readOnly ?? false)}
           onClick={() => handleStep("up")}
@@ -93,7 +91,7 @@ function Input({ className, type, lang, hideNumberStepper, onNumberStep, disable
         </button>
 
         <button
-          aria-label={t("numberInputDecrease")}
+          aria-label="Decrease value"
           className="flex h-3 cursor-pointer items-center justify-center text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
           disabled={(disabled ?? false) || (readOnly ?? false)}
           onClick={() => handleStep("down")}

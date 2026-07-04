@@ -4,7 +4,6 @@ import { LogIn } from "lucide-react";
 import { useCallback } from "react";
 
 import { useAuth } from "@/entities/user";
-import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { useAuthModal } from "@/widgets/auth-modal";
 
@@ -43,7 +42,6 @@ const HeaderAuthReveal = ({ children, variant }: { children: ReactNode; variant:
 export const HeaderAuthControl = ({ variant = "default" }: HeaderAuthControlProps = {}) => {
   const { authHint, isAuthHintReady, isLoading, session, logout } = useAuth();
   const { openAuthModal } = useAuthModal();
-  const { t } = useLocale();
   const { isCompact } = useMarketingHeaderCompact();
 
   const handleOpenAuth = useCallback(() => {
@@ -59,12 +57,12 @@ export const HeaderAuthControl = ({ variant = "default" }: HeaderAuthControlProp
       <HeaderAccountMenu onLogout={logout} user={session.user} />
     ) : variant === "icon" ? (
       <button
-        aria-label={t("auth")}
+        aria-label="Sign in"
         className={accountIconClass}
         data-umami-event="auth_cta_click"
         data-umami-event-placement="header"
         onClick={handleOpenAuth}
-        title={t("auth")}
+        title="Sign in"
         type="button"
       >
         <LogIn aria-hidden className={accountUserIconClass} strokeWidth={1.75} />
@@ -78,7 +76,7 @@ export const HeaderAuthControl = ({ variant = "default" }: HeaderAuthControlProp
         onClick={handleOpenAuth}
         type="button"
       >
-        {t("auth")}
+        Sign in
       </button>
     );
 

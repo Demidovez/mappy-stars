@@ -2,7 +2,6 @@ import { DEFAULT_CREDITS_PRICING } from "@/shared/lib/credits-pricing-default";
 import { EXPORT_BASE_CREDIT_COST } from "@/shared/lib/export-credit-pricing";
 import { estimatePosterDownloads, formatUsdPrice } from "@/shared/lib/format-marketing-pricing";
 import { HOME_FAQ_ITEMS } from "@/shared/lib/home-faq";
-import { translateKey } from "@/shared/lib/i18n/translate";
 import { getSiteUrl, SITE_NAME } from "@/shared/lib/site-metadata";
 
 function line(text = ""): string {
@@ -20,16 +19,13 @@ export function buildLlmsTxt(): string {
   const plusDownloads = estimatePosterDownloads(pricing.plusCredits, EXPORT_BASE_CREDIT_COST);
   const topupCredits = pricing.topupOptions[0]?.credits ?? pricing.topupCredits;
   const topupPrice = formatUsdPrice(pricing.topupOptions[0]?.priceUsd ?? pricing.topupUnitPriceUsd);
-
-  const faqLines = HOME_FAQ_ITEMS.flatMap(([questionKey, answerKey]) => [
-    `### ${translateKey("en", questionKey)}`,
-    translateKey("en", answerKey),
-    "",
-  ]);
+  const faqLines = HOME_FAQ_ITEMS.flatMap(([question, answer]) => [`### ${question}`, answer, ""]);
 
   return [
     line(`# ${SITE_NAME}`),
-    line(`> ${translateKey("en", "homeMetaDescription")} Web app at ${siteUrl}. UI available in English and Russian.`),
+    line(
+      `> Create a star map for your date and place. Design in the editor, export print-ready PNG or PDF — weddings and gifts. Web app at ${siteUrl}.`,
+    ),
     line(),
     section("Product", [
       "- Online editor for personalized star map posters (weddings, birthdays, anniversaries, gifts)",
@@ -60,6 +56,6 @@ export function buildLlmsTxt(): string {
       "- /api/* — application API",
     ]),
     section("FAQ", faqLines.slice(0, -1)),
-    section("Contact", [`- Email: ${translateKey("en", "homeContactEmailValue")}`, `- Website: ${siteUrl}`]),
+    section("Contact", [`- Email: info@shoomit.com`, `- Website: ${siteUrl}`]),
   ].join("\n");
 }

@@ -1,20 +1,20 @@
 import { EMAIL_PATTERN } from "@/shared/lib";
 import { getPersonNamePartIssue } from "@/shared/lib/person-name";
 
-const PERSON_NAME_PART_ERROR_KEYS = {
-  empty: "authNameRequired",
-  invalid_characters: "authNameInvalidCharacters",
-  too_long: "authNameTooLong",
+const PERSON_NAME_PART_ERRORS = {
+  empty: "Enter your first and last name",
+  invalid_characters: "Use only letters, numbers, and hyphens in your name",
+  too_long: "Name is too long",
 } as const;
 
-/** Returns the translation key for the first validation failure, or null when valid. */
+/** Returns the error message for the first validation failure, or null when valid. */
 export function validateOtpEmail(email: string): null | string {
   if (!email) {
-    return "authEmailRequired";
+    return "Enter your email address";
   }
 
   if (!EMAIL_PATTERN.test(email)) {
-    return "authEmailInvalid";
+    return "Enter a valid email address";
   }
 
   return null;
@@ -22,11 +22,11 @@ export function validateOtpEmail(email: string): null | string {
 
 export function validateOtpCode(otp: string): null | string {
   if (!otp) {
-    return "authOtpRequired";
+    return "Enter the code from your email";
   }
 
   if (!/^\d{6}$/.test(otp)) {
-    return "authOtpInvalidFormat";
+    return "Enter the 6-digit code from your email";
   }
 
   return null;
@@ -35,5 +35,5 @@ export function validateOtpCode(otp: string): null | string {
 export function validatePersonNamePart(value: string): null | string {
   const issue = getPersonNamePartIssue(value);
 
-  return issue ? PERSON_NAME_PART_ERROR_KEYS[issue] : null;
+  return issue ? PERSON_NAME_PART_ERRORS[issue] : null;
 }

@@ -65,8 +65,7 @@ describe("readStarMapSummaryFromElements", () => {
 });
 
 describe("formatStarMapDisplayDate", () => {
-  it("formats dates for the active locale", () => {
-    expect(formatStarMapDisplayDate("2026-04-19", "en")).toBe("April 19, 2026");
-    expect(formatStarMapDisplayDate("2026-04-19", "ru")).toContain("2026");
+  it("formats dates in long US style", () => {
+    expect(formatStarMapDisplayDate("2026-04-19")).toBe("April 19, 2026");
   });
 });

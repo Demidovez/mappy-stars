@@ -3,6 +3,7 @@ import { ProjectElementType } from "@/server/modules/common/enums";
 import { mergeStarMapThemeDefaults } from "@/server/modules/map-theme/merge-defaults";
 import { coerceDividerCustomShape } from "@/shared/lib/divider-shapes/custom-shape";
 import { coerceDividerPattern, coerceDividerType } from "@/shared/lib/divider-type";
+import { coerceStarMapShape, STAR_MAP_DEFAULTS } from "@/shared/lib/star-map-config";
 
 import { dividerStrokeColorForCanvas, starMapContrastColorsFromPosterBackground } from "./contrast-colors";
 import {
@@ -35,31 +36,34 @@ function normalizeStarMapConfigFields(
 
   return {
     date: normalizeDate(config.date),
-    time: strOr(config.time, "21:00:00"),
-    lat: numOr(config.lat, 55.7558),
-    lon: numOr(config.lon, 37.6173),
-    lang: strOr(config.lang, "ru"),
-    showEquatorialLine: boolOr(config.showEquatorialLine, false),
-    showGalacticPlane: false,
-    showEclipticLine: false,
-    showSupergalacticPlane: false,
-    showMilkyWay: boolOr(config.showMilkyWay, true),
-    showGrid: boolOr(config.showGrid, true),
-    showPlanets: boolOr(config.showPlanets, true),
-    showStars: boolOr(config.showStars, true),
-    showStarNames: boolOr(config.showStarNames, true),
-    showPlanetNames: boolOr(config.showPlanetNames, true),
-    showDSOs: boolOr(config.showDSOs, true),
-    showDSONames: boolOr(config.showDSONames, true),
-    showConstellationLines: boolOr(config.showConstellationLines, true),
-    showConstellationNames: boolOr(config.showConstellationNames, true),
-    showConstellationBoundaries: boolOr(config.showConstellationBoundaries, false),
-    shape: config.shape === "rect" ? "rect" : "circle",
+    time: strOr(config.time, STAR_MAP_DEFAULTS.time),
+    lat: numOr(config.lat, STAR_MAP_DEFAULTS.lat),
+    lon: numOr(config.lon, STAR_MAP_DEFAULTS.lon),
+    lang: strOr(config.lang, STAR_MAP_DEFAULTS.lang),
+    showEquatorialLine: boolOr(config.showEquatorialLine, STAR_MAP_DEFAULTS.showEquatorialLine),
+    showGalacticPlane: STAR_MAP_DEFAULTS.showGalacticPlane,
+    showEclipticLine: STAR_MAP_DEFAULTS.showEclipticLine,
+    showSupergalacticPlane: STAR_MAP_DEFAULTS.showSupergalacticPlane,
+    showMilkyWay: boolOr(config.showMilkyWay, STAR_MAP_DEFAULTS.showMilkyWay),
+    showGrid: boolOr(config.showGrid, STAR_MAP_DEFAULTS.showGrid),
+    showPlanets: boolOr(config.showPlanets, STAR_MAP_DEFAULTS.showPlanets),
+    showStars: boolOr(config.showStars, STAR_MAP_DEFAULTS.showStars),
+    showStarNames: boolOr(config.showStarNames, STAR_MAP_DEFAULTS.showStarNames),
+    showPlanetNames: boolOr(config.showPlanetNames, STAR_MAP_DEFAULTS.showPlanetNames),
+    showDSOs: boolOr(config.showDSOs, STAR_MAP_DEFAULTS.showDSOs),
+    showDSONames: boolOr(config.showDSONames, STAR_MAP_DEFAULTS.showDSONames),
+    showConstellationLines: boolOr(config.showConstellationLines, STAR_MAP_DEFAULTS.showConstellationLines),
+    showConstellationNames: boolOr(config.showConstellationNames, STAR_MAP_DEFAULTS.showConstellationNames),
+    showConstellationBoundaries: boolOr(
+      config.showConstellationBoundaries,
+      STAR_MAP_DEFAULTS.showConstellationBoundaries,
+    ),
+    shape: coerceStarMapShape(config.shape),
     starColor,
     backgroundColor,
-    useSpectralColors: false,
-    timezone: numOr(config.timezone, 3),
-    width: clamp(Math.round(numOr(config.width, 600)), 100, 120_000),
+    useSpectralColors: STAR_MAP_DEFAULTS.useSpectralColors,
+    timezone: numOr(config.timezone, STAR_MAP_DEFAULTS.timezone),
+    width: clamp(Math.round(numOr(config.width, STAR_MAP_DEFAULTS.width)), 100, 120_000),
     mapRingFrames: normalizeMapRingFrames(config.mapRingFrames),
     mapTheme,
   };

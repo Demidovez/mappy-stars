@@ -1,7 +1,6 @@
 import { type PointerEvent as ReactPointerEvent, useCallback } from "react";
 
 import { type DividerElement, type EditorElement, type ImageElement, type StarMapElement } from "@/entities/project";
-import { useLocale } from "@/shared/lib/i18n/use-locale";
 import { cn } from "@/shared/lib/utils";
 
 import { RESIZE_HANDLE_ELEMENT_TYPES } from "./utils/constants";
@@ -12,21 +11,19 @@ type SelectionResizeHandleProps = {
   selectionChromeLight: boolean;
   touchFriendlyResize: boolean;
   onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => void;
-  t: (key: string) => string;
 };
 
 const SelectionResizeHandle = ({
   elementType,
   selectionChromeLight,
   touchFriendlyResize,
-  t,
   onPointerDown,
 }: SelectionResizeHandleProps) => {
   const borderClass = selectionChromeLight ? "border-neutral-900" : "border-[#2198ed]";
 
   return (
     <button
-      aria-label={t(resizeHandleLabelKey(elementType))}
+      aria-label={resizeHandleLabelKey(elementType)}
       className={cn(
         "pointer-events-auto absolute bottom-0 right-0 z-2 translate-x-1/2 translate-y-1/2 touch-none cursor-nwse-resize",
         touchFriendlyResize
@@ -34,7 +31,7 @@ const SelectionResizeHandle = ({
           : cn("size-2.5 rounded-full border-2 bg-white shadow-sm", borderClass),
       )}
       onPointerDown={onPointerDown}
-      title={t(resizeHandleLabelKey(elementType))}
+      title={resizeHandleLabelKey(elementType)}
       type="button"
     >
       {touchFriendlyResize ? (
@@ -73,7 +70,6 @@ export const CanvasSelectionChrome = ({
   onImageResizeHandlePointerDown,
   onDividerResizeHandlePointerDown,
 }: CanvasSelectionChromeProps) => {
-  const { t } = useLocale();
   const selectionChromePad = selectionChromePadForElement(element);
 
   const showResizeHandle =
@@ -139,7 +135,6 @@ export const CanvasSelectionChrome = ({
               elementType={element.type}
               onPointerDown={handleResizeHandlePointerDown}
               selectionChromeLight={selectionChromeLight}
-              t={t}
               touchFriendlyResize={touchFriendlyResize}
             />
           ) : null}

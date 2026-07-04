@@ -16,24 +16,23 @@ export const LayerRowContextItems = ({
   onOpenRename,
   onRemove,
   onToggleVisibility,
-  t,
 }: LayerRowActions) => (
   <>
     <ContextMenuItem className={APP_DROPDOWN_MENU_ITEM_CLASS} onSelect={onDuplicate}>
       <Copy aria-hidden className="size-4" />
-      {t("duplicateLayer")}
+      Duplicate
     </ContextMenuItem>
     <ContextMenuItem className={APP_DROPDOWN_MENU_ITEM_CLASS} onSelect={onOpenRename}>
       <PencilLine aria-hidden className="size-4" />
-      {t("renameLayer")}
+      Rename
     </ContextMenuItem>
     <ContextMenuItem className={APP_DROPDOWN_MENU_ITEM_CLASS} onSelect={onToggleVisibility}>
       {layerVisible ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
-      {layerVisible ? t("layerHideFromCanvas") : t("layerShowOnCanvas")}
+      {layerVisible ? "Hide" : "Show"}
     </ContextMenuItem>
     <ContextMenuItem className={APP_DROPDOWN_DESTRUCTIVE_MENU_ITEM_CLASS} onSelect={onRemove} variant="destructive">
       <Trash2 aria-hidden className="size-4" />
-      {t("delete")}
+      Delete
     </ContextMenuItem>
   </>
 );

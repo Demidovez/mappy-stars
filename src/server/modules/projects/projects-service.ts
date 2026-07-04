@@ -1,13 +1,22 @@
 import { randomBytes } from "node:crypto";
 
+import * as Sentry from "@sentry/nextjs";
+
 import { hashGuestToken, verifyGuestToken } from "@/server/auth/guest-token";
 import { getEnv } from "@/server/config/env";
 import * as projectsRepo from "@/server/db/repositories/projects";
 import * as userImagesRepo from "@/server/db/repositories/user-images";
-import { BadRequestError, ForbiddenError, NotFoundError, ServiceUnavailableError } from "@/server/http/errors";
+import {
+  BadRequestError,
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  ServiceUnavailableError,
+} from "@/server/http/errors";
+import { withKeyedLock } from "@/server/lib/keyed-lock";
 import { createDefaultProjectConfig, mergeProjectConfig } from "@/server/modules/editor/project-config";
 import * as usersService from "@/server/modules/users/users-service";
-import { API_ERROR } from "@/shared/lib/i18n/error-codes";
+import { API_ERROR } from "@/shared/lib/error-codes";
 
 import { assertGuestProject, getOwnedProject } from "./project-access";
 import { toEditorState, toProjectSummary } from "./project-serializers";
@@ -18,7 +27,12 @@ import type { ProjectRow } from "./types";
 import type { UpdateEditorStateInput } from "@/server/modules/editor/schemas";
 
 export { getOwnedProject } from "./project-access";
-export { getStarMapSkeletonSvgWithOverrides, getStarMapSvg, getStarMapSvgWithOverrides } from "./star-map-service";
+export {
+  getGuestStarMapSvg,
+  getStarMapSkeletonSvgWithOverrides,
+  getStarMapSvg,
+  getStarMapSvgWithOverrides,
+} from "./star-map-service";
 
 const GUEST_PROJECT_TOKEN_TTL_DAYS = 30;
 
@@ -57,23 +71,27 @@ export async function createForUser(userId: string, dto: CreateProjectInput) {
     throw new BadRequestError(API_ERROR.USER_NOT_FOUND);
   }
 
-  const projectCount = await projectsRepo.countByOwner(userId);
+  // Serialize count-then-insert per user so parallel requests can't each read an
+  // under-limit count and both insert (TOCTOU quota bypass).
+  return withKeyedLock(`project-quota:${userId}`, async () => {
+    const projectCount = await projectsRepo.countByOwner(userId);
 
-  if (!canOwnMoreProjects(user.subscriptionTier, projectCount)) {
-    throw new BadRequestError(API_ERROR.PROJECT_QUOTA_EXCEEDED, {
-      params: { maxCount: FREE_MAX_PROJECTS },
+    if (!canOwnMoreProjects(user.subscriptionTier, projectCount)) {
+      throw new BadRequestError(API_ERROR.PROJECT_QUOTA_EXCEEDED, {
+        params: { maxCount: FREE_MAX_PROJECTS },
+      });
+    }
+
+    const created = await projectsRepo.insert({
+      ownerId: userId,
+      name: dto.name?.trim() || "Untitled poster",
+      config: createDefaultProjectConfig(),
+      guestTokenHash: null,
+      guestTokenExpiresAt: null,
     });
-  }
 
-  const created = await projectsRepo.insert({
-    ownerId: userId,
-    name: dto.name?.trim() || "Untitled poster",
-    config: createDefaultProjectConfig(),
-    guestTokenHash: null,
-    guestTokenExpiresAt: null,
+    return toEditorState(await getOwnedProject(created.id, userId));
   });
-
-  return toEditorState(await getOwnedProject(created.id, userId));
 }
 
 export async function createGuestProject(dto: CreateProjectInput) {
@@ -102,6 +120,31 @@ export async function getGuestEditorState(projectId: string, guestToken: string)
   return toEditorState(project);
 }
 
+/**
+ * Deletes unclaimed guest projects whose token has expired (and their storage/export
+ * rows via {@link projectsRepo.remove}). Run on boot and periodically so guest rows
+ * don't accumulate forever. Idempotent; per-project failures are isolated.
+ */
+export async function purgeExpiredGuestProjects(): Promise<number> {
+  const expired = await projectsRepo.findExpiredGuestProjects(new Date());
+
+  let removed = 0;
+
+  for (const project of expired) {
+    try {
+      await projectsRepo.remove(project.id);
+      removed += 1;
+    } catch (error) {
+      Sentry.captureException(error, {
+        tags: { feature: "projects", stage: "guest-purge" },
+        extra: { projectId: project.id },
+      });
+    }
+  }
+
+  return removed;
+}
+
 export async function updateGuestEditorState(projectId: string, guestToken: string, dto: UpdateEditorStateInput) {
   if (isForceSaveFailure()) {
     throw new ServiceUnavailableError(API_ERROR.SERVICE_UNAVAILABLE, {
@@ -109,9 +152,11 @@ export async function updateGuestEditorState(projectId: string, guestToken: stri
     });
   }
 
-  const project = await assertGuestProject(projectId, guestToken);
+  return withKeyedLock(`project:${projectId}`, async () => {
+    const project = await assertGuestProject(projectId, guestToken);
 
-  return updateEditorStateOnEntity(project, dto);
+    return updateEditorStateOnEntity(project, dto);
+  });
 }
 
 export async function claimGuestProject(projectId: string, guestToken: string, userId: string) {
@@ -136,24 +181,32 @@ export async function claimGuestProject(projectId: string, guestToken: string, u
     throw new BadRequestError(API_ERROR.USER_NOT_FOUND);
   }
 
-  const projectCount = await projectsRepo.countByOwner(userId);
+  return withKeyedLock(`project-quota:${userId}`, async () => {
+    const projectCount = await projectsRepo.countByOwner(userId);
 
-  if (!canOwnMoreProjects(user.subscriptionTier, projectCount)) {
-    throw new BadRequestError(API_ERROR.PROJECT_QUOTA_EXCEEDED, {
-      params: { maxCount: FREE_MAX_PROJECTS },
+    if (!canOwnMoreProjects(user.subscriptionTier, projectCount)) {
+      throw new BadRequestError(API_ERROR.PROJECT_QUOTA_EXCEEDED, {
+        params: { maxCount: FREE_MAX_PROJECTS },
+      });
+    }
+
+    await projectsRepo.update(projectId, {
+      ownerId: userId,
+      guestTokenHash: null,
+      guestTokenExpiresAt: null,
     });
-  }
 
-  await projectsRepo.update(projectId, {
-    ownerId: userId,
-    guestTokenHash: null,
-    guestTokenExpiresAt: null,
+    return toEditorState(await getOwnedProject(projectId, userId));
   });
-
-  return toEditorState(await getOwnedProject(projectId, userId));
 }
 
 async function updateEditorStateOnEntity(project: ProjectRow, dto: UpdateEditorStateInput) {
+  // Optimistic concurrency: reject a save whose base revision no longer matches the
+  // stored one (another tab/device saved in between) instead of silently clobbering it.
+  if (dto.baseUpdatedAt && project.updatedAt.toISOString() !== dto.baseUpdatedAt) {
+    throw new ConflictError(API_ERROR.EDITOR_STATE_CONFLICT);
+  }
+
   const merged = dto.config ? mergeProjectConfig(project.config, dto.config) : project.config;
   const nextImageId = merged.background.imageId;
 
@@ -180,19 +233,23 @@ export async function getEditorState(projectId: string, userId: string) {
 }
 
 export async function updateProjectMetadata(projectId: string, userId: string, dto: UpdateProjectInput) {
-  const project = await getOwnedProject(projectId, userId);
-  const merged = dto.config ? mergeProjectConfig(project.config, dto.config) : project.config;
+  // Same per-project lock as editor-state saves so a rename/metadata write and an
+  // autosave can't interleave their read-modify-write of the config.
+  return withKeyedLock(`project:${projectId}`, async () => {
+    const project = await getOwnedProject(projectId, userId);
+    const merged = dto.config ? mergeProjectConfig(project.config, dto.config) : project.config;
 
-  await assertOwnedUserImage(userId, merged.background.imageId);
+    await assertOwnedUserImage(userId, merged.background.imageId);
 
-  const name = dto.name?.trim() || project.name;
+    const name = dto.name?.trim() || project.name;
 
-  await projectsRepo.update(projectId, {
-    name,
-    config: merged,
+    await projectsRepo.update(projectId, {
+      name,
+      config: merged,
+    });
+
+    return toProjectSummary(await getOwnedProject(projectId, userId));
   });
-
-  return toProjectSummary(await getOwnedProject(projectId, userId));
 }
 
 export async function updateEditorState(projectId: string, userId: string, dto: UpdateEditorStateInput) {
@@ -202,9 +259,11 @@ export async function updateEditorState(projectId: string, userId: string, dto: 
     });
   }
 
-  const project = await getOwnedProject(projectId, userId);
+  return withKeyedLock(`project:${projectId}`, async () => {
+    const project = await getOwnedProject(projectId, userId);
 
-  return updateEditorStateOnEntity(project, dto);
+    return updateEditorStateOnEntity(project, dto);
+  });
 }
 
 export async function removeProject(projectId: string, userId: string): Promise<void> {

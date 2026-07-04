@@ -48,6 +48,23 @@ export async function insert(input: {
   return parseCreditTransaction(row);
 }
 
+/**
+ * Finds a credit transaction of the given reason whose metadata references `jobId`.
+ * Used to make export refunds idempotent (query is indexed on userId+reason; the
+ * jobId lives in the JSON metadata, so it's matched in code).
+ */
+export async function findByJobId(userId: string, reason: string, jobId: string): Promise<CreditTransactionRow | null> {
+  const rows = await listAllRows({
+    databaseId: databaseId(),
+    tableId: TableId.creditTransactions,
+    queries: [Query.equal("userId", userId), Query.equal("reason", reason)],
+  });
+
+  const match = rows.map(parseCreditTransaction).find((transaction) => transaction.metadata.jobId === jobId);
+
+  return match ?? null;
+}
+
 export async function hasTransaction(userId: string, reason: string): Promise<boolean> {
   const result = await getServerTablesDb().listRows({
     databaseId: databaseId(),

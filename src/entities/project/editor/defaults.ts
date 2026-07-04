@@ -1,7 +1,6 @@
 import { parseHexColor } from "@/shared/lib/color";
 import { coerceDividerCustomShape, dividerHeightForCustomShapeWidth } from "@/shared/lib/divider-shapes/custom-shape";
 import { coerceDividerPattern, coerceDividerType, DEFAULT_DIVIDER_PATTERN } from "@/shared/lib/divider-type";
-import { dictionaries, type Locale } from "@/shared/lib/i18n/dictionaries";
 import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
 import {
   defaultImageRasterConfig,
@@ -9,6 +8,7 @@ import {
   type PosterBackgroundObjectPosition,
 } from "@/shared/lib/poster-background";
 import { DEFAULT_NEW_PROJECT_POSTER_PX } from "@/shared/lib/poster-print";
+import { STAR_MAP_DEFAULTS } from "@/shared/lib/star-map-config";
 
 import { type DividerElement, type EditorElement, type ElementType, type ImageElement } from "../types";
 
@@ -103,22 +103,20 @@ export function coerceImageElement(element: ImageElement): ImageElement {
   };
 }
 
-function defaultNewLayerName(type: ElementType, locale: Locale): string {
-  const row = dictionaries[locale];
-
+function defaultNewLayerName(type: ElementType): string {
   // Typed as a full ElementType map so a new element type triggers a compile
-  // error here (exhaustiveness), while tolerating a missing dictionary entry.
-  const labels: Record<ElementType, string | undefined> = {
-    "star-map": row.addStarMap,
-    date: row.addDate,
-    divider: row.addDivider,
-    text: row.addText,
-    coordinates: row.addCoordinates,
-    "canvas-frame": row.addCanvasFrame,
-    image: row.addImage,
+  // error here (exhaustiveness).
+  const labels: Record<ElementType, string> = {
+    "star-map": "Star map",
+    date: "Date",
+    divider: "Divider",
+    text: "Text",
+    coordinates: "Coordinates",
+    "canvas-frame": "Canvas frame",
+    image: "Image",
   };
 
-  return labels[type] ?? type;
+  return labels[type];
 }
 
 /**
@@ -174,13 +172,12 @@ export function syncCanvasFrameLayout(
 export function createElement(
   type: ElementType,
   layerOrder: number,
-  locale: Locale,
   posterBackgroundColor?: string,
   posterWidth?: number,
   posterHeight?: number,
 ): EditorElement {
   const today = new Date().toISOString().slice(0, 10);
-  const name = defaultNewLayerName(type, locale);
+  const name = defaultNewLayerName(type);
 
   switch (type) {
     case "star-map": {
@@ -202,32 +199,11 @@ export function createElement(
         locked: false,
         visible: true,
         config: {
+          ...STAR_MAP_DEFAULTS,
           backgroundColor: mapBackground,
           starColor,
           date: today,
-          time: "00:00:00",
-          lat: 55.7558,
-          lon: 37.6173,
-          lang: "en",
-          showEquatorialLine: false,
-          showGalacticPlane: false,
-          showEclipticLine: false,
-          showSupergalacticPlane: false,
-          showMilkyWay: true,
-          showGrid: true,
-          showPlanets: true,
-          showStars: true,
-          showStarNames: true,
-          showPlanetNames: true,
-          showDSOs: false,
-          showDSONames: false,
-          showConstellationLines: true,
-          showConstellationNames: true,
-          showConstellationBoundaries: false,
           width: mapWidth,
-          shape: "circle",
-          useSpectralColors: false,
-          timezone: 3,
           mapRingFrames: [],
           mapTheme: mergeStarMapThemeDefaults({
             starColor,

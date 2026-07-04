@@ -1,5 +1,5 @@
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/entities/user";
@@ -14,7 +14,6 @@ import {
 } from "@/shared/api";
 import { resolveApiErrorDescription, resolveApiErrorMessage } from "@/shared/lib/api-errors";
 import { userHasPlusPlan } from "@/shared/lib/billing-tier";
-import { useLocale } from "@/shared/lib/i18n";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
 import {
   useProjectsBackToEditorProjectId,
@@ -28,26 +27,18 @@ import {
   type ProjectsListSortOption,
   projectSummaryFromEditorDuplicate,
 } from "@/shared/lib/projects-list-view";
+import { restoreBodyPointerEventsIfStuck } from "@/shared/lib/restore-body-pointer-events";
 import { trackUmamiEvent } from "@/shared/lib/umami";
-import { Card, CardContent } from "@/shared/ui";
 
-import { EmptyProjectsIllustration } from "./EmptyProjectsIllustration";
-import { ProjectCard } from "./ProjectCard";
-import { ProjectCardSkeleton } from "./ProjectCardSkeleton";
 import { ProjectDeleteDialog } from "./ProjectDeleteDialog";
 import { ProjectRenameDialog } from "./ProjectRenameDialog";
+import { ProjectsListBody } from "./ProjectsListBody";
 import { ProjectsListHeader } from "./ProjectsListHeader";
-import { ProjectsListToolbar } from "./ProjectsListToolbar";
-import { ProjectsListToolbarSkeleton } from "./ProjectsListToolbarSkeleton";
 import { ProjectsPlusUpgradeDialog } from "./ProjectsPlusUpgradeDialog";
-
-/** First grid row: 1 col (default), 2 cols (sm), 3 cols (xl). */
-const ABOVE_FOLD_PROJECT_CARD_COUNT = 3;
 
 export const ProjectsListContent = () => {
   const router = useRouter();
   const { session } = useAuth();
-  const { t, locale } = useLocale();
 
   useSyncProjectsBackToEditorNavigation();
 
@@ -60,6 +51,12 @@ export const ProjectsListContent = () => {
     cachedProjects && sessionUserId ? sessionUserId : null,
   );
 
+  const [loadError, setLoadError] = useState<null | string>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
+  // Tracks whether we have a list to show (cached or previously loaded). When true, a
+  // failed refresh keeps the visible list and only toasts; when false, a failed load
+  // surfaces a full error state so it can never masquerade as an empty project list.
+  const hasLoadedListRef = useRef<boolean>(Boolean(cachedProjects && sessionUserId));
   const [renameTarget, setRenameTarget] = useState<null | ProjectSummary>(null);
   const [renameName, setRenameName] = useState("");
   const [renameSaving, setRenameSaving] = useState(false);
@@ -68,7 +65,7 @@ export const ProjectsListContent = () => {
   const [deleteTarget, setDeleteTarget] = useState<null | ProjectSummary>(null);
   const [deleteSaving, setDeleteSaving] = useState(false);
   const [createPending, setCreatePending] = useState(false);
-  const [plusUpgradeOpen, setPlusUpgradeOpen] = useState(false);
+  const [plusUpgradeRequested, setPlusUpgradeRequested] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOption, setSortOption] = useState<ProjectsListSortOption>(DEFAULT_PROJECTS_LIST_SORT);
   const isLoadingProjects = sessionUserId !== undefined && loadedForUserId !== sessionUserId;
@@ -94,30 +91,53 @@ export const ProjectsListContent = () => {
 
     void listProjects()
       .then((data) => {
-        if (!cancelled) {
-          setProjects(data);
+        if (cancelled) {
+          return;
         }
+
+        hasLoadedListRef.current = true;
+        setProjects(data);
+        setLoadError(null);
+        setLoadedForUserId(sessionUserId);
       })
-      .finally(() => {
-        if (!cancelled) {
-          setLoadedForUserId(sessionUserId);
+      .catch((err) => {
+        if (cancelled) {
+          return;
         }
+
+        if (hasLoadedListRef.current) {
+          // A known list is already on screen (cached or previously loaded) — keep it
+          // and surface the refresh failure without hiding data the user can still use.
+          toast.error(resolveApiErrorMessage(err, "Could not refresh your projects"), {
+            description: resolveApiErrorDescription(err, "Could not refresh your projects"),
+          });
+
+          return;
+        }
+
+        // Nothing to show yet: render a full error state (with retry) instead of
+        // silently resolving into the empty "no projects yet" view.
+        setLoadError(resolveApiErrorMessage(err, "Could not load your projects"));
       });
 
     return () => {
       cancelled = true;
     };
-  }, [sessionUserId]);
+  }, [sessionUserId, reloadNonce]);
+
+  useEffect(() => {
+    restoreBodyPointerEventsIfStuck();
+  }, []);
 
   const sortOptions = useMemo(
     () => [
-      { value: "updated-desc" as const, label: t("projectsSortUpdatedDesc") },
-      { value: "updated-asc" as const, label: t("projectsSortUpdatedAsc") },
-      { value: "name-asc" as const, label: t("projectsSortNameAsc") },
-      { value: "name-desc" as const, label: t("projectsSortNameDesc") },
-      { value: "created-desc" as const, label: t("projectsSortCreatedDesc") },
+      { value: "updated-desc" as const, label: "Last saved (newest)" },
+      { value: "updated-asc" as const, label: "Last saved (oldest)" },
+      { value: "name-asc" as const, label: "Name (A–Z)" },
+      { value: "name-desc" as const, label: "Name (Z–A)" },
+      { value: "created-desc" as const, label: "Date created (newest)" },
     ],
-    [t],
+    [],
   );
 
   const visibleProjects = useMemo(
@@ -136,11 +156,18 @@ export const ProjectsListContent = () => {
     setSortOption(sort);
   }, []);
 
+  const handleRetryLoad = useCallback(() => {
+    // Clearing the error drops back to the loading skeleton while the refetch runs.
+    setLoadError(null);
+    setReloadNonce((nonce) => nonce + 1);
+  }, []);
+
   const subscriptionTier = session?.user.subscriptionTier;
   const hasPlusPlan = userHasPlusPlan(subscriptionTier);
+  const plusUpgradeOpen = plusUpgradeRequested && !canCreateMoreProjects(subscriptionTier, projects.length);
 
   const showProjectsPlusUpgrade = useCallback(() => {
-    setPlusUpgradeOpen(true);
+    setPlusUpgradeRequested(true);
   }, []);
 
   const handleCreateProject = useCallback(async () => {
@@ -177,13 +204,13 @@ export const ProjectsListContent = () => {
         return;
       }
 
-      toast.error(resolveApiErrorMessage(err, { locale, t }, "createProjectFailed"), {
-        description: resolveApiErrorDescription(err, { locale, t }, "createProjectFailed"),
+      toast.error(resolveApiErrorMessage(err, "Could not create the project"), {
+        description: resolveApiErrorDescription(err, "Could not create the project"),
       });
     } finally {
       setCreatePending(false);
     }
-  }, [createPending, hasPlusPlan, locale, projects.length, router, showProjectsPlusUpgrade, subscriptionTier, t]);
+  }, [createPending, hasPlusPlan, projects.length, router, showProjectsPlusUpgrade, subscriptionTier]);
 
   const handleBackToEditor = useCallback(() => {
     if (!backToEditorProjectId) {
@@ -240,11 +267,11 @@ export const ProjectsListContent = () => {
       trackUmamiEvent("project_rename_save", { source: "projects_list" });
       setRenameTarget(null);
     } catch (err) {
-      setProjectDialogError(resolveApiErrorMessage(err, { locale, t }, "projectUpdateFailed"));
+      setProjectDialogError(resolveApiErrorMessage(err, "Could not update the project"));
     } finally {
       setRenameSaving(false);
     }
-  }, [renameTarget, renameName, session, locale, t]);
+  }, [renameName, renameTarget, session]);
 
   const handleDeleteCancelClick = useCallback(() => {
     setDeleteTarget(null);
@@ -265,14 +292,17 @@ export const ProjectsListContent = () => {
 
       setDeleteTarget(null);
       setProjects((prev) => prev.filter((p) => p.id !== removedId));
+      window.setTimeout(() => {
+        restoreBodyPointerEventsIfStuck();
+      }, 150);
     } catch (err) {
-      toast.error(resolveApiErrorMessage(err, { locale, t }, "deleteProjectFailed"), {
-        description: resolveApiErrorDescription(err, { locale, t }, "deleteProjectFailed"),
+      toast.error(resolveApiErrorMessage(err, "Could not delete the project"), {
+        description: resolveApiErrorDescription(err, "Could not delete the project"),
       });
     } finally {
       setDeleteSaving(false);
     }
-  }, [deleteTarget, session, locale, t]);
+  }, [deleteTarget, session]);
 
   const handleCardDuplicate = useCallback(
     async (project: ProjectSummary) => {
@@ -286,7 +316,7 @@ export const ProjectsListContent = () => {
 
       try {
         const source = await getEditorState(project.id);
-        const copyLabel = locale === "ru" ? `Копия: ${source.name}` : `Copy of ${source.name}`;
+        const copyLabel = `Copy of ${source.name}`;
         const duplicated = await duplicateEditorProject(source, copyLabel);
 
         setProjects((prev) => [...prev, projectSummaryFromEditorDuplicate(duplicated, project)]);
@@ -298,14 +328,14 @@ export const ProjectsListContent = () => {
           return;
         }
 
-        toast.error(resolveApiErrorMessage(err, { locale, t }, "duplicateProjectFailed"), {
-          description: resolveApiErrorDescription(err, { locale, t }, "duplicateProjectFailed"),
+        toast.error(resolveApiErrorMessage(err, "Could not duplicate the project"), {
+          description: resolveApiErrorDescription(err, "Could not duplicate the project"),
         });
       } finally {
         setDuplicatingProjectId(null);
       }
     },
-    [hasPlusPlan, locale, projects.length, showProjectsPlusUpgrade, subscriptionTier, t],
+    [hasPlusPlan, projects.length, showProjectsPlusUpgrade, subscriptionTier],
   );
 
   const handleCardRename = useCallback((project: ProjectSummary) => {
@@ -315,7 +345,9 @@ export const ProjectsListContent = () => {
   }, []);
 
   const handleCardDelete = useCallback((project: ProjectSummary) => {
-    setDeleteTarget(project);
+    window.setTimeout(() => {
+      setDeleteTarget(project);
+    }, 0);
   }, []);
 
   return (
@@ -329,61 +361,25 @@ export const ProjectsListContent = () => {
           showBackToEditor={showBackToEditor}
         />
 
-        {isLoadingProjects ? (
-          <>
-            <ProjectsListToolbarSkeleton />
-            <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
-              {Array.from({ length: 6 }, (_, index) => (
-                <ProjectCardSkeleton key={index} />
-              ))}
-            </div>
-          </>
-        ) : (
-          <>
-            {showProjectsToolbar ? (
-              <ProjectsListToolbar
-                noResultsLabel={t("projectsSearchNoResults")}
-                onSearchQueryChange={handleSearchQueryChange}
-                onSortOptionChange={handleSortOptionChange}
-                searchPlaceholder={t("projectsSearchPlaceholder")}
-                searchQuery={searchQuery}
-                showNoResults={showSearchNoResults}
-                sortLabel={t("projectsSortLabel")}
-                sortOption={sortOption}
-                sortOptions={sortOptions}
-              />
-            ) : null}
-
-            {projects.length === 0 ? (
-              <Card className="rounded-[50px] border-0 shadow-none ring-0">
-                <CardContent className="flex flex-col items-center gap-6 py-12 text-center">
-                  <p className="text-lg text-muted-foreground">{t("emptyProjects")}</p>
-                  <EmptyProjectsIllustration className="h-auto w-40 text-muted-foreground/35" />
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
-                {visibleProjects.map((project, index) => (
-                  <ProjectCard
-                    deleteLabel={t("deleteProject")}
-                    deleteSaving={deleteSaving}
-                    duplicateLabel={t("duplicateProject")}
-                    duplicatingProjectId={duplicatingProjectId}
-                    key={project.id}
-                    lastSavedLabel={t("lastSaved")}
-                    menuAriaLabel={t("projectMenuAriaLabel")}
-                    onDelete={handleCardDelete}
-                    onDuplicate={handleCardDuplicate}
-                    onRename={handleCardRename}
-                    priority={index < ABOVE_FOLD_PROJECT_CARD_COUNT}
-                    project={project}
-                    renameLabel={t("renameProject")}
-                  />
-                ))}
-              </div>
-            )}
-          </>
-        )}
+        <ProjectsListBody
+          deleteSaving={deleteSaving}
+          duplicatingProjectId={duplicatingProjectId}
+          isEmpty={projects.length === 0}
+          isLoading={isLoadingProjects}
+          loadError={loadError}
+          onCardDelete={handleCardDelete}
+          onCardDuplicate={handleCardDuplicate}
+          onCardRename={handleCardRename}
+          onRetryLoad={handleRetryLoad}
+          onSearchQueryChange={handleSearchQueryChange}
+          onSortOptionChange={handleSortOptionChange}
+          searchQuery={searchQuery}
+          showSearchNoResults={showSearchNoResults}
+          showToolbar={showProjectsToolbar}
+          sortOption={sortOption}
+          sortOptions={sortOptions}
+          visibleProjects={visibleProjects}
+        />
 
         <ProjectRenameDialog
           error={projectDialogError}
@@ -401,11 +397,12 @@ export const ProjectsListContent = () => {
           onConfirm={handleDeleteConfirmClick}
           onOpenChange={handleDeleteDialogOpenChange}
           open={deleteTarget !== null}
+          projectName={deleteTarget?.name}
           saving={deleteSaving}
         />
 
         <ProjectsPlusUpgradeDialog
-          onOpenChange={setPlusUpgradeOpen}
+          onOpenChange={setPlusUpgradeRequested}
           open={plusUpgradeOpen}
           soleProjectId={projects.length === 1 ? (projects[0]?.id ?? null) : null}
         />

@@ -35,7 +35,6 @@ type LayerListTabProps = {
   onSelect: (elementId: string, additive: boolean) => void;
   onToggleLayerVisibility: (elementId: string) => void;
   registerLayerRowRef: (elementId: string, node: HTMLDivElement | null) => void;
-  t: (key: string) => string;
 };
 
 export const LayerListTab = ({
@@ -54,7 +53,6 @@ export const LayerListTab = ({
   onDragOver,
   onDragEnd,
   onDragCancel,
-  t,
   showDragHandle = false,
 }: LayerListTabProps) => {
   const { createOpenChangeHandler, isMenuOpen } = useExclusiveLayerRowMenu();
@@ -86,7 +84,6 @@ export const LayerListTab = ({
               registerLayerRowRef={registerLayerRowRef}
               selectedElementIds={selectedElementIds}
               showDragHandle={showDragHandle}
-              t={t}
             />
           ))}
         </div>

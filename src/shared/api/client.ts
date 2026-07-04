@@ -5,6 +5,7 @@ import { ApiRequestError, toErrorMessage } from "./http-error";
 import {
   type ApiUser,
   type AuthResponse,
+  type ExportJob,
   type OtpSendResponse,
   type ProjectSummary,
   type UserImageSummary,
@@ -69,6 +70,9 @@ async function guestJsonRequest<T>(path: string, guestToken: string, init: Reque
 function serializeEditorStateBody(project: EditorProject) {
   return {
     name: project.name,
+    // Optimistic-concurrency base: the revision this edit was made against. Omitted for
+    // never-synced projects (first save) so the server skips the conflict check.
+    ...(project.updatedAt ? { baseUpdatedAt: project.updatedAt } : {}),
     config: {
       width: project.config.width,
       height: project.config.height,
@@ -123,7 +127,6 @@ export async function verifyOtp(payload: {
   intent: "login" | "register";
   otp: string;
   userId: string;
-  accountExistedAtSend?: boolean;
   firstName?: string;
   lastName?: string;
 }): Promise<AuthResponse> {
@@ -242,8 +245,12 @@ export async function getEditorState(projectId: string) {
   return authorizedJsonRequest<EditorProject>(`/projects/${projectId}/editor-state`, { method: "GET" });
 }
 
-export function getStarMapImage(projectId: string, updatedAt?: string) {
-  return `${API_BASE_URL}/projects/${projectId}/star-map?v=${updatedAt || Date.now()}`;
+export function getStarMapImage(projectId: string, updatedAt?: string, guestToken?: null | string) {
+  const base = `${API_BASE_URL}/projects/${projectId}/star-map?v=${updatedAt || Date.now()}`;
+
+  // The GET render is authorized by the guest token (passed as a query param because an
+  // <img> can't send headers). Without it the request is rejected.
+  return guestToken ? `${base}&token=${encodeURIComponent(guestToken)}` : base;
 }
 
 /** Base64url (no padding) for stable, URL-safe preview cache keys. */
@@ -393,14 +400,47 @@ export async function purchaseCheckout(payload: {
   });
 }
 
+const EXPORT_POLL_INTERVAL_MS = 1200;
+const EXPORT_POLL_TIMEOUT_MS = 180_000;
+
+async function pollExportJobUntilReady(jobId: string): Promise<ExportJob> {
+  const deadline = Date.now() + EXPORT_POLL_TIMEOUT_MS;
+
+  for (;;) {
+    const job = await authorizedJsonRequest<ExportJob>(`/exports/jobs/${jobId}`, { method: "GET" });
+
+    if (job.status === "completed") {
+      return job;
+    }
+
+    if (job.status === "failed") {
+      throw new ApiRequestError(job.errorMessage ?? "Export failed", 500, job);
+    }
+
+    if (Date.now() > deadline) {
+      throw new ApiRequestError("Export timed out", 504, job);
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, EXPORT_POLL_INTERVAL_MS));
+  }
+}
+
+/**
+ * Starts an export job (credits are debited synchronously on POST), polls until the
+ * server-side render completes, then downloads the stored artifact. Rendering no
+ * longer blocks the request, and the artifact is re-downloadable while the job lives.
+ */
 export async function exportProjectPoster(projectId: string, format: "pdf" | "png", fileName: string) {
-  const response = await authorizedFetch(`${API_BASE_URL}/exports/projects/${projectId}/jobs`, {
+  const created = await authorizedJsonRequest<ExportJob>(`/exports/projects/${projectId}/jobs`, {
     body: JSON.stringify({ format }),
-    cache: "no-store",
-    headers: {
-      "Content-Type": "application/json",
-    },
     method: "POST",
+  });
+
+  await pollExportJobUntilReady(created.id);
+
+  const response = await authorizedFetch(`${API_BASE_URL}/exports/jobs/${created.id}/download`, {
+    cache: "no-store",
+    method: "GET",
   });
 
   if (!response.ok) {
@@ -421,11 +461,11 @@ export async function exportProjectPoster(projectId: string, format: "pdf" | "pn
 
 export async function submitContactMessage(payload: {
   contact: string;
-  locale: "en" | "ru";
   message: string;
+  company?: string;
   origin?: ContactFormOrigin;
 }) {
-  return publicJsonRequest<{ ok: true }>("/contact", {
+  return publicJsonRequest<{ success: true }>("/contact", {
     method: "POST",
     body: JSON.stringify(payload),
   });

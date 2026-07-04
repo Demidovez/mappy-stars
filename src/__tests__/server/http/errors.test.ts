@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   AppError,
+  type AppErrorResponseBody,
   BadGatewayError,
   BadRequestError,
   ConflictError,
@@ -15,7 +16,11 @@ import {
   withErrorHandling,
 } from "@/server/http/errors";
 
-type ErrorResponseBody = ReturnType<AppError["localizedBody"]>;
+const mocks = vi.hoisted(() => ({ reportUnexpectedError: vi.fn() }));
+
+vi.mock("@/shared/lib/sentry-report", () => ({
+  reportUnexpectedError: mocks.reportUnexpectedError,
+}));
 
 describe("AppError", () => {
   it("creates error with status, code, reason", () => {
@@ -31,7 +36,7 @@ describe("AppError", () => {
     const err = new AppError(400, "TEST_CODE", "Test Reason", { detail: "Detailed message" });
 
     expect(err.detail).toBe("Detailed message");
-    expect(err.localizedMessage("en")).toBe("Detailed message");
+    expect(err.responseMessage()).toBe("Detailed message");
   });
 
   it("creates error with detail array", () => {
@@ -42,7 +47,7 @@ describe("AppError", () => {
 
   it("localizedBody returns expected structure", () => {
     const err = new AppError(404, "NOT_FOUND", "Not Found", { params: { id: "123" } });
-    const body = err.localizedBody("en");
+    const body = err.responseBody();
 
     expect(body).toMatchObject({
       statusCode: 404,
@@ -117,7 +122,7 @@ describe("toErrorResponse", () => {
 
     expect(response.status).toBe(404);
 
-    const body = (await response.json()) as ErrorResponseBody;
+    const body = (await response.json()) as AppErrorResponseBody;
 
     expect(body.code).toBeDefined();
     expect(body.statusCode).toBe(404);
@@ -128,9 +133,37 @@ describe("toErrorResponse", () => {
 
     expect(response.status).toBe(500);
 
-    const body = (await response.json()) as ErrorResponseBody;
+    const body = (await response.json()) as AppErrorResponseBody;
 
     expect(body.statusCode).toBe(500);
+  });
+
+  it("captures 5xx AppErrors in Sentry and scrubs internal detail from the response (M10)", async () => {
+    mocks.reportUnexpectedError.mockClear();
+
+    const err = new ServiceUnavailableError(undefined, { detail: "internal: upstream secret reason" });
+    const response = toErrorResponse(err);
+
+    expect(response.status).toBe(503);
+    expect(mocks.reportUnexpectedError).toHaveBeenCalledTimes(1);
+
+    const body = (await response.json()) as AppErrorResponseBody;
+
+    expect(JSON.stringify(body.message)).not.toContain("upstream secret reason");
+  });
+
+  it("does not capture 4xx AppErrors and keeps their explanatory detail", async () => {
+    mocks.reportUnexpectedError.mockClear();
+
+    const err = new BadRequestError(undefined, { detail: "First and last name are required" });
+    const response = toErrorResponse(err);
+
+    expect(response.status).toBe(400);
+    expect(mocks.reportUnexpectedError).not.toHaveBeenCalled();
+
+    const body = (await response.json()) as AppErrorResponseBody;
+
+    expect(body.message).toBe("First and last name are required");
   });
 });
 

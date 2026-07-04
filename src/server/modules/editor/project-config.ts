@@ -4,6 +4,7 @@ import {
   normalizeDimensions,
   normalizeElements,
 } from "@/server/modules/editor/editor-service";
+import { DEFAULT_STARTER_POSTER_BACKGROUND } from "@/server/modules/editor/starter-project-template";
 import { normalizePosterSizePresetId } from "@/shared/lib/export-credit-pricing";
 import { matchPosterToFormatBase } from "@/shared/lib/poster-print";
 
@@ -37,14 +38,13 @@ function normalizePosterSizePresetFromRecord(
 
 export function createDefaultProjectConfig(): ProjectConfig {
   const dimensions = normalizeDimensions({});
-  const background = normalizeBackground({});
+  const background = normalizeBackground(DEFAULT_STARTER_POSTER_BACKGROUND);
   const canvas = { ...dimensions, background };
-  const posterSizePresetId = inferPosterSizePresetId(dimensions.width, dimensions.height);
 
   return {
     version: PROJECT_CONFIG_VERSION,
     ...dimensions,
-    posterSizePresetId,
+    posterSizePresetId: "a3",
     background,
     elements: createStarterElements(canvas) as unknown as EditorElement[],
   };

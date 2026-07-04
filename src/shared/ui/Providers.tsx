@@ -1,28 +1,21 @@
 "use client";
 
-import { LocaleProvider } from "../lib/i18n";
-
 import { Toaster } from "./shadcn/sonner";
 import { TooltipProvider } from "./shadcn/tooltip";
 import { ThemeProvider } from "./ThemeProvider";
 
-import type { Locale } from "../lib/i18n/dictionaries";
 import type { ReactNode } from "react";
 
 type ProvidersProps = {
   children: ReactNode;
-  cookiePresent: boolean;
-  initialLocale: Locale;
 };
 
-export const Providers = ({ children, cookiePresent, initialLocale }: ProvidersProps) => {
+export const Providers = ({ children }: ProvidersProps) => {
   return (
     <ThemeProvider attribute="class" defaultTheme="light" disableTransitionOnChange enableSystem>
       <TooltipProvider>
-        <LocaleProvider cookiePresent={cookiePresent} initialLocale={initialLocale}>
-          {children}
-          <Toaster position="top-center" />
-        </LocaleProvider>
+        {children}
+        <Toaster position="top-center" />
       </TooltipProvider>
     </ThemeProvider>
   );

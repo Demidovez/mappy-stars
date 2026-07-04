@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { type EditorState } from "@/entities/project";
 import { normalizeStarMapConfig } from "@/shared/api";
@@ -55,5 +55,5 @@ export function useMapRingFrameEditor(state: EditorState) {
     }
   }, [state.project.config.elements, mapRingFrameEditor]);
 
-  return { mapRingFrameEditor, setMapRingFrameEditor };
+  return useMemo(() => ({ mapRingFrameEditor, setMapRingFrameEditor }), [mapRingFrameEditor, setMapRingFrameEditor]);
 }

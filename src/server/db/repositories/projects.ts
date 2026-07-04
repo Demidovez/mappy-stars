@@ -2,6 +2,7 @@ import { ID, Query } from "node-appwrite";
 
 import { getServerTablesDb } from "@/server/appwrite/client";
 import { getAppwriteDatabaseId } from "@/server/appwrite/config";
+import { isAppwriteNotFound } from "@/server/db/appwrite-error";
 import { listAllRows } from "@/server/db/pagination";
 import * as exportJobsRepo from "@/server/db/repositories/export-jobs";
 import { type AppwriteRow, mapRow, rowParsers, toRowData } from "@/server/db/rows";
@@ -48,8 +49,12 @@ export async function findById(projectId: string): Promise<null | ProjectRow> {
     });
 
     return parseProject(row);
-  } catch {
-    return null;
+  } catch (error) {
+    if (isAppwriteNotFound(error)) {
+      return null;
+    }
+
+    throw error;
   }
 }
 
@@ -71,6 +76,23 @@ export async function findGuestProject(projectId: string): Promise<null | Projec
   }
 
   return project;
+}
+
+/**
+ * Unclaimed guest projects (ownerId null) whose token has expired. Filters expiry in
+ * code because `guestTokenExpiresAt` isn't indexed; bounded by `limit` per sweep so the
+ * purge job drains the backlog in batches.
+ */
+export async function findExpiredGuestProjects(now: Date, limit = 100): Promise<ProjectRow[]> {
+  const result = await getServerTablesDb().listRows({
+    databaseId: databaseId(),
+    tableId: TableId.projects,
+    queries: [Query.isNull("ownerId"), Query.orderAsc("$createdAt"), Query.limit(limit)],
+  });
+
+  return (result.rows as AppwriteRow[])
+    .map(parseProject)
+    .filter((project) => project.guestTokenExpiresAt !== null && project.guestTokenExpiresAt.getTime() < now.getTime());
 }
 
 export async function listByOwner(ownerId: string): Promise<ProjectRow[]> {

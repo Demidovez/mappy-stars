@@ -11,6 +11,3 @@ export const tierButtonClass =
 export const tierIconWrapClass = "flex size-11 shrink-0 items-center justify-center rounded-full";
 
 export const checkoutPassiveClass = "pointer-events-none";
-
-/** Ignore outside clicks right after open (e.g. dropdown menu item that triggered the modal). */
-export const OPEN_DISMISS_GUARD_MS = 400;

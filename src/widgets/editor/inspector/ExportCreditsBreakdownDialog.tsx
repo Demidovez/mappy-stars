@@ -11,7 +11,6 @@ import {
   type PosterSizePresetId,
 } from "@/shared/lib/export-credit-pricing";
 import { applyTemplate } from "@/shared/lib/format-marketing-pricing";
-import { useLocale } from "@/shared/lib/i18n";
 import { findPosterFormatBaseById, POSTER_PRESET_CUSTOM_ID } from "@/shared/lib/poster-print";
 import { cn } from "@/shared/lib/utils";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui";
@@ -30,35 +29,34 @@ type ExportCreditsBreakdownDialogProps = {
   onOpenChange: (open: boolean) => void;
 };
 
-const BREAKDOWN_SECTION_CLASS = "flex flex-col gap-3 rounded-[24px] bg-[#00373e]/8 px-4 py-4";
+const BREAKDOWN_SECTION_CLASS = "flex flex-col gap-3 rounded-[24px] bg-[#00373e]/8 px-4 py-4 dark:bg-foreground/10";
 
 const BREAKDOWN_ROW_CLASS =
   "flex items-center justify-between gap-4 text-[15px] leading-snug tracking-[0.3px] text-muted-foreground";
 
 const BREAKDOWN_TOTAL_ROW_CLASS = "font-medium text-foreground";
 
-function formatPosterSizePresetLabel(posterSizePresetId: PosterSizePresetId, t: (key: string) => string): string {
+function formatPosterSizePresetLabel(posterSizePresetId: PosterSizePresetId): string {
   if (posterSizePresetId === POSTER_PRESET_CUSTOM_ID) {
-    return t("posterPresetCustom");
+    return "Custom (cm)";
   }
 
   const spec = findPosterFormatBaseById(posterSizePresetId);
 
-  return spec ? t(spec.i18nKey) : posterSizePresetId;
+  return spec ? spec.label : posterSizePresetId;
 }
 
 type BreakdownAmountProps = {
   amount: number;
   emphasized?: boolean;
-  t: (key: string) => string;
 };
 
-const BreakdownAmount = ({ amount, emphasized = false, t }: BreakdownAmountProps) => {
+const BreakdownAmount = ({ amount, emphasized = false }: BreakdownAmountProps) => {
   return (
     <span className={cn("inline-flex items-center gap-1 tabular-nums", emphasized && "font-semibold text-foreground")}>
       <CreditsIcon className="size-3.5 shrink-0" />
       <span>
-        {applyTemplate(t("exportCreditsInfoLineCredits"), {
+        {applyTemplate("{{count}} credits", {
           count: amount.toLocaleString(),
         })}
       </span>
@@ -72,8 +70,7 @@ export const ExportCreditsBreakdownDialog = ({
   posterSizePresetId,
   usesDividerCustomShape,
 }: ExportCreditsBreakdownDialogProps) => {
-  const { t } = useLocale();
-  const posterSizeLabel = useMemo(() => formatPosterSizePresetLabel(posterSizePresetId, t), [posterSizePresetId, t]);
+  const posterSizeLabel = useMemo(() => formatPosterSizePresetLabel(posterSizePresetId), [posterSizePresetId]);
 
   const breakdown = useMemo(() => {
     const sizeAddon = getExportPosterSizeAddon(posterSizePresetId);
@@ -102,40 +99,40 @@ export const ExportCreditsBreakdownDialog = ({
         showOverlay={false}
       >
         <DialogHeader className="gap-4 text-center sm:text-left">
-          <DialogTitle className={APP_DIALOG_TITLE_CLASS}>{t("exportCreditsInfoTitle")}</DialogTitle>
+          <DialogTitle className={APP_DIALOG_TITLE_CLASS}>Export credit cost</DialogTitle>
           <DialogDescription className={APP_DIALOG_DESCRIPTION_CLASS}>
-            {t("exportCreditsInfoDescription")}
+            Credits are charged once when you download a print-ready file. Editing your poster in the browser is free.
           </DialogDescription>
         </DialogHeader>
 
         <div className={BREAKDOWN_SECTION_CLASS}>
           <div className={BREAKDOWN_ROW_CLASS}>
-            <span>{t("exportCreditsInfoBase")}</span>
-            <BreakdownAmount amount={EXPORT_BASE_CREDIT_COST} t={t} />
+            <span>Base export</span>
+            <BreakdownAmount amount={EXPORT_BASE_CREDIT_COST} />
           </div>
 
           <div className={BREAKDOWN_ROW_CLASS}>
             <span>
-              {applyTemplate(t("exportCreditsInfoPosterSize"), {
+              {applyTemplate("Poster size: {{size}}", {
                 size: posterSizeLabel,
               })}
             </span>
             {breakdown.sizeAddon > 0 ? (
               <span className="tabular-nums">
-                {applyTemplate(t("exportCreditsInfoAddon"), {
+                {applyTemplate("+{{count}}", {
                   count: breakdown.sizeAddon.toLocaleString(),
                 })}
               </span>
             ) : (
-              <span>{t("exportCreditsInfoIncluded")}</span>
+              <span>included</span>
             )}
           </div>
 
           {breakdown.dividerCustomShapeAddon > 0 ? (
             <div className={BREAKDOWN_ROW_CLASS}>
-              <span>{t("exportCreditsInfoDividerCustomShape")}</span>
+              <span>Custom shape divider</span>
               <span className="tabular-nums">
-                {applyTemplate(t("exportCreditsInfoAddon"), {
+                {applyTemplate("+{{count}}", {
                   count: breakdown.dividerCustomShapeAddon.toLocaleString(),
                 })}
               </span>
@@ -144,37 +141,35 @@ export const ExportCreditsBreakdownDialog = ({
         </div>
 
         <div className={BREAKDOWN_SECTION_CLASS}>
-          <p className="text-[15px] font-medium tracking-[0.3px] text-foreground">
-            {t("exportCreditsInfoFormatSection")}
-          </p>
+          <p className="text-[15px] font-medium tracking-[0.3px] text-foreground">Total per format</p>
 
           <div className={cn(BREAKDOWN_ROW_CLASS, BREAKDOWN_TOTAL_ROW_CLASS)}>
-            <span>{t("exportCreditsInfoPng")}</span>
-            <BreakdownAmount amount={breakdown.pngTotal} emphasized t={t} />
+            <span>PNG</span>
+            <BreakdownAmount amount={breakdown.pngTotal} emphasized />
           </div>
 
           <div className={cn(BREAKDOWN_ROW_CLASS, BREAKDOWN_TOTAL_ROW_CLASS)}>
             <span>
-              {t("exportCreditsInfoPdf")}
+              PDF
               {breakdown.pdfAddon > 0 ? (
                 <span className="ml-1 font-normal text-muted-foreground">
-                  {applyTemplate(t("exportCreditsInfoPdfAddonNote"), {
+                  {applyTemplate("(+{{count}})", {
                     count: breakdown.pdfAddon.toLocaleString(),
                   })}
                 </span>
               ) : null}
             </span>
-            <BreakdownAmount amount={breakdown.pdfTotal} emphasized t={t} />
+            <BreakdownAmount amount={breakdown.pdfTotal} emphasized />
           </div>
         </div>
 
         <p className="text-center text-sm leading-snug tracking-[0.2px] text-muted-foreground sm:text-left">
-          {t("exportCreditsInfoFootnote")}
+          The number on the Download button is the PNG price for your current poster size.
         </p>
 
         <DialogFooter className="mx-auto w-full max-w-[420px] sm:mx-0">
           <PrimaryButton className="min-w-0! w-full text-[17px]!" onClick={handleClose} type="button">
-            {t("exportCreditsInfoGotIt")}
+            Got it
           </PrimaryButton>
         </DialogFooter>
       </DialogContent>

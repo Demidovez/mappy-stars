@@ -1,10 +1,8 @@
 import { ApiRequestError } from "@/shared/api/http-error";
-import {
-  type ApiErrorResolverContext,
-  resolveApiErrorDescription,
-  resolveApiErrorMessage,
-} from "@/shared/lib/api-errors";
+import { resolveApiErrorDescription, resolveApiErrorMessage } from "@/shared/lib/api-errors";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
+
+const CHECKOUT_FAILURE_MESSAGE = "Something went wrong. Please try again.";
 
 /** User-visible toast subtitle for checkout failures (never exposes MoR/vendor details). */
 export type CheckoutFailureToast = { description?: string };
@@ -24,13 +22,13 @@ export class CheckoutUnavailableError extends Error {
 const USER_FACING_API_STATUSES = new Set([400, 402, 409]);
 
 /** User-visible toast subtitle for checkout failures (never exposes MoR/vendor details). */
-export function resolveCheckoutFailureToast(err: unknown, context: ApiErrorResolverContext): CheckoutFailureToast {
+export function resolveCheckoutFailureToast(err: unknown): CheckoutFailureToast {
   if (err instanceof CheckoutUnavailableError) {
     return {};
   }
 
   if (err instanceof ApiRequestError && USER_FACING_API_STATUSES.has(err.status)) {
-    return { description: resolveApiErrorDescription(err, context, "buyCreditsError") };
+    return { description: resolveApiErrorDescription(err, CHECKOUT_FAILURE_MESSAGE) };
   }
 
   return {};
@@ -48,10 +46,10 @@ export function reportCheckoutFailure(err: unknown, context: Record<string, stri
   reportUnexpectedError(err, { feature: "billing", surface: "client", ...context });
 }
 
-export function resolveCheckoutFailureMessage(err: unknown, context: ApiErrorResolverContext): string {
+export function resolveCheckoutFailureMessage(err: unknown): string {
   if (err instanceof CheckoutUnavailableError) {
-    return context.t("buyCreditsError");
+    return CHECKOUT_FAILURE_MESSAGE;
   }
 
-  return resolveApiErrorMessage(err, context, "buyCreditsError");
+  return resolveApiErrorMessage(err, CHECKOUT_FAILURE_MESSAGE);
 }

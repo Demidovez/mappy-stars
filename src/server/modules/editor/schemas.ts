@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { isValidAppwriteId } from "@/server/http/uuid";
-import { POSTER_FORMAT_BASES, POSTER_PRESET_CUSTOM_ID } from "@/shared/lib/poster-print";
+import { POSTER_FORMAT_BASES, POSTER_MAX_EDGE_PX, POSTER_PRESET_CUSTOM_ID } from "@/shared/lib/poster-print";
 
 import { POSTER_BACKGROUND_OBJECT_FITS, POSTER_BACKGROUND_OBJECT_POSITIONS } from "./poster-background";
 
@@ -49,20 +49,36 @@ export const posterSizePresetIdSchema = z.enum([
   POSTER_PRESET_CUSTOM_ID,
 ]);
 
+/** A real poster has a handful of elements; cap generously to block abuse. */
+export const MAX_PROJECT_ELEMENTS = 200;
+/**
+ * Serialized config size ceiling. Configs reference user images by id (no embedded
+ * SVG/image blobs), so real projects are a few KB; 1 MB is ~100× headroom while
+ * bounding an unbounded-config DoS. Guards both guest and authenticated writes.
+ */
+export const MAX_PROJECT_CONFIG_CHARS = 1_048_576;
+
 export const projectConfigInputSchema = z
   .object({
-    width: z.number().int().min(1).max(100000).optional(),
-    height: z.number().int().min(1).max(100000).optional(),
+    width: z.number().int().min(1).max(POSTER_MAX_EDGE_PX).optional(),
+    height: z.number().int().min(1).max(POSTER_MAX_EDGE_PX).optional(),
     posterSizePresetId: posterSizePresetIdSchema.optional(),
     background: posterBackgroundInputSchema.optional(),
-    elements: z.array(projectElementInputSchema).optional(),
+    elements: z.array(projectElementInputSchema).max(MAX_PROJECT_ELEMENTS).optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((config, ctx) => {
+    if (JSON.stringify(config).length > MAX_PROJECT_CONFIG_CHARS) {
+      ctx.addIssue({ code: "custom", message: "Project config is too large" });
+    }
+  });
 
 export const updateEditorStateSchema = z
   .object({
     name: z.string().optional(),
     config: projectConfigInputSchema.optional(),
+    /** ISO `updatedAt` of the version the client edited; server 409s if it moved (optimistic concurrency). */
+    baseUpdatedAt: z.string().optional(),
   })
   .strict();
 

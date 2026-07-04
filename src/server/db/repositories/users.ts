@@ -2,6 +2,7 @@ import { Query } from "node-appwrite";
 
 import { getServerTablesDb } from "@/server/appwrite/client";
 import { getAppwriteDatabaseId } from "@/server/appwrite/config";
+import { isAppwriteNotFound } from "@/server/db/appwrite-error";
 import { type AppwriteRow, mapRow, rowParsers, toRowData } from "@/server/db/rows";
 import { TableId } from "@/server/db/tables";
 
@@ -37,8 +38,12 @@ export async function findById(id: string): Promise<null | UserRow> {
     });
 
     return parseUser(row);
-  } catch {
-    return null;
+  } catch (error) {
+    if (isAppwriteNotFound(error)) {
+      return null;
+    }
+
+    throw error;
   }
 }
 
@@ -139,8 +144,14 @@ export async function decrementCreditsIfEnough(id: string, amount: number): Prom
     }
 
     return credits;
-  } catch {
-    return null;
+  } catch (error) {
+    // Only a missing user maps to "can't debit"; a transport/5xx failure must NOT
+    // be reported to the caller as insufficient credits (402) — surface it instead.
+    if (isAppwriteNotFound(error)) {
+      return null;
+    }
+
+    throw error;
   }
 }
 
@@ -168,8 +179,12 @@ export async function decrementCreditsClamped(
       column: "credits",
       value: maxAmount,
     });
-  } catch {
-    return null;
+  } catch (error) {
+    if (isAppwriteNotFound(error)) {
+      return null;
+    }
+
+    throw error;
   }
 
   const afterFullDebit = Number(row.credits ?? 0);

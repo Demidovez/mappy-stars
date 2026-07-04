@@ -27,7 +27,6 @@ export const SortableLayerRow = ({
   onDuplicateLayer,
   onRemove,
   onOpenRename,
-  t,
   showDragHandle = false,
 }: SortableLayerRowProps) => {
   const { attributes, listeners, setActivatorNodeRef, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -138,7 +137,6 @@ export const SortableLayerRow = ({
           onVisibilityButtonClick={handleVisibilityButtonClick}
           setActivatorNodeRef={setActivatorNodeRef}
           showDragHandle={showDragHandle}
-          t={t}
         />
       )}
     </div>

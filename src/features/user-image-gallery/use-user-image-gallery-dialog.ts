@@ -13,6 +13,8 @@ import {
 import { ApiRequestError } from "@/shared/api/http-error";
 import { resolveApiErrorMessage } from "@/shared/lib/api-errors";
 import { userHasPlusPlan } from "@/shared/lib/billing-tier";
+import { API_ERROR } from "@/shared/lib/error-codes";
+import { API_ERROR_MESSAGES } from "@/shared/lib/error-messages";
 import {
   collectGalleryImageTypes,
   DEFAULT_GALLERY_LIST_SORT,
@@ -21,8 +23,6 @@ import {
   type GalleryListSortOption,
   sortGalleryImages,
 } from "@/shared/lib/gallery-list-view";
-import { useLocale } from "@/shared/lib/i18n";
-import { API_ERROR } from "@/shared/lib/i18n/error-codes";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
 import { isFreePlanUpgradeError } from "./gallery-dialog-utils";
@@ -61,7 +61,6 @@ export function useUserImageGalleryDialog({
   onOpenChange,
   allowedTypeExtensions,
 }: UseUserImageGalleryDialogOptions) {
-  const { locale, t } = useLocale();
   const { session } = useAuth();
   const [items, setItems] = useState<UserImageSummary[]>([]);
   const [listLoading, setListLoading] = useState(false);
@@ -111,14 +110,14 @@ export function useUserImageGalleryDialog({
 
   const sortOptions = useMemo(
     () => [
-      { value: "created-desc" as const, label: t("imageGallerySortNewest") },
-      { value: "created-asc" as const, label: t("imageGallerySortOldest") },
-      { value: "name-asc" as const, label: t("imageGallerySortNameAsc") },
-      { value: "name-desc" as const, label: t("imageGallerySortNameDesc") },
-      { value: "size-desc" as const, label: t("imageGallerySortSizeDesc") },
-      { value: "size-asc" as const, label: t("imageGallerySortSizeAsc") },
+      { value: "created-desc" as const, label: "Newest first" },
+      { value: "created-asc" as const, label: "Oldest first" },
+      { value: "name-asc" as const, label: "Name A–Z" },
+      { value: "name-desc" as const, label: "Name Z–A" },
+      { value: "size-desc" as const, label: "Largest first" },
+      { value: "size-asc" as const, label: "Smallest first" },
     ],
-    [t],
+    [],
   );
 
   const visibleItems = useMemo(() => {
@@ -183,12 +182,12 @@ export function useUserImageGalleryDialog({
       void syncGalleryPreviewBrowserCache(list.map((item) => item.id));
       setItems(list);
     } catch {
-      toast.error(t("imageGalleryLoadError"));
+      toast.error("Could not load gallery.");
       setItems([]);
     } finally {
       setListLoading(false);
     }
-  }, [t]);
+  }, []);
 
   useEffect(() => {
     if (!open) {
@@ -284,9 +283,9 @@ export function useUserImageGalleryDialog({
         }
       }
 
-      toast.error(resolveApiErrorMessage(err, { locale, t }, API_ERROR.IMAGE_UPLOAD_FAILED));
+      toast.error(resolveApiErrorMessage(err, API_ERROR_MESSAGES[API_ERROR.IMAGE_UPLOAD_FAILED]));
     },
-    [hasPlusPlan, locale, showPlusUpgradeDialog, t],
+    [hasPlusPlan, showPlusUpgradeDialog],
   );
 
   const clearFileInput = useCallback(() => {
@@ -309,8 +308,8 @@ export function useUserImageGalleryDialog({
       if (rejectedCount > 0) {
         toast.error(
           allowedTypeExtensions?.length === 1 && allowedTypeExtensions[0] === "svg"
-            ? t("imageGallerySvgOnlyUpload")
-            : t("imageGalleryUploadTypeRejected"),
+            ? "Only SVG files can be uploaded here."
+            : "Some files were skipped because their type is not allowed.",
         );
       }
 
@@ -334,7 +333,7 @@ export function useUserImageGalleryDialog({
         return;
       }
 
-      const shouldStop = notifyGalleryUploadPlan(plan, { locale, t });
+      const shouldStop = notifyGalleryUploadPlan(plan);
 
       if (shouldStop) {
         clearFileInput();
@@ -344,16 +343,24 @@ export function useUserImageGalleryDialog({
 
       setUploading(true);
 
+      let uploadedCount = 0;
+
       try {
         for (const file of plan.toUpload) {
           await uploadUserImage(file);
+          uploadedCount += 1;
         }
-
-        trackUmamiEvent("gallery_upload", { count: plan.toUpload.length });
-        await loadGallery();
       } catch (err) {
         resolveUploadError(err);
       } finally {
+        // Refresh whenever at least one file landed — a mid-batch failure still uploaded
+        // the earlier files server-side, so the list must reflect them (otherwise they
+        // look lost until the dialog is reopened). Track the count that actually uploaded.
+        if (uploadedCount > 0) {
+          trackUmamiEvent("gallery_upload", { count: uploadedCount });
+          await loadGallery();
+        }
+
         setUploading(false);
         clearFileInput();
       }
@@ -364,11 +371,9 @@ export function useUserImageGalleryDialog({
       hasPlusPlan,
       items.length,
       loadGallery,
-      locale,
       resolveUploadError,
       showPlusUpgradeDialog,
       subscriptionTier,
-      t,
     ],
   );
 
@@ -395,11 +400,11 @@ export function useUserImageGalleryDialog({
       setRenameTarget(null);
       await loadGallery();
     } catch (err) {
-      toast.error(resolveApiErrorMessage(err, { locale, t }, API_ERROR.IMAGE_DISPLAY_NAME_INVALID));
+      toast.error(resolveApiErrorMessage(err, API_ERROR_MESSAGES[API_ERROR.IMAGE_DISPLAY_NAME_INVALID]));
     } finally {
       setRenameSaving(false);
     }
-  }, [loadGallery, locale, renameTarget, renameValue, t]);
+  }, [loadGallery, renameTarget, renameValue]);
 
   const submitDelete = useCallback(async () => {
     if (!deleteTarget) {
@@ -415,11 +420,11 @@ export function useUserImageGalleryDialog({
       setDeleteTarget(null);
       await loadGallery();
     } catch {
-      toast.error(t("imageGalleryDeleteError"));
+      toast.error("Delete failed.");
     } finally {
       setDeleteLoading(false);
     }
-  }, [deleteTarget, loadGallery, t]);
+  }, [deleteTarget, loadGallery]);
 
   const handleFileInputChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -434,13 +439,13 @@ export function useUserImageGalleryDialog({
 
   const cardLabels = useMemo<GalleryCardLabels>(
     () => ({
-      menuAriaLabel: t("imageGalleryItemMenuAriaLabel"),
-      renameLabel: t("imageGalleryRename"),
-      deleteLabel: t("imageGalleryDelete"),
-      downloadLabel: t("imageGalleryDownload"),
-      selectLabel: t("imageGallerySelect"),
+      menuAriaLabel: "Open menu",
+      renameLabel: "Rename",
+      deleteLabel: "Delete",
+      downloadLabel: "Download",
+      selectLabel: "Select",
     }),
-    [t],
+    [],
   );
 
   const showToolbar = !listLoading && items.length > 0;
@@ -478,6 +483,7 @@ export function useUserImageGalleryDialog({
   const deleteDialog: GalleryDialogDeleteState = {
     open: Boolean(deleteTarget),
     loading: deleteLoading,
+    imageName: deleteTarget?.displayName,
     onOpenChange: (nextOpen) => {
       if (!nextOpen) {
         setDeleteTarget(null);
@@ -518,10 +524,10 @@ export function useUserImageGalleryDialog({
     sortOption,
     sortOptions,
     toolbarLabels: {
-      noResultsLabel: t("imageGalleryFilterNoResults"),
-      searchPlaceholder: t("imageGallerySearchPlaceholder"),
-      sortLabel: t("imageGallerySortLabel"),
-      typeFilterAriaLabel: t("imageGalleryTypeFilterAriaLabel"),
+      noResultsLabel: "No images match your filters.",
+      searchPlaceholder: "Search images",
+      sortLabel: "Sort images",
+      typeFilterAriaLabel: "Filter by file type",
     },
     toggleTypeFilter,
     uploadAccept: galleryUploadAcceptForAllowedTypeExtensions(allowedTypeExtensions),

@@ -28,7 +28,6 @@ export const otpSendSchema = z
 
 export const otpVerifySchema = z
   .object({
-    accountExistedAtSend: z.boolean().optional(),
     firstName: z.string().trim().max(64).optional(),
     intent: z.enum(["login", "register"]),
     lastName: z.string().trim().max(64).optional(),

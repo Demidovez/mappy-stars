@@ -4,7 +4,7 @@ import { withKeyedLock } from "@/server/lib/keyed-lock";
 import { SubscriptionTier } from "@/server/modules/common/enums";
 import * as creditsService from "@/server/modules/credits/credits-service";
 import * as usersService from "@/server/modules/users/users-service";
-import { API_ERROR } from "@/shared/lib/i18n/error-codes";
+import { API_ERROR } from "@/shared/lib/error-codes";
 
 import { PLUS_PLAN_CREDITS, PLUS_PLAN_PRICE_USD, TOPUP_CREDITS_PER_UNIT, TOPUP_UNIT_PRICE_USD } from "./credits-config";
 import { findTopupOption, resolveCreditsPricing, resolvePrimaryPlusPricingId } from "./freemius-pricing";
@@ -49,11 +49,42 @@ interface FulfillResult {
   newBalance: number;
 }
 
-async function fulfillPlusPlan(userId: string, options: FulfillOptions): Promise<FulfillResult> {
+/**
+ * Credits + USD amount for a purchase. Computed once so the payment claim row and
+ * the actual credit grant can never disagree.
+ */
+function resolveFulfillmentAmounts(
+  kind: CheckoutKind,
+  quantity: number,
+  options: FulfillOptions,
+): { amountUsdCents: number; creditsGranted: number } {
+  if (kind === "plus_plan") {
+    return {
+      creditsGranted: options.credits ?? PLUS_PLAN_CREDITS,
+      amountUsdCents: options.amountUsdCents ?? PLUS_PLAN_PRICE_USD * 100,
+    };
+  }
+
+  const creditsGranted = options.credits ?? quantity * TOPUP_CREDITS_PER_UNIT;
+
+  const amountUsdCents =
+    options.amountUsdCents ??
+    (options.credits
+      ? Math.round((creditsGranted / TOPUP_CREDITS_PER_UNIT) * TOPUP_UNIT_PRICE_USD * 100)
+      : quantity * TOPUP_UNIT_PRICE_USD * 100);
+
+  return { creditsGranted, amountUsdCents };
+}
+
+/**
+ * Grants Plus-plan credits and applies the subscription side effects. Does NOT
+ * write the payment row — the caller records/claims payments so the unique-key
+ * insert can act as an idempotency guard (see {@link fulfillPurchaseFromWebhook}).
+ */
+async function applyPlusPlanGrant(userId: string, options: FulfillOptions): Promise<FulfillResult> {
   const provider = options.provider ?? "mock";
   const providerRef = options.providerRef ?? null;
   const creditsGranted = options.credits ?? PLUS_PLAN_CREDITS;
-  const amountUsdCents = options.amountUsdCents ?? PLUS_PLAN_PRICE_USD * 100;
 
   const purchaseMeta = {
     saleId: providerRef ?? undefined,
@@ -76,16 +107,6 @@ async function fulfillPlusPlan(userId: string, options: FulfillOptions): Promise
       repeatPurchase: true,
     });
 
-    await billingRepo.insertPayment({
-      userId,
-      kind: "plus_plan",
-      quantity: 1,
-      amountUsdCents,
-      creditsGranted,
-      provider,
-      providerRef,
-    });
-
     return { creditsGranted, newBalance };
   }
 
@@ -101,34 +122,17 @@ async function fulfillPlusPlan(userId: string, options: FulfillOptions): Promise
     status: "active",
   });
 
-  await billingRepo.insertPayment({
-    userId,
-    kind: "plus_plan",
-    quantity: 1,
-    amountUsdCents,
-    creditsGranted,
-    provider,
-    providerRef,
-  });
-
   return { creditsGranted, newBalance };
 }
 
-async function fulfillTopup(
+/** Grants top-up credits. Does NOT write the payment row (see {@link applyPlusPlanGrant}). */
+async function applyTopupGrant(
   userId: string,
   quantity: number,
   options: FulfillOptions & { credits?: number } = {},
 ): Promise<FulfillResult> {
-  const provider = options.provider ?? "mock";
   const providerRef = options.providerRef ?? null;
   const creditsGranted = options.credits ?? quantity * TOPUP_CREDITS_PER_UNIT;
-
-  const amountUsdCents =
-    options.amountUsdCents ??
-    (options.credits
-      ? Math.round((creditsGranted / TOPUP_CREDITS_PER_UNIT) * TOPUP_UNIT_PRICE_USD * 100)
-      : quantity * TOPUP_UNIT_PRICE_USD * 100);
-
   const user = await usersService.findById(userId);
 
   if (!user) {
@@ -145,30 +149,20 @@ async function fulfillTopup(
     offerCode: options.offerCode ?? undefined,
   });
 
-  await billingRepo.insertPayment({
-    userId,
-    kind: "credits_topup",
-    quantity,
-    amountUsdCents,
-    creditsGranted,
-    provider,
-    providerRef,
-  });
-
   return { creditsGranted, newBalance };
 }
 
-async function fulfillPurchase(
+function applyPurchaseGrant(
   userId: string,
   kind: CheckoutKind,
   quantity: number,
   options: FulfillOptions & { credits?: number } = {},
 ): Promise<FulfillResult> {
   if (kind === "plus_plan") {
-    return fulfillPlusPlan(userId, options);
+    return applyPlusPlanGrant(userId, options);
   }
 
-  return fulfillTopup(userId, quantity, options);
+  return applyTopupGrant(userId, quantity, options);
 }
 
 export async function fulfillPurchaseFromWebhook(
@@ -180,30 +174,68 @@ export async function fulfillPurchaseFromWebhook(
   offerCode: null | string = null,
   credits?: number,
 ): Promise<FulfillResult> {
-  // Serialize the check-then-grant per license so the Freemius webhook and the
-  // client-side `/billing/sync` never both fulfill the same purchase (double
-  // credits). The unique index on payments(provider, providerRef) is the
-  // cross-instance backstop.
+  // Serialize per license so the Freemius webhook and client-side `/billing/sync`
+  // never both fulfill the same purchase within a process. Across processes
+  // (rolling deploy / replicas) the keyed lock doesn't apply, so we ALSO claim the
+  // unique payments(provider, providerRef) row BEFORE granting: the grant only runs
+  // for the caller that wins the insert, and a loser never touches the balance.
   return withKeyedLock(`fulfill:${FREEMIUS_PROVIDER}:${providerRef}`, async () => {
-    const existing = await billingRepo.findPaymentByProviderRef(FREEMIUS_PROVIDER, providerRef);
-
-    if (existing) {
-      if (existing.userId !== userId) {
-        throw new BadRequestError(API_ERROR.BILLING_SALE_WRONG_USER);
-      }
-
-      const newBalance = await creditsService.getBalance(userId);
-
-      return { creditsGranted: existing.creditsGranted, newBalance };
-    }
-
-    return fulfillPurchase(userId, kind, quantity, {
+    const options: FulfillOptions = {
       provider: FREEMIUS_PROVIDER,
       providerRef,
       amountUsdCents,
       offerCode,
       credits,
-    });
+    };
+
+    const amounts = resolveFulfillmentAmounts(kind, quantity, options);
+    const existing = await billingRepo.findPaymentByProviderRef(FREEMIUS_PROVIDER, providerRef);
+
+    if (existing && existing.userId !== userId) {
+      throw new BadRequestError(API_ERROR.BILLING_SALE_WRONG_USER);
+    }
+
+    // A completed (or refunded) row means the purchase was already fulfilled — never re-grant.
+    if (existing && existing.status !== "pending") {
+      return { creditsGranted: existing.creditsGranted, newBalance: await creditsService.getBalance(userId) };
+    }
+
+    // `existing` here is a leftover `pending` claim from an attempt that crashed
+    // before granting; resume it. Otherwise stake a new claim.
+    let claim = existing;
+
+    if (!claim) {
+      claim = await billingRepo.insertPaymentClaim({
+        userId,
+        kind,
+        quantity,
+        amountUsdCents: amounts.amountUsdCents,
+        creditsGranted: amounts.creditsGranted,
+        provider: FREEMIUS_PROVIDER,
+        providerRef,
+        status: "pending",
+      });
+
+      // Lost the claim to a concurrent delivery on another instance — it will grant.
+      if (!claim) {
+        const winner = await billingRepo.findPaymentByProviderRef(FREEMIUS_PROVIDER, providerRef);
+
+        if (winner && winner.userId !== userId) {
+          throw new BadRequestError(API_ERROR.BILLING_SALE_WRONG_USER);
+        }
+
+        return {
+          creditsGranted: winner?.creditsGranted ?? amounts.creditsGranted,
+          newBalance: await creditsService.getBalance(userId),
+        };
+      }
+    }
+
+    const result = await applyPurchaseGrant(userId, kind, quantity, options);
+
+    await billingRepo.updatePaymentStatus(claim.id, "completed");
+
+    return result;
   });
 }
 
@@ -321,9 +353,22 @@ export async function checkout(userId: string, dto: CheckoutInputDto) {
     };
   }
 
-  const { newBalance } = await fulfillPurchase(userId, dto.kind, quantity, {
+  const grantOptions: FulfillOptions & { credits?: number } = {
     credits: topupCredits,
     amountUsdCents: topupAmountUsdCents,
+  };
+
+  const amounts = resolveFulfillmentAmounts(dto.kind, quantity, grantOptions);
+  const { newBalance } = await applyPurchaseGrant(userId, dto.kind, quantity, grantOptions);
+
+  // Non-Freemius (mock/dev) checkout: no providerRef to dedupe on, so record the
+  // payment directly after granting.
+  await billingRepo.insertPayment({
+    userId,
+    kind: dto.kind,
+    quantity,
+    amountUsdCents: amounts.amountUsdCents,
+    creditsGranted: amounts.creditsGranted,
   });
 
   const user = await usersService.findById(userId);

@@ -2,7 +2,6 @@
 
 import { type ReactNode } from "react";
 
-import { useLocale } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/shared/ui";
 
@@ -25,8 +24,6 @@ export const EditorMobileSheet = ({
   title,
   onOpenChange,
 }: EditorMobileSheetProps) => {
-  const { t } = useLocale();
-
   if (!open) {
     return null;
   }
@@ -45,7 +42,7 @@ export const EditorMobileSheet = ({
           {description ? (
             <DrawerDescription className="sr-only">{description}</DrawerDescription>
           ) : (
-            <DrawerDescription className="sr-only">{t("mobileEditorSheetAria")}</DrawerDescription>
+            <DrawerDescription className="sr-only">Editor panel</DrawerDescription>
           )}
         </DrawerHeader>
         <div className={cn("flex min-h-0 flex-1 flex-col overflow-hidden px-1", contentClassName)}>{children}</div>

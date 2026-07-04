@@ -1,10 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { ProjectElementType } from "@/server/modules/common/enums";
-import { mergeStarMapThemeDefaults } from "@/server/modules/map-theme/merge-defaults";
-import { DEFAULT_DIVIDER_PATTERN } from "@/shared/lib/divider-type";
 
-import { dividerStrokeColorForCanvas, starMapContrastColorsFromPosterBackground } from "./contrast-colors";
 import { getElementDefaults } from "./element-defaults";
 import { normalizeConfig } from "./normalize-config";
 import { clamp, normalizeColor } from "./normalize-primitives";
@@ -15,6 +12,7 @@ import {
   normalizePosterBackgroundUserImageId,
 } from "./poster-background";
 import { DEFAULT_NEW_PROJECT_POSTER_PX, POSTER_MAX_EDGE_PX, POSTER_MIN_EDGE_PX } from "./poster-dimensions";
+import { buildStarterElementInputs } from "./starter-project-template";
 
 import type { NormalizedElement, ProjectElementInput } from "./types";
 import type { PosterBackground } from "@/entities/project/types";
@@ -24,9 +22,6 @@ export interface NormalizedPosterCanvas {
   height: number;
   width: number;
 }
-
-const STARTER_LAYOUT_BASE_WIDTH = 900;
-const STARTER_LAYOUT_BASE_HEIGHT = 1200;
 
 /** @deprecated Use NormalizedPosterCanvas */
 export type NormalizedCanvasSettings = NormalizedPosterCanvas;
@@ -58,7 +53,7 @@ export function normalizeBackground(input: unknown): PosterBackground {
   const record = input && typeof input === "object" ? (input as Record<string, unknown>) : {};
 
   return {
-    color: normalizeColor(record.color, "#0f172a"),
+    color: normalizeColor(record.color, "#ffffff"),
     imageId: normalizePosterBackgroundUserImageId(record.imageId),
     objectFit: normalizePosterBackgroundObjectFit(record.objectFit),
     objectPosition: normalizePosterBackgroundObjectPosition(record.objectPosition),
@@ -161,106 +156,5 @@ export function normalizeElements(
 }
 
 export function createStarterElements(canvas: NormalizedPosterCanvas): NormalizedElement[] {
-  const w0 = STARTER_LAYOUT_BASE_WIDTH;
-  const h0 = STARTER_LAYOUT_BASE_HEIGHT;
-  const sx = canvas.width / w0;
-  const sy = canvas.height / h0;
-  const fontScale = Math.sqrt(sx * sy);
-  const r = (n: number) => Math.round(n);
-  const { mapBackground, starColor } = starMapContrastColorsFromPosterBackground(canvas.background.color);
-  const mapW = r(canvas.width * 0.7);
-  const mapH = mapW;
-
-  return normalizeElements(
-    [
-      {
-        type: ProjectElementType.StarMap,
-        name: "Star map",
-        x: r(120 * sx),
-        y: r(120 * sy),
-        width: mapW,
-        height: mapH,
-        config: {
-          date: new Date().toISOString().slice(0, 10),
-          time: "21:00:00",
-          lat: 55.7558,
-          lon: 37.6173,
-          lang: "ru",
-          showEquatorialLine: false,
-          showGalacticPlane: false,
-          showEclipticLine: false,
-          showSupergalacticPlane: false,
-          showMilkyWay: true,
-          showGrid: true,
-          showPlanets: true,
-          showStars: true,
-          showStarNames: true,
-          showPlanetNames: true,
-          showDSOs: true,
-          showDSONames: true,
-          showConstellationLines: true,
-          showConstellationNames: true,
-          showConstellationBoundaries: false,
-          shape: "circle",
-          starColor,
-          backgroundColor: mapBackground,
-          useSpectralColors: false,
-          timezone: 3,
-          width: mapW,
-          mapRingFrames: [],
-          mapTheme: mergeStarMapThemeDefaults({
-            starColor,
-            backgroundColor: mapBackground,
-            mapTheme: {},
-          }),
-        },
-      },
-      {
-        type: ProjectElementType.Date,
-        name: "Date",
-        x: r(220 * sx),
-        y: r(650 * sy),
-        width: r(460 * sx),
-        height: r(60 * sy),
-        config: {
-          date: new Date().toISOString().slice(0, 10),
-          format: "long",
-          color: "#f8fafc",
-          fontFamily: "Georgia",
-          fontSize: r(34 * fontScale),
-          fontWeight: 600,
-        },
-      },
-      {
-        type: ProjectElementType.Divider,
-        name: "Divider",
-        x: r(24 + Math.floor(canvas.width * (0.05 + Math.random() * 0.05))),
-        y: r(24 + Math.floor(canvas.height * (0.05 + Math.random() * 0.05))),
-        width: r(canvas.width * 0.5),
-        height: Math.max(1, r(canvas.width * 0.5 * 0.02)),
-        config: {
-          color: dividerStrokeColorForCanvas(canvas.background.color),
-          type: "solid",
-          opacity: 100,
-          pattern: { ...DEFAULT_DIVIDER_PATTERN },
-        },
-      },
-      {
-        type: ProjectElementType.Text,
-        name: "Text",
-        x: r(160 * sx),
-        y: r(795 * sy),
-        width: r(580 * sx),
-        height: r(120 * sy),
-        config: {
-          text: "A day written in the stars",
-          color: "#e2e8f0",
-          fontFamily: "Inter",
-          fontSize: r(32 * fontScale),
-          align: "center",
-        },
-      },
-    ],
-    canvas,
-  );
+  return normalizeElements(buildStarterElementInputs(canvas), canvas);
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import { useLocale } from "@/shared/lib/i18n";
 import { Dialog, DialogContent } from "@/shared/ui";
 import { APP_DIALOG_GALLERY_SHELL_CLASS } from "@/widgets/header/app-dialog-styles";
 
@@ -19,14 +18,13 @@ export const UserImageGalleryDialog = ({
   allowedTypeExtensions,
   onSelectImage,
 }: UserImageGalleryDialogProps) => {
-  const { t } = useLocale();
   const gallery = useUserImageGalleryDialog({ allowedTypeExtensions, onOpenChange, open });
 
   const dialogTitle = onSelectImage
     ? allowedTypeExtensions?.length === 1 && allowedTypeExtensions[0] === "svg"
-      ? t("imageGalleryPickSvgTitle")
-      : t("imageGalleryPickTitle")
-    : t("imageGalleryTitle");
+      ? "Choose an SVG"
+      : "Choose an image"
+    : "Image gallery";
 
   return (
     <>
@@ -45,14 +43,14 @@ export const UserImageGalleryDialog = ({
             title={dialogTitle}
             uploadAccept={gallery.uploadAccept}
             uploading={gallery.uploading}
-            uploadLabel={t("imageGalleryUpload")}
+            uploadLabel="Upload"
           />
 
           <GalleryDialogBody
             allowedTypeExtensions={allowedTypeExtensions}
             availableTypes={gallery.availableTypes}
             cardLabels={gallery.cardLabels}
-            emptyLabel={t("imageGalleryEmpty")}
+            emptyLabel="No images yet. Upload from your device"
             enabledTypes={gallery.enabledTypes}
             isEmpty={gallery.isEmpty}
             listLoading={gallery.listLoading}
@@ -88,6 +86,7 @@ export const UserImageGalleryDialog = ({
       />
 
       <GalleryDeleteDialog
+        imageName={gallery.deleteDialog.imageName}
         loading={gallery.deleteDialog.loading}
         onCancel={gallery.deleteDialog.onCancel}
         onConfirm={gallery.deleteDialog.onConfirm}

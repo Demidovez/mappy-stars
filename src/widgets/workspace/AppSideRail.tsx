@@ -7,7 +7,6 @@ import { type ComponentProps, type ReactNode, useCallback, useMemo, useState } f
 
 import { useAuth } from "@/entities/user";
 import { UserImageGalleryDialog } from "@/features/user-image-gallery";
-import { useLocale } from "@/shared/lib/i18n";
 import { clearProjectsBackToEditorProjectId, markProjectsBackToEditor } from "@/shared/lib/projects-back-to-editor";
 import { useSyncProjectsBackToEditorNavigation } from "@/shared/lib/projects-back-to-editor.hooks";
 import { trackUmamiEvent } from "@/shared/lib/umami";
@@ -17,7 +16,6 @@ import { ICON_BUTTON_HOVER_CLASS } from "@/shared/ui/dropdown-item-interaction";
 import { useAuthModal } from "@/widgets/auth-modal";
 import { useEditorLayoutMode } from "@/widgets/editor/hooks/useEditorLayoutMode";
 import { HeaderAccountMenu } from "@/widgets/header/HeaderAccountMenu";
-import { HeaderLocaleMenu } from "@/widgets/header/HeaderLocaleMenu";
 
 import { WorkspaceRailLogo } from "./WorkspaceRailLogo";
 
@@ -54,9 +52,7 @@ export const AppSideRail = () => {
   const router = useRouter();
   const { session, logout, isLoading: authLoading, authHint, isAuthHintReady } = useAuth();
   const { openAuthModal } = useAuthModal();
-  const { t, locale } = useLocale();
   const { isMobile } = useEditorLayoutMode();
-  const railNavIconOnly = locale === "ru";
 
   useSyncProjectsBackToEditorNavigation();
 
@@ -119,19 +115,15 @@ export const AppSideRail = () => {
   }
 
   const railNavItemClass = cn(
-    railNavIconOnly
-      ? cn(railIconButtonBase, "rounded-md")
-      : cn(
-          "h-auto min-h-0 w-full flex-col gap-0.5 rounded-md border-transparent bg-transparent py-1 px-0 text-muted-foreground shadow-none hover:text-foreground active:translate-y-0",
-          ICON_BUTTON_HOVER_CLASS,
-        ),
+    "h-auto min-h-0 w-full flex-col gap-0.5 rounded-md border-transparent bg-transparent py-1 px-0 text-muted-foreground shadow-none hover:text-foreground active:translate-y-0",
+    ICON_BUTTON_HOVER_CLASS,
   );
 
   const railNavLabelClass = "text-[9px] font-medium leading-none";
 
   return (
     <aside
-      aria-label={t("workspaceRailAriaLabel")}
+      aria-label="Workspace navigation"
       className={cn("flex w-[55px] shrink-0 flex-col bg-card text-card-foreground")}
     >
       <div className="flex flex-col items-center gap-2.5 px-1 pt-2">
@@ -139,7 +131,7 @@ export const AppSideRail = () => {
           <TooltipTrigger asChild>
             <Button asChild className={homeLogoButtonClass} size="icon" type="button" variant="ghost">
               <Link
-                aria-label={t("workspaceRailHomeAriaLabel")}
+                aria-label="Home and marketing site"
                 data-umami-event="nav_home"
                 href="/"
                 onClick={handleHomeNavClick}
@@ -148,32 +140,32 @@ export const AppSideRail = () => {
               </Link>
             </Button>
           </TooltipTrigger>
-          <TooltipContent side="right">{t("workspaceRailHomeTooltip")}</TooltipContent>
+          <TooltipContent side="right">Home</TooltipContent>
         </Tooltip>
 
         <RailNavButton
           aria-current={projectsActive ? "page" : undefined}
-          ariaLabel={t("workspaceRailProjectsAriaLabel")}
+          ariaLabel="Projects list"
           className={cn(railNavItemClass, projectsActive && "bg-muted text-foreground")}
           data-umami-event="nav_projects"
           onClick={handleProjectsNavClick}
-          showIconOnly={railNavIconOnly}
-          tooltip={t("projects")}
+          showIconOnly={false}
+          tooltip="Projects"
         >
           <LayoutGrid aria-hidden className={railIconGlyphClass} />
-          {!railNavIconOnly ? <span className={railNavLabelClass}>{t("projects")}</span> : null}
+          <span className={railNavLabelClass}>Projects</span>
         </RailNavButton>
 
         <RailNavButton
-          ariaLabel={t("workspaceRailGalleryAriaLabel")}
+          ariaLabel="Image gallery"
           className={railNavItemClass}
           disabled={galleryDisabled}
           onClick={handleOpenGallery}
-          showIconOnly={railNavIconOnly}
-          tooltip={t("workspaceRailGalleryTooltip")}
+          showIconOnly={false}
+          tooltip="My images"
         >
           <Images aria-hidden className={railIconGlyphClass} />
-          {!railNavIconOnly ? <span className={railNavLabelClass}>{t("images")}</span> : null}
+          <span className={railNavLabelClass}>Images</span>
         </RailNavButton>
 
         <UserImageGalleryDialog onOpenChange={setGalleryOpen} open={Boolean(session?.user) && galleryOpen} />
@@ -182,19 +174,11 @@ export const AppSideRail = () => {
       <div className="min-h-0 flex-1" />
 
       <div className="flex flex-col items-center gap-2 px-1 py-2">
-        <HeaderLocaleMenu
-          dropdownVariant="app"
-          listPlacement="right"
-          menuAlign="left"
-          triggerClassName={cn(railFooterIconClass, "size-8")}
-          variant="icon"
-        />
-
         <ThemeToggle
           className={railFooterIconClass}
           iconClassName={railIconGlyphClass}
-          switchToDarkThemeLabel={t("switchToDarkTheme")}
-          switchToLightThemeLabel={t("switchToLightTheme")}
+          switchToDarkThemeLabel="Dark"
+          switchToLightThemeLabel="Light"
           variant="ghost"
         />
 
@@ -206,7 +190,7 @@ export const AppSideRail = () => {
           <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
             <TooltipTrigger asChild>
               <Button
-                aria-label={t("auth")}
+                aria-label="Sign in"
                 className={cn(railFooterIconClass, "size-9 rounded-full")}
                 data-umami-event="auth_cta_click"
                 data-umami-event-placement="workspace"
@@ -218,7 +202,7 @@ export const AppSideRail = () => {
                 <LogIn aria-hidden className={railIconGlyphClass} />
               </Button>
             </TooltipTrigger>
-            <TooltipContent side="right">{t("authHint")}</TooltipContent>
+            <TooltipContent side="right">Sign in to access your projects</TooltipContent>
           </Tooltip>
         )}
       </div>

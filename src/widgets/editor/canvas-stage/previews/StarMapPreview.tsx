@@ -9,6 +9,7 @@ import {
   starMapGeometryConfigJson,
   starMapPreviewConfigJson,
 } from "@/shared/api";
+import { readGuestProjectToken } from "@/shared/lib/guest-project-token";
 import { bakeStarMapSkeleton } from "@/shared/lib/star-map-bake";
 import { cn } from "@/shared/lib/utils";
 
@@ -74,7 +75,15 @@ export const StarMapPreview = ({
     return bakeStarMapSkeleton(skeletonSvg, { ...normalized });
   }, [skeletonSvg, normalized]);
 
-  const fallbackSrc = element.projectId && !isAuthenticated ? getStarMapImage(element.projectId, previewKey) : null;
+  // Guests render the saved star map via GET <img>; authorize it with the guest token
+  // (from sessionStorage) since an <img> can't send the X-Guest-Token header.
+  const guestToken = element.projectId && !isAuthenticated ? readGuestProjectToken(element.projectId) : null;
+
+  const fallbackSrc =
+    element.projectId && !isAuthenticated && guestToken
+      ? getStarMapImage(element.projectId, previewKey, guestToken)
+      : null;
+
   const isCircle = normalized.shape === "circle";
   const w = element.width;
   const h = element.height;

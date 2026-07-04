@@ -1,7 +1,7 @@
 import * as creditTransactionsRepo from "@/server/db/repositories/credit-transactions";
 import * as usersRepo from "@/server/db/repositories/users";
 import { BadRequestError, InsufficientCreditsError, NotFoundError } from "@/server/http/errors";
-import { API_ERROR } from "@/shared/lib/i18n/error-codes";
+import { API_ERROR } from "@/shared/lib/error-codes";
 
 export type CreditReason =
   | "export_debit"

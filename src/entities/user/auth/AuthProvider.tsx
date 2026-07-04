@@ -192,7 +192,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       intent: "login" | "register";
       otp: string;
       userId: string;
-      accountExistedAtSend?: boolean;
       firstName?: string;
       lastName?: string;
     }) => {

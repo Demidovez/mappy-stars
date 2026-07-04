@@ -1,7 +1,7 @@
 import { ApiRequestError } from "@/shared/api/http-error";
 
 import { userHasPlusPlan } from "./billing-tier";
-import { API_ERROR } from "./i18n/error-codes";
+import { API_ERROR } from "./error-codes";
 
 export const FREE_MAX_PROJECTS = 1;
 

@@ -1,7 +1,6 @@
 import { useCallback } from "react";
 
 import { normalizeStarMapConfig } from "@/shared/api";
-import { useLocale } from "@/shared/lib/i18n";
 import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
 import { ColorInput, Input as ShadcnInput } from "@/shared/ui";
 
@@ -19,7 +18,6 @@ type StarMapFieldsMultiProps = {
 };
 
 export const StarMapFieldsMulti = ({ elements, onConfigChange }: StarMapFieldsMultiProps) => {
-  const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
   const configs = elements.map((e) => normalizeStarMapConfig(e.config));
 
@@ -147,19 +145,19 @@ export const StarMapFieldsMulti = ({ elements, onConfigChange }: StarMapFieldsMu
 
   return (
     <div className="flex flex-col gap-3">
-      <Field label={t("dateField")}>
+      <Field label="Date">
         <ShadcnInput
           onChange={handleDateChange}
-          placeholder={dateU === null ? t("inspectorMixedValues") : undefined}
+          placeholder={dateU === null ? "Various" : undefined}
           type="date"
           value={dateU ?? ""}
         />
       </Field>
 
-      <Field label={t("timeField")}>
+      <Field label="Time">
         <ShadcnInput
           onChange={handleTimeChange}
-          placeholder={timeU === null ? t("inspectorMixedValues") : undefined}
+          placeholder={timeU === null ? "Various" : undefined}
           step="1"
           type="time"
           value={timeU ?? ""}
@@ -167,19 +165,19 @@ export const StarMapFieldsMulti = ({ elements, onConfigChange }: StarMapFieldsMu
       </Field>
 
       <div className="grid grid-cols-2 gap-2">
-        <Field label={t("latField")}>
+        <Field label="Latitude">
           <ShadcnInput
             onChange={handleLatChange}
-            placeholder={latU === null ? t("inspectorMixedValues") : undefined}
+            placeholder={latU === null ? "Various" : undefined}
             step="0.0001"
             type="number"
             value={latU ?? ""}
           />
         </Field>
-        <Field label={t("lonField")}>
+        <Field label="Longitude">
           <ShadcnInput
             onChange={handleLonChange}
-            placeholder={lonU === null ? t("inspectorMixedValues") : undefined}
+            placeholder={lonU === null ? "Various" : undefined}
             step="0.0001"
             type="number"
             value={lonU ?? ""}
@@ -188,40 +186,40 @@ export const StarMapFieldsMulti = ({ elements, onConfigChange }: StarMapFieldsMu
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <Field label={t("langField")}>
+        <Field label="Language">
           <SelectFieldMixed
-            mixedLabel={t("inspectorMixedValues")}
+            mixedLabel="Various"
             onChange={handleLangChange}
             options={[
-              { value: "en", label: t("langEnglish") },
-              { value: "ru", label: t("langRussian") },
+              { value: "en", label: "English" },
+              { value: "ru", label: "Russian" },
             ]}
             value={langU}
           />
         </Field>
-        <Field label={t("timezoneField")}>
+        <Field label="Timezone (UTC offset)">
           <ShadcnInput
             onChange={handleTimezoneChange}
-            placeholder={tzU === null ? t("inspectorMixedValues") : undefined}
+            placeholder={tzU === null ? "Various" : undefined}
             type="number"
             value={tzU ?? ""}
           />
         </Field>
       </div>
 
-      <Field label={t("shape")}>
+      <Field label="Shape">
         <SelectFieldMixed
-          mixedLabel={t("inspectorMixedValues")}
+          mixedLabel="Various"
           onChange={handleShapeChange}
           options={[
-            { value: "circle", label: t("circle") },
-            { value: "rect", label: t("rect") },
+            { value: "circle", label: "Circle" },
+            { value: "rect", label: "Rectangle" },
           ]}
           value={shapeU}
         />
       </Field>
 
-      <Field label={t("starBackground")}>
+      <Field label="Star field background">
         <ColorInput
           {...colorPickerSessionProps}
           onChange={handleBackgroundColorChange}
@@ -229,7 +227,7 @@ export const StarMapFieldsMulti = ({ elements, onConfigChange }: StarMapFieldsMu
         />
       </Field>
 
-      <Field label={t("starColor")}>
+      <Field label="Star color">
         <ColorInput
           {...colorPickerSessionProps}
           onChange={handleStarColorChange}
@@ -240,62 +238,62 @@ export const StarMapFieldsMulti = ({ elements, onConfigChange }: StarMapFieldsMu
       <div className="flex flex-col gap-2 pt-2">
         <StarMapBoolCheckbox
           checked={pickUniform(configs, (c) => c.showStars) ?? "indeterminate"}
-          label={t("showStars")}
+          label="Stars"
           onCheckedChange={handleShowStarsChange}
         />
         <StarMapBoolCheckbox
           checked={pickUniform(configs, (c) => c.showStarNames) ?? "indeterminate"}
-          label={t("showStarNames")}
+          label="Star names"
           onCheckedChange={handleShowStarNamesChange}
         />
         <StarMapBoolCheckbox
           checked={pickUniform(configs, (c) => c.showPlanets) ?? "indeterminate"}
-          label={t("showPlanets")}
+          label="Planets"
           onCheckedChange={handleShowPlanetsChange}
         />
         <StarMapBoolCheckbox
           checked={pickUniform(configs, (c) => c.showPlanetNames) ?? "indeterminate"}
-          label={t("showPlanetNames")}
+          label="Planet names"
           onCheckedChange={handleShowPlanetNamesChange}
         />
         <StarMapBoolCheckbox
           checked={pickUniform(configs, (c) => c.showMilkyWay) ?? "indeterminate"}
-          label={t("showMilkyWay")}
+          label="Milky Way"
           onCheckedChange={handleShowMilkyWayChange}
         />
         <StarMapBoolCheckbox
           checked={pickUniform(configs, (c) => c.showGrid) ?? "indeterminate"}
-          label={t("showGrid")}
+          label="Grid"
           onCheckedChange={handleShowGridChange}
         />
         <StarMapBoolCheckbox
           checked={pickUniform(configs, (c) => c.showConstellationLines) ?? "indeterminate"}
-          label={t("showConstellationLines")}
+          label="Constellation lines"
           onCheckedChange={handleShowConstellationLinesChange}
         />
         <StarMapBoolCheckbox
           checked={pickUniform(configs, (c) => c.showConstellationNames) ?? "indeterminate"}
-          label={t("showConstellationNames")}
+          label="Constellation names"
           onCheckedChange={handleShowConstellationNamesChange}
         />
         <StarMapBoolCheckbox
           checked={pickUniform(configs, (c) => c.showConstellationBoundaries) ?? "indeterminate"}
-          label={t("showConstellationBoundaries")}
+          label="Constellation boundaries"
           onCheckedChange={handleShowConstellationBoundariesChange}
         />
         <StarMapBoolCheckbox
           checked={pickUniform(configs, (c) => c.showDSOs) ?? "indeterminate"}
-          label={t("showDSOs")}
+          label="Deep - sky objects"
           onCheckedChange={handleShowDSOsChange}
         />
         <StarMapBoolCheckbox
           checked={pickUniform(configs, (c) => c.showDSONames) ?? "indeterminate"}
-          label={t("showDSONames")}
+          label="DSO names"
           onCheckedChange={handleShowDSONamesChange}
         />
         <StarMapBoolCheckbox
           checked={pickUniform(configs, (c) => c.showEquatorialLine) ?? "indeterminate"}
-          label={t("showEquatorialLine")}
+          label="Celestial equator"
           onCheckedChange={handleShowEquatorialLineChange}
         />
       </div>

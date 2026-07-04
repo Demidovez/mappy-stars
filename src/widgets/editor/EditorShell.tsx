@@ -13,10 +13,11 @@ import { useExportPoster, useSaveProject } from "@/features/save-project";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 import { usePlusCheckout } from "@/shared/hooks/usePlusCheckout";
 import { userHasPlusPlan } from "@/shared/lib/billing-tier";
-import { useLocale } from "@/shared/lib/i18n";
+import { type ExportFormat } from "@/shared/lib/export-credit-pricing";
 import { cn } from "@/shared/lib/utils";
 import { ProjectsPlusUpgradeDialog } from "@/widgets/page-projects/ProjectsPlusUpgradeDialog";
 
+import { useBeforeUnloadWarning } from "./hooks/useBeforeUnloadWarning";
 import { useEditorAutosave } from "./hooks/useEditorAutosave";
 import { useEditorCommands } from "./hooks/useEditorCommands";
 import { useEditorHistory } from "./hooks/useEditorHistory";
@@ -27,6 +28,7 @@ import { useMapRingFrameEditor } from "./hooks/useMapRingFrameEditor";
 import { useProjectActions } from "./hooks/useProjectActions";
 import { useProjectSave } from "./hooks/useProjectSave";
 import { useStarMapRasterRefresh } from "./hooks/useStarMapRasterRefresh";
+import { ExportReuseProvider } from "./inspector/ExportReuseContext";
 import { InspectorDropdownSessionProvider } from "./inspector/ui/InspectorDropdownSessionProvider";
 import { type EditorLayoutSharedProps } from "./layout/editor-layout-types";
 import { EditorDesktopLayout } from "./layout/EditorDesktopLayout";
@@ -52,12 +54,22 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     sessionRef.current = session;
   }, [session]);
 
-  const { t, locale } = useLocale();
   const { save, isSaving } = useSaveProject(guestToken);
   const { exportPoster, isExporting } = useExportPoster(() => void refreshProfile());
   const [buyCreditsOpen, setBuyCreditsOpen] = useState(false);
   const [buyCreditsInsufficient, setBuyCreditsInsufficient] = useState(false);
   const [projectsPlusUpgradeOpen, setProjectsPlusUpgradeOpen] = useState(false);
+  // Project revision (updatedAt) at which each format was last exported this session.
+  // While the project is unchanged, re-exporting that format is free server-side.
+  const [exportedRevisions, setExportedRevisions] = useState<Partial<Record<ExportFormat, string>>>({});
+
+  const handleExportSucceeded = useCallback((format: ExportFormat, projectRevision: string | undefined) => {
+    if (!projectRevision) {
+      return;
+    }
+
+    setExportedRevisions((prev) => ({ ...prev, [format]: projectRevision }));
+  }, []);
 
   const openBuyCredits = useCallback(() => {
     if (!hasPlusPlan) {
@@ -93,6 +105,9 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     stateRef.current = state;
   });
 
+  // Warn before closing the tab with unsaved edits (H16 tail).
+  useBeforeUnloadWarning(state.isDirty);
+
   const [layerOrderDragPreview, setLayerOrderDragPreview] = useState(false);
   const [layerOrderPreviewElements, setLayerOrderPreviewElements] = useState<EditorElement[] | null>(null);
   const [layerOrderDragActiveId, setLayerOrderDragActiveId] = useState<null | string>(null);
@@ -111,8 +126,6 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     sessionRef,
     dispatchRaw,
     save,
-    locale,
-    t,
   });
 
   const autosave = useEditorAutosave({ state, stateRef, flushSaveHolderRef });
@@ -126,23 +139,23 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
   });
 
   const selection = useEditorSelection({ stateRef, dispatchWithHistory });
-  const commands = useEditorCommands({ stateRef, dispatchWithHistory, locale });
+  const commands = useEditorCommands({ stateRef, dispatchWithHistory });
 
   const projectActions = useProjectActions({
     stateRef,
     flushSaveHolderRef,
     session,
-    locale,
     router,
     exportPoster,
     onInsufficientCredits: openBuyCreditsInsufficient,
     onProjectQuotaExceeded: openProjectsPlusUpgrade,
-    t,
+    onExportSucceeded: handleExportSucceeded,
   });
 
   useEditorKeyboardShortcuts({
     stateRef,
     dispatchWithHistory,
+    onMoveGestureStart: history.onMoveGestureStart,
     undo,
     redo,
     hasPast: history.hasPast,
@@ -162,6 +175,18 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
 
   const selectedElements = useMemo(() => getSelectedElements(state), [state]);
   const hasUndoRedo = canUndo || canRedo;
+
+  // A format is free to re-download only while the project is clean and still at the
+  // exact revision it was exported at (any edit sets isDirty / bumps updatedAt).
+  const freeReexportFormats = useMemo<ExportFormat[]>(() => {
+    const revision = state.project.updatedAt;
+
+    if (!revision || state.isDirty) {
+      return [];
+    }
+
+    return (["png", "pdf"] as const).filter((format) => exportedRevisions[format] === revision);
+  }, [state.project.updatedAt, state.isDirty, exportedRevisions]);
 
   const layoutProps = useMemo((): EditorLayoutSharedProps => {
     return {
@@ -262,9 +287,11 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
         "flex h-full min-h-0 flex-col overflow-hidden bg-background text-foreground transition-colors duration-200",
       )}
     >
-      <InspectorDropdownSessionProvider>
-        {isMobile ? <EditorMobileLayout {...layoutProps} /> : <EditorDesktopLayout {...layoutProps} />}
-      </InspectorDropdownSessionProvider>
+      <ExportReuseProvider freeReexportFormats={freeReexportFormats}>
+        <InspectorDropdownSessionProvider>
+          {isMobile ? <EditorMobileLayout {...layoutProps} /> : <EditorDesktopLayout {...layoutProps} />}
+        </InspectorDropdownSessionProvider>
+      </ExportReuseProvider>
 
       {hasPlusPlan ? (
         <BuyCreditsModal insufficient={buyCreditsInsufficient} onOpenChange={setBuyCreditsOpen} open={buyCreditsOpen} />

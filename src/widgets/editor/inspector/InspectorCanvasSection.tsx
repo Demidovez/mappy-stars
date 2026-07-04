@@ -1,6 +1,5 @@
 import { useCallback } from "react";
 
-import { useLocale } from "@/shared/lib/i18n";
 import { ColorInput } from "@/shared/ui";
 
 import { InspectorPosterBackgroundFields, type PosterBackgroundField } from "./InspectorPosterBackgroundFields";
@@ -26,7 +25,6 @@ export const InspectorCanvasSection = ({
   onBackgroundFieldChange,
   onPosterCanvasSizeChange,
 }: InspectorCanvasSectionProps) => {
-  const { t } = useLocale();
   const colorPickerSessionProps = useInspectorColorPickerSession();
 
   const handleBackgroundColorChange = useCallback(
@@ -45,12 +43,12 @@ export const InspectorCanvasSection = ({
 
   return (
     <>
-      <InspectorSectionCard title={t("posterSizePresetLabel")}>
+      <InspectorSectionCard title="Poster size">
         <InspectorPosterSizeFields onPosterCanvasSizeChange={onPosterCanvasSizeChange} project={project} />
       </InspectorSectionCard>
 
       <InspectorSectionCard
-        title={t("posterBackgroundImageLabel")}
+        title="Background image"
         titleEnd={
           <PosterBackgroundVisibilityButton
             hasImage={hasPosterBackgroundImage}
@@ -66,7 +64,7 @@ export const InspectorCanvasSection = ({
         />
       </InspectorSectionCard>
 
-      <InspectorSectionCard title={t("backgroundColor")}>
+      <InspectorSectionCard title="Background color">
         <ColorInput
           {...colorPickerSessionProps}
           hideOpacity

@@ -59,6 +59,17 @@ describe("otpVerifySchema", () => {
     expect(result.success).toBe(false);
   });
 
+  it("rejects the removed account-enumeration field (M6, strict schema)", () => {
+    const result = otpVerifySchema.safeParse({
+      intent: "login",
+      otp: "123456",
+      userId: "user_abc",
+      accountExistedAtSend: true,
+    });
+
+    expect(result.success).toBe(false);
+  });
+
   it("rejects invalid intent", () => {
     const result = otpVerifySchema.safeParse({
       intent: "unknown",

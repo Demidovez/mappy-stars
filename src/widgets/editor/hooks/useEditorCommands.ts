@@ -1,4 +1,4 @@
-import { type RefObject, useCallback, useRef } from "react";
+import { type RefObject, useCallback, useMemo, useRef } from "react";
 
 import {
   type EditorAction,
@@ -52,11 +52,7 @@ export type EditorCommands = {
   handleToggleLayerVisibility: (elementId: string) => void;
 };
 
-/** Locale accepted by the `addElement` reducer action (avoids guessing the i18n export). */
-type AddElementLocale = Extract<EditorAction, { type: "addElement" }>["locale"];
-
 type EditorCommandsParams = {
-  locale: AddElementLocale;
   stateRef: RefObject<EditorState>;
   dispatchWithHistory: (action: EditorAction) => void;
 };
@@ -65,7 +61,7 @@ type EditorCommandsParams = {
  * Thin element/project mutation commands that record history. Each forwards a single reducer
  * action; the ones that need the latest element read it from `stateRef`.
  */
-export function useEditorCommands({ stateRef, dispatchWithHistory, locale }: EditorCommandsParams): EditorCommands {
+export function useEditorCommands({ stateRef, dispatchWithHistory }: EditorCommandsParams): EditorCommands {
   const starMapConfigTrackRef = useRef(createDebouncedUmamiTrack());
 
   const handleDuplicateLayer = useCallback(
@@ -133,9 +129,9 @@ export function useEditorCommands({ stateRef, dispatchWithHistory, locale }: Edi
   const handleAddElement = useCallback(
     (elementType: ElementType) => {
       trackUmamiEvent("element_add", { type: elementType });
-      dispatchWithHistory({ type: "addElement", elementType, locale });
+      dispatchWithHistory({ type: "addElement", elementType });
     },
-    [dispatchWithHistory, locale],
+    [dispatchWithHistory],
   );
 
   const handleMoveLayerOrder = useCallback(
@@ -205,19 +201,36 @@ export function useEditorCommands({ stateRef, dispatchWithHistory, locale }: Edi
     [dispatchWithHistory, stateRef],
   );
 
-  return {
-    handleDuplicateLayer,
-    handleRemoveLayer,
-    handleToggleLayerVisibility,
-    handleProjectMetaPatched,
-    handleAddElement,
-    handleMoveLayerOrder,
-    handleRenameLayer,
-    handleMoveElements,
-    handleRemoveSelected,
-    handleBackgroundFieldChange,
-    handlePosterCanvasSizeChange,
-    handleElementChange,
-    handleConfigChange,
-  };
+  return useMemo(
+    () => ({
+      handleDuplicateLayer,
+      handleRemoveLayer,
+      handleToggleLayerVisibility,
+      handleProjectMetaPatched,
+      handleAddElement,
+      handleMoveLayerOrder,
+      handleRenameLayer,
+      handleMoveElements,
+      handleRemoveSelected,
+      handleBackgroundFieldChange,
+      handlePosterCanvasSizeChange,
+      handleElementChange,
+      handleConfigChange,
+    }),
+    [
+      handleDuplicateLayer,
+      handleRemoveLayer,
+      handleToggleLayerVisibility,
+      handleProjectMetaPatched,
+      handleAddElement,
+      handleMoveLayerOrder,
+      handleRenameLayer,
+      handleMoveElements,
+      handleRemoveSelected,
+      handleBackgroundFieldChange,
+      handlePosterCanvasSizeChange,
+      handleElementChange,
+      handleConfigChange,
+    ],
+  );
 }

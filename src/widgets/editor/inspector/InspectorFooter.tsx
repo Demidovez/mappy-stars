@@ -5,7 +5,6 @@ import { useCallback, useState } from "react";
 
 import { type ApiUser } from "@/shared/api";
 import { userHasPlusPlan } from "@/shared/lib/billing-tier";
-import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui";
@@ -26,7 +25,6 @@ type InspectorFooterProps = {
 };
 
 export const InspectorFooter = ({ onBuyCredits, saveFooterPending, user }: InspectorFooterProps) => {
-  const { t } = useLocale();
   const [supportOpen, setSupportOpen] = useState(false);
   const [plusUpgradeOpen, setPlusUpgradeOpen] = useState(false);
   const hasPlusPlan = user !== null && userHasPlusPlan(user.subscriptionTier);
@@ -63,7 +61,7 @@ export const InspectorFooter = ({ onBuyCredits, saveFooterPending, user }: Inspe
                   saveFooterPending ? "opacity-100" : "pointer-events-none opacity-0",
                 )}
               >
-                <span className="min-w-0 truncate">{t("statusSaving")}</span>
+                <span className="min-w-0 truncate">Saving…</span>
                 <Loader2Icon
                   aria-hidden
                   className="size-3.5 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none"
@@ -84,7 +82,7 @@ export const InspectorFooter = ({ onBuyCredits, saveFooterPending, user }: Inspe
                   variant="secondary"
                 >
                   <MessageCircle aria-hidden />
-                  {t("inspectorContactSupport")}
+                  Help
                 </Button>
               </span>
             </div>
@@ -95,7 +93,7 @@ export const InspectorFooter = ({ onBuyCredits, saveFooterPending, user }: Inspe
                 asChild
                 className={cn(
                   INSPECTOR_FOOTER_PLAN_BUTTON_CLASS,
-                  "border-[#00373e] bg-transparent text-xs text-[#00373e] opacity-50 hover:bg-[#00373e]/7 hover:text-[#00373e] hover:opacity-100",
+                  "border-[#00373e] bg-transparent text-xs text-[#00373e] opacity-50 hover:bg-[#00373e]/7 hover:text-[#00373e] hover:opacity-100 dark:border-foreground/35 dark:text-foreground dark:opacity-90 dark:hover:bg-foreground/10 dark:hover:text-foreground dark:hover:opacity-100",
                 )}
                 size="sm"
                 type="button"
@@ -108,7 +106,7 @@ export const InspectorFooter = ({ onBuyCredits, saveFooterPending, user }: Inspe
                   rel="noopener noreferrer"
                   target="_blank"
                 >
-                  {t("inspectorFooterOurProducts")}
+                  Our Products
                 </a>
               </Button>
             ) : (
@@ -122,7 +120,7 @@ export const InspectorFooter = ({ onBuyCredits, saveFooterPending, user }: Inspe
                 type="button"
                 variant="outline"
               >
-                {t("inspectorFooterUpgrade")}
+                Upgrade
               </Button>
             )
           ) : null}

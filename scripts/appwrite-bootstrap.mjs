@@ -121,6 +121,7 @@ export async function main() {
     await ensureVarchar(databaseId, tableId, "userId", 64, true);
     await ensureVarchar(databaseId, tableId, "displayName", 255, true);
     await ensureVarchar(databaseId, tableId, "storageFileId", 64, true);
+    await ensureVarchar(databaseId, tableId, "thumbStorageFileId", 64, false);
     await ensureVarchar(databaseId, tableId, "mimeType", 127, true);
     await ensureInteger(databaseId, tableId, "sizeBytes", true);
     await ensureInteger(databaseId, tableId, "widthPx", false);
@@ -142,11 +143,15 @@ export async function main() {
     await ensureVarchar(databaseId, tableId, "mimeType", 127, false);
     await ensureLongtext(databaseId, tableId, "payloadBase64", false);
     await ensureVarchar(databaseId, tableId, "storageFileId", 64, false);
+    // sha256 hex of the render-relevant project config — the export-reuse cache key.
+    await ensureVarchar(databaseId, tableId, "contentSignature", 64, false);
     await ensureText(databaseId, tableId, "errorMessage", false);
     await ensureDatetime(databaseId, tableId, "createdAt", true);
     await ensureDatetime(databaseId, tableId, "updatedAt", true);
     await ensureIndex(databaseId, tableId, "idx_userId", TablesDBIndexType.Key, ["userId"]);
     await ensureIndex(databaseId, tableId, "idx_projectId", TablesDBIndexType.Key, ["projectId"]);
+    // Lets the stuck-job reconciler find jobs left in `processing` after a crash.
+    await ensureIndex(databaseId, tableId, "idx_status", TablesDBIndexType.Key, ["status"]);
   }
 
   async function bootstrapSubscriptions(databaseId) {

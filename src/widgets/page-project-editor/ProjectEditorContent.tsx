@@ -3,7 +3,6 @@ import { useLayoutEffect, useState } from "react";
 
 import { useAuth } from "@/entities/user";
 import { readGuestProjectToken } from "@/shared/lib/guest-project-token";
-import { useLocale } from "@/shared/lib/i18n";
 import { syncProjectsBackToEditorPath } from "@/shared/lib/projects-back-to-editor";
 import { DocumentTitle } from "@/shared/ui/DocumentTitle";
 import { EditorSkeleton } from "@/widgets/editor/EditorSkeleton";
@@ -16,7 +15,6 @@ export const ProjectEditorContent = () => {
   const pathname = usePathname();
   const projectId = typeof params.projectId === "string" ? params.projectId : undefined;
   const { session } = useAuth();
-  const { t } = useLocale();
   const [guestTokenResolved, setGuestTokenResolved] = useState(false);
   const [guestToken, setGuestToken] = useState<null | string>(null);
 
@@ -51,7 +49,7 @@ export const ProjectEditorContent = () => {
   if (!guestTokenResolved) {
     return (
       <>
-        <DocumentTitle title={t("loading")} />
+        <DocumentTitle title="Loading..." />
         <EditorSkeleton />
       </>
     );

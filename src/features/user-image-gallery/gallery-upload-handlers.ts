@@ -2,14 +2,12 @@ import { toast } from "sonner";
 
 import { ApiRequestError } from "@/shared/api/http-error";
 import { resolveApiErrorMessage } from "@/shared/lib/api-errors";
-import { API_ERROR } from "@/shared/lib/i18n/error-codes";
+import { API_ERROR } from "@/shared/lib/error-codes";
+import { formatTemplate } from "@/shared/lib/format-template";
 
 import type { GalleryUploadPlan } from "./gallery-upload-plan";
-import type { Locale } from "@/shared/lib/i18n/dictionaries";
 
-type TranslateFn = (key: string, params?: Record<string, number | string>) => string;
-
-export function notifyGalleryUploadPlan(plan: GalleryUploadPlan, input: { locale: Locale; t: TranslateFn }): boolean {
+export function notifyGalleryUploadPlan(plan: GalleryUploadPlan): boolean {
   if (plan.showPlusUpgrade) {
     return true;
   }
@@ -21,7 +19,6 @@ export function notifyGalleryUploadPlan(plan: GalleryUploadPlan, input: { locale
           code: API_ERROR.IMAGE_PLUS_QUOTA_EXCEEDED,
           params: { maxCount: plan.maxCount },
         }),
-        input,
       ),
     );
 
@@ -29,7 +26,11 @@ export function notifyGalleryUploadPlan(plan: GalleryUploadPlan, input: { locale
   }
 
   if (plan.showOversizedToast) {
-    toast.error(input.t("imageGalleryFileTooLarge", { maxMb: plan.maxBytes / (1024 * 1024) }));
+    toast.error(
+      formatTemplate("Each file must be at most {{maxMb}} MB. Larger files were skipped.", {
+        maxMb: plan.maxBytes / (1024 * 1024),
+      }),
+    );
   }
 
   if (plan.showPlusQuotaToast) {
@@ -39,7 +40,6 @@ export function notifyGalleryUploadPlan(plan: GalleryUploadPlan, input: { locale
           code: API_ERROR.IMAGE_PLUS_QUOTA_EXCEEDED,
           params: { maxCount: plan.maxCount },
         }),
-        input,
       ),
     );
   }

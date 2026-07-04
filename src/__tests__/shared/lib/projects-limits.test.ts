@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ApiRequestError } from "@/shared/api/http-error";
-import { API_ERROR } from "@/shared/lib/i18n/error-codes";
+import { API_ERROR } from "@/shared/lib/error-codes";
 import {
   canCreateMoreProjects,
   FREE_MAX_PROJECTS,

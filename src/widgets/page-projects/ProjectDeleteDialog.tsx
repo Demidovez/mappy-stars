@@ -1,6 +1,5 @@
 import { useCallback } from "react";
 
-import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import {
   Dialog,
@@ -22,26 +21,37 @@ import {
 type ProjectDeleteDialogProps = {
   open: boolean;
   saving: boolean;
+  projectName?: string;
   onCancel: () => void;
   onConfirm: () => void;
   onOpenChange: (open: boolean) => void;
 };
 
-export const ProjectDeleteDialog = ({ open, saving, onOpenChange, onCancel, onConfirm }: ProjectDeleteDialogProps) => {
-  const { t } = useLocale();
-
+export const ProjectDeleteDialog = ({
+  open,
+  saving,
+  projectName,
+  onOpenChange,
+  onCancel,
+  onConfirm,
+}: ProjectDeleteDialogProps) => {
   const handleConfirm = useCallback(() => {
     trackUmamiEvent("project_delete_confirm", { source: "list" });
     onConfirm();
   }, [onConfirm]);
 
+  const trimmedName = projectName?.trim();
+
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
       <DialogContent className={APP_DIALOG_SHELL_CLASS} showCloseButton={false}>
         <DialogHeader className="gap-4 text-center sm:text-left">
-          <DialogTitle className={APP_DIALOG_TITLE_CLASS}>{t("deleteProjectConfirmTitle")}</DialogTitle>
+          <DialogTitle className={APP_DIALOG_TITLE_CLASS}>Delete this project?</DialogTitle>
           <DialogDescription className={APP_DIALOG_DESCRIPTION_CLASS}>
-            {t("deleteProjectConfirmDescription")}
+            {trimmedName
+              ? `“${trimmedName}” and all its layers will be permanently deleted. `
+              : "The poster and all layers will be permanently deleted. "}
+            This cannot be undone.
           </DialogDescription>
         </DialogHeader>
 
@@ -52,7 +62,7 @@ export const ProjectDeleteDialog = ({ open, saving, onOpenChange, onCancel, onCo
             onClick={onCancel}
             type="button"
           >
-            {t("cancel")}
+            Cancel
           </button>
           <button
             aria-busy={saving || undefined}
@@ -61,7 +71,7 @@ export const ProjectDeleteDialog = ({ open, saving, onOpenChange, onCancel, onCo
             onClick={handleConfirm}
             type="button"
           >
-            <PrimaryButtonContent loading={saving}>{t("delete")}</PrimaryButtonContent>
+            <PrimaryButtonContent loading={saving}>Delete</PrimaryButtonContent>
           </button>
         </DialogFooter>
       </DialogContent>

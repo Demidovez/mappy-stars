@@ -1,4 +1,5 @@
-import { mergeStarMapThemeDefaults } from "../lib/map-theme-merge";
+import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
+import { coerceStarMapShape, STAR_MAP_DEFAULTS } from "@/shared/lib/star-map-config";
 
 import {
   type DividerElement,
@@ -13,14 +14,10 @@ const HEX6_OR_8 = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
 
 function coerceTimeString(value: unknown): string {
   if (typeof value !== "string" || !/^\d{2}:\d{2}/.test(value)) {
-    return "21:00:00";
+    return STAR_MAP_DEFAULTS.time;
   }
 
   return value.length === 5 ? `${value}:00` : value;
-}
-
-function coerceStarMapShape(value: unknown): StarMapConfig["shape"] {
-  return value === "rect" || value === "square" ? "rect" : "circle";
 }
 
 function coerceStarColorRaw(raw: Record<string, unknown>): string {
@@ -51,10 +48,10 @@ export function normalizeStarMapConfig(config: Record<string, unknown> | StarMap
   const today = new Date().toISOString().slice(0, 10);
   const date = typeof raw.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.date) ? raw.date : today;
   const time = coerceTimeString(raw.time);
-  const lat = finiteNumberOr(raw.lat, 55.7558);
-  const lon = finiteNumberOr(raw.lon, 37.6173);
-  const lang = typeof raw.lang === "string" ? raw.lang : "ru";
-  const timezone = finiteNumberOr(raw.timezone, 3);
+  const lat = finiteNumberOr(raw.lat, STAR_MAP_DEFAULTS.lat);
+  const lon = finiteNumberOr(raw.lon, STAR_MAP_DEFAULTS.lon);
+  const lang = typeof raw.lang === "string" ? raw.lang : STAR_MAP_DEFAULTS.lang;
+  const timezone = finiteNumberOr(raw.timezone, STAR_MAP_DEFAULTS.timezone);
   const shape = coerceStarMapShape(raw.shape);
   const backgroundColorRaw = typeof raw.backgroundColor === "string" ? raw.backgroundColor : "#000000";
   const starColorRaw = coerceStarColorRaw(raw);
@@ -83,22 +80,22 @@ export function normalizeStarMapConfig(config: Record<string, unknown> | StarMap
     lat,
     lon,
     lang,
-    showEquatorialLine: bool("showEquatorialLine", false),
-    showGalacticPlane: false,
-    showEclipticLine: false,
-    showSupergalacticPlane: false,
-    showMilkyWay: bool("showMilkyWay", true),
-    showGrid: bool("showGrid", true),
-    showPlanets: bool("showPlanets", true),
-    showStars: bool("showStars", true),
-    showStarNames: bool("showStarNames", true),
-    showPlanetNames: bool("showPlanetNames", true),
-    showDSOs: bool("showDSOs", true),
-    showDSONames: bool("showDSONames", true),
-    showConstellationLines: bool("showConstellationLines", true),
-    showConstellationNames: bool("showConstellationNames", true),
-    showConstellationBoundaries: bool("showConstellationBoundaries", false),
-    width: numberFieldOr(raw.width, 600),
+    showEquatorialLine: bool("showEquatorialLine", STAR_MAP_DEFAULTS.showEquatorialLine),
+    showGalacticPlane: STAR_MAP_DEFAULTS.showGalacticPlane,
+    showEclipticLine: STAR_MAP_DEFAULTS.showEclipticLine,
+    showSupergalacticPlane: STAR_MAP_DEFAULTS.showSupergalacticPlane,
+    showMilkyWay: bool("showMilkyWay", STAR_MAP_DEFAULTS.showMilkyWay),
+    showGrid: bool("showGrid", STAR_MAP_DEFAULTS.showGrid),
+    showPlanets: bool("showPlanets", STAR_MAP_DEFAULTS.showPlanets),
+    showStars: bool("showStars", STAR_MAP_DEFAULTS.showStars),
+    showStarNames: bool("showStarNames", STAR_MAP_DEFAULTS.showStarNames),
+    showPlanetNames: bool("showPlanetNames", STAR_MAP_DEFAULTS.showPlanetNames),
+    showDSOs: bool("showDSOs", STAR_MAP_DEFAULTS.showDSOs),
+    showDSONames: bool("showDSONames", STAR_MAP_DEFAULTS.showDSONames),
+    showConstellationLines: bool("showConstellationLines", STAR_MAP_DEFAULTS.showConstellationLines),
+    showConstellationNames: bool("showConstellationNames", STAR_MAP_DEFAULTS.showConstellationNames),
+    showConstellationBoundaries: bool("showConstellationBoundaries", STAR_MAP_DEFAULTS.showConstellationBoundaries),
+    width: numberFieldOr(raw.width, STAR_MAP_DEFAULTS.width),
     shape,
     starColor,
     backgroundColor,

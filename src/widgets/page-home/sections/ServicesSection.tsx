@@ -2,7 +2,6 @@ import { useRef, useState } from "react";
 
 import { usePublicPricing } from "@/shared/hooks/usePublicPricing";
 import { buildServicePricingCopy } from "@/shared/lib/format-marketing-pricing";
-import { useLocale } from "@/shared/lib/i18n";
 
 import { ASSETS, HERO_CONSTELLATION_1_MASK, SCROLL_REVEAL_OBSERVER_INIT, SERVICES_STARS_2_MASK } from "../constants";
 import { PrimaryButton } from "../ui/PrimaryButton";
@@ -41,18 +40,13 @@ type ServicesSectionProps = {
 };
 
 export const ServicesSection = ({ freePending, plusPending, onChooseFree, onChoosePlus }: ServicesSectionProps) => {
-  const { locale, t } = useLocale();
   const pricing = usePublicPricing();
   const servicesHeaderRef = useRef<HTMLDivElement>(null);
   const [servicesHeaderInView, setServicesHeaderInView] = useState(false);
 
   useRevealOnceOnIntersect(servicesHeaderRef, setServicesHeaderInView, SCROLL_REVEAL_OBSERVER_INIT);
 
-  const { freeFeat1, freeFeat2, plusFeat1, plusFeat2, plusFeat4, plusPrice } = buildServicePricingCopy(
-    pricing,
-    locale,
-    t,
-  );
+  const { freeFeat1, freeFeat2, plusFeat1, plusFeat2, plusFeat4, plusPrice } = buildServicePricingCopy(pricing);
 
   return (
     <section className="relative scroll-mt-28 overflow-x-clip" id="services">
@@ -80,14 +74,13 @@ export const ServicesSection = ({ freePending, plusPending, onChooseFree, onChoo
           </RevealSwap>
         </div>
         <div className="mx-auto max-w-3xl text-center" ref={servicesHeaderRef}>
-          <p className="text-[12px] font-medium uppercase tracking-[0.5px] text-[#00373e]">
-            {t("homeServicesEyebrow")}
-          </p>
+          <p className="text-[12px] font-medium uppercase tracking-[0.5px] text-[#00373e]">Pricing</p>
           <h2 className="mt-4 text-balance text-[28px] font-bold leading-tight tracking-[0.5px] text-[#00373e] lg:text-[40px]">
-            {t("homeServicesTitle")}
+            Pick the plan that fits you
           </h2>
           <p className="mt-4 text-[15px] leading-[29px] tracking-[0.5px] text-[#00373e] lg:text-[19px] lg:leading-[29px]">
-            {t("homeServicesIntro")}
+            One-time pricing — no subscription. Credits are used for downloads and extended features — top up your
+            balance anytime.
           </p>
         </div>
 
@@ -99,17 +92,17 @@ export const ServicesSection = ({ freePending, plusPending, onChooseFree, onChoo
                 className="font-heading-latin text-[28px] tracking-[0.5px] text-[#00373e] sm:text-[26px] lg:text-[26px] xl:text-[31px]"
                 lang="en"
               >
-                {t("homeSvcFreeTitle")}
+                Free Plan
               </h3>
             </div>
             <ul className={`${SERVICE_CARD_FEATURE_LIST_CLASS} ${SERVICE_CARD_FEATURE_LIST_MIN_HEIGHT_CLASS}`}>
               <li>{freeFeat1}</li>
               <li>{freeFeat2}</li>
-              <li>{t("homeSvcFreeFeat3")}</li>
-              <li>{t("homeSvcFreeFeat4")}</li>
+              <li>Basic app features only</li>
+              <li>Export</li>
             </ul>
             <div className={SERVICE_CARD_FOOTER_CLASS}>
-              <p className={`${SERVICE_CARD_PRICE_CLASS} ${SERVICE_CARD_PRICE_ROW_CLASS}`}>{t("homeSvcFreePrice")}</p>
+              <p className={`${SERVICE_CARD_PRICE_CLASS} ${SERVICE_CARD_PRICE_ROW_CLASS}`}>$0</p>
               <div className={SERVICE_CARD_CTA_ROW_CLASS}>
                 <PrimaryButton
                   className="text-[17px]!"
@@ -117,7 +110,7 @@ export const ServicesSection = ({ freePending, plusPending, onChooseFree, onChoo
                   loading={freePending}
                   onClick={onChooseFree}
                 >
-                  {t("homeSvcFreeCta")}
+                  Start free
                 </PrimaryButton>
               </div>
             </div>
@@ -129,10 +122,10 @@ export const ServicesSection = ({ freePending, plusPending, onChooseFree, onChoo
               <h3 className="inline-flex max-w-full text-[28px] tracking-[0.5px] text-[#00373e] sm:text-[26px] lg:text-[26px] xl:text-[31px]">
                 <span className={SERVICE_CARD_PLUS_HEADING_WRAP_CLASS}>
                   <span className="relative z-10 font-heading-latin shrink-0" lang="en">
-                    {t("homeSvcPlusTitle")}
+                    Plus Plan
                   </span>
                   <span className="relative z-10 inline-flex shrink-0 items-center rounded-full bg-[#00373e]/12 px-2.5 py-1 font-sans text-[0.55em] font-semibold leading-none tracking-[0.35px] text-[#00373e] sm:px-3 sm:py-1.5">
-                    {t("homeSvcPlusBadge")}
+                    one-time
                   </span>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -149,7 +142,7 @@ export const ServicesSection = ({ freePending, plusPending, onChooseFree, onChoo
             <ul className={`${SERVICE_CARD_FEATURE_LIST_CLASS} ${SERVICE_CARD_FEATURE_LIST_MIN_HEIGHT_CLASS}`}>
               <li>{plusFeat1}</li>
               <li>{plusFeat2}</li>
-              <li>{t("homeSvcPlusFeat3")}</li>
+              <li>All features unlocked</li>
               <li>{plusFeat4}</li>
             </ul>
             <div className={SERVICE_CARD_FOOTER_CLASS}>
@@ -161,7 +154,7 @@ export const ServicesSection = ({ freePending, plusPending, onChooseFree, onChoo
                   loading={plusPending}
                   onClick={onChoosePlus}
                 >
-                  {t("homeSvcPlusCta")}
+                  Get Plus Plan
                 </PrimaryButton>
               </div>
             </div>

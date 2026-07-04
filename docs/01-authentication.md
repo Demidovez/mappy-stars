@@ -14,7 +14,7 @@ Key files:
 - `src/server/http/{auth,auth-cookie}.ts` — JWT/session verification and httpOnly cookies
 - `src/server/modules/auth/auth-service.ts` — OTP send/verify, Google OAuth, refresh, logout
 - `src/server/modules/auth/{google-profile,oauth-state,oauth-redirect}.ts` — Google avatar + OAuth state
-- Routes: `src/app/api/auth/{otp/send,otp/verify,oauth/google,oauth/callback,logout,refresh,me}/route.ts`
+- Routes: `src/app/api/auth/{otp/send,otp/verify,oauth/google,oauth/callback,logout,refresh,me,profile}/route.ts`
 - Email template: `docs/appwrite-otp-session-template.html` (paste into Appwrite Console)
 
 ## Sign-in UI
@@ -96,6 +96,8 @@ On `401`/`403` the client treats the user as signed out.
 ## App profile
 
 `GET /api/auth/me` ensures a matching row exists in the `users` table.
+
+`PATCH /api/auth/profile` — body `{ displayName }` (validated by `profileNameSchema`). Updates the Appwrite Account name and the `users.displayName` row. Used by the post-OTP "profile name" step in the auth modal.
 
 ## Authenticating API routes
 

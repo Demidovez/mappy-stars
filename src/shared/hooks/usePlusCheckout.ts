@@ -12,7 +12,6 @@ import {
   resolveCheckoutFailureMessage,
   resolveCheckoutFailureToast,
 } from "@/shared/lib/checkout-errors";
-import { useLocale } from "@/shared/lib/i18n";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
 export type PlusCheckoutOutcome = "already_active" | "completed" | "failed" | "unauthenticated";
@@ -28,7 +27,6 @@ type UsePlusCheckoutOptions = {
 
 export function usePlusCheckout(options: UsePlusCheckoutOptions = {}) {
   const { onAlreadyActive, onCheckoutUiReady, registerPendingAction = false, source } = options;
-  const { locale, t } = useLocale();
   const { refreshProfile, getSessionSync, applyBillingSnapshot } = useAuth();
   const { openFreemiusCheckout } = useFreemiusCheckout();
   const [plusPending, setPlusPending] = useState(false);
@@ -37,7 +35,7 @@ export function usePlusCheckout(options: UsePlusCheckoutOptions = {}) {
 
   const runPlusCheckout = useCallback(async (): Promise<PlusCheckoutOutcome> => {
     if (!getSessionSync()) {
-      toast.error(t("buyCreditsError"));
+      toast.error("Something went wrong. Please try again.");
 
       return "unauthenticated" as const;
     }
@@ -73,7 +71,7 @@ export function usePlusCheckout(options: UsePlusCheckoutOptions = {}) {
         );
 
         if (checkoutResult.purchaseCompleted) {
-          toast.success(t("buyCreditsThanksTitle"), { description: t("buyCreditsThanksDescription") });
+          toast.success("Thanks for your purchase!", { description: "Your credits have been added to your account." });
         }
 
         return "completed" as const;
@@ -85,7 +83,7 @@ export function usePlusCheckout(options: UsePlusCheckoutOptions = {}) {
         credits: result.credits,
         subscriptionTier: toSubscriptionTier(result.currentTier),
       });
-      toast.success(t("buyCreditsThanksTitle"), { description: t("buyCreditsThanksDescription") });
+      toast.success("Thanks for your purchase!", { description: "Your credits have been added to your account." });
       await refreshProfile();
 
       return "completed" as const;
@@ -93,31 +91,22 @@ export function usePlusCheckout(options: UsePlusCheckoutOptions = {}) {
       trackUmamiEvent("checkout_failed", { kind: "plus_plan", source });
       reportCheckoutFailure(err, { kind: "plus_plan" });
 
-      const description = resolveCheckoutFailureToast(err, { locale, t }).description;
+      const description = resolveCheckoutFailureToast(err).description;
 
-      toast.error(resolveCheckoutFailureMessage(err, { locale, t }), { description });
+      toast.error(resolveCheckoutFailureMessage(err), { description });
 
       return "failed";
     } finally {
       setPlusPending(false);
       setPlusConfirmingPurchase(false);
     }
-  }, [
-    applyBillingSnapshot,
-    getSessionSync,
-    locale,
-    onCheckoutUiReady,
-    openFreemiusCheckout,
-    refreshProfile,
-    source,
-    t,
-  ]);
+  }, [applyBillingSnapshot, getSessionSync, onCheckoutUiReady, openFreemiusCheckout, refreshProfile, source]);
 
   const startPlusCheckout = useCallback(async (): Promise<PlusCheckoutOutcome> => {
     const activeSession = getSessionSync();
 
     if (!activeSession) {
-      toast.error(t("buyCreditsError"));
+      toast.error("Something went wrong. Please try again.");
 
       return "unauthenticated";
     }
@@ -127,7 +116,7 @@ export function usePlusCheckout(options: UsePlusCheckoutOptions = {}) {
     }
 
     return runPlusCheckout();
-  }, [getSessionSync, runPlusCheckout, t]);
+  }, [getSessionSync, runPlusCheckout]);
 
   const proceedPlusPurchase = useCallback(async () => {
     const outcome = await startPlusCheckout();

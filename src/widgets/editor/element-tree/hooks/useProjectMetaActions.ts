@@ -3,16 +3,16 @@ import { useCallback, useState } from "react";
 
 import { deleteProject, updateProject } from "@/shared/api";
 import { resolveApiErrorMessage } from "@/shared/lib/api-errors";
-import { type Locale } from "@/shared/lib/i18n/dictionaries";
+import { removeProjectFromProjectsListCache } from "@/shared/lib/projects-list-cache";
+import { restoreBodyPointerEventsIfStuck } from "@/shared/lib/restore-body-pointer-events";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
 type ProjectMetaActionsParams = {
   isAuthenticated: boolean;
-  locale: Locale;
   projectId: string;
   projectName: string;
+  sessionUserId?: string;
   onProjectMetaPatched: (patch: { name?: string; updatedAt?: string }) => void;
-  t: (key: string) => string;
   onDuplicateProject?: () => Promise<void>;
 };
 
@@ -23,11 +23,10 @@ type ProjectMetaActionsParams = {
 export function useProjectMetaActions({
   projectId,
   isAuthenticated,
-  locale,
   projectName,
+  sessionUserId,
   onProjectMetaPatched,
   onDuplicateProject,
-  t,
 }: ProjectMetaActionsParams) {
   const router = useRouter();
   const [renameOpen, setRenameOpen] = useState(false);
@@ -61,11 +60,11 @@ export function useProjectMetaActions({
       trackUmamiEvent("project_rename_save", { source: "editor" });
       setRenameOpen(false);
     } catch (err) {
-      setProjectDialogError(resolveApiErrorMessage(err, { locale, t }, "projectUpdateFailed"));
+      setProjectDialogError(resolveApiErrorMessage(err, "Could not update the project"));
     } finally {
       setRenameSaving(false);
     }
-  }, [renameName, isAuthenticated, locale, projectId, onProjectMetaPatched, t]);
+  }, [renameName, isAuthenticated, projectId, onProjectMetaPatched]);
 
   const handleDeleteProjectConfirm = useCallback(async () => {
     if (!isAuthenticated) {
@@ -78,14 +77,22 @@ export function useProjectMetaActions({
     try {
       await deleteProject(projectId);
       trackUmamiEvent("project_delete_confirm", { source: "editor" });
+
+      if (sessionUserId) {
+        removeProjectFromProjectsListCache(sessionUserId, projectId);
+      }
+
       setDeleteProjectDialogOpen(false);
-      router.push("/projects");
+      window.setTimeout(() => {
+        restoreBodyPointerEventsIfStuck();
+        router.push("/projects");
+      }, 150);
     } catch (err) {
-      setDeleteProjectError(resolveApiErrorMessage(err, { locale, t }, "deleteProjectFailed"));
+      setDeleteProjectError(resolveApiErrorMessage(err, "Could not delete the project"));
     } finally {
       setDeleteProjectSaving(false);
     }
-  }, [isAuthenticated, locale, projectId, router, t]);
+  }, [isAuthenticated, projectId, router, sessionUserId]);
 
   const handleDuplicateProjectSelect = useCallback(() => {
     if (!onDuplicateProject) {
@@ -113,7 +120,10 @@ export function useProjectMetaActions({
 
   const handleOpenDeleteProjectSelect = useCallback(() => {
     setDeleteProjectError(null);
-    setDeleteProjectDialogOpen(true);
+
+    window.setTimeout(() => {
+      setDeleteProjectDialogOpen(true);
+    }, 0);
   }, []);
 
   const handleRenameProjectDialogOpenChange = useCallback((open: boolean) => {

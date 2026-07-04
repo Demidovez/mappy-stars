@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 
 import { getExportPosterSizeAddon } from "@/shared/lib/export-credit-pricing";
-import { useLocale } from "@/shared/lib/i18n";
 import {
   cmToPosterPxPair,
   findPosterFormatBaseById,
@@ -72,8 +71,6 @@ function renderPosterSizeCreditAddon(posterSizePresetId: PosterSizePresetId) {
 }
 
 export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }: InspectorPosterSizeFieldsProps) => {
-  const { t } = useLocale();
-
   const { onOpenChange: onPosterSizeMenuOpenChange, open: posterSizeMenuOpen } = useInspectorDropdownSession(
     INSPECTOR_DROPDOWN_IDS.posterSize,
   );
@@ -196,7 +193,7 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
     const h = Number.parseFloat(hSrc.replace(",", "."));
 
     if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) {
-      setCustomError(t("posterCustomCmInvalid"));
+      setCustomError("Enter positive numbers for width and height.");
 
       return;
     }
@@ -207,19 +204,11 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
     const { posterWidth, posterHeight } = cmToPosterPxPair(w, h);
 
     onPosterCanvasSizeChange(posterWidth, posterHeight, POSTER_PRESET_CUSTOM_ID);
-  }, [
-    customEditorOpen,
-    customHeightCm,
-    customWidthCm,
-    onPosterCanvasSizeChange,
-    posterHeightCmStr,
-    posterWidthCmStr,
-    t,
-  ]);
+  }, [customEditorOpen, customHeightCm, customWidthCm, onPosterCanvasSizeChange, posterHeightCmStr, posterWidthCmStr]);
 
   return (
     <>
-      <Field label={t("posterSizePresetLabel")}>
+      <Field label="Poster size">
         <Select
           onOpenChange={onPosterSizeMenuOpenChange}
           onValueChange={handleFormatSelectChange}
@@ -227,18 +216,18 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
           value={selectValue}
         >
           <SelectTrigger className="w-full">
-            <SelectValue className="min-w-0 flex-1 truncate" placeholder={t("posterSizePresetLabel")} />
+            <SelectValue className="min-w-0 flex-1 truncate" placeholder="Poster size" />
             {selectedPosterSizeCreditAddon ? (
               <span className="ml-auto flex shrink-0 items-center">{selectedPosterSizeCreditAddon}</span>
             ) : null}
           </SelectTrigger>
           <SelectContent align="start" avoidCollisions={false} position="popper" side="bottom" sideOffset={4}>
             <SelectItem addon={renderPosterSizeCreditAddon(POSTER_PRESET_CUSTOM_ID)} value={POSTER_PRESET_CUSTOM_ID}>
-              {t("posterPresetCustom")}
+              Custom (cm)
             </SelectItem>
             {POSTER_FORMAT_BASES.map((spec) => (
               <SelectItem addon={renderPosterSizeCreditAddon(spec.id)} key={spec.id} value={spec.id}>
-                {`${t(spec.i18nKey)} (${formatPosterEdgeCmFromMm(spec.shortEdgeMm)} × ${formatPosterEdgeCmFromMm(spec.longEdgeMm)} ${t("posterSizeCmUnit")})`}
+                {`${spec.label} (${formatPosterEdgeCmFromMm(spec.shortEdgeMm)} × ${formatPosterEdgeCmFromMm(spec.longEdgeMm)} ${"cm"})`}
               </SelectItem>
             ))}
           </SelectContent>
@@ -248,20 +237,19 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
       {formatMatch.kind === "format" && !showCustomFields ? (
         <StarMapBoolCheckbox
           checked={formatMatch.portrait}
-          label={t("posterPortraitOrientationLabel")}
+          label="Portrait orientation"
           onCheckedChange={handlePortraitChange}
         />
       ) : null}
 
       <p className="text-xs text-muted-foreground">
-        {posterWidthCmStr} × {posterHeightCmStr} {t("posterSizeCmUnit")}, {project.config.width} ×{" "}
-        {project.config.height} {t("posterSizePxUnit")}
+        {posterWidthCmStr} × {posterHeightCmStr} cm, {project.config.width} × {project.config.height} px
       </p>
 
       {showCustomFields ? (
         <div className="flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-4">
-            <Field label={t("posterCustomWidthCm")}>
+            <Field label="Width (cm)">
               <ShadcnInput
                 inputMode="decimal"
                 min={0}
@@ -271,7 +259,7 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
                 value={customWidthFieldValue}
               />
             </Field>
-            <Field label={t("posterCustomHeightCm")}>
+            <Field label="Height (cm)">
               <ShadcnInput
                 inputMode="decimal"
                 min={0}
@@ -283,7 +271,7 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
             </Field>
           </div>
           <Button className="self-start" onClick={handleApplyCustomSize} size="sm" type="button" variant="secondary">
-            {t("posterCustomApply")}
+            Apply size
           </Button>
           {customError ? <p className="text-xs text-destructive">{customError}</p> : null}
         </div>

@@ -7,18 +7,15 @@ import {
   type DividerPatternField,
   type DividerType,
 } from "@/shared/lib/divider-type";
-import { useLocale } from "@/shared/lib/i18n";
 import { SliderField } from "@/shared/ui";
 
-import type { TranslationKey } from "@/shared/lib/i18n/dictionaries";
-
-const PATTERN_FIELD_LABEL_KEYS: Record<DividerPatternField, TranslationKey> = {
-  cornerRadius: "dividerCornerRadius",
-  dashLength: "dividerDashLength",
-  gap: "dividerDashGap",
-  dotSize: "dividerDotSize",
-  lineWeight: "dividerDoubleLineWeight",
-  lineGap: "dividerDoubleLineGap",
+const PATTERN_FIELD_LABEL_KEYS: Record<DividerPatternField, string> = {
+  cornerRadius: "Corner roundness",
+  dashLength: "Dash length",
+  gap: "Gap between dashes",
+  dotSize: "Dot size",
+  lineWeight: "Line thickness",
+  lineGap: "Gap between lines",
 };
 
 type DividerPatternFieldsProps = {
@@ -65,12 +62,12 @@ const DividerPatternSlider = ({ field, label, onBlur, onChange, value }: Divider
   );
 };
 
-function patternFieldLabel(field: DividerPatternField, dividerType: DividerType, t: (key: TranslationKey) => string) {
+function patternFieldLabel(field: DividerPatternField, dividerType: DividerType) {
   if (field === "gap" && dividerType === "dotted") {
-    return t("dividerDotSpacing");
+    return "Dot spacing";
   }
 
-  return t(PATTERN_FIELD_LABEL_KEYS[field]);
+  return PATTERN_FIELD_LABEL_KEYS[field];
 }
 
 type DividerPatternFieldRowProps = {
@@ -78,7 +75,6 @@ type DividerPatternFieldRowProps = {
   field: DividerPatternField;
   pattern: DividerPattern;
   onPatternChange: (patch: Partial<DividerPattern>) => void;
-  t: (key: TranslationKey) => string;
   onBlur?: () => void;
 };
 
@@ -88,7 +84,6 @@ const DividerPatternFieldRow = ({
   onBlur,
   onPatternChange,
   pattern,
-  t,
 }: DividerPatternFieldRowProps) => {
   const handleChange = useCallback(
     (value: number) => {
@@ -100,7 +95,7 @@ const DividerPatternFieldRow = ({
   return (
     <DividerPatternSlider
       field={field}
-      label={patternFieldLabel(field, dividerType, t)}
+      label={patternFieldLabel(field, dividerType)}
       onBlur={onBlur}
       onChange={handleChange}
       value={pattern[field]}
@@ -109,7 +104,6 @@ const DividerPatternFieldRow = ({
 };
 
 export const DividerPatternFields = ({ dividerType, onBlur, onPatternChange, pattern }: DividerPatternFieldsProps) => {
-  const { t } = useLocale();
   const fields = DIVIDER_PATTERN_FIELDS_BY_TYPE[dividerType];
 
   if (fields.length === 0) {
@@ -126,7 +120,6 @@ export const DividerPatternFields = ({ dividerType, onBlur, onPatternChange, pat
           onBlur={onBlur}
           onPatternChange={onPatternChange}
           pattern={pattern}
-          t={t}
         />
       ))}
     </div>

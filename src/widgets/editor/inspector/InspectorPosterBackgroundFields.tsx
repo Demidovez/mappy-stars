@@ -1,7 +1,6 @@
 import { useCallback, useState } from "react";
 
 import { UserImageGalleryDialog } from "@/features/user-image-gallery";
-import { useLocale } from "@/shared/lib/i18n";
 import { POSTER_BACKGROUND_OBJECT_FITS } from "@/shared/lib/poster-background";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
 import { compactPrimaryButtonClass, PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
@@ -30,8 +29,6 @@ export const InspectorPosterBackgroundFields = ({
   user,
   onBackgroundFieldChange,
 }: InspectorPosterBackgroundFieldsProps) => {
-  const { t } = useLocale();
-
   const { onOpenChange: onPosterBackgroundFitOpenChange, open: posterBackgroundFitOpen } = useInspectorDropdownSession(
     INSPECTOR_DROPDOWN_IDS.posterBackgroundFit,
   );
@@ -72,14 +69,14 @@ export const InspectorPosterBackgroundFields = ({
 
   return (
     <>
-      <Field label={t("posterBackgroundImageLabel")}>
+      <Field label="Background image">
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
             <UserImageInspectorSwatch
               canFetch={Boolean(user)}
               dimmed={hasPosterBackgroundImage && project.config.background.imageVisible === false}
               onOpenGallery={handleOpenGallery}
-              openGalleryAriaLabel={t("posterBackgroundSwatchOpenGalleryAria")}
+              openGalleryAriaLabel="Open gallery to choose or change the background image"
               userImageId={project.config.background.imageId}
             />
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
@@ -90,27 +87,30 @@ export const InspectorPosterBackgroundFields = ({
                   onClick={handleOpenGallery}
                   type="button"
                 >
-                  {t("posterBackgroundChooseFromGallery")}
+                  Choose from gallery
                 </PrimaryButton>
               ) : null}
               {hasPosterBackgroundImage && project.config.background.imageId ? (
                 <UserImageInspectorNameBar
                   canFetch={Boolean(user)}
-                  fallbackNameKey="posterBackgroundImageNameFallback"
+                  fallbackNameKey="Image"
                   imageId={project.config.background.imageId}
-                  loadingLabelKey="posterBackgroundImageLoading"
+                  loadingLabelKey="Loading name..."
                   onRemove={handleRemoveBackgroundImage}
-                  removeAriaKey="posterBackgroundRemoveAria"
-                  t={t}
+                  removeAriaKey="Remove background image"
                 />
               ) : null}
             </div>
           </div>
-          {!user ? <p className="text-xs text-muted-foreground">{t("posterBackgroundSignInHint")}</p> : null}
+          {!user ? (
+            <p className="text-xs text-muted-foreground">
+              Sign in to pick a background image from your uploaded gallery.
+            </p>
+          ) : null}
         </div>
       </Field>
 
-      <Field label={t("posterBackgroundObjectFitLabel")}>
+      <Field label="Fit">
         <Select
           disabled={!hasPosterBackgroundImage}
           onOpenChange={onPosterBackgroundFitOpenChange}
@@ -124,7 +124,7 @@ export const InspectorPosterBackgroundFields = ({
           <SelectContent align="start" avoidCollisions={false} position="popper" side="bottom" sideOffset={4}>
             {POSTER_BACKGROUND_OBJECT_FITS.map((fit) => (
               <SelectItem key={fit} value={fit}>
-                {t(posterBackgroundFitTranslationKey(fit))}
+                {posterBackgroundFitTranslationKey(fit)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -132,7 +132,7 @@ export const InspectorPosterBackgroundFields = ({
       </Field>
 
       {project.config.background.objectFit !== "fill" ? (
-        <Field label={t("posterBackgroundPositionLabel")}>
+        <Field label="Position">
           <ObjectPositionPicker
             disabled={!hasPosterBackgroundImage}
             onValueChange={handleObjectPositionChange}

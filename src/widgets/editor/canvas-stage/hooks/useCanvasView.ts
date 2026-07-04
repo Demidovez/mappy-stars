@@ -11,6 +11,7 @@ import {
 import { type EditorProject } from "@/entities/project";
 
 import { ZOOM_WHEEL_SENSITIVITY } from "../utils/constants";
+import { trackCanvasZoomWheel } from "../utils/track-canvas-zoom";
 import { type ViewportPanDrag, type ViewState } from "../utils/types";
 import { clampZoomToFitHudRange, computeFitFromViewportRect, spaceKeyActivatesCanvasPan } from "../utils/view-math";
 import { panForZoomChangeAtViewportPivot } from "../utils/view-pivot-math";
@@ -215,6 +216,7 @@ export function useCanvasView({ project, viewRef, viewportRef }: UseCanvasViewAr
         setZoom(newZoom);
         setPanX(newPan.panX);
         setPanY(newPan.panY);
+        trackCanvasZoomWheel();
 
         return;
       }

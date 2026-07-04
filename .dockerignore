@@ -2,4 +2,15 @@ node_modules
 .next
 npm-debug.log
 Dockerfile
+.dockerignore
 *.tsbuildinfo
+
+# Secrets & VCS — must never land in build context / image layers
+.env*
+!.env.example
+.git
+.gitignore
+
+# Docs — not needed to build or run
+docs
+*.md
