@@ -39,7 +39,14 @@ export const LAYER_ORDER_DRAG_LAYER_DROP_SHADOW =
 /** Marquee rectangle stroke (Figma-style selection box, default blue). */
 export const MARQUEE_STROKE = "rgba(33, 152, 237, 0.95)";
 export const MARQUEE_STROKE_ON_BLUE_POSTER = "rgba(255, 255, 255, 0.95)";
-export const RESIZE_HANDLE_ELEMENT_TYPES = new Set<EditorElement["type"]>(["star-map", "image", "divider"]);
+export const RESIZE_HANDLE_ELEMENT_TYPES = new Set<EditorElement["type"]>([
+  "star-map",
+  "image",
+  "divider",
+  "text",
+  "date",
+  "coordinates",
+]);
 /** Debounce before GET `/star-map/preview` so rapid config edits coalesce. */
 export const STAR_MAP_PREVIEW_DEBOUNCE_MS = 500;
 /** Poster-space padding between element bounds and the blue selection chrome (inset inside the chrome). */

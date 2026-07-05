@@ -335,7 +335,10 @@ export function createElement(
           color: "#e2e8f0",
           fontFamily: "Inter",
           fontSize: 32,
+          fontWeight: 400,
           align: "center",
+          letterSpacing: 0,
+          lineHeight: 1.2,
         },
       };
 

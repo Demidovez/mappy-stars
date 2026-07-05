@@ -1,6 +1,14 @@
 import { type PointerEvent as ReactPointerEvent } from "react";
 
-import { type DividerElement, type EditorElement, type ImageElement, type StarMapElement } from "@/entities/project";
+import {
+  type CoordinatesElement,
+  type DateElement,
+  type DividerElement,
+  type EditorElement,
+  type ImageElement,
+  type StarMapElement,
+  type TextElement,
+} from "@/entities/project";
 import {
   DIVIDER_CANVAS_RESIZE_MIN_HEIGHT_PX,
   DIVIDER_CANVAS_RESIZE_MIN_WIDTH_PX,
@@ -10,11 +18,16 @@ import {
   patchImageDimensionsForProportionalResize,
   patchStarMapDimensionsForFreeResizeAnchorTopLeft,
   patchStarMapDimensionsForResize,
+  patchTextDimensionsForFreeResizeAnchorTopLeft,
+  patchTextDimensionsResizeFromCenter,
+  TEXT_CANVAS_RESIZE_MIN_SIDE_PX,
 } from "@/shared/api";
 import { coerceDividerCustomShape, dividerCustomShapeAspectRatio } from "@/shared/lib/divider-shapes/custom-shape";
 import { coerceDividerType } from "@/shared/lib/divider-type";
 
 import { type ResizeMetrics, type StarMapResizeGesture } from "./types";
+
+type TextBoxElement = CoordinatesElement | DateElement | TextElement;
 
 /** Hold ⌘/Ctrl (or OS key) to lock aspect ratio while dragging the corner resize handle. */
 export function pointerEventResizeLocksAspectRatio(event: ReactPointerEvent<Element>): boolean {
@@ -94,7 +107,14 @@ function computeDividerResizePatch(
       m.maxDim,
     ));
 
-    return patchDividerDimensionsResizeFromCenter(el, nextW, nextH);
+    return m.lockAspect
+      ? patchDividerDimensionsResizeFromCenter(el, nextW, nextH)
+      : patchDividerDimensionsForFreeResizeAnchorTopLeft(
+          nextW,
+          nextH,
+          g.imageAnchorPosterX ?? el.x,
+          g.imageAnchorPosterY ?? el.y,
+        );
   }
 
   if (m.lockAspect) {
@@ -149,6 +169,38 @@ function computeImageResizePatch(el: ImageElement, g: StarMapResizeGesture, m: R
       );
 }
 
+function computeTextBoxResizePatch(
+  el: TextBoxElement,
+  g: StarMapResizeGesture,
+  m: ResizeMetrics,
+): Partial<EditorElement> {
+  let nextW: number;
+  let nextH: number;
+
+  if (m.lockAspect) {
+    ({ nextW, nextH } = computeProportionalResizeDimensions(
+      g.startWidth,
+      g.startHeight,
+      m.dw,
+      m.dh,
+      TEXT_CANVAS_RESIZE_MIN_SIDE_PX,
+      m.maxDim,
+    ));
+  } else {
+    nextW = freeResizeDim(g.startWidth, m.dw, TEXT_CANVAS_RESIZE_MIN_SIDE_PX, m.maxDim);
+    nextH = freeResizeDim(g.startHeight, m.dh, TEXT_CANVAS_RESIZE_MIN_SIDE_PX, m.maxDim);
+  }
+
+  return m.lockAspect
+    ? patchTextDimensionsResizeFromCenter(el, nextW, nextH)
+    : patchTextDimensionsForFreeResizeAnchorTopLeft(
+        nextW,
+        nextH,
+        g.imageAnchorPosterX ?? el.x,
+        g.imageAnchorPosterY ?? el.y,
+      );
+}
+
 function computeStarMapResizePatch(
   el: StarMapElement,
   g: StarMapResizeGesture,
@@ -196,6 +248,10 @@ export function computeResizePatch(
 
   if (g.resizeMode === "image") {
     return el.type === "image" ? computeImageResizePatch(el, g, m) : null;
+  }
+
+  if (g.resizeMode === "text" || g.resizeMode === "date" || g.resizeMode === "coordinates") {
+    return el.type === g.resizeMode ? computeTextBoxResizePatch(el, g, m) : null;
   }
 
   return el.type === "star-map" ? computeStarMapResizePatch(el, g, m) : null;

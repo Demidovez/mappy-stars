@@ -81,6 +81,18 @@ export function resizeHandleLabelKey(elementType: EditorElement["type"]): string
     return "Resize image (free width and height; hold ⌘ or Ctrl to lock aspect ratio)";
   }
 
+  if (elementType === "text") {
+    return "Resize text box (free width and height; hold ⌘ or Ctrl to lock aspect ratio)";
+  }
+
+  if (elementType === "date") {
+    return "Resize date box (free width and height; hold ⌘ or Ctrl to lock aspect ratio)";
+  }
+
+  if (elementType === "coordinates") {
+    return "Resize coordinates box (free width and height; hold ⌘ or Ctrl to lock aspect ratio)";
+  }
+
   return "Resize divider (free width and height; hold ⌘ or Ctrl to lock aspect ratio)";
 }
 

@@ -91,6 +91,12 @@ export interface TextConfig {
   fontFamily: string;
   fontSize: number;
   text: string;
+  /** CSS font-weight (100–900). */
+  fontWeight?: number;
+  /** Poster-space px added to default glyph spacing. */
+  letterSpacing?: number;
+  /** Unitless line-height multiplier (e.g. 1.2). */
+  lineHeight?: number;
 }
 
 /** Latitude/longitude label; typography matches {@link TextConfig} (more fields later). */

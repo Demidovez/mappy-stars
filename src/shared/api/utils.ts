@@ -3,11 +3,13 @@ import { coerceStarMapShape, STAR_MAP_DEFAULTS } from "@/shared/lib/star-map-con
 
 import {
   type DividerElement,
+  type EditorElement,
   type ImageElement,
   type StarMapConfig,
   type StarMapElement,
   type StarMapRingFrame,
   type StarMapRingLineStyle,
+  type TextElement,
 } from "./types";
 
 const HEX6_OR_8 = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
@@ -180,6 +182,8 @@ const MIN_IMAGE_LAYOUT_SIDE = 32;
 /** Poster-space limits when resizing a divider from the canvas handle. */
 export const DIVIDER_CANVAS_RESIZE_MIN_WIDTH_PX = 8;
 export const DIVIDER_CANVAS_RESIZE_MIN_HEIGHT_PX = 1;
+/** Poster-space minimum box side when scaling a text layer from the canvas handle. */
+export const TEXT_CANVAS_RESIZE_MIN_SIDE_PX = 24;
 
 /**
  * Builds a layout patch when resizing a star map on the canvas (circle keeps square + config.width).
@@ -340,6 +344,47 @@ export function patchDividerDimensionsForFreeResizeAnchorTopLeft(
   return {
     x: anchorPosterX,
     y: anchorPosterY,
+    width: nextW,
+    height: nextH,
+  };
+}
+
+/**
+ * Free resize from bottom-right handle: keeps layout top-left (poster x/y) fixed.
+ */
+export function patchTextDimensionsForFreeResizeAnchorTopLeft(
+  width: number,
+  height: number,
+  anchorPosterX: number,
+  anchorPosterY: number,
+): Partial<TextElement> {
+  const nextW = Math.max(TEXT_CANVAS_RESIZE_MIN_SIDE_PX, Math.round(width));
+  const nextH = Math.max(TEXT_CANVAS_RESIZE_MIN_SIDE_PX, Math.round(height));
+
+  return {
+    x: anchorPosterX,
+    y: anchorPosterY,
+    width: nextW,
+    height: nextH,
+  };
+}
+
+/**
+ * Proportional text box resize from the canvas handle with the element center fixed on the poster.
+ */
+export function patchTextDimensionsResizeFromCenter(
+  element: Pick<EditorElement, "height" | "width" | "x" | "y">,
+  width: number,
+  height: number,
+): Partial<TextElement> {
+  const cx = element.x + element.width / 2;
+  const cy = element.y + element.height / 2;
+  const nextW = Math.max(TEXT_CANVAS_RESIZE_MIN_SIDE_PX, Math.round(width));
+  const nextH = Math.max(TEXT_CANVAS_RESIZE_MIN_SIDE_PX, Math.round(height));
+
+  return {
+    x: cx - nextW / 2,
+    y: cy - nextH / 2,
     width: nextW,
     height: nextH,
   };

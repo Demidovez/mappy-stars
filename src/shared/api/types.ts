@@ -90,6 +90,9 @@ export interface TextConfig {
   fontFamily: string;
   fontSize: number;
   text: string;
+  fontWeight?: number;
+  letterSpacing?: number;
+  lineHeight?: number;
 }
 
 export interface CoordinatesConfig {

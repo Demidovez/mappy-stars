@@ -48,6 +48,7 @@ export const CanvasStage = (props: CanvasStageProps) => {
     handleStagePointerMove,
     handleStagePointerUp,
     handleStarMapResizeHandlePointerDown,
+    handleTextResizeHandlePointerDown,
     handleViewportLostPointerCapture,
     handleViewportPointerCancel,
     handleViewportPointerDownCapture,
@@ -190,6 +191,7 @@ export const CanvasStage = (props: CanvasStageProps) => {
                     onDividerResizeHandlePointerDown={handleDividerResizeHandlePointerDown}
                     onImageResizeHandlePointerDown={handleImageResizeHandlePointerDown}
                     onStarMapResizeHandlePointerDown={handleStarMapResizeHandlePointerDown}
+                    onTextResizeHandlePointerDown={handleTextResizeHandlePointerDown}
                     selectedElementIdsLength={selectedElementIds.length}
                     selectionChromeLight={selectionChromeLight}
                     stackIndex={stackIndex}

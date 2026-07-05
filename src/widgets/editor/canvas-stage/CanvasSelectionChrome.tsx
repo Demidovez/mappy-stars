@@ -1,6 +1,14 @@
 import { type PointerEvent as ReactPointerEvent, useCallback } from "react";
 
-import { type DividerElement, type EditorElement, type ImageElement, type StarMapElement } from "@/entities/project";
+import {
+  type CoordinatesElement,
+  type DateElement,
+  type DividerElement,
+  type EditorElement,
+  type ImageElement,
+  type StarMapElement,
+  type TextElement,
+} from "@/entities/project";
 import { cn } from "@/shared/lib/utils";
 
 import { RESIZE_HANDLE_ELEMENT_TYPES } from "./utils/constants";
@@ -54,6 +62,10 @@ interface CanvasSelectionChromeProps {
   onDividerResizeHandlePointerDown: (element: DividerElement, event: ReactPointerEvent<HTMLButtonElement>) => void;
   onImageResizeHandlePointerDown: (element: ImageElement, event: ReactPointerEvent<HTMLButtonElement>) => void;
   onStarMapResizeHandlePointerDown: (element: StarMapElement, event: ReactPointerEvent<HTMLButtonElement>) => void;
+  onTextResizeHandlePointerDown: (
+    element: CoordinatesElement | DateElement | TextElement,
+    event: ReactPointerEvent<HTMLButtonElement>,
+  ) => void;
 }
 
 export const CanvasSelectionChrome = ({
@@ -69,6 +81,7 @@ export const CanvasSelectionChrome = ({
   onStarMapResizeHandlePointerDown,
   onImageResizeHandlePointerDown,
   onDividerResizeHandlePointerDown,
+  onTextResizeHandlePointerDown,
 }: CanvasSelectionChromeProps) => {
   const selectionChromePad = selectionChromePadForElement(element);
 
@@ -81,11 +94,19 @@ export const CanvasSelectionChrome = ({
         onStarMapResizeHandlePointerDown(element, event);
       } else if (element.type === "image") {
         onImageResizeHandlePointerDown(element, event);
+      } else if (element.type === "text" || element.type === "date" || element.type === "coordinates") {
+        onTextResizeHandlePointerDown(element, event);
       } else {
         onDividerResizeHandlePointerDown(element as DividerElement, event);
       }
     },
-    [element, onStarMapResizeHandlePointerDown, onImageResizeHandlePointerDown, onDividerResizeHandlePointerDown],
+    [
+      element,
+      onStarMapResizeHandlePointerDown,
+      onImageResizeHandlePointerDown,
+      onDividerResizeHandlePointerDown,
+      onTextResizeHandlePointerDown,
+    ],
   );
 
   return (

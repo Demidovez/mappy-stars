@@ -33,4 +33,5 @@ export * from "./ColorInput";
 export * from "./SliderField";
 export * from "./MenuItemCreditAddon";
 export * from "./CmBackedPosterPxInput";
+export * from "./LineHeightPercentInput";
 export * from "./JsonLd";

@@ -1,29 +1,56 @@
-import { type TextAlign, type TextElement } from "@/entities/project";
-import { cn } from "@/shared/lib/utils";
+import { useMemo } from "react";
 
-const TEXT_ALIGN_JUSTIFY_CLASS: Record<TextAlign, string> = {
-  center: "justify-center",
-  justify: "justify-start",
-  left: "justify-start",
-  right: "justify-end",
-};
+import { type TextElement } from "@/entities/project";
+import { normalizeTextFontWeight } from "@/shared/lib/font-weight";
+import { resolveTextLetterSpacingPx, resolveTextLineHeight } from "@/shared/lib/text-typography";
 
 export const TextPreview = ({ element, layoutZoom }: { element: TextElement; layoutZoom: number }) => {
   const pad = 8 * layoutZoom;
   const align = element.config.align;
 
+  const lineRows = useMemo(() => {
+    const seen = new Map<string, number>();
+
+    return element.config.text.split("\n").map((line) => {
+      const occurrence = seen.get(line) ?? 0;
+
+      seen.set(line, occurrence + 1);
+
+      return {
+        key: occurrence === 0 ? line : `${line}#${occurrence}`,
+        line,
+      };
+    });
+  }, [element.config.text]);
+
+  const letterSpacing = resolveTextLetterSpacingPx(element.config.letterSpacing) * layoutZoom;
+  const lineHeight = resolveTextLineHeight(element.config.lineHeight);
+
   return (
     <div
-      className={cn("flex h-full w-full items-start whitespace-pre-wrap", TEXT_ALIGN_JUSTIFY_CLASS[align])}
+      className="h-full w-full"
       style={{
         color: element.config.color,
         fontFamily: element.config.fontFamily,
         fontSize: `${element.config.fontSize * layoutZoom}px`,
-        textAlign: align,
+        fontWeight: normalizeTextFontWeight(element.config.fontWeight),
+        letterSpacing: `${letterSpacing}px`,
         padding: `${pad}px`,
       }}
     >
-      {element.config.text}
+      {lineRows.map(({ key, line }) => (
+        <div
+          className="w-full"
+          key={key}
+          style={
+            align === "justify"
+              ? { lineHeight, textAlign: "justify", textAlignLast: "justify" }
+              : { lineHeight, textAlign: align }
+          }
+        >
+          {line || "\u00A0"}
+        </div>
+      ))}
     </div>
   );
 };
