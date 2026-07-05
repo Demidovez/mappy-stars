@@ -120,9 +120,10 @@ export const InspectorMultiSelectionBlock = ({
     <>
       <InspectorSectionCard title="Position">{layoutFieldGroups.positionFields}</InspectorSectionCard>
 
-      <InspectorSectionCard title="Size">{layoutFieldGroups.sizeFields}</InspectorSectionCard>
-
-      <InspectorSectionCard title="Rotation">{layoutFieldGroups.rotationField}</InspectorSectionCard>
+      <InspectorSectionCard title="Size">
+        {layoutFieldGroups.sizeDimensionFields}
+        {layoutFieldGroups.rotationField}
+      </InspectorSectionCard>
 
       {showContentCard ? (
         <InspectorSectionCard title="Layer settings">

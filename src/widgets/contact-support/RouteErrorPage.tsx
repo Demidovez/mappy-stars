@@ -13,8 +13,8 @@ import { ErrorPageSupportLink } from "./ErrorPageSupportLink";
 
 interface RouteErrorPageProps {
   error: Error & { digest?: string };
-  description?: string;
-  /** Optional escape hatch (e.g. a link back to a safe page) when a retry keeps failing. */
+  description?: ReactNode;
+  /** Optional escape hatch (e.g. a link back to a safe page) when a retry keeps failing.  */
   secondaryAction?: ReactNode;
   title?: string;
   reset: () => void;

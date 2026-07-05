@@ -18,21 +18,52 @@ type SaveFn = (project: EditorProject) => Promise<EditorProject>;
 export type FlushSaveFn = (project: EditorProject, silent: boolean) => Promise<EditorProject>;
 
 type ProjectSaveParams = {
+  projectId: string;
   save: SaveFn;
   sessionRef: RefObject<unknown>;
   stateRef: RefObject<EditorState>;
   dispatchRaw: (action: EditorAction) => void;
 };
 
-function enqueueSaveTask<T>(queueRef: RefObject<Promise<void>>, task: () => Promise<T>): Promise<T> {
-  const run = queueRef.current.then(task, task);
+/** Per-project save queue survives hook remounts (e.g. Fast Refresh during dev). */
+const saveQueuesByProjectId = new Map<string, Promise<void>>();
 
-  queueRef.current = run.then(
+function enqueueProjectSaveTask<T>(projectId: string, task: () => Promise<T>): Promise<T> {
+  const prev = saveQueuesByProjectId.get(projectId) ?? Promise.resolve();
+  const run = prev.then(task, task);
+
+  const tail = run.then(
     () => undefined,
     () => undefined,
   );
 
+  saveQueuesByProjectId.set(projectId, tail);
+
   return run;
+}
+
+/** Drops the queue entry once in-flight saves finish; skips if a newer tail was enqueued. */
+function releaseProjectSaveQueue(projectId: string): void {
+  const tail = saveQueuesByProjectId.get(projectId);
+
+  if (!tail) {
+    return;
+  }
+
+  void tail.finally(() => {
+    if (saveQueuesByProjectId.get(projectId) === tail) {
+      saveQueuesByProjectId.delete(projectId);
+    }
+  });
+}
+
+/** @internal Vitest only */
+export function projectSaveQueueSizeForTests(): number {
+  return saveQueuesByProjectId.size;
+}
+
+function isSaveLoopMounted(mountedRef: { current: boolean }): boolean {
+  return mountedRef.current;
 }
 
 /**
@@ -43,12 +74,12 @@ function enqueueSaveTask<T>(queueRef: RefObject<Promise<void>>, task: () => Prom
  * latest `flushSave` without a render-order dependency) and the shared
  * `pendingStarMapRasterRefreshRef` flag consumed here and set by the resize logic.
  */
-export function useProjectSave({ stateRef, sessionRef, dispatchRaw, save }: ProjectSaveParams) {
+export function useProjectSave({ projectId, stateRef, sessionRef, dispatchRaw, save }: ProjectSaveParams) {
   const saveRef = useRef(save);
   const saveErrorToastIdRef = useRef<null | number>(null);
   const saveErrorToastSeqRef = useRef(0);
-  /** Serializes overlapping flushSave calls (autosave + export + retry). */
-  const saveQueueRef = useRef(Promise.resolve());
+  /** Stale save loops from a prior mount stop after the next await (Fast Refresh). */
+  const saveLoopMountedRef = useRef(true);
   /** After debounced circle star-map size edits, refresh SVG on server once editor state is persisted. */
   const pendingStarMapRasterRefreshRef = useRef(false);
 
@@ -109,6 +140,10 @@ export function useProjectSave({ stateRef, sessionRef, dispatchRaw, save }: Proj
       let serverRevision: string | undefined;
 
       while (stateRef.current.isDirty) {
+        if (!isSaveLoopMounted(saveLoopMountedRef)) {
+          return lastSaved;
+        }
+
         const liveProject = stateRef.current.project;
         const projectAtSaveStart = liveProject;
 
@@ -120,6 +155,10 @@ export function useProjectSave({ stateRef, sessionRef, dispatchRaw, save }: Proj
 
         lastSaved = await saveRef.current(projectToSave);
         serverRevision = lastSaved.updatedAt ?? serverRevision;
+
+        if (!isSaveLoopMounted(saveLoopMountedRef)) {
+          return lastSaved;
+        }
 
         const decision: PostSaveSyncDecision = resolvePostSaveSync(
           projectAtSaveStart,
@@ -156,7 +195,7 @@ export function useProjectSave({ stateRef, sessionRef, dispatchRaw, save }: Proj
 
   const flushSave = async (project: EditorProject, silent: boolean) => {
     try {
-      return await enqueueSaveTask(saveQueueRef, () => executeSaveLoop(project, silent));
+      return await enqueueProjectSaveTask(project.id, () => executeSaveLoop(project, silent));
     } catch (saveError) {
       // Optimistic-concurrency conflict: another tab/device saved a newer version.
       // Don't retry (it would re-send the same stale base and loop) — offer a reload,
@@ -223,6 +262,15 @@ export function useProjectSave({ stateRef, sessionRef, dispatchRaw, save }: Proj
       throw saveError;
     }
   };
+
+  useEffect(() => {
+    saveLoopMountedRef.current = true;
+
+    return () => {
+      saveLoopMountedRef.current = false;
+      releaseProjectSaveQueue(projectId);
+    };
+  }, [projectId]);
 
   useEffect(() => {
     saveRef.current = save;

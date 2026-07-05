@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { type CreditsPricing, getBillingState, purchaseCheckout, type TopupPricingOption } from "@/shared/api";
+import { type CreditsPricing, purchaseCheckout, type TopupPricingOption } from "@/shared/api";
+import { useBillingStateQuery } from "@/shared/hooks/useBillingStateQuery";
 import { useCheckoutDialogLifecycle } from "@/shared/hooks/useCheckoutDialogLifecycle";
 import { reportCheckoutFailure } from "@/shared/lib/checkout-errors";
 import { trackUmamiEvent } from "@/shared/lib/umami";
@@ -25,35 +26,30 @@ export function useBuyCreditsModal({ open, onOpenChange, insufficient = false }:
     runCheckout,
   } = useCheckoutDialogLifecycle({ onOpenChange, open });
 
-  const [pricing, setPricing] = useState<CreditsPricing | null>(null);
   const [selectedTierIndex, setSelectedTierIndex] = useState(0);
+  const prevOpenRef = useRef(open);
+  const billingQuery = useBillingStateQuery(open);
+  const pricing: CreditsPricing | null = billingQuery.data?.pricing ?? null;
   const topupOptions = useMemo(() => (pricing ? resolveTopupOptions(pricing) : []), [pricing]);
   const packSavings = useMemo(() => computeTopupPackSavings(topupOptions), [topupOptions]);
   const selectedTier: TopupPricingOption | undefined = topupOptions[selectedTierIndex] ?? topupOptions[0];
 
   useEffect(() => {
-    if (!open) {
+    const wasOpen = prevOpenRef.current;
+
+    prevOpenRef.current = open;
+
+    if (open) {
+      if (!wasOpen) {
+        trackUmamiEvent("buy_credits_open", { reason: insufficient ? "insufficient" : "manual" });
+      }
+
       return;
     }
 
-    trackUmamiEvent("buy_credits_open", { reason: insufficient ? "insufficient" : "manual" });
-
-    let cancelled = false;
-
-    void getBillingState()
-      .then((state) => {
-        if (!cancelled) {
-          setPricing(state.pricing);
-          setSelectedTierIndex(0);
-        }
-      })
-      .catch(() => {
-        /* keep modal usable even if pricing fetch fails */
-      });
-
-    return () => {
-      cancelled = true;
-    };
+    if (wasOpen) {
+      setSelectedTierIndex(0);
+    }
   }, [insufficient, open]);
 
   const handleCancel = useCallback(() => {

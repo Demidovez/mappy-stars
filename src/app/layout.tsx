@@ -1,6 +1,6 @@
 import { AuthProvider } from "@/entities/user";
 import { buildRootMetadata } from "@/shared/lib/site-metadata";
-import { JsonLd, Providers, UmamiAnalytics } from "@/shared/ui";
+import { JsonLd, Providers, QueryProvider, UmamiAnalytics } from "@/shared/ui";
 import { AuthModalProvider } from "@/widgets/auth-modal";
 import { MarketingHeaderCompactBootstrap } from "@/widgets/header/MarketingHeaderCompactBootstrap";
 
@@ -25,12 +25,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <JsonLd />
-        <AuthProvider>
-          <UmamiAnalytics />
-          <Providers>
-            <AuthModalProvider>{children}</AuthModalProvider>
-          </Providers>
-        </AuthProvider>
+        <QueryProvider>
+          <AuthProvider>
+            <UmamiAnalytics />
+            <Providers>
+              <AuthModalProvider>{children}</AuthModalProvider>
+            </Providers>
+          </AuthProvider>
+        </QueryProvider>
       </body>
     </html>
   );

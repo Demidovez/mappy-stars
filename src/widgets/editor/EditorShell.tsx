@@ -130,6 +130,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
   const { mapRingFrameEditor, setMapRingFrameEditor } = useMapRingFrameEditor(state);
 
   const { flushSaveHolderRef, pendingStarMapRasterRefreshRef } = useProjectSave({
+    projectId: initialProject.id,
     stateRef,
     sessionRef,
     dispatchRaw,

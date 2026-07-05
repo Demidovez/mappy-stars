@@ -6,9 +6,9 @@ import { CmBackedPosterPxInput, ColorInput, Input as ShadcnInput, Textarea } fro
 
 import { Field } from "../ui/Field";
 import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
-import { SelectField } from "../ui/SelectField";
+import { TextAlignField } from "../ui/TextAlignField";
 
-import type { TextElement } from "@/entities/project";
+import type { TextAlign, TextElement } from "@/entities/project";
 
 type TextFieldsProps = {
   element: TextElement;
@@ -59,7 +59,7 @@ export const TextFields = ({ element, onConfigChange }: TextFieldsProps) => {
   );
 
   const handleAlignChange = useCallback(
-    (value: string) => onConfigChange(element.id, { align: value }),
+    (align: TextAlign) => onConfigChange(element.id, { align }),
     [onConfigChange, element.id],
   );
 
@@ -87,15 +87,7 @@ export const TextFields = ({ element, onConfigChange }: TextFieldsProps) => {
       </Field>
 
       <Field label="Alignment">
-        <SelectField
-          onChange={handleAlignChange}
-          options={[
-            { value: "left", label: "Left" },
-            { value: "center", label: "Center" },
-            { value: "right", label: "Right" },
-          ]}
-          value={element.config.align}
-        />
+        <TextAlignField onChange={handleAlignChange} value={element.config.align} />
       </Field>
     </div>
   );

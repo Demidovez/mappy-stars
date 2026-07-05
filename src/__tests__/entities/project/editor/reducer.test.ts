@@ -92,6 +92,8 @@ const withElements = (elements: TextElement[], overrides: Partial<EditorProject>
   });
 };
 
+const MOCK_SERVER_REVISION = "2026-06-01T00:00:00.000Z";
+
 describe("createInitialEditorState", () => {
   it("creates state with normalized project", () => {
     const project = withElements([mockElement()]);
@@ -280,11 +282,35 @@ describe("editorReducer", () => {
 
       const next = editorReducer(state, {
         type: "patchProjectMeta",
-        patch: { name: "New Name", updatedAt: "2026-06-01T00:00:00.000Z" },
+        patch: { name: "New Name", updatedAt: MOCK_SERVER_REVISION },
       });
 
       expect(next.project.name).toBe("New Name");
-      expect(next.project.updatedAt).toBe("2026-06-01T00:00:00.000Z");
+      expect(next.project.updatedAt).toBe(MOCK_SERVER_REVISION);
+      expect(next.isDirty).toBe(true);
+    });
+
+    it("does not mark dirty when only the server revision is acked", () => {
+      const state = createInitialEditorState(mockProject());
+
+      const next = editorReducer(state, {
+        type: "patchProjectMeta",
+        patch: { updatedAt: MOCK_SERVER_REVISION },
+      });
+
+      expect(next.project.updatedAt).toBe(MOCK_SERVER_REVISION);
+      expect(next.isDirty).toBe(false);
+    });
+
+    it("keeps dirty when acking the server revision during an in-flight save retry", () => {
+      const state = { ...createInitialEditorState(mockProject()), isDirty: true };
+
+      const next = editorReducer(state, {
+        type: "patchProjectMeta",
+        patch: { updatedAt: MOCK_SERVER_REVISION },
+      });
+
+      expect(next.project.updatedAt).toBe(MOCK_SERVER_REVISION);
       expect(next.isDirty).toBe(true);
     });
   });

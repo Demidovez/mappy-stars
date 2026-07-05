@@ -1,5 +1,6 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/entities/user";
@@ -27,6 +28,7 @@ import {
   type ProjectsListSortOption,
   projectSummaryFromEditorDuplicate,
 } from "@/shared/lib/projects-list-view";
+import { queryKeys } from "@/shared/lib/query-keys";
 import { restoreBodyPointerEventsIfStuck } from "@/shared/lib/restore-body-pointer-events";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
@@ -36,8 +38,11 @@ import { ProjectsListBody } from "./ProjectsListBody";
 import { ProjectsListHeader } from "./ProjectsListHeader";
 import { ProjectsPlusUpgradeDialog } from "./ProjectsPlusUpgradeDialog";
 
+const EMPTY_PROJECTS: ProjectSummary[] = [];
+
 export const ProjectsListContent = () => {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { session } = useAuth();
 
   useSyncProjectsBackToEditorNavigation();
@@ -45,18 +50,22 @@ export const ProjectsListContent = () => {
   const backToEditorProjectId = useProjectsBackToEditorProjectId();
   const sessionUserId = session?.user.id;
   const cachedProjects = sessionUserId ? readCachedProjectsList(sessionUserId) : null;
-  const [projects, setProjects] = useState<ProjectSummary[]>(() => cachedProjects ?? []);
 
-  const [loadedForUserId, setLoadedForUserId] = useState<null | string>(() =>
-    cachedProjects && sessionUserId ? sessionUserId : null,
-  );
+  const projectsQuery = useQuery({
+    enabled: Boolean(sessionUserId),
+    placeholderData: cachedProjects ?? undefined,
+    queryFn: listProjects,
+    queryKey: queryKeys.projects(sessionUserId ?? ""),
+  });
 
-  const [loadError, setLoadError] = useState<null | string>(null);
-  const [reloadNonce, setReloadNonce] = useState(0);
-  // Tracks whether we have a list to show (cached or previously loaded). When true, a
-  // failed refresh keeps the visible list and only toasts; when false, a failed load
-  // surfaces a full error state so it can never masquerade as an empty project list.
-  const hasLoadedListRef = useRef<boolean>(Boolean(cachedProjects && sessionUserId));
+  const projects = projectsQuery.data ?? EMPTY_PROJECTS;
+  const isLoadingProjects = Boolean(sessionUserId) && projectsQuery.isPending && projects.length === 0;
+
+  const loadError =
+    projectsQuery.isError && projects.length === 0
+      ? resolveApiErrorMessage(projectsQuery.error, "Could not load your projects")
+      : null;
+
   const [renameTarget, setRenameTarget] = useState<null | ProjectSummary>(null);
   const [renameName, setRenameName] = useState("");
   const [renameSaving, setRenameSaving] = useState(false);
@@ -68,62 +77,42 @@ export const ProjectsListContent = () => {
   const [plusUpgradeRequested, setPlusUpgradeRequested] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOption, setSortOption] = useState<ProjectsListSortOption>(DEFAULT_PROJECTS_LIST_SORT);
-  const isLoadingProjects = sessionUserId !== undefined && loadedForUserId !== sessionUserId;
+
+  const updateProjectsCache = useCallback(
+    (updater: (current: ProjectSummary[]) => ProjectSummary[]) => {
+      if (!sessionUserId) {
+        return;
+      }
+
+      queryClient.setQueryData<ProjectSummary[]>(queryKeys.projects(sessionUserId), (current) =>
+        updater(current ?? []),
+      );
+    },
+    [queryClient, sessionUserId],
+  );
 
   const showBackToEditor =
     backToEditorProjectId !== null &&
     (isLoadingProjects || projects.some((project) => project.id === backToEditorProjectId));
 
   useEffect(() => {
-    if (!sessionUserId || loadedForUserId !== sessionUserId) {
+    if (!sessionUserId || !projectsQuery.data) {
       return;
     }
 
-    writeCachedProjectsList(sessionUserId, projects);
-  }, [loadedForUserId, projects, sessionUserId]);
+    writeCachedProjectsList(sessionUserId, projectsQuery.data);
+  }, [projectsQuery.data, sessionUserId]);
 
   useEffect(() => {
-    if (!sessionUserId) {
+    // Toast only when a refresh fails but stale/cached projects remain visible.
+    if (!projectsQuery.isError || projects.length === 0) {
       return;
     }
 
-    let cancelled = false;
-
-    void listProjects()
-      .then((data) => {
-        if (cancelled) {
-          return;
-        }
-
-        hasLoadedListRef.current = true;
-        setProjects(data);
-        setLoadError(null);
-        setLoadedForUserId(sessionUserId);
-      })
-      .catch((err) => {
-        if (cancelled) {
-          return;
-        }
-
-        if (hasLoadedListRef.current) {
-          // A known list is already on screen (cached or previously loaded) — keep it
-          // and surface the refresh failure without hiding data the user can still use.
-          toast.error(resolveApiErrorMessage(err, "Could not refresh your projects"), {
-            description: resolveApiErrorDescription(err, "Could not refresh your projects"),
-          });
-
-          return;
-        }
-
-        // Nothing to show yet: render a full error state (with retry) instead of
-        // silently resolving into the empty "no projects yet" view.
-        setLoadError(resolveApiErrorMessage(err, "Could not load your projects"));
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [sessionUserId, reloadNonce]);
+    toast.error(resolveApiErrorMessage(projectsQuery.error, "Could not refresh your projects"), {
+      description: resolveApiErrorDescription(projectsQuery.error, "Could not refresh your projects"),
+    });
+  }, [projects.length, projectsQuery.error, projectsQuery.isError]);
 
   useEffect(() => {
     restoreBodyPointerEventsIfStuck();
@@ -157,10 +146,8 @@ export const ProjectsListContent = () => {
   }, []);
 
   const handleRetryLoad = useCallback(() => {
-    // Clearing the error drops back to the loading skeleton while the refetch runs.
-    setLoadError(null);
-    setReloadNonce((nonce) => nonce + 1);
-  }, []);
+    void projectsQuery.refetch();
+  }, [projectsQuery]);
 
   const subscriptionTier = session?.user.subscriptionTier;
   const hasPlusPlan = userHasPlusPlan(subscriptionTier);
@@ -263,7 +250,7 @@ export const ProjectsListContent = () => {
     try {
       const updated = await updateProject(renameTarget.id, { name: trimmed });
 
-      setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+      updateProjectsCache((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
       trackUmamiEvent("project_rename_save", { source: "projects_list" });
       setRenameTarget(null);
     } catch (err) {
@@ -271,7 +258,7 @@ export const ProjectsListContent = () => {
     } finally {
       setRenameSaving(false);
     }
-  }, [renameName, renameTarget, session]);
+  }, [renameName, renameTarget, session, updateProjectsCache]);
 
   const handleDeleteCancelClick = useCallback(() => {
     setDeleteTarget(null);
@@ -291,7 +278,7 @@ export const ProjectsListContent = () => {
       const removedId = deleteTarget.id;
 
       setDeleteTarget(null);
-      setProjects((prev) => prev.filter((p) => p.id !== removedId));
+      updateProjectsCache((prev) => prev.filter((p) => p.id !== removedId));
       window.setTimeout(() => {
         restoreBodyPointerEventsIfStuck();
       }, 150);
@@ -302,7 +289,7 @@ export const ProjectsListContent = () => {
     } finally {
       setDeleteSaving(false);
     }
-  }, [deleteTarget, session]);
+  }, [deleteTarget, session, updateProjectsCache]);
 
   const handleCardDuplicate = useCallback(
     async (project: ProjectSummary) => {
@@ -319,7 +306,7 @@ export const ProjectsListContent = () => {
         const copyLabel = `Copy of ${source.name}`;
         const duplicated = await duplicateEditorProject(source, copyLabel);
 
-        setProjects((prev) => [...prev, projectSummaryFromEditorDuplicate(duplicated, project)]);
+        updateProjectsCache((prev) => [...prev, projectSummaryFromEditorDuplicate(duplicated, project)]);
         trackUmamiEvent("project_duplicate", { source: "list" });
       } catch (err) {
         if (!hasPlusPlan && isProjectQuotaExceededError(err)) {
@@ -335,7 +322,7 @@ export const ProjectsListContent = () => {
         setDuplicatingProjectId(null);
       }
     },
-    [hasPlusPlan, projects.length, showProjectsPlusUpgrade, subscriptionTier],
+    [hasPlusPlan, projects.length, showProjectsPlusUpgrade, subscriptionTier, updateProjectsCache],
   );
 
   const handleCardRename = useCallback((project: ProjectSummary) => {

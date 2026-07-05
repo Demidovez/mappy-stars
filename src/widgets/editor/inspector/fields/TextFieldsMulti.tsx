@@ -5,10 +5,10 @@ import { CmBackedPosterPxInput, ColorInput, Input as ShadcnInput, Textarea } fro
 
 import { Field } from "../ui/Field";
 import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
-import { SelectFieldMixed } from "../ui/SelectFieldMixed";
+import { TextAlignField } from "../ui/TextAlignField";
 import { pickUniform } from "../utils/pick-uniform";
 
-import type { TextElement } from "@/entities/project";
+import type { TextAlign, TextElement } from "@/entities/project";
 
 type TextFieldsMultiProps = {
   elements: TextElement[];
@@ -64,7 +64,7 @@ export const TextFieldsMulti = ({ elements, onConfigChange }: TextFieldsMultiPro
     [patchAll, sizeU],
   );
 
-  const handleAlignChange = useCallback((value: string) => patchAll({ align: value }), [patchAll]);
+  const handleAlignChange = useCallback((align: TextAlign) => patchAll({ align }), [patchAll]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -104,16 +104,7 @@ export const TextFieldsMulti = ({ elements, onConfigChange }: TextFieldsMultiPro
       </Field>
 
       <Field label="Alignment">
-        <SelectFieldMixed
-          mixedLabel="Various"
-          onChange={handleAlignChange}
-          options={[
-            { value: "left", label: "Left" },
-            { value: "center", label: "Center" },
-            { value: "right", label: "Right" },
-          ]}
-          value={alignU}
-        />
+        <TextAlignField onChange={handleAlignChange} value={alignU} />
       </Field>
     </div>
   );

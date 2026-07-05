@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -23,6 +24,7 @@ import {
   type GalleryListSortOption,
   sortGalleryImages,
 } from "@/shared/lib/gallery-list-view";
+import { queryKeys } from "@/shared/lib/query-keys";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
 import { isFreePlanUpgradeError } from "./gallery-dialog-utils";
@@ -50,6 +52,8 @@ import type {
 } from "./user-image-gallery-dialog.types";
 import type { UserImageSummary } from "@/shared/api/types";
 
+const EMPTY_GALLERY_ITEMS: UserImageSummary[] = [];
+
 type UseUserImageGalleryDialogOptions = {
   open: boolean;
   allowedTypeExtensions?: readonly string[];
@@ -62,8 +66,23 @@ export function useUserImageGalleryDialog({
   allowedTypeExtensions,
 }: UseUserImageGalleryDialogOptions) {
   const { session } = useAuth();
-  const [items, setItems] = useState<UserImageSummary[]>([]);
-  const [listLoading, setListLoading] = useState(false);
+  const queryClient = useQueryClient();
+
+  const imagesQuery = useQuery({
+    enabled: open && Boolean(session?.user),
+    queryFn: async () => {
+      const list = await listUserImages();
+
+      syncGalleryPreviewCache(list.map((item) => item.id));
+      void syncGalleryPreviewBrowserCache(list.map((item) => item.id));
+
+      return list;
+    },
+    queryKey: queryKeys.userImages,
+  });
+
+  const items = imagesQuery.data ?? EMPTY_GALLERY_ITEMS;
+  const listLoading = imagesQuery.isFetching && items.length === 0;
   const [uploading, setUploading] = useState(false);
   const [previewById, setPreviewById] = useState<Record<string, string>>({});
   const [previewLoadingIds, setPreviewLoadingIds] = useState<Record<string, boolean>>({});
@@ -173,21 +192,8 @@ export function useUserImageGalleryDialog({
   );
 
   const loadGallery = useCallback(async () => {
-    setListLoading(true);
-
-    try {
-      const list = await listUserImages();
-
-      syncGalleryPreviewCache(list.map((item) => item.id));
-      void syncGalleryPreviewBrowserCache(list.map((item) => item.id));
-      setItems(list);
-    } catch {
-      toast.error("Could not load gallery.");
-      setItems([]);
-    } finally {
-      setListLoading(false);
-    }
-  }, []);
+    await queryClient.invalidateQueries({ queryKey: queryKeys.userImages });
+  }, [queryClient]);
 
   useEffect(() => {
     if (!open) {
@@ -196,14 +202,16 @@ export function useUserImageGalleryDialog({
 
     if (!session?.user) {
       onOpenChange(false);
+    }
+  }, [onOpenChange, open, session?.user]);
 
+  useEffect(() => {
+    if (!open || !imagesQuery.isError) {
       return;
     }
 
-    queueMicrotask(() => {
-      void loadGallery();
-    });
-  }, [open, session?.user, loadGallery, onOpenChange]);
+    toast.error("Could not load gallery.");
+  }, [imagesQuery.isError, open]);
 
   useEffect(() => {
     if (!open || items.length === 0) {

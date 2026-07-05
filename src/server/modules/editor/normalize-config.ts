@@ -148,7 +148,7 @@ function normalizeTextConfigFields(config: Record<string, unknown>): Record<stri
     color: normalizeColor(config.color, "#e2e8f0"),
     fontFamily: strOr(config.fontFamily, "Inter"),
     fontSize: clamp(numOr(config.fontSize, 32), 12, 400),
-    align: config.align === "left" || config.align === "right" ? config.align : "center",
+    align: config.align === "left" || config.align === "right" || config.align === "justify" ? config.align : "center",
   };
 }
 

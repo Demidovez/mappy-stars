@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { type EditorAction, type EditorProject, editorReducer, type EditorState } from "@/entities/project";
 import { createDefaultProjectConfig } from "@/server/modules/editor/project-config";
-import { useProjectSave } from "@/widgets/editor/hooks/useProjectSave";
+import { projectSaveQueueSizeForTests, useProjectSave } from "@/widgets/editor/hooks/useProjectSave";
 
 function makeProject(overrides: Partial<EditorProject> = {}): EditorProject {
   return {
@@ -38,6 +38,14 @@ describe("useProjectSave — optimistic-concurrency base across save-loop retrie
     stateRef.current = editorReducer(stateRef.current, action);
   };
 
+  const hookParams = () => ({
+    projectId: stateRef.current.project.id,
+    save: vi.fn(),
+    sessionRef: { current: {} },
+    stateRef,
+    dispatchRaw,
+  });
+
   beforeEach(() => {
     dispatched = [];
     stateRef = { current: makeState(makeProject()) };
@@ -64,7 +72,7 @@ describe("useProjectSave — optimistic-concurrency base across save-loop retrie
       return Promise.resolve({ ...project, updatedAt: "2026-07-04T10:00:02.000Z" });
     });
 
-    const { result } = renderHook(() => useProjectSave({ save, sessionRef: { current: {} }, stateRef, dispatchRaw }));
+    const { result } = renderHook(() => useProjectSave({ ...hookParams(), save }));
 
     await result.current.flushSaveHolderRef.current.fn(stateRef.current.project, true);
 
@@ -87,7 +95,7 @@ describe("useProjectSave — optimistic-concurrency base across save-loop retrie
       return Promise.resolve({ ...project, updatedAt: `rev-${save.mock.calls.length}` });
     });
 
-    const { result } = renderHook(() => useProjectSave({ save, sessionRef: { current: {} }, stateRef, dispatchRaw }));
+    const { result } = renderHook(() => useProjectSave({ ...hookParams(), save }));
 
     await result.current.flushSaveHolderRef.current.fn(stateRef.current.project, true);
 
@@ -99,7 +107,7 @@ describe("useProjectSave — optimistic-concurrency base across save-loop retrie
       return Promise.resolve({ ...project, updatedAt: "2026-07-04T11:00:00.000Z" });
     });
 
-    const { result } = renderHook(() => useProjectSave({ save, sessionRef: { current: {} }, stateRef, dispatchRaw }));
+    const { result } = renderHook(() => useProjectSave({ ...hookParams(), save }));
 
     await result.current.flushSaveHolderRef.current.fn(stateRef.current.project, true);
 
@@ -107,5 +115,40 @@ describe("useProjectSave — optimistic-concurrency base across save-loop retrie
     expect(save.mock.calls[0]?.[0]?.updatedAt).toBe("2026-07-04T10:00:00.000Z");
     expect(dispatched.some((action) => action.type === "patchProjectMeta")).toBe(false);
     expect(stateRef.current.isDirty).toBe(false);
+  });
+
+  it("releases the per-project save queue after unmount", async () => {
+    const save = vi.fn((project: EditorProject) => Promise.resolve({ ...project }));
+    const { result, unmount } = renderHook(() => useProjectSave({ ...hookParams(), save }));
+
+    await result.current.flushSaveHolderRef.current.fn(stateRef.current.project, true);
+    expect(projectSaveQueueSizeForTests()).toBe(1);
+
+    unmount();
+    await Promise.resolve();
+
+    expect(projectSaveQueueSizeForTests()).toBe(0);
+  });
+
+  it("stops the save loop after unmount instead of continuing stale work", async () => {
+    let resolveSave!: (value: EditorProject) => void;
+
+    const save = vi.fn(
+      () =>
+        new Promise<EditorProject>((resolve) => {
+          resolveSave = resolve;
+        }),
+    );
+
+    const { result, unmount } = renderHook(() => useProjectSave({ ...hookParams(), save }));
+    const savePromise = result.current.flushSaveHolderRef.current.fn(stateRef.current.project, true);
+
+    await Promise.resolve();
+    unmount();
+    resolveSave({ ...stateRef.current.project, updatedAt: "2026-07-04T11:00:00.000Z" });
+    await savePromise;
+
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(stateRef.current.isDirty).toBe(true);
   });
 });

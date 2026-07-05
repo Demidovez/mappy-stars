@@ -274,8 +274,7 @@ const useInspectorMultiLayoutFieldGroups = ({
           </Field>
         </div>
       ),
-      rotationField: <RotationSliderField mixed={rU === null} onChange={handleRotationChange} value={rU ?? 0} />,
-      sizeFields: (
+      sizeDimensionFields: (
         <div className="grid grid-cols-2 gap-4">
           <Field label="Width (cm)">
             <CmBackedPosterPxInput
@@ -297,6 +296,7 @@ const useInspectorMultiLayoutFieldGroups = ({
           </Field>
         </div>
       ),
+      rotationField: <RotationSliderField mixed={rU === null} onChange={handleRotationChange} value={rU ?? 0} />,
     }),
     [
       heightLocked,

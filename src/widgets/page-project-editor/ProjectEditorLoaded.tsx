@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 
 import { type EditorProject } from "@/entities/project";
 import { useAuth } from "@/entities/user";
@@ -9,7 +9,7 @@ import { DocumentTitle } from "@/shared/ui/DocumentTitle";
 import { EditorShell } from "@/widgets/editor/EditorShell";
 import { EditorSkeleton } from "@/widgets/editor/EditorSkeleton";
 
-import { fetchProjectEditorState } from "./fetch-editor-state";
+import { useEditorStateQuery } from "./useEditorStateQuery";
 
 function editorScopeKey(sessionUserId: string | undefined, guestAccessToken: null | string): string {
   if (sessionUserId) {
@@ -29,65 +29,23 @@ export const ProjectEditorLoaded = ({ projectId, guestAccessToken }: ProjectEdit
   const { session } = useAuth();
   const isAuthenticated = session !== null;
   const scopeKey = editorScopeKey(session?.user.id, guestAccessToken);
-  const [project, setProject] = useState<EditorProject | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<null | string>(null);
-  const loadedParamsKeyRef = useRef<null | string>(null);
-  const [prevProjectId, setPrevProjectId] = useState(projectId);
-  const [prevScopeKey, setPrevScopeKey] = useState(scopeKey);
 
-  if (projectId !== prevProjectId) {
-    setPrevProjectId(projectId);
-    setProject(null);
-    setIsLoading(true);
-    setError(null);
-  }
+  const editorQuery = useEditorStateQuery({
+    guestAccessToken,
+    isAuthenticated,
+    projectId,
+    scopeKey,
+  });
 
-  if (scopeKey !== prevScopeKey) {
-    setPrevScopeKey(scopeKey);
-    setProject(null);
-    setIsLoading(true);
-    setError(null);
-  }
+  const project: EditorProject | null = editorQuery.data ?? null;
+  const isLoading = editorQuery.isPending;
+  const error = editorQuery.isError ? resolveApiErrorMessage(editorQuery.error, "Could not load the project") : null;
 
   useEffect(() => {
-    const loadParamsKey = `${projectId}:${scopeKey}`;
-
-    if (loadedParamsKeyRef.current === loadParamsKey) {
-      return;
+    if (editorQuery.isError) {
+      console.error("ProjectEditorPage: Failed to load project", editorQuery.error);
     }
-
-    let cancelled = false;
-
-    async function load() {
-      setIsLoading(true);
-      setError(null);
-
-      try {
-        const data = await fetchProjectEditorState(isAuthenticated, projectId, guestAccessToken);
-
-        if (!cancelled) {
-          setProject(data);
-          loadedParamsKeyRef.current = loadParamsKey;
-        }
-      } catch (err) {
-        if (!cancelled) {
-          console.error("ProjectEditorPage: Failed to load project", err);
-          setError(resolveApiErrorMessage(err, "Could not load the project"));
-        }
-      } finally {
-        if (!cancelled) {
-          setIsLoading(false);
-        }
-      }
-    }
-
-    void load();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [guestAccessToken, isAuthenticated, projectId, scopeKey]);
+  }, [editorQuery.error, editorQuery.isError]);
 
   useEffect(() => {
     if (!project) {

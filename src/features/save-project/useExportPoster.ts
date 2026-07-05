@@ -1,31 +1,63 @@
-import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useCallback } from "react";
 
-import { exportProjectPoster } from "@/shared/api";
+import { createExportJob, downloadExportArtifact, getExportJob } from "@/shared/api";
+import { queryKeys } from "@/shared/lib/query-keys";
 import { reportUnexpectedError } from "@/shared/lib/sentry-report";
 import { trackUmamiEvent } from "@/shared/lib/umami";
+import { waitForExportJobReady } from "@/shared/lib/wait-for-export-job";
 
 /**
  * @param onExported Called after a successful export+download, e.g. to refresh the
  *   credit balance (an export debits credits server-side).
  */
 export function useExportPoster(onExported?: () => void) {
-  const [isExporting, setIsExporting] = useState(false);
+  const queryClient = useQueryClient();
 
-  const exportPoster = async (projectId: string, format: "pdf" | "png") => {
-    setIsExporting(true);
+  const exportMutation = useMutation({
+    mutationFn: async ({
+      fileName,
+      format,
+      projectId,
+    }: {
+      fileName: string;
+      format: "pdf" | "png";
+      projectId: string;
+    }) => {
+      const created = await createExportJob(projectId, format);
 
-    try {
-      await exportProjectPoster(projectId, format, `poster-${projectId}.${format}`);
-      trackUmamiEvent("export_complete", { format });
+      await waitForExportJobReady({
+        fetchJob: (jobId) =>
+          queryClient.fetchQuery({
+            queryFn: () => getExportJob(jobId),
+            queryKey: queryKeys.exportJob(jobId),
+            staleTime: 0,
+          }),
+        jobId: created.id,
+      });
+
+      await downloadExportArtifact(created.id, fileName);
+    },
+    onSuccess: (_result, variables) => {
+      trackUmamiEvent("export_complete", { format: variables.format });
       onExported?.();
-    } catch (error) {
-      trackUmamiEvent("export_failed", { format });
-      reportUnexpectedError(error, { feature: "export", surface: "client", format });
-      throw error;
-    } finally {
-      setIsExporting(false);
-    }
-  };
+    },
+    onError: (error, variables) => {
+      trackUmamiEvent("export_failed", { format: variables.format });
+      reportUnexpectedError(error, { feature: "export", surface: "client", format: variables.format });
+    },
+  });
 
-  return { exportPoster, isExporting };
+  const exportPoster = useCallback(
+    async (projectId: string, format: "pdf" | "png") => {
+      await exportMutation.mutateAsync({
+        fileName: `poster-${projectId}.${format}`,
+        format,
+        projectId,
+      });
+    },
+    [exportMutation],
+  );
+
+  return { exportPoster, isExporting: exportMutation.isPending };
 }

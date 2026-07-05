@@ -310,9 +310,7 @@ export const InspectorSingleSelectionBlock = ({
             />
           </Field>
         </div>
-      </InspectorSectionCard>
 
-      <InspectorSectionCard title="Rotation">
         <RotationSliderField onChange={handleRotationChange} value={primaryElement.rotation} />
       </InspectorSectionCard>
 

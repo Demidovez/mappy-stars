@@ -1,3 +1,5 @@
+import { waitForExportJobReady } from "@/shared/lib/wait-for-export-job";
+
 import { getApiBaseUrl } from "./api-base-url";
 import { authorizedFetch } from "./auth-bridge";
 import { readGalleryPreviewBrowserCache, resolveGalleryPreviewThumbResponse } from "./gallery-preview-browser-cache";
@@ -400,45 +402,19 @@ export async function purchaseCheckout(payload: {
   });
 }
 
-const EXPORT_POLL_INTERVAL_MS = 1200;
-const EXPORT_POLL_TIMEOUT_MS = 180_000;
-
-async function pollExportJobUntilReady(jobId: string): Promise<ExportJob> {
-  const deadline = Date.now() + EXPORT_POLL_TIMEOUT_MS;
-
-  for (;;) {
-    const job = await authorizedJsonRequest<ExportJob>(`/exports/jobs/${jobId}`, { method: "GET" });
-
-    if (job.status === "completed") {
-      return job;
-    }
-
-    if (job.status === "failed") {
-      throw new ApiRequestError(job.errorMessage ?? "Export failed", 500, job);
-    }
-
-    if (Date.now() > deadline) {
-      throw new ApiRequestError("Export timed out", 504, job);
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, EXPORT_POLL_INTERVAL_MS));
-  }
+export async function getExportJob(jobId: string) {
+  return authorizedJsonRequest<ExportJob>(`/exports/jobs/${jobId}`, { method: "GET" });
 }
 
-/**
- * Starts an export job (credits are debited synchronously on POST), polls until the
- * server-side render completes, then downloads the stored artifact. Rendering no
- * longer blocks the request, and the artifact is re-downloadable while the job lives.
- */
-export async function exportProjectPoster(projectId: string, format: "pdf" | "png", fileName: string) {
-  const created = await authorizedJsonRequest<ExportJob>(`/exports/projects/${projectId}/jobs`, {
+export async function createExportJob(projectId: string, format: "pdf" | "png") {
+  return authorizedJsonRequest<ExportJob>(`/exports/projects/${projectId}/jobs`, {
     body: JSON.stringify({ format }),
     method: "POST",
   });
+}
 
-  await pollExportJobUntilReady(created.id);
-
-  const response = await authorizedFetch(`${API_BASE_URL}/exports/jobs/${created.id}/download`, {
+export async function downloadExportArtifact(jobId: string, fileName: string) {
+  const response = await authorizedFetch(`${API_BASE_URL}/exports/jobs/${jobId}/download`, {
     cache: "no-store",
     method: "GET",
   });
@@ -457,6 +433,22 @@ export async function exportProjectPoster(projectId: string, format: "pdf" | "pn
   link.download = fileName;
   link.click();
   URL.revokeObjectURL(url);
+}
+
+/**
+ * Starts an export job (credits are debited synchronously on POST), polls until the
+ * server-side render completes, then downloads the stored artifact. Rendering no
+ * longer blocks the request, and the artifact is re-downloadable while the job lives.
+ */
+export async function exportProjectPoster(projectId: string, format: "pdf" | "png", fileName: string) {
+  const created = await createExportJob(projectId, format);
+
+  await waitForExportJobReady({
+    fetchJob: getExportJob,
+    jobId: created.id,
+  });
+
+  await downloadExportArtifact(created.id, fileName);
 }
 
 export async function submitContactMessage(payload: {

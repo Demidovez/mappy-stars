@@ -83,8 +83,10 @@ export interface DividerConfig {
   customShape?: DividerCustomShapeSource;
 }
 
+export type TextAlign = "center" | "justify" | "left" | "right";
+
 export interface TextConfig {
-  align: "center" | "left" | "right";
+  align: TextAlign;
   color: string;
   fontFamily: string;
   fontSize: number;
