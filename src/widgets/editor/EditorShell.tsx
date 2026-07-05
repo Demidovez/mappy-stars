@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, u
 
 import {
   createInitialEditorState,
+  type EditorAction,
   type EditorElement,
   type EditorProject,
   editorReducer,
@@ -97,13 +98,20 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     setProjectsPlusUpgradeOpen(true);
   }, []);
 
-  const [state, dispatchRaw] = useReducer(editorReducer, createInitialEditorState(initialProject));
+  const [state, dispatchReducer] = useReducer(editorReducer, createInitialEditorState(initialProject));
   const stateRef = useRef(state);
   const loadedProjectIdRef = useRef(initialProject.id);
 
-  useEffect(() => {
+  const dispatchRaw = useCallback((action: EditorAction) => {
+    const next = editorReducer(stateRef.current, action);
+
+    stateRef.current = next;
+    dispatchReducer(action);
+  }, []);
+
+  useLayoutEffect(() => {
     stateRef.current = state;
-  });
+  }, [state]);
 
   // Warn before closing the tab with unsaved edits (H16 tail).
   useBeforeUnloadWarning(state.isDirty);

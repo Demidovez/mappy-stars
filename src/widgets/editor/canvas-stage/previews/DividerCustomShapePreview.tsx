@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { type DividerElement } from "@/entities/project";
 import { dividerBuiltinShapePublicPath, findDividerBuiltinShape } from "@/shared/lib/divider-shapes/catalog";
-import { coerceDividerCustomShape } from "@/shared/lib/divider-shapes/custom-shape";
+import { coerceDividerCustomShape, dividerCustomShapeSourceKey } from "@/shared/lib/divider-shapes/custom-shape";
 import { scaleTintedDividerShapeSvg, tintDividerShapeSvg } from "@/shared/lib/divider-shapes/tint-shape-svg";
 import { coerceDividerType } from "@/shared/lib/divider-type";
 
@@ -21,6 +21,7 @@ export const DividerCustomShapePreview = ({ element, isAuthenticated }: DividerC
   const color = element.config.color;
   const opacity = element.config.opacity;
   const customShape = coerceDividerCustomShape(element.config.customShape);
+  const customShapeSourceKey = dividerCustomShapeSourceKey(customShape);
   const userImageId = customShape.kind === "user" ? customShape.userImageId : "";
   const userImageUrl = useUserImageObjectUrl(userImageId, isAuthenticated);
   const [markup, setMarkup] = useState<null | string>(null);
@@ -77,7 +78,7 @@ export const DividerCustomShapePreview = ({ element, isAuthenticated }: DividerC
     return () => {
       cancelled = true;
     };
-  }, [color, customShape, h, opacity, userImageUrl, w]);
+  }, [color, customShapeSourceKey, h, opacity, userImageUrl, w]);
 
   if (!markup) {
     return <div aria-label={element.name} className="size-full bg-muted/20" role="img" />;

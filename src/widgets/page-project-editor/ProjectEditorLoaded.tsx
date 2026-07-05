@@ -11,6 +11,14 @@ import { EditorSkeleton } from "@/widgets/editor/EditorSkeleton";
 
 import { fetchProjectEditorState } from "./fetch-editor-state";
 
+function editorScopeKey(sessionUserId: string | undefined, guestAccessToken: null | string): string {
+  if (sessionUserId) {
+    return sessionUserId;
+  }
+
+  return `guest:${guestAccessToken ?? ""}`;
+}
+
 type ProjectEditorLoadedProps = {
   /** Non-null only when editing as a guest (no session). */
   guestAccessToken: null | string;
@@ -20,11 +28,13 @@ type ProjectEditorLoadedProps = {
 export const ProjectEditorLoaded = ({ projectId, guestAccessToken }: ProjectEditorLoadedProps) => {
   const { session } = useAuth();
   const isAuthenticated = session !== null;
+  const scopeKey = editorScopeKey(session?.user.id, guestAccessToken);
   const [project, setProject] = useState<EditorProject | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<null | string>(null);
-  const loadedProjectIdRef = useRef<null | string>(null);
+  const loadedParamsKeyRef = useRef<null | string>(null);
   const [prevProjectId, setPrevProjectId] = useState(projectId);
+  const [prevScopeKey, setPrevScopeKey] = useState(scopeKey);
 
   if (projectId !== prevProjectId) {
     setPrevProjectId(projectId);
@@ -33,16 +43,24 @@ export const ProjectEditorLoaded = ({ projectId, guestAccessToken }: ProjectEdit
     setError(null);
   }
 
+  if (scopeKey !== prevScopeKey) {
+    setPrevScopeKey(scopeKey);
+    setProject(null);
+    setIsLoading(true);
+    setError(null);
+  }
+
   useEffect(() => {
+    const loadParamsKey = `${projectId}:${scopeKey}`;
+
+    if (loadedParamsKeyRef.current === loadParamsKey) {
+      return;
+    }
+
     let cancelled = false;
 
     async function load() {
-      const isInitialLoad = loadedProjectIdRef.current !== projectId;
-
-      if (isInitialLoad) {
-        setIsLoading(true);
-      }
-
+      setIsLoading(true);
       setError(null);
 
       try {
@@ -50,7 +68,7 @@ export const ProjectEditorLoaded = ({ projectId, guestAccessToken }: ProjectEdit
 
         if (!cancelled) {
           setProject(data);
-          loadedProjectIdRef.current = projectId;
+          loadedParamsKeyRef.current = loadParamsKey;
         }
       } catch (err) {
         if (!cancelled) {
@@ -58,7 +76,7 @@ export const ProjectEditorLoaded = ({ projectId, guestAccessToken }: ProjectEdit
           setError(resolveApiErrorMessage(err, "Could not load the project"));
         }
       } finally {
-        if (!cancelled && isInitialLoad) {
+        if (!cancelled) {
           setIsLoading(false);
         }
       }
@@ -69,7 +87,7 @@ export const ProjectEditorLoaded = ({ projectId, guestAccessToken }: ProjectEdit
     return () => {
       cancelled = true;
     };
-  }, [projectId, isAuthenticated, guestAccessToken]);
+  }, [guestAccessToken, isAuthenticated, projectId, scopeKey]);
 
   useEffect(() => {
     if (!project) {

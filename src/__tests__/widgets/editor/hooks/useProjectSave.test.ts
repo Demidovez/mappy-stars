@@ -1,15 +1,17 @@
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { type EditorAction, type EditorProject, type EditorState } from "@/entities/project";
+import { type EditorAction, type EditorProject, editorReducer, type EditorState } from "@/entities/project";
+import { createDefaultProjectConfig } from "@/server/modules/editor/project-config";
 import { useProjectSave } from "@/widgets/editor/hooks/useProjectSave";
 
 function makeProject(overrides: Partial<EditorProject> = {}): EditorProject {
   return {
     id: "p1",
     name: "Poster",
+    createdAt: "2026-07-04T10:00:00.000Z",
     updatedAt: "2026-07-04T10:00:00.000Z",
-    config: { elements: [] } as unknown as EditorProject["config"],
+    config: createDefaultProjectConfig(),
     ...overrides,
   };
 }
@@ -28,17 +30,12 @@ describe("useProjectSave — optimistic-concurrency base across save-loop retrie
   let dispatched: EditorAction[];
 
   /**
-   * Records actions like the real reducer dispatch, but only applies
-   * `syncProjectFromServer` (so the loop can terminate). `patchProjectMeta` is
-   * deliberately NOT applied to `stateRef`, mimicking React's deferred state
-   * flush: the loop's next iteration must not rely on it having landed.
+   * Mirrors EditorShell dispatchRaw: apply reducer to stateRef synchronously so
+   * executeSaveLoop sees isDirty=false immediately after syncProjectFromServer.
    */
   const dispatchRaw = (action: EditorAction) => {
     dispatched.push(action);
-
-    if (action.type === "syncProjectFromServer") {
-      stateRef.current = { ...stateRef.current, project: action.project, isDirty: false };
-    }
+    stateRef.current = editorReducer(stateRef.current, action);
   };
 
   beforeEach(() => {
@@ -109,5 +106,6 @@ describe("useProjectSave — optimistic-concurrency base across save-loop retrie
     expect(save).toHaveBeenCalledTimes(1);
     expect(save.mock.calls[0]?.[0]?.updatedAt).toBe("2026-07-04T10:00:00.000Z");
     expect(dispatched.some((action) => action.type === "patchProjectMeta")).toBe(false);
+    expect(stateRef.current.isDirty).toBe(false);
   });
 });

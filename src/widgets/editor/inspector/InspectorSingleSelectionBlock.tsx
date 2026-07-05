@@ -1,5 +1,5 @@
 import { ArrowLeftIcon } from "lucide-react";
-import { type ChangeEvent, type KeyboardEvent, useCallback } from "react";
+import { type KeyboardEvent, useCallback } from "react";
 
 import { normalizeStarMapConfig, patchStarMapDimensionsForResize } from "@/shared/api";
 import { coerceDividerCustomShape, dividerSizeForCustomShapeWidth } from "@/shared/lib/divider-shapes/custom-shape";
@@ -11,7 +11,7 @@ import {
   elementTopFromCenterOffsetY,
   handlePosterRoundedPxArrowKey,
 } from "@/shared/lib/poster-dimension-cm";
-import { Button, CmBackedPosterPxInput, Input as ShadcnInput } from "@/shared/ui";
+import { Button, CmBackedPosterPxInput } from "@/shared/ui";
 
 import { CanvasFrameFields } from "./fields/CanvasFrameFields";
 import { CoordinatesFields } from "./fields/CoordinatesFields";
@@ -26,6 +26,7 @@ import { InspectorPanelHeaderCard } from "./InspectorPanelHeaderCard";
 import { InspectorSectionCard } from "./InspectorSectionCard";
 import { StarMapRingDetailPanel } from "./rings/StarMapRingDetailPanel";
 import { StarMapRingsListSection } from "./rings/StarMapRingsListSection";
+import { RotationSliderField } from "./RotationSliderField";
 import { Field } from "./ui/Field";
 
 import type { EditorElement } from "@/entities/project";
@@ -228,10 +229,8 @@ export const InspectorSingleSelectionBlock = ({
   );
 
   const handleRotationChange = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      onElementChange(primaryElement.id, {
-        rotation: Number(event.target.value),
-      });
+    (rotation: number) => {
+      onElementChange(primaryElement.id, { rotation });
     },
     [onElementChange, primaryElement.id],
   );
@@ -314,9 +313,7 @@ export const InspectorSingleSelectionBlock = ({
       </InspectorSectionCard>
 
       <InspectorSectionCard title="Rotation">
-        <Field label="Rotation (°)">
-          <ShadcnInput onChange={handleRotationChange} type="number" value={primaryElement.rotation} />
-        </Field>
+        <RotationSliderField onChange={handleRotationChange} value={primaryElement.rotation} />
       </InspectorSectionCard>
 
       {hasTypeContent ? (

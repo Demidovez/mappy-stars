@@ -23,16 +23,16 @@ export const InspectorSectionCard = ({
 }: InspectorSectionCardProps) => {
   return (
     <Card className={cn("pointer-events-auto w-full shrink-0", EDITOR_PANEL_CARD_CLASS, className)} size="sm">
-      <div className={cn("flex flex-col gap-4 px-4 py-4", contentClassName)}>
+      <div className={cn("flex flex-col px-4 py-4", contentClassName)}>
         {title !== undefined ? (
-          <div className="flex min-h-7 items-center justify-between gap-2">
+          <div className="mb-2 flex min-h-7 items-center justify-between gap-2">
             <h3 className="min-w-0 font-sans text-sm font-semibold leading-none text-foreground">{title}</h3>
             {titleEnd !== null && titleEnd !== undefined ? (
               <div className="flex shrink-0 items-center">{titleEnd}</div>
             ) : null}
           </div>
         ) : null}
-        {children}
+        <div className={cn("flex flex-col gap-4", title === undefined && "contents")}>{children}</div>
       </div>
     </Card>
   );

@@ -1,5 +1,3 @@
-import sharp from "sharp";
-
 export const THUMB_MAX_EDGE_PX = 256;
 export const THUMB_SVG_MAX_EDGE_PX = 512;
 export const THUMB_WEBP_QUALITY = 80;
@@ -16,6 +14,9 @@ export async function generateThumbFromBuffer(
   source: Buffer,
   options: GenerateThumbOptions = {},
 ): Promise<{ buffer: Buffer; heightPx: number; widthPx: number }> {
+  // Loaded on demand so importing constants (e.g. in unit tests) does not pull
+  // libvips into the same process as jsdom's optional `canvas` binding on macOS.
+  const sharp = (await import("sharp")).default;
   const maxEdgePx = options.maxEdgePx ?? THUMB_MAX_EDGE_PX;
   const pipeline = sharp(source, { animated: false, density: 150 }).rotate();
   const metadata = await pipeline.metadata();
