@@ -29,7 +29,7 @@ export function useExportPoster(onExported?: () => void) {
       await waitForExportJobReady({
         fetchJob: (jobId) =>
           queryClient.fetchQuery({
-            queryFn: () => getExportJob(jobId),
+            queryFn: ({ signal }) => getExportJob(jobId, signal),
             queryKey: queryKeys.exportJob(jobId),
             staleTime: 0,
           }),

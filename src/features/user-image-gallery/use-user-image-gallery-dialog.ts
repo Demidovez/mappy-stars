@@ -70,8 +70,8 @@ export function useUserImageGalleryDialog({
 
   const imagesQuery = useQuery({
     enabled: open && Boolean(session?.user),
-    queryFn: async () => {
-      const list = await listUserImages();
+    queryFn: async ({ signal }) => {
+      const list = await listUserImages(signal);
 
       syncGalleryPreviewCache(list.map((item) => item.id));
       void syncGalleryPreviewBrowserCache(list.map((item) => item.id));

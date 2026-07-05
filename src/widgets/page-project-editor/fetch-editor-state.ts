@@ -7,6 +7,7 @@ export async function fetchProjectEditorState(
   hasSession: boolean,
   projectId: string,
   guestAccessToken: null | string,
+  signal?: AbortSignal,
 ): Promise<EditorProject> {
   if (hasSession) {
     const storedGuest = readGuestProjectToken(projectId);
@@ -21,12 +22,12 @@ export async function fetchProjectEditorState(
       clearGuestProjectToken(projectId);
     }
 
-    return getEditorState(projectId);
+    return getEditorState(projectId, signal);
   }
 
   if (!guestAccessToken) {
     throw new Error("Missing guest access");
   }
 
-  return getGuestEditorState(projectId, guestAccessToken);
+  return getGuestEditorState(projectId, guestAccessToken, signal);
 }

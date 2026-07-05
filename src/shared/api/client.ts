@@ -166,9 +166,10 @@ export async function getProfile() {
   return authorizedJsonRequest<ApiUser>("/auth/me", { method: "GET" });
 }
 
-export async function listProjects() {
+export async function listProjects(signal?: AbortSignal) {
   return authorizedJsonRequest<ProjectSummary[]>("/projects", {
     method: "GET",
+    signal,
   });
 }
 
@@ -188,8 +189,11 @@ export async function createGuestProject(payload?: { name?: string }) {
   });
 }
 
-export async function getGuestEditorState(projectId: string, guestToken: string) {
-  return guestJsonRequest<EditorProject>(`/projects/guest/${projectId}/editor-state`, guestToken, { method: "GET" });
+export async function getGuestEditorState(projectId: string, guestToken: string, signal?: AbortSignal) {
+  return guestJsonRequest<EditorProject>(`/projects/guest/${projectId}/editor-state`, guestToken, {
+    method: "GET",
+    signal,
+  });
 }
 
 export async function claimGuestProject(projectId: string, guestToken: string) {
@@ -243,8 +247,8 @@ export async function updateProject(projectId: string, payload: { name?: string 
   });
 }
 
-export async function getEditorState(projectId: string) {
-  return authorizedJsonRequest<EditorProject>(`/projects/${projectId}/editor-state`, { method: "GET" });
+export async function getEditorState(projectId: string, signal?: AbortSignal) {
+  return authorizedJsonRequest<EditorProject>(`/projects/${projectId}/editor-state`, { method: "GET", signal });
 }
 
 export function getStarMapImage(projectId: string, updatedAt?: string, guestToken?: null | string) {
@@ -352,17 +356,17 @@ export interface CreditsPricing {
   topupUnitPriceUsd: number;
 }
 
-export async function getPublicPricing() {
-  return publicJsonRequest<CreditsPricing>("/billing/pricing", { method: "GET" });
+export async function getPublicPricing(signal?: AbortSignal) {
+  return publicJsonRequest<CreditsPricing>("/billing/pricing", { method: "GET", signal });
 }
 
-export async function getBillingState() {
+export async function getBillingState(signal?: AbortSignal) {
   return authorizedJsonRequest<{
     availableTiers: string[];
     credits: number;
     currentTier: string;
     pricing: CreditsPricing;
-  }>("/billing/me", { method: "GET" });
+  }>("/billing/me", { method: "GET", signal });
 }
 
 export interface FreemiusCheckoutOptions {
@@ -402,8 +406,8 @@ export async function purchaseCheckout(payload: {
   });
 }
 
-export async function getExportJob(jobId: string) {
-  return authorizedJsonRequest<ExportJob>(`/exports/jobs/${jobId}`, { method: "GET" });
+export async function getExportJob(jobId: string, signal?: AbortSignal) {
+  return authorizedJsonRequest<ExportJob>(`/exports/jobs/${jobId}`, { method: "GET", signal });
 }
 
 export async function createExportJob(projectId: string, format: "pdf" | "png") {
@@ -463,9 +467,10 @@ export async function submitContactMessage(payload: {
   });
 }
 
-export async function listUserImages() {
+export async function listUserImages(signal?: AbortSignal) {
   return authorizedJsonRequest<UserImageSummary[]>("/user-images", {
     method: "GET",
+    signal,
   });
 }
 

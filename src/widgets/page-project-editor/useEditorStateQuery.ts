@@ -18,8 +18,9 @@ export function useEditorStateQuery({
   scopeKey,
 }: UseEditorStateQueryOptions) {
   return useQuery({
-    queryFn: () => fetchProjectEditorState(isAuthenticated, projectId, guestAccessToken),
+    queryFn: ({ signal }) => fetchProjectEditorState(isAuthenticated, projectId, guestAccessToken, signal),
     queryKey: queryKeys.editorState(projectId, scopeKey),
-    retry: 1,
+    // Retry policy is inherited from the shared query client, which skips retrying
+    // non-recoverable 4xx responses (e.g. a missing or unauthorized project).
   });
 }

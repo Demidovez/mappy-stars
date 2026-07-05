@@ -54,7 +54,7 @@ export const ProjectsListContent = () => {
   const projectsQuery = useQuery({
     enabled: Boolean(sessionUserId),
     placeholderData: cachedProjects ?? undefined,
-    queryFn: listProjects,
+    queryFn: ({ signal }) => listProjects(signal),
     queryKey: queryKeys.projects(sessionUserId ?? ""),
   });
 

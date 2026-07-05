@@ -6,7 +6,7 @@ import { queryKeys } from "@/shared/lib/query-keys";
 export function useBillingStateQuery(enabled: boolean) {
   return useQuery({
     enabled,
-    queryFn: getBillingState,
+    queryFn: ({ signal }) => getBillingState(signal),
     queryKey: queryKeys.billingState,
   });
 }
