@@ -1,8 +1,6 @@
 "use client";
 
-import Link from "next/link";
-
-import { errorPageLinkClassName, RouteErrorPage } from "@/widgets/contact-support";
+import { RouteErrorPage } from "@/widgets/contact-support";
 
 interface ErrorProps {
   readonly error: Error & { digest?: string };
@@ -12,14 +10,15 @@ interface ErrorProps {
 const ProjectEditorError = ({ error, reset }: ErrorProps) => {
   return (
     <RouteErrorPage
-      description="Something went wrong while opening this project. You can retry, or go back to your projects."
+      description={
+        <>
+          Something went wrong while opening this project.
+          <br />
+          You can retry, or go back to your projects.
+        </>
+      }
       error={error}
       reset={reset}
-      secondaryAction={
-        <Link className={errorPageLinkClassName} href="/projects">
-          Back to projects
-        </Link>
-      }
     />
   );
 };

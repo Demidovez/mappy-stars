@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { type DividerElement } from "@/entities/project";
-import { dividerBuiltinShapePublicPath, findDividerBuiltinShape } from "@/shared/lib/divider-shapes/catalog";
 import { coerceDividerCustomShape } from "@/shared/lib/divider-shapes/custom-shape";
+import { loadDividerShapeSvg } from "@/shared/lib/divider-shapes/load-divider-shape-svg";
 import { scaleTintedDividerShapeSvg, tintDividerShapeSvg } from "@/shared/lib/divider-shapes/tint-shape-svg";
 import { coerceDividerType } from "@/shared/lib/divider-type";
 
@@ -20,64 +20,44 @@ export const DividerCustomShapePreview = ({ element, isAuthenticated }: DividerC
   const h = Math.max(1, element.height);
   const color = element.config.color;
   const opacity = element.config.opacity;
-  const customShape = coerceDividerCustomShape(element.config.customShape);
+  const customShape = useMemo(() => coerceDividerCustomShape(element.config.customShape), [element.config.customShape]);
   const userImageId = customShape.kind === "user" ? customShape.userImageId : "";
   const userImageUrl = useUserImageObjectUrl(userImageId, isAuthenticated);
-  const [markup, setMarkup] = useState<null | string>(null);
+  const [rawSvg, setRawSvg] = useState<null | string>(null);
 
   useEffect(() => {
     let cancelled = false;
 
-    const loadSvg = async (): Promise<null | string> => {
-      if (customShape.kind === "builtin") {
-        const shape = findDividerBuiltinShape(customShape.builtinId);
+    if (customShape.kind === "user" && !userImageUrl) {
+      return;
+    }
 
-        if (!shape) {
-          return null;
-        }
-
-        const response = await fetch(dividerBuiltinShapePublicPath(shape.fileName));
-
-        if (!response.ok) {
-          return null;
-        }
-
-        return response.text();
-      }
-
-      if (!userImageUrl) {
-        return null;
-      }
-
-      const response = await fetch(userImageUrl);
-
-      if (!response.ok) {
-        return null;
-      }
-
-      return response.text();
-    };
-
-    void loadSvg()
+    void loadDividerShapeSvg(customShape, userImageUrl)
       .then((svg) => {
-        if (cancelled || !svg) {
-          return;
+        if (!cancelled) {
+          setRawSvg(svg);
         }
-
-        const tinted = tintDividerShapeSvg(svg, color, opacity);
-
-        setMarkup(scaleTintedDividerShapeSvg(tinted, w, h, 0, 0, { useRelativeSize: true }));
       })
       .catch(() => {
         if (!cancelled) {
-          setMarkup(null);
+          setRawSvg(null);
         }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [color, customShape, h, opacity, userImageUrl, w]);
+  }, [customShape, userImageUrl]);
+
+  const markup = useMemo(() => {
+    if (!rawSvg) {
+      return null;
+    }
+
+    const tinted = tintDividerShapeSvg(rawSvg, color, opacity);
+
+    return scaleTintedDividerShapeSvg(tinted, w, h, 0, 0, { useRelativeSize: true });
+  }, [color, h, opacity, rawSvg, w]);
 
   if (!markup) {
     return <div aria-label={element.name} className="size-full bg-muted/20" role="img" />;

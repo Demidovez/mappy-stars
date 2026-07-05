@@ -14,7 +14,7 @@ export const ProjectEditorContent = () => {
   const params = useParams();
   const pathname = usePathname();
   const projectId = typeof params.projectId === "string" ? params.projectId : undefined;
-  const { session } = useAuth();
+  const { isLoading: isAuthLoading, session } = useAuth();
   const [guestTokenResolved, setGuestTokenResolved] = useState(false);
   const [guestToken, setGuestToken] = useState<null | string>(null);
 
@@ -23,7 +23,7 @@ export const ProjectEditorContent = () => {
   }, [pathname]);
 
   useLayoutEffect(() => {
-    if (!projectId) {
+    if (!projectId || isAuthLoading) {
       return;
     }
 
@@ -40,13 +40,13 @@ export const ProjectEditorContent = () => {
       setGuestToken(readGuestProjectToken(projectId));
       setGuestTokenResolved(true);
     });
-  }, [projectId, session]);
+  }, [isAuthLoading, projectId, session]);
 
   if (!projectId) {
     return <ProjectEditorNoSelection />;
   }
 
-  if (!guestTokenResolved) {
+  if (isAuthLoading || !guestTokenResolved) {
     return (
       <>
         <DocumentTitle title="Loading..." />
@@ -55,11 +55,5 @@ export const ProjectEditorContent = () => {
     );
   }
 
-  return (
-    <ProjectEditorLoaded
-      guestAccessToken={guestToken}
-      key={`${projectId}-${session?.user.id ?? "guest"}`}
-      projectId={projectId}
-    />
-  );
+  return <ProjectEditorLoaded guestAccessToken={guestToken} projectId={projectId} />;
 };

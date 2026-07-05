@@ -1,11 +1,14 @@
 import { type PointerEvent as ReactPointerEvent, type RefObject, useCallback, useRef } from "react";
 
 import {
+  type CoordinatesElement,
+  type DateElement,
   type DividerElement,
   type EditorElement,
   type EditorProject,
   type ImageElement,
   type StarMapElement,
+  type TextElement,
 } from "@/entities/project";
 import { normalizeStarMapConfig } from "@/shared/api";
 import { trackUmamiEvent } from "@/shared/lib/umami";
@@ -28,7 +31,7 @@ interface UseElementResizeArgs {
   onStarMapResizeGestureEnd?: () => void;
 }
 
-/** Corner-handle resize gesture for star-map, image, and divider layers. */
+/** Corner-handle resize gesture for star-map, image, divider, and text layers. */
 export function useElementResize({
   project,
   spaceHeld,
@@ -268,11 +271,52 @@ export function useElementResize({
     [spaceHeld, project.config.width, project.config.height, viewRef, viewportRef, beginResizeGesture],
   );
 
+  const handleTextResizeHandlePointerDown = useCallback(
+    (element: CoordinatesElement | DateElement | TextElement, event: ReactPointerEvent<HTMLButtonElement>) => {
+      if (spaceHeld || element.locked || !viewportRef.current) {
+        return;
+      }
+
+      event.stopPropagation();
+      event.preventDefault();
+
+      const rect = viewportRef.current.getBoundingClientRect();
+      const { zoom: z, panX: px, panY: py } = viewRef.current;
+
+      const p = clientToPoster(
+        event.clientX,
+        event.clientY,
+        rect,
+        z,
+        px,
+        py,
+        project.config.width,
+        project.config.height,
+      );
+
+      beginResizeGesture(
+        {
+          elementId: element.id,
+          startPointerPoster: { x: p.x, y: p.y },
+          startWidth: element.width,
+          startHeight: element.height,
+          rotationDeg: element.rotation,
+          resizeMode: element.type,
+          imageAnchorPosterX: element.x,
+          imageAnchorPosterY: element.y,
+        },
+        event,
+      );
+    },
+    [spaceHeld, project.config.width, project.config.height, viewRef, viewportRef, beginResizeGesture],
+  );
+
   return {
     endStarMapResize,
     handleDividerResizeHandlePointerDown,
     handleImageResizeHandlePointerDown,
     handleStarMapResizeHandlePointerDown,
+    handleTextResizeHandlePointerDown,
     handleStarMapResizePointerMove,
     starMapResizeRef,
   };

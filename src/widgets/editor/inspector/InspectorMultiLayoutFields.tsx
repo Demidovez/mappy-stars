@@ -1,4 +1,4 @@
-import { type ChangeEvent, type KeyboardEvent, useCallback, useMemo } from "react";
+import { type KeyboardEvent, useCallback, useMemo } from "react";
 
 import { normalizeStarMapConfig, patchStarMapDimensionsForResize } from "@/shared/api";
 import { coerceDividerCustomShape, dividerSizeForCustomShapeWidth } from "@/shared/lib/divider-shapes/custom-shape";
@@ -10,8 +10,9 @@ import {
   elementTopFromCenterOffsetY,
   handlePosterRoundedPxArrowKey,
 } from "@/shared/lib/poster-dimension-cm";
-import { CmBackedPosterPxInput, Input as ShadcnInput } from "@/shared/ui";
+import { CmBackedPosterPxInput } from "@/shared/ui";
 
+import { RotationSliderField } from "./RotationSliderField";
 import { Field } from "./ui/Field";
 
 import type { DividerElement, EditorElement, StarMapElement } from "@/entities/project";
@@ -243,8 +244,8 @@ const useInspectorMultiLayoutFieldGroups = ({
   );
 
   const handleRotationChange = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
-      patchAllLayout({ rotation: Number(event.target.value) });
+    (rotation: number) => {
+      patchAllLayout({ rotation });
     },
     [patchAllLayout],
   );
@@ -273,17 +274,7 @@ const useInspectorMultiLayoutFieldGroups = ({
           </Field>
         </div>
       ),
-      rotationField: (
-        <Field label="Rotation (°)">
-          <ShadcnInput
-            onChange={handleRotationChange}
-            placeholder={rU === null ? "Various" : undefined}
-            type="number"
-            value={rU ?? ""}
-          />
-        </Field>
-      ),
-      sizeFields: (
+      sizeDimensionFields: (
         <div className="grid grid-cols-2 gap-4">
           <Field label="Width (cm)">
             <CmBackedPosterPxInput
@@ -305,6 +296,7 @@ const useInspectorMultiLayoutFieldGroups = ({
           </Field>
         </div>
       ),
+      rotationField: <RotationSliderField mixed={rU === null} onChange={handleRotationChange} value={rU ?? 0} />,
     }),
     [
       heightLocked,

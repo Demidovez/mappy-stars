@@ -129,13 +129,18 @@ describe("toErrorResponse", () => {
   });
 
   it("returns 500 for unknown errors", async () => {
-    const response = toErrorResponse(new Error("oops"));
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const err = new Error("oops");
+    const response = toErrorResponse(err);
 
     expect(response.status).toBe(500);
+    expect(consoleError).toHaveBeenCalledWith("[api] unhandled error:", err);
 
     const body = (await response.json()) as AppErrorResponseBody;
 
     expect(body.statusCode).toBe(500);
+
+    consoleError.mockRestore();
   });
 
   it("captures 5xx AppErrors in Sentry and scrubs internal detail from the response (M10)", async () => {
@@ -187,9 +192,14 @@ describe("withErrorHandling", () => {
   });
 
   it("catches unknown errors and returns 500", async () => {
-    const handler = withErrorHandling(() => Promise.reject(new Error("unexpected")));
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const err = new Error("unexpected");
+    const handler = withErrorHandling(() => Promise.reject(err));
     const response = await handler();
 
     expect(response.status).toBe(500);
+    expect(consoleError).toHaveBeenCalledWith("[api] unhandled error:", err);
+
+    consoleError.mockRestore();
   });
 });

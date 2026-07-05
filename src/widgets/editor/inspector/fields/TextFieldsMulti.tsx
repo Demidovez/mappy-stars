@@ -1,14 +1,16 @@
 import { useCallback } from "react";
 
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
-import { CmBackedPosterPxInput, ColorInput, Input as ShadcnInput, Textarea } from "@/shared/ui";
+import { resolveTextLetterSpacingPx, resolveTextLineHeight } from "@/shared/lib/text-typography";
+import { CmBackedPosterPxInput, ColorInput, LineHeightPercentInput, Input as ShadcnInput, Textarea } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
+import { FontWeightSelect } from "../ui/FontWeightSelect";
 import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
-import { SelectFieldMixed } from "../ui/SelectFieldMixed";
+import { TextAlignField } from "../ui/TextAlignField";
 import { pickUniform } from "../utils/pick-uniform";
 
-import type { TextElement } from "@/entities/project";
+import type { TextAlign, TextElement } from "@/entities/project";
 
 type TextFieldsMultiProps = {
   elements: TextElement[];
@@ -20,7 +22,10 @@ export const TextFieldsMulti = ({ elements, onConfigChange }: TextFieldsMultiPro
   const textU = pickUniform(elements, (e) => e.config.text);
   const colorU = pickUniform(elements, (e) => e.config.color);
   const fontU = pickUniform(elements, (e) => e.config.fontFamily);
+  const fontWeightU = pickUniform(elements, (e) => e.config.fontWeight);
   const sizeU = pickUniform(elements, (e) => e.config.fontSize);
+  const letterSpacingU = pickUniform(elements, (e) => resolveTextLetterSpacingPx(e.config.letterSpacing));
+  const lineHeightU = pickUniform(elements, (e) => resolveTextLineHeight(e.config.lineHeight));
   const alignU = pickUniform(elements, (e) => e.config.align);
 
   const patchAll = useCallback(
@@ -44,6 +49,8 @@ export const TextFieldsMulti = ({ elements, onConfigChange }: TextFieldsMultiPro
     [patchAll],
   );
 
+  const handleFontWeightChange = useCallback((fontWeight: number) => patchAll({ fontWeight }), [patchAll]);
+
   const handleFontSizePxChange = useCallback(
     (nextPx: number) => patchAll({ fontSize: Math.max(1, nextPx) }),
     [patchAll],
@@ -64,7 +71,24 @@ export const TextFieldsMulti = ({ elements, onConfigChange }: TextFieldsMultiPro
     [patchAll, sizeU],
   );
 
-  const handleAlignChange = useCallback((value: string) => patchAll({ align: value }), [patchAll]);
+  const handleAlignChange = useCallback((align: TextAlign) => patchAll({ align }), [patchAll]);
+  const handleLetterSpacingPxChange = useCallback((nextPx: number) => patchAll({ letterSpacing: nextPx }), [patchAll]);
+
+  const handleLetterSpacingKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLInputElement>) => {
+      if (letterSpacingU === null) {
+        return;
+      }
+
+      return handlePosterRoundedPxArrowKey(event, {
+        readPx: () => letterSpacingU,
+        applyPx: (nextPx) => patchAll({ letterSpacing: nextPx }),
+      });
+    },
+    [patchAll, letterSpacingU],
+  );
+
+  const handleLineHeightChange = useCallback((lineHeight: number) => patchAll({ lineHeight }), [patchAll]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -93,27 +117,48 @@ export const TextFieldsMulti = ({ elements, onConfigChange }: TextFieldsMultiPro
         />
       </Field>
 
-      <Field label="Font size (cm)">
-        <CmBackedPosterPxInput
-          mixedPlaceholder={sizeU === null ? "Various" : undefined}
-          onKeyDown={handleFontSizeKeyDown}
-          onPxChange={handleFontSizePxChange}
-          px={sizeU}
-          pxRounding="font"
-        />
-      </Field>
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Font weight">
+          <FontWeightSelect
+            mixedPlaceholder={fontWeightU === null ? "Various" : undefined}
+            onChange={handleFontWeightChange}
+            value={fontWeightU}
+          />
+        </Field>
+
+        <Field label="Font size (cm)">
+          <CmBackedPosterPxInput
+            mixedPlaceholder={sizeU === null ? "Various" : undefined}
+            onKeyDown={handleFontSizeKeyDown}
+            onPxChange={handleFontSizePxChange}
+            px={sizeU}
+            pxRounding="font"
+          />
+        </Field>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Letter spacing (cm)">
+          <CmBackedPosterPxInput
+            mixedPlaceholder={letterSpacingU === null ? "Various" : undefined}
+            onKeyDown={handleLetterSpacingKeyDown}
+            onPxChange={handleLetterSpacingPxChange}
+            px={letterSpacingU}
+            pxRounding="font"
+          />
+        </Field>
+
+        <Field label="Line height (%)">
+          <LineHeightPercentInput
+            lineHeight={lineHeightU}
+            mixedPlaceholder={lineHeightU === null ? "Various" : undefined}
+            onLineHeightChange={handleLineHeightChange}
+          />
+        </Field>
+      </div>
 
       <Field label="Alignment">
-        <SelectFieldMixed
-          mixedLabel="Various"
-          onChange={handleAlignChange}
-          options={[
-            { value: "left", label: "Left" },
-            { value: "center", label: "Center" },
-            { value: "right", label: "Right" },
-          ]}
-          value={alignU}
-        />
+        <TextAlignField onChange={handleAlignChange} value={alignU} />
       </Field>
     </div>
   );

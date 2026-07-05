@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 
 import { type EditorProject } from "@/entities/project";
 import { useAuth } from "@/entities/user";
@@ -9,7 +9,15 @@ import { DocumentTitle } from "@/shared/ui/DocumentTitle";
 import { EditorShell } from "@/widgets/editor/EditorShell";
 import { EditorSkeleton } from "@/widgets/editor/EditorSkeleton";
 
-import { fetchProjectEditorState } from "./fetch-editor-state";
+import { useEditorStateQuery } from "./useEditorStateQuery";
+
+function editorScopeKey(sessionUserId: string | undefined, guestAccessToken: null | string): string {
+  if (sessionUserId) {
+    return sessionUserId;
+  }
+
+  return `guest:${guestAccessToken ?? ""}`;
+}
 
 type ProjectEditorLoadedProps = {
   /** Non-null only when editing as a guest (no session). */
@@ -20,56 +28,24 @@ type ProjectEditorLoadedProps = {
 export const ProjectEditorLoaded = ({ projectId, guestAccessToken }: ProjectEditorLoadedProps) => {
   const { session } = useAuth();
   const isAuthenticated = session !== null;
-  const [project, setProject] = useState<EditorProject | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<null | string>(null);
-  const loadedProjectIdRef = useRef<null | string>(null);
-  const [prevProjectId, setPrevProjectId] = useState(projectId);
+  const scopeKey = editorScopeKey(session?.user.id, guestAccessToken);
 
-  if (projectId !== prevProjectId) {
-    setPrevProjectId(projectId);
-    setProject(null);
-    setIsLoading(true);
-    setError(null);
-  }
+  const editorQuery = useEditorStateQuery({
+    guestAccessToken,
+    isAuthenticated,
+    projectId,
+    scopeKey,
+  });
+
+  const project: EditorProject | null = editorQuery.data ?? null;
+  const isLoading = editorQuery.isPending;
+  const error = editorQuery.isError ? resolveApiErrorMessage(editorQuery.error, "Could not load the project") : null;
 
   useEffect(() => {
-    let cancelled = false;
-
-    async function load() {
-      const isInitialLoad = loadedProjectIdRef.current !== projectId;
-
-      if (isInitialLoad) {
-        setIsLoading(true);
-      }
-
-      setError(null);
-
-      try {
-        const data = await fetchProjectEditorState(isAuthenticated, projectId, guestAccessToken);
-
-        if (!cancelled) {
-          setProject(data);
-          loadedProjectIdRef.current = projectId;
-        }
-      } catch (err) {
-        if (!cancelled) {
-          console.error("ProjectEditorPage: Failed to load project", err);
-          setError(resolveApiErrorMessage(err, "Could not load the project"));
-        }
-      } finally {
-        if (!cancelled && isInitialLoad) {
-          setIsLoading(false);
-        }
-      }
+    if (editorQuery.isError) {
+      console.error("ProjectEditorPage: Failed to load project", editorQuery.error);
     }
-
-    void load();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [projectId, isAuthenticated, guestAccessToken]);
+  }, [editorQuery.error, editorQuery.isError]);
 
   useEffect(() => {
     if (!project) {

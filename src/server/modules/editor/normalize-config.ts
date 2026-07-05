@@ -3,6 +3,7 @@ import { ProjectElementType } from "@/server/modules/common/enums";
 import { mergeStarMapThemeDefaults } from "@/server/modules/map-theme/merge-defaults";
 import { coerceDividerCustomShape } from "@/shared/lib/divider-shapes/custom-shape";
 import { coerceDividerPattern, coerceDividerType } from "@/shared/lib/divider-type";
+import { normalizeTextFontWeight } from "@/shared/lib/font-weight";
 import { coerceStarMapShape, STAR_MAP_DEFAULTS } from "@/shared/lib/star-map-config";
 
 import { dividerStrokeColorForCanvas, starMapContrastColorsFromPosterBackground } from "./contrast-colors";
@@ -143,12 +144,18 @@ function normalizeCoordinatesConfigFields(config: Record<string, unknown>): Reco
 }
 
 function normalizeTextConfigFields(config: Record<string, unknown>): Record<string, unknown> {
+  const letterSpacing = numOr(config.letterSpacing, 0);
+  const lineHeight = numOr(config.lineHeight, 1.2);
+
   return {
     text: strOr(config.text, "A day written in the stars"),
     color: normalizeColor(config.color, "#e2e8f0"),
     fontFamily: strOr(config.fontFamily, "Inter"),
     fontSize: clamp(numOr(config.fontSize, 32), 12, 400),
-    align: config.align === "left" || config.align === "right" ? config.align : "center",
+    fontWeight: normalizeTextFontWeight(numOr(config.fontWeight, 400)),
+    align: config.align === "left" || config.align === "right" || config.align === "justify" ? config.align : "center",
+    letterSpacing: Number.isFinite(letterSpacing) ? clamp(letterSpacing, -200, 400) : 0,
+    lineHeight: Number.isFinite(lineHeight) && lineHeight > 0 ? clamp(lineHeight, 0.5, 5) : 1.2,
   };
 }
 

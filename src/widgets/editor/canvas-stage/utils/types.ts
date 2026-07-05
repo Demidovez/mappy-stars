@@ -20,7 +20,7 @@ export interface DragState {
 
 export interface StarMapResizeGesture {
   elementId: string;
-  resizeMode: "divider" | "image" | "star-map-circle" | "star-map-rect";
+  resizeMode: "coordinates" | "date" | "divider" | "image" | "star-map-circle" | "star-map-rect" | "text";
   rotationDeg: number;
   startHeight: number;
   startPointerPoster: { x: number; y: number };
@@ -28,6 +28,7 @@ export interface StarMapResizeGesture {
   /** Poster-space layout top-left at gesture start; used for free resize without aspect lock (image or star-map). */
   imageAnchorPosterX?: number;
   imageAnchorPosterY?: number;
+  startFontSize?: number;
 }
 
 export type ResizeMetrics = { dh: number; dw: number; lockAspect: boolean; maxDim: number; minSide: number };

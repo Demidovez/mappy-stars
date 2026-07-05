@@ -1,14 +1,16 @@
 import { useCallback } from "react";
 
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
+import { resolveTextLetterSpacingPx } from "@/shared/lib/text-typography";
 import { trackUmamiEvent } from "@/shared/lib/umami";
-import { CmBackedPosterPxInput, ColorInput, Input as ShadcnInput, Textarea } from "@/shared/ui";
+import { CmBackedPosterPxInput, ColorInput, LineHeightPercentInput, Input as ShadcnInput, Textarea } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
+import { FontWeightSelect } from "../ui/FontWeightSelect";
 import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
-import { SelectField } from "../ui/SelectField";
+import { TextAlignField } from "../ui/TextAlignField";
 
-import type { TextElement } from "@/entities/project";
+import type { TextAlign, TextElement } from "@/entities/project";
 
 type TextFieldsProps = {
   element: TextElement;
@@ -37,6 +39,11 @@ export const TextFields = ({ element, onConfigChange }: TextFieldsProps) => {
     [onConfigChange, element.id],
   );
 
+  const handleFontWeightChange = useCallback(
+    (fontWeight: number) => onConfigChange(element.id, { fontWeight }),
+    [onConfigChange, element.id],
+  );
+
   const handleFontSizePxChange = useCallback(
     (nextPx: number) =>
       onConfigChange(element.id, {
@@ -59,7 +66,26 @@ export const TextFields = ({ element, onConfigChange }: TextFieldsProps) => {
   );
 
   const handleAlignChange = useCallback(
-    (value: string) => onConfigChange(element.id, { align: value }),
+    (align: TextAlign) => onConfigChange(element.id, { align }),
+    [onConfigChange, element.id],
+  );
+
+  const handleLetterSpacingPxChange = useCallback(
+    (nextPx: number) => onConfigChange(element.id, { letterSpacing: nextPx }),
+    [onConfigChange, element.id],
+  );
+
+  const handleLetterSpacingKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLInputElement>) =>
+      handlePosterRoundedPxArrowKey(event, {
+        readPx: () => resolveTextLetterSpacingPx(element.config.letterSpacing),
+        applyPx: (nextPx) => onConfigChange(element.id, { letterSpacing: nextPx }),
+      }),
+    [onConfigChange, element.id, element.config.letterSpacing],
+  );
+
+  const handleLineHeightChange = useCallback(
+    (lineHeight: number) => onConfigChange(element.id, { lineHeight }),
     [onConfigChange, element.id],
   );
 
@@ -77,25 +103,38 @@ export const TextFields = ({ element, onConfigChange }: TextFieldsProps) => {
         <ShadcnInput onChange={handleFontFamilyChange} value={element.config.fontFamily} />
       </Field>
 
-      <Field label="Font size (cm)">
-        <CmBackedPosterPxInput
-          onKeyDown={handleFontSizeKeyDown}
-          onPxChange={handleFontSizePxChange}
-          px={element.config.fontSize}
-          pxRounding="font"
-        />
-      </Field>
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Font weight">
+          <FontWeightSelect onChange={handleFontWeightChange} value={element.config.fontWeight} />
+        </Field>
+
+        <Field label="Font size (cm)">
+          <CmBackedPosterPxInput
+            onKeyDown={handleFontSizeKeyDown}
+            onPxChange={handleFontSizePxChange}
+            px={element.config.fontSize}
+            pxRounding="font"
+          />
+        </Field>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <Field label="Letter spacing (cm)">
+          <CmBackedPosterPxInput
+            onKeyDown={handleLetterSpacingKeyDown}
+            onPxChange={handleLetterSpacingPxChange}
+            px={resolveTextLetterSpacingPx(element.config.letterSpacing)}
+            pxRounding="font"
+          />
+        </Field>
+
+        <Field label="Line height (%)">
+          <LineHeightPercentInput lineHeight={element.config.lineHeight} onLineHeightChange={handleLineHeightChange} />
+        </Field>
+      </div>
 
       <Field label="Alignment">
-        <SelectField
-          onChange={handleAlignChange}
-          options={[
-            { value: "left", label: "Left" },
-            { value: "center", label: "Center" },
-            { value: "right", label: "Right" },
-          ]}
-          value={element.config.align}
-        />
+        <TextAlignField onChange={handleAlignChange} value={element.config.align} />
       </Field>
     </div>
   );

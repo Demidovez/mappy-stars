@@ -1,3 +1,5 @@
+import { waitForExportJobReady } from "@/shared/lib/wait-for-export-job";
+
 import { getApiBaseUrl } from "./api-base-url";
 import { authorizedFetch } from "./auth-bridge";
 import { readGalleryPreviewBrowserCache, resolveGalleryPreviewThumbResponse } from "./gallery-preview-browser-cache";
@@ -164,9 +166,10 @@ export async function getProfile() {
   return authorizedJsonRequest<ApiUser>("/auth/me", { method: "GET" });
 }
 
-export async function listProjects() {
+export async function listProjects(signal?: AbortSignal) {
   return authorizedJsonRequest<ProjectSummary[]>("/projects", {
     method: "GET",
+    signal,
   });
 }
 
@@ -186,8 +189,11 @@ export async function createGuestProject(payload?: { name?: string }) {
   });
 }
 
-export async function getGuestEditorState(projectId: string, guestToken: string) {
-  return guestJsonRequest<EditorProject>(`/projects/guest/${projectId}/editor-state`, guestToken, { method: "GET" });
+export async function getGuestEditorState(projectId: string, guestToken: string, signal?: AbortSignal) {
+  return guestJsonRequest<EditorProject>(`/projects/guest/${projectId}/editor-state`, guestToken, {
+    method: "GET",
+    signal,
+  });
 }
 
 export async function claimGuestProject(projectId: string, guestToken: string) {
@@ -241,8 +247,8 @@ export async function updateProject(projectId: string, payload: { name?: string 
   });
 }
 
-export async function getEditorState(projectId: string) {
-  return authorizedJsonRequest<EditorProject>(`/projects/${projectId}/editor-state`, { method: "GET" });
+export async function getEditorState(projectId: string, signal?: AbortSignal) {
+  return authorizedJsonRequest<EditorProject>(`/projects/${projectId}/editor-state`, { method: "GET", signal });
 }
 
 export function getStarMapImage(projectId: string, updatedAt?: string, guestToken?: null | string) {
@@ -350,17 +356,17 @@ export interface CreditsPricing {
   topupUnitPriceUsd: number;
 }
 
-export async function getPublicPricing() {
-  return publicJsonRequest<CreditsPricing>("/billing/pricing", { method: "GET" });
+export async function getPublicPricing(signal?: AbortSignal) {
+  return publicJsonRequest<CreditsPricing>("/billing/pricing", { method: "GET", signal });
 }
 
-export async function getBillingState() {
+export async function getBillingState(signal?: AbortSignal) {
   return authorizedJsonRequest<{
     availableTiers: string[];
     credits: number;
     currentTier: string;
     pricing: CreditsPricing;
-  }>("/billing/me", { method: "GET" });
+  }>("/billing/me", { method: "GET", signal });
 }
 
 export interface FreemiusCheckoutOptions {
@@ -400,45 +406,19 @@ export async function purchaseCheckout(payload: {
   });
 }
 
-const EXPORT_POLL_INTERVAL_MS = 1200;
-const EXPORT_POLL_TIMEOUT_MS = 180_000;
-
-async function pollExportJobUntilReady(jobId: string): Promise<ExportJob> {
-  const deadline = Date.now() + EXPORT_POLL_TIMEOUT_MS;
-
-  for (;;) {
-    const job = await authorizedJsonRequest<ExportJob>(`/exports/jobs/${jobId}`, { method: "GET" });
-
-    if (job.status === "completed") {
-      return job;
-    }
-
-    if (job.status === "failed") {
-      throw new ApiRequestError(job.errorMessage ?? "Export failed", 500, job);
-    }
-
-    if (Date.now() > deadline) {
-      throw new ApiRequestError("Export timed out", 504, job);
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, EXPORT_POLL_INTERVAL_MS));
-  }
+export async function getExportJob(jobId: string, signal?: AbortSignal) {
+  return authorizedJsonRequest<ExportJob>(`/exports/jobs/${jobId}`, { method: "GET", signal });
 }
 
-/**
- * Starts an export job (credits are debited synchronously on POST), polls until the
- * server-side render completes, then downloads the stored artifact. Rendering no
- * longer blocks the request, and the artifact is re-downloadable while the job lives.
- */
-export async function exportProjectPoster(projectId: string, format: "pdf" | "png", fileName: string) {
-  const created = await authorizedJsonRequest<ExportJob>(`/exports/projects/${projectId}/jobs`, {
+export async function createExportJob(projectId: string, format: "pdf" | "png") {
+  return authorizedJsonRequest<ExportJob>(`/exports/projects/${projectId}/jobs`, {
     body: JSON.stringify({ format }),
     method: "POST",
   });
+}
 
-  await pollExportJobUntilReady(created.id);
-
-  const response = await authorizedFetch(`${API_BASE_URL}/exports/jobs/${created.id}/download`, {
+export async function downloadExportArtifact(jobId: string, fileName: string) {
+  const response = await authorizedFetch(`${API_BASE_URL}/exports/jobs/${jobId}/download`, {
     cache: "no-store",
     method: "GET",
   });
@@ -459,6 +439,22 @@ export async function exportProjectPoster(projectId: string, format: "pdf" | "pn
   URL.revokeObjectURL(url);
 }
 
+/**
+ * Starts an export job (credits are debited synchronously on POST), polls until the
+ * server-side render completes, then downloads the stored artifact. Rendering no
+ * longer blocks the request, and the artifact is re-downloadable while the job lives.
+ */
+export async function exportProjectPoster(projectId: string, format: "pdf" | "png", fileName: string) {
+  const created = await createExportJob(projectId, format);
+
+  await waitForExportJobReady({
+    fetchJob: getExportJob,
+    jobId: created.id,
+  });
+
+  await downloadExportArtifact(created.id, fileName);
+}
+
 export async function submitContactMessage(payload: {
   contact: string;
   message: string;
@@ -471,9 +467,10 @@ export async function submitContactMessage(payload: {
   });
 }
 
-export async function listUserImages() {
+export async function listUserImages(signal?: AbortSignal) {
   return authorizedJsonRequest<UserImageSummary[]>("/user-images", {
     method: "GET",
+    signal,
   });
 }
 

@@ -14,6 +14,22 @@ export function defaultDividerCustomShapeSource(): DividerCustomShapeSource {
   return { kind: "builtin", builtinId: DEFAULT_DIVIDER_BUILTIN_SHAPE_ID };
 }
 
+/** Stable effect/cache key — primitive fields only, never object identity. */
+export function dividerCustomShapeSourceKey(customShape: DividerCustomShapeSource): string {
+  if (customShape.kind === "builtin") {
+    return `builtin:${customShape.builtinId}`;
+  }
+
+  const aspectRatio =
+    typeof customShape.aspectRatio === "number" &&
+    Number.isFinite(customShape.aspectRatio) &&
+    customShape.aspectRatio > 0
+      ? customShape.aspectRatio
+      : "";
+
+  return `user:${customShape.userImageId}:${aspectRatio}`;
+}
+
 export function coerceDividerCustomShape(raw: unknown): DividerCustomShapeSource {
   if (!raw || typeof raw !== "object") {
     return defaultDividerCustomShapeSource();

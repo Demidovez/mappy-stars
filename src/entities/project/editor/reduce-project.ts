@@ -96,6 +96,14 @@ export function reduceSetCanvasSize(
   };
 }
 
+const SERVER_ACK_META_KEYS = new Set(["createdAt", "updatedAt"]);
+
+function isServerAckMetaPatch(patch: Record<string, unknown>): boolean {
+  const keys = Object.keys(patch);
+
+  return keys.length > 0 && keys.every((key) => SERVER_ACK_META_KEYS.has(key));
+}
+
 export function reducePatchProjectMeta(
   state: EditorState,
   action: Extract<EditorAction, { type: "patchProjectMeta" }>,
@@ -111,7 +119,8 @@ export function reducePatchProjectMeta(
 
   return {
     ...state,
-    isDirty: true,
+    // Server revision ack during save-loop retry must not re-mark the document dirty.
+    isDirty: isServerAckMetaPatch(action.patch) ? state.isDirty : true,
     project: {
       ...state.project,
       ...action.patch,

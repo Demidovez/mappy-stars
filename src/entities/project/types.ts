@@ -83,12 +83,20 @@ export interface DividerConfig {
   customShape?: DividerCustomShapeSource;
 }
 
+export type TextAlign = "center" | "justify" | "left" | "right";
+
 export interface TextConfig {
-  align: "center" | "left" | "right";
+  align: TextAlign;
   color: string;
   fontFamily: string;
   fontSize: number;
   text: string;
+  /** CSS font-weight (100–900). */
+  fontWeight?: number;
+  /** Poster-space px added to default glyph spacing. */
+  letterSpacing?: number;
+  /** Unitless line-height multiplier (e.g. 1.2). */
+  lineHeight?: number;
 }
 
 /** Latitude/longitude label; typography matches {@link TextConfig} (more fields later). */

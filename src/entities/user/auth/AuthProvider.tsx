@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { registerAuthSessionBridge, unregisterAuthSessionBridge } from "@/shared/api/auth-bridge";
@@ -13,6 +14,8 @@ import {
 } from "@/shared/api/client";
 import { type ApiUser, type AuthResponse } from "@/shared/api/types";
 import { type AuthHint, readAuthHint, writeAuthHint } from "@/shared/lib/auth-hint";
+import { clearAuthenticatedQueryCache } from "@/shared/lib/clear-authenticated-query-cache";
+import { queryKeys } from "@/shared/lib/query-keys";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
 import { AuthContext } from "./auth-context";
@@ -39,6 +42,7 @@ function userProfileFieldsEqual(left: ApiUser, right: ApiUser): boolean {
 }
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
+  const queryClient = useQueryClient();
   const [session, setSession] = useState<AuthSession | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   // Always "guest" until localStorage is read in useLayoutEffect (SSR-safe).
@@ -238,6 +242,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const logout = useCallback(() => {
     trackUmamiEvent("auth_logout");
     syncAuthHint("guest", setAuthHint);
+    clearAuthenticatedQueryCache(queryClient);
 
     const runLogout = async () => {
       try {
@@ -250,7 +255,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
 
     void runLogout();
-  }, [updateSession]);
+  }, [queryClient, updateSession]);
 
   const refreshProfile = useCallback(async () => {
     const base = sessionRef.current;
@@ -294,6 +299,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       const billing = await getBillingState();
 
+      queryClient.setQueryData(queryKeys.billingState, billing);
+
       if (sessionRef.current.user.id !== baseline.userId) {
         return true;
       }
@@ -307,7 +314,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       return fulfilled;
     },
-    [applyBillingSnapshot],
+    [applyBillingSnapshot, queryClient],
   );
 
   const value = useMemo<AuthContextValue>(

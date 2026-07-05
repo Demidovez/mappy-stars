@@ -1,3 +1,6 @@
+import { normalizeTextFontWeight } from "@/shared/lib/font-weight";
+import { resolveTextLetterSpacingPx, textLineHeightPx } from "@/shared/lib/text-typography";
+
 import { escapeAttribute, escapeText, getTextAnchor, stringifyConfigField } from "../svg-helpers";
 
 import type { RenderableElement } from "./types";
@@ -7,10 +10,38 @@ export function renderText(element: RenderableElement): string {
   const color = escapeAttribute(stringifyConfigField(element.config.color, "#e2e8f0"));
   const fontFamily = escapeAttribute(stringifyConfigField(element.config.fontFamily, "Inter"));
   const fontSize = Number(element.config.fontSize ?? 32);
+  const fontWeight = normalizeTextFontWeight(Number(element.config.fontWeight));
   const align = stringifyConfigField(element.config.align, "center");
+  const letterSpacing = resolveTextLetterSpacingPx(Number(element.config.letterSpacing));
+  const lineStep = textLineHeightPx(fontSize, Number(element.config.lineHeight));
   const lines = text.split("\n").slice(0, 4);
-  const { anchor, x } = getTextAnchor(element, align);
   const initialY = element.y + fontSize;
+  const letterSpacingAttr = letterSpacing !== 0 ? `\n      letter-spacing="${letterSpacing}"` : "";
+  const fontWeightAttr = fontWeight !== 400 ? `\n      font-weight="${fontWeight}"` : "";
+
+  if (align === "justify") {
+    const x = element.x;
+
+    return `
+    <text
+      x="${x}"
+      y="${initialY}"
+      fill="${color}"
+      font-size="${fontSize}"
+      font-family="${fontFamily}"
+      text-anchor="start"${letterSpacingAttr}${fontWeightAttr}
+    >
+      ${lines
+        .map(
+          (line, index) =>
+            `<tspan x="${x}" dy="${index === 0 ? 0 : lineStep}" textLength="${element.width}" lengthAdjust="spacingAndGlyphs">${escapeText(line)}</tspan>`,
+        )
+        .join("")}
+    </text>
+  `.trim();
+  }
+
+  const { anchor, x } = getTextAnchor(element, align);
 
   return `
     <text
@@ -19,10 +50,10 @@ export function renderText(element: RenderableElement): string {
       fill="${color}"
       font-size="${fontSize}"
       font-family="${fontFamily}"
-      text-anchor="${anchor}"
+      text-anchor="${anchor}"${letterSpacingAttr}${fontWeightAttr}
     >
       ${lines
-        .map((line, index) => `<tspan x="${x}" dy="${index === 0 ? 0 : fontSize * 1.2}">${escapeText(line)}</tspan>`)
+        .map((line, index) => `<tspan x="${x}" dy="${index === 0 ? 0 : lineStep}">${escapeText(line)}</tspan>`)
         .join("")}
     </text>
   `.trim();

@@ -1,15 +1,17 @@
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { type EditorAction, type EditorProject, type EditorState } from "@/entities/project";
-import { useProjectSave } from "@/widgets/editor/hooks/useProjectSave";
+import { type EditorAction, type EditorProject, editorReducer, type EditorState } from "@/entities/project";
+import { createDefaultProjectConfig } from "@/server/modules/editor/project-config";
+import { projectSaveQueueSizeForTests, useProjectSave } from "@/widgets/editor/hooks/useProjectSave";
 
 function makeProject(overrides: Partial<EditorProject> = {}): EditorProject {
   return {
     id: "p1",
     name: "Poster",
+    createdAt: "2026-07-04T10:00:00.000Z",
     updatedAt: "2026-07-04T10:00:00.000Z",
-    config: { elements: [] } as unknown as EditorProject["config"],
+    config: createDefaultProjectConfig(),
     ...overrides,
   };
 }
@@ -28,18 +30,21 @@ describe("useProjectSave — optimistic-concurrency base across save-loop retrie
   let dispatched: EditorAction[];
 
   /**
-   * Records actions like the real reducer dispatch, but only applies
-   * `syncProjectFromServer` (so the loop can terminate). `patchProjectMeta` is
-   * deliberately NOT applied to `stateRef`, mimicking React's deferred state
-   * flush: the loop's next iteration must not rely on it having landed.
+   * Mirrors EditorShell dispatchRaw: apply reducer to stateRef synchronously so
+   * executeSaveLoop sees isDirty=false immediately after syncProjectFromServer.
    */
   const dispatchRaw = (action: EditorAction) => {
     dispatched.push(action);
-
-    if (action.type === "syncProjectFromServer") {
-      stateRef.current = { ...stateRef.current, project: action.project, isDirty: false };
-    }
+    stateRef.current = editorReducer(stateRef.current, action);
   };
+
+  const hookParams = () => ({
+    projectId: stateRef.current.project.id,
+    save: vi.fn(),
+    sessionRef: { current: {} },
+    stateRef,
+    dispatchRaw,
+  });
 
   beforeEach(() => {
     dispatched = [];
@@ -67,7 +72,7 @@ describe("useProjectSave — optimistic-concurrency base across save-loop retrie
       return Promise.resolve({ ...project, updatedAt: "2026-07-04T10:00:02.000Z" });
     });
 
-    const { result } = renderHook(() => useProjectSave({ save, sessionRef: { current: {} }, stateRef, dispatchRaw }));
+    const { result } = renderHook(() => useProjectSave({ ...hookParams(), save }));
 
     await result.current.flushSaveHolderRef.current.fn(stateRef.current.project, true);
 
@@ -90,7 +95,7 @@ describe("useProjectSave — optimistic-concurrency base across save-loop retrie
       return Promise.resolve({ ...project, updatedAt: `rev-${save.mock.calls.length}` });
     });
 
-    const { result } = renderHook(() => useProjectSave({ save, sessionRef: { current: {} }, stateRef, dispatchRaw }));
+    const { result } = renderHook(() => useProjectSave({ ...hookParams(), save }));
 
     await result.current.flushSaveHolderRef.current.fn(stateRef.current.project, true);
 
@@ -102,12 +107,48 @@ describe("useProjectSave — optimistic-concurrency base across save-loop retrie
       return Promise.resolve({ ...project, updatedAt: "2026-07-04T11:00:00.000Z" });
     });
 
-    const { result } = renderHook(() => useProjectSave({ save, sessionRef: { current: {} }, stateRef, dispatchRaw }));
+    const { result } = renderHook(() => useProjectSave({ ...hookParams(), save }));
 
     await result.current.flushSaveHolderRef.current.fn(stateRef.current.project, true);
 
     expect(save).toHaveBeenCalledTimes(1);
     expect(save.mock.calls[0]?.[0]?.updatedAt).toBe("2026-07-04T10:00:00.000Z");
     expect(dispatched.some((action) => action.type === "patchProjectMeta")).toBe(false);
+    expect(stateRef.current.isDirty).toBe(false);
+  });
+
+  it("releases the per-project save queue after unmount", async () => {
+    const save = vi.fn((project: EditorProject) => Promise.resolve({ ...project }));
+    const { result, unmount } = renderHook(() => useProjectSave({ ...hookParams(), save }));
+
+    await result.current.flushSaveHolderRef.current.fn(stateRef.current.project, true);
+    expect(projectSaveQueueSizeForTests()).toBe(1);
+
+    unmount();
+    await Promise.resolve();
+
+    expect(projectSaveQueueSizeForTests()).toBe(0);
+  });
+
+  it("stops the save loop after unmount instead of continuing stale work", async () => {
+    let resolveSave!: (value: EditorProject) => void;
+
+    const save = vi.fn(
+      () =>
+        new Promise<EditorProject>((resolve) => {
+          resolveSave = resolve;
+        }),
+    );
+
+    const { result, unmount } = renderHook(() => useProjectSave({ ...hookParams(), save }));
+    const savePromise = result.current.flushSaveHolderRef.current.fn(stateRef.current.project, true);
+
+    await Promise.resolve();
+    unmount();
+    resolveSave({ ...stateRef.current.project, updatedAt: "2026-07-04T11:00:00.000Z" });
+    await savePromise;
+
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(stateRef.current.isDirty).toBe(true);
   });
 });

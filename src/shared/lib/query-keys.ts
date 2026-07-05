@@ -1,0 +1,8 @@
+export const queryKeys = {
+  billingState: ["billing", "me"] as const,
+  editorState: (projectId: string, scopeKey: string) => ["editor-state", projectId, scopeKey] as const,
+  exportJob: (jobId: string) => ["export-job", jobId] as const,
+  projects: (userId: string) => ["projects", userId] as const,
+  publicPricing: ["billing", "public-pricing"] as const,
+  userImages: ["user-images"] as const,
+};
