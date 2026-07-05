@@ -5,6 +5,7 @@ import { trackUmamiEvent } from "@/shared/lib/umami";
 import { CmBackedPosterPxInput, ColorInput, Input as ShadcnInput } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
+import { FontFamilyCombobox } from "../ui/FontFamilyCombobox";
 import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
 import { SelectField } from "../ui/SelectField";
 
@@ -38,7 +39,7 @@ export const DateFields = ({ element, onConfigChange }: DateFieldsProps) => {
   );
 
   const handleFontFamilyChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => onConfigChange(element.id, { fontFamily: event.target.value }),
+    (fontFamily: string) => onConfigChange(element.id, { fontFamily }),
     [onConfigChange, element.id],
   );
 
@@ -94,7 +95,7 @@ export const DateFields = ({ element, onConfigChange }: DateFieldsProps) => {
       </Field>
 
       <Field label="Font family">
-        <ShadcnInput onChange={handleFontFamilyChange} value={element.config.fontFamily} />
+        <FontFamilyCombobox onBlur={handleBlur} onChange={handleFontFamilyChange} value={element.config.fontFamily} />
       </Field>
 
       <Field label="Font size (cm)">

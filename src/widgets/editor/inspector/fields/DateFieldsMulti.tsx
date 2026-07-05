@@ -4,6 +4,7 @@ import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm"
 import { CmBackedPosterPxInput, ColorInput, Input as ShadcnInput } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
+import { FontFamilyCombobox } from "../ui/FontFamilyCombobox";
 import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
 import { SelectFieldMixed } from "../ui/SelectFieldMixed";
 import { pickUniform } from "../utils/pick-uniform";
@@ -40,11 +41,7 @@ export const DateFieldsMulti = ({ elements, onConfigChange }: DateFieldsMultiPro
 
   const handleFormatChange = useCallback((value: string) => patchAll({ format: value }), [patchAll]);
   const handleColorChange = useCallback((next: string) => patchAll({ color: next }), [patchAll]);
-
-  const handleFontFamilyChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => patchAll({ fontFamily: event.target.value }),
-    [patchAll],
-  );
+  const handleFontFamilyChange = useCallback((fontFamily: string) => patchAll({ fontFamily }), [patchAll]);
 
   const handleFontSizePxChange = useCallback(
     (nextPx: number) => patchAll({ fontSize: Math.max(1, nextPx) }),
@@ -104,10 +101,10 @@ export const DateFieldsMulti = ({ elements, onConfigChange }: DateFieldsMultiPro
       </Field>
 
       <Field label="Font family">
-        <ShadcnInput
+        <FontFamilyCombobox
+          mixedPlaceholder={fontU === null ? "Various" : undefined}
           onChange={handleFontFamilyChange}
-          placeholder={fontU === null ? "Various" : undefined}
-          value={fontU ?? ""}
+          value={fontU}
         />
       </Field>
 

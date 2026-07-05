@@ -3,9 +3,10 @@ import { useCallback } from "react";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
 import { resolveTextLetterSpacingPx } from "@/shared/lib/text-typography";
 import { trackUmamiEvent } from "@/shared/lib/umami";
-import { CmBackedPosterPxInput, ColorInput, LineHeightPercentInput, Input as ShadcnInput, Textarea } from "@/shared/ui";
+import { CmBackedPosterPxInput, ColorInput, LineHeightPercentInput, Textarea } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
+import { FontFamilyCombobox } from "../ui/FontFamilyCombobox";
 import { FontWeightSelect } from "../ui/FontWeightSelect";
 import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
 import { TextAlignField } from "../ui/TextAlignField";
@@ -35,7 +36,7 @@ export const TextFields = ({ element, onConfigChange }: TextFieldsProps) => {
   );
 
   const handleFontFamilyChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => onConfigChange(element.id, { fontFamily: event.target.value }),
+    (fontFamily: string) => onConfigChange(element.id, { fontFamily }),
     [onConfigChange, element.id],
   );
 
@@ -100,7 +101,7 @@ export const TextFields = ({ element, onConfigChange }: TextFieldsProps) => {
       </Field>
 
       <Field label="Font family">
-        <ShadcnInput onChange={handleFontFamilyChange} value={element.config.fontFamily} />
+        <FontFamilyCombobox onBlur={handleBlur} onChange={handleFontFamilyChange} value={element.config.fontFamily} />
       </Field>
 
       <div className="grid grid-cols-2 gap-4">

@@ -2,9 +2,10 @@ import { useCallback } from "react";
 
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
 import { resolveTextLetterSpacingPx, resolveTextLineHeight } from "@/shared/lib/text-typography";
-import { CmBackedPosterPxInput, ColorInput, LineHeightPercentInput, Input as ShadcnInput, Textarea } from "@/shared/ui";
+import { CmBackedPosterPxInput, ColorInput, LineHeightPercentInput, Textarea } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
+import { FontFamilyCombobox } from "../ui/FontFamilyCombobox";
 import { FontWeightSelect } from "../ui/FontWeightSelect";
 import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
 import { TextAlignField } from "../ui/TextAlignField";
@@ -43,12 +44,7 @@ export const TextFieldsMulti = ({ elements, onConfigChange }: TextFieldsMultiPro
   );
 
   const handleColorChange = useCallback((next: string) => patchAll({ color: next }), [patchAll]);
-
-  const handleFontFamilyChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => patchAll({ fontFamily: event.target.value }),
-    [patchAll],
-  );
-
+  const handleFontFamilyChange = useCallback((fontFamily: string) => patchAll({ fontFamily }), [patchAll]);
   const handleFontWeightChange = useCallback((fontWeight: number) => patchAll({ fontWeight }), [patchAll]);
 
   const handleFontSizePxChange = useCallback(
@@ -110,10 +106,10 @@ export const TextFieldsMulti = ({ elements, onConfigChange }: TextFieldsMultiPro
       </Field>
 
       <Field label="Font family">
-        <ShadcnInput
+        <FontFamilyCombobox
+          mixedPlaceholder={fontU === null ? "Various" : undefined}
           onChange={handleFontFamilyChange}
-          placeholder={fontU === null ? "Various" : undefined}
-          value={fontU ?? ""}
+          value={fontU}
         />
       </Field>
 
