@@ -52,5 +52,5 @@ then get your personal chat id (e.g. via [@userinfobot](https://t.me/userinfobot
 #### Email (Resend)
 
 Reads `RESEND_API_KEY` + `RESEND_FROM`. Sends plain text to `CONTACT_EMAIL_TO`
-(defaults to `info@shoomit.com`). `RESEND_FROM` must be an address on a domain verified
-in Resend, e.g. `ShoomIt <noreply@shoomit.com>`.
+(defaults to `info@mappystars.com`). `RESEND_FROM` must be an address on a domain verified
+in Resend, e.g. `Mappy Stars <noreply@mappystars.com>`.

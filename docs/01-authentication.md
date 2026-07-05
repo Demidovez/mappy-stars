@@ -113,7 +113,7 @@ On `appwrite.shoomit.com` for project **mappy-stars**:
 1. **Auth → Settings → Auth methods** — enable **Email OTP**; disable **Email/Password** after deploy.
 2. **Auth → Settings → OAuth2 Providers → Google** — enable, paste Google Cloud Client ID and Client Secret.
 3. Copy the **Redirect URI** from the Google provider modal into Google Cloud Console → OAuth client → Authorized redirect URIs.
-4. **Auth → Platforms → Web** — add `https://mappy-stars.shoomit.com` and `http://localhost:4000`.
+4. **Auth → Platforms → Web** — add `https://mappystars.com` and `http://localhost:4000`.
 5. **Auth → Security → Session Length** — at least **14 days**.
 6. Ensure server API key (`APPWRITE_API_KEY`) has `sessions.write`.
 7. **Server `.env` (self-hosted Appwrite on VPS)** — set `_APP_SMTP_*` and `_APP_SYSTEM_EMAIL_ADDRESS`.
@@ -125,7 +125,7 @@ On `appwrite.shoomit.com` for project **mappy-stars**:
 
 1. **OAuth consent screen** — External, scopes: `openid`, `email`, `profile`.
 2. **Credentials → OAuth client ID → Web application**:
-   - Authorized JavaScript origins: `https://mappy-stars.shoomit.com`, `http://localhost:4000`
+   - Authorized JavaScript origins: `https://mappystars.com`, `http://localhost:4000`
    - Authorized redirect URIs: value from Appwrite Console (step 3 above)
 
 ## Existing password accounts

@@ -56,6 +56,6 @@ export function buildLlmsTxt(): string {
       "- /api/* — application API",
     ]),
     section("FAQ", faqLines.slice(0, -1)),
-    section("Contact", [`- Email: info@shoomit.com`, `- Website: ${siteUrl}`]),
+    section("Contact", [`- Email: info@mappystars.com`, `- Website: ${siteUrl}`]),
   ].join("\n");
 }

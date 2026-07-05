@@ -65,7 +65,7 @@ Brand-themed CSS lives at [`public/freemius-checkout.css`](../public/freemius-ch
 Freemius Dashboard → **Plans** → **Customization** → **Custom Checkout CSS file**:
 
 ```
-https://mappy-stars.shoomit.com/freemius-checkout.css
+https://mappystars.com/freemius-checkout.css
 ```
 
 Uses Mappy Stars cream/teal palette and Golos Text. No app rebuild required after CSS-only edits — redeploy (or sync `public/`) so the URL serves the new file; Freemius loads it on the next checkout open.

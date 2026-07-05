@@ -6,7 +6,7 @@ import type { DeliveryResult } from "./delivery";
 const RESEND_API = "https://api.resend.com/emails";
 
 function contactEmailRecipient(): string {
-  return getEnv("CONTACT_EMAIL_TO")?.trim() || "info@shoomit.com";
+  return getEnv("CONTACT_EMAIL_TO")?.trim() || "info@mappystars.com";
 }
 
 /** Email delivery via Resend's HTTP API — redundant channel alongside Telegram. */
