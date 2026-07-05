@@ -7,7 +7,7 @@ import { OG_IMAGE_SIZE } from "@/shared/lib/og/og-image-constants";
 import type { Metadata } from "next";
 
 export const SITE_NAME = "Mappy Stars";
-export const DEFAULT_SITE_URL = "https://mappy-stars.shoomit.com";
+export const DEFAULT_SITE_URL = "https://mappystars.com";
 
 const METADATA_KEYWORDS = [
   "star map",

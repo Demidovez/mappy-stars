@@ -94,15 +94,15 @@ export const ContactSection = () => {
                   className="block shrink-0 transition-opacity hover:opacity-80"
                   data-umami-event="external_link_click"
                   data-umami-event-type="email"
-                  href={`mailto:${"info@shoomit.com"}`}
+                  href={`mailto:${"info@mappystars.com"}`}
                 >
                   <Mail aria-hidden className="h-[25px] w-[25px] text-[#00373e]" strokeWidth={2} />
                 </a>
                 <span>
                   <span className="font-bold">Email</span>
                   {": "}
-                  <a className="hover:underline" href={`mailto:${"info@shoomit.com"}`}>
-                    info@shoomit.com
+                  <a className="hover:underline" href={`mailto:${"info@mappystars.com"}`}>
+                    info@mappystars.com
                   </a>
                 </span>
               </p>

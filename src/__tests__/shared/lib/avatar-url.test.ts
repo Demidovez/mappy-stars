@@ -23,10 +23,7 @@ describe("avatar-url", () => {
 
   it("does not overwrite custom avatar URLs", () => {
     expect(
-      resolveAvatarUrlFromGoogle(
-        "https://cdn.mappy-stars.shoomit.com/avatar.png",
-        "https://lh3.googleusercontent.com/a/new",
-      ),
+      resolveAvatarUrlFromGoogle("https://cdn.mappystars.com/avatar.png", "https://lh3.googleusercontent.com/a/new"),
     ).toBeUndefined();
   });
 });

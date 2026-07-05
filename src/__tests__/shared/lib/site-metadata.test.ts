@@ -37,7 +37,7 @@ describe("buildSocialMetadata", () => {
     });
 
     expect(metadata.alternates).toEqual({
-      canonical: "https://mappy-stars.shoomit.com/",
+      canonical: "https://mappystars.com/",
     });
   });
 
@@ -46,14 +46,14 @@ describe("buildSocialMetadata", () => {
 
     expect(metadata.openGraph?.images).toEqual([
       {
-        url: "https://mappy-stars.shoomit.com/opengraph-image/default",
+        url: "https://mappystars.com/opengraph-image/default",
         width: 1200,
         height: 630,
         alt: "Illustration of a smiling person under a star map, remembering a happy moment with a loved one",
         type: "image/png",
       },
     ]);
-    expect(metadata.twitter?.images).toEqual(["https://mappy-stars.shoomit.com/opengraph-image/default"]);
+    expect(metadata.twitter?.images).toEqual(["https://mappystars.com/opengraph-image/default"]);
   });
 });
 
