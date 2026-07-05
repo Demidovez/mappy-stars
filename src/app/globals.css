@@ -21,6 +21,8 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@custom-variant workspace-dark (&:is(.dark [data-workspace-layout] *));
+
 @theme inline {
   --font-heading: "Rum Raisin", var(--font-sans);
 
