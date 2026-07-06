@@ -42,6 +42,13 @@ describe("buildContentSecurityPolicy", () => {
     );
   });
 
+  it("allow-lists Google Fonts (stylesheet + webfont files) for the editor font picker", () => {
+    const csp = parseCsp(buildContentSecurityPolicy({ isProd: true, umamiOrigin: UMAMI }));
+
+    expect(csp["style-src"]).toContain("https://fonts.googleapis.com");
+    expect(csp["font-src"]).toContain("https://fonts.gstatic.com");
+  });
+
   it("does not allow eval, websockets, or http in production, and upgrades insecure requests", () => {
     const policy = buildContentSecurityPolicy({ isProd: true, umamiOrigin: UMAMI });
     const csp = parseCsp(policy);

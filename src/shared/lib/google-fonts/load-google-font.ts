@@ -1,4 +1,4 @@
-import { buildGoogleFontPreviewCssUrl, buildGoogleFontRenderCssUrl } from "./build-css-url";
+import { buildGoogleFontPreviewStylesheetHref, buildGoogleFontRenderStylesheetHref } from "./build-css-url";
 import { googleFontLinkId } from "./encode-family";
 
 const injectedLinkIds = new Set<string>();
@@ -34,7 +34,7 @@ export function loadGoogleFontPreview(family: string): void {
     return;
   }
 
-  ensureGoogleFontStylesheet(googleFontLinkId(trimmed, "preview"), buildGoogleFontPreviewCssUrl(trimmed));
+  ensureGoogleFontStylesheet(googleFontLinkId(trimmed, "preview"), buildGoogleFontPreviewStylesheetHref(trimmed));
 }
 
 export function loadGoogleFontForRender(family: string, fontWeight?: number): void {
@@ -46,7 +46,7 @@ export function loadGoogleFontForRender(family: string, fontWeight?: number): vo
 
   ensureGoogleFontStylesheet(
     googleFontLinkId(trimmed, "render", fontWeight),
-    buildGoogleFontRenderCssUrl(trimmed, fontWeight),
+    buildGoogleFontRenderStylesheetHref(trimmed, fontWeight),
   );
 }
 

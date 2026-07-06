@@ -14,6 +14,10 @@
 const FREEMIUS_ORIGIN = "https://*.freemius.com";
 /** Google OAuth profile photos (UserAvatar after sign-in). */
 const GOOGLE_AVATAR_ORIGIN = "https://*.googleusercontent.com";
+/** Google Fonts CSS (editor font picker + canvas text). */
+const GOOGLE_FONTS_CSS_ORIGIN = "https://fonts.googleapis.com";
+/** Google Fonts webfont files referenced by the CSS above. */
+const GOOGLE_FONTS_FILES_ORIGIN = "https://fonts.gstatic.com";
 
 export interface SecurityHeader {
   key: string;
@@ -38,9 +42,9 @@ export function buildContentSecurityPolicy(options: { isProd: boolean; umamiOrig
     "frame-ancestors": ["'none'"],
     "form-action": ["'self'"],
     "script-src": scriptSrc,
-    "style-src": ["'self'", "'unsafe-inline'"],
+    "style-src": ["'self'", "'unsafe-inline'", GOOGLE_FONTS_CSS_ORIGIN],
     "img-src": ["'self'", "data:", "blob:", GOOGLE_AVATAR_ORIGIN],
-    "font-src": ["'self'", "data:"],
+    "font-src": ["'self'", "data:", GOOGLE_FONTS_FILES_ORIGIN],
     "connect-src": connectSrc,
     "frame-src": [FREEMIUS_ORIGIN],
     "worker-src": ["'self'", "blob:"],
