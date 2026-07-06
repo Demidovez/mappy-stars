@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 
+import { snapGoogleFontWeight } from "@/shared/lib/google-fonts/font-weights";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
 import { resolveTextLetterSpacingPx, resolveTextLineHeight } from "@/shared/lib/text-typography";
 import { CmBackedPosterPxInput, ColorInput, LineHeightPercentInput, Textarea } from "@/shared/ui";
@@ -44,7 +45,24 @@ export const TextFieldsMulti = ({ elements, onConfigChange }: TextFieldsMultiPro
   );
 
   const handleColorChange = useCallback((next: string) => patchAll({ color: next }), [patchAll]);
-  const handleFontFamilyChange = useCallback((fontFamily: string) => patchAll({ fontFamily }), [patchAll]);
+
+  const handleFontFamilyChange = useCallback(
+    (fontFamily: string) => {
+      const referenceWeight = fontWeightU ?? elements[0]?.config.fontWeight;
+
+      patchAll({
+        fontFamily,
+        fontWeight: snapGoogleFontWeight(fontFamily, referenceWeight),
+      });
+    },
+    [elements, fontWeightU, patchAll],
+  );
+
+  const resolveRenderWeight = useCallback(
+    (family: string) => snapGoogleFontWeight(family, fontWeightU ?? elements[0]?.config.fontWeight),
+    [elements, fontWeightU],
+  );
+
   const handleFontWeightChange = useCallback((fontWeight: number) => patchAll({ fontWeight }), [patchAll]);
 
   const handleFontSizePxChange = useCallback(
@@ -109,6 +127,7 @@ export const TextFieldsMulti = ({ elements, onConfigChange }: TextFieldsMultiPro
         <FontFamilyCombobox
           mixedPlaceholder={fontU === null ? "Various" : undefined}
           onChange={handleFontFamilyChange}
+          resolveRenderWeight={resolveRenderWeight}
           value={fontU}
         />
       </Field>
@@ -116,6 +135,8 @@ export const TextFieldsMulti = ({ elements, onConfigChange }: TextFieldsMultiPro
       <div className="grid grid-cols-2 gap-4">
         <Field label="Font weight">
           <FontWeightSelect
+            fontFamilies={fontU === null ? elements.map((element) => element.config.fontFamily) : undefined}
+            fontFamily={fontU}
             mixedPlaceholder={fontWeightU === null ? "Various" : undefined}
             onChange={handleFontWeightChange}
             value={fontWeightU}

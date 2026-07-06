@@ -1,10 +1,12 @@
 import { useCallback } from "react";
 
+import { snapGoogleFontWeight } from "@/shared/lib/google-fonts/font-weights";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
 import { CmBackedPosterPxInput, ColorInput, Input as ShadcnInput } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
 import { FontFamilyCombobox } from "../ui/FontFamilyCombobox";
+import { FontWeightSelect } from "../ui/FontWeightSelect";
 import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
 import { SelectFieldMixed } from "../ui/SelectFieldMixed";
 import { pickUniform } from "../utils/pick-uniform";
@@ -41,7 +43,23 @@ export const DateFieldsMulti = ({ elements, onConfigChange }: DateFieldsMultiPro
 
   const handleFormatChange = useCallback((value: string) => patchAll({ format: value }), [patchAll]);
   const handleColorChange = useCallback((next: string) => patchAll({ color: next }), [patchAll]);
-  const handleFontFamilyChange = useCallback((fontFamily: string) => patchAll({ fontFamily }), [patchAll]);
+
+  const handleFontFamilyChange = useCallback(
+    (fontFamily: string) => {
+      const referenceWeight = weightU ?? elements[0]?.config.fontWeight;
+
+      patchAll({
+        fontFamily,
+        fontWeight: snapGoogleFontWeight(fontFamily, referenceWeight),
+      });
+    },
+    [elements, patchAll, weightU],
+  );
+
+  const resolveRenderWeight = useCallback(
+    (family: string) => snapGoogleFontWeight(family, weightU ?? elements[0]?.config.fontWeight),
+    [elements, weightU],
+  );
 
   const handleFontSizePxChange = useCallback(
     (nextPx: number) => patchAll({ fontSize: Math.max(1, nextPx) }),
@@ -63,10 +81,7 @@ export const DateFieldsMulti = ({ elements, onConfigChange }: DateFieldsMultiPro
     [patchAll, sizeU],
   );
 
-  const handleFontWeightChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => patchAll({ fontWeight: Number(event.target.value) }),
-    [patchAll],
-  );
+  const handleFontWeightChange = useCallback((fontWeight: number) => patchAll({ fontWeight }), [patchAll]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -104,6 +119,7 @@ export const DateFieldsMulti = ({ elements, onConfigChange }: DateFieldsMultiPro
         <FontFamilyCombobox
           mixedPlaceholder={fontU === null ? "Various" : undefined}
           onChange={handleFontFamilyChange}
+          resolveRenderWeight={resolveRenderWeight}
           value={fontU}
         />
       </Field>
@@ -119,11 +135,12 @@ export const DateFieldsMulti = ({ elements, onConfigChange }: DateFieldsMultiPro
       </Field>
 
       <Field label="Font weight">
-        <ShadcnInput
+        <FontWeightSelect
+          fontFamilies={fontU === null ? elements.map((element) => element.config.fontFamily) : undefined}
+          fontFamily={fontU}
+          mixedPlaceholder={weightU === null ? "Various" : undefined}
           onChange={handleFontWeightChange}
-          placeholder={weightU === null ? "Various" : undefined}
-          type="number"
-          value={weightU ?? ""}
+          value={weightU}
         />
       </Field>
     </div>

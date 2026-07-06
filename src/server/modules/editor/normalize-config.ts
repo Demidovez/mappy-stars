@@ -4,6 +4,7 @@ import { mergeStarMapThemeDefaults } from "@/server/modules/map-theme/merge-defa
 import { coerceDividerCustomShape } from "@/shared/lib/divider-shapes/custom-shape";
 import { coerceDividerPattern, coerceDividerType } from "@/shared/lib/divider-type";
 import { normalizeTextFontWeight } from "@/shared/lib/font-weight";
+import { snapGoogleFontWeight } from "@/shared/lib/google-fonts/font-weights";
 import { coerceStarMapShape, STAR_MAP_DEFAULTS } from "@/shared/lib/star-map-config";
 
 import { dividerStrokeColorForCanvas, starMapContrastColorsFromPosterBackground } from "./contrast-colors";
@@ -71,13 +72,16 @@ function normalizeStarMapConfigFields(
 }
 
 function normalizeDateConfigFields(config: Record<string, unknown>): Record<string, unknown> {
+  const fontFamily = strOr(config.fontFamily, "Georgia");
+  const fontWeight = snapGoogleFontWeight(fontFamily, clamp(numOr(config.fontWeight, 600), 300, 900));
+
   return {
     date: normalizeDate(config.date),
     format: strOr(config.format, "long"),
     color: normalizeColor(config.color, "#f8fafc"),
-    fontFamily: strOr(config.fontFamily, "Georgia"),
+    fontFamily,
     fontSize: clamp(numOr(config.fontSize, 34), 12, 400),
-    fontWeight: clamp(numOr(config.fontWeight, 600), 300, 900),
+    fontWeight,
   };
 }
 
@@ -146,13 +150,15 @@ function normalizeCoordinatesConfigFields(config: Record<string, unknown>): Reco
 function normalizeTextConfigFields(config: Record<string, unknown>): Record<string, unknown> {
   const letterSpacing = numOr(config.letterSpacing, 0);
   const lineHeight = numOr(config.lineHeight, 1.2);
+  const fontFamily = strOr(config.fontFamily, "Inter");
+  const fontWeight = snapGoogleFontWeight(fontFamily, normalizeTextFontWeight(numOr(config.fontWeight, 400)));
 
   return {
     text: strOr(config.text, "A day written in the stars"),
     color: normalizeColor(config.color, "#e2e8f0"),
-    fontFamily: strOr(config.fontFamily, "Inter"),
+    fontFamily,
     fontSize: clamp(numOr(config.fontSize, 32), 12, 400),
-    fontWeight: normalizeTextFontWeight(numOr(config.fontWeight, 400)),
+    fontWeight,
     align: config.align === "left" || config.align === "right" || config.align === "justify" ? config.align : "center",
     letterSpacing: Number.isFinite(letterSpacing) ? clamp(letterSpacing, -200, 400) : 0,
     lineHeight: Number.isFinite(lineHeight) && lineHeight > 0 ? clamp(lineHeight, 0.5, 5) : 1.2,

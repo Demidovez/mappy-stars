@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 
+import { snapGoogleFontWeight } from "@/shared/lib/google-fonts/font-weights";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
 import { resolveTextLetterSpacingPx } from "@/shared/lib/text-typography";
 import { trackUmamiEvent } from "@/shared/lib/umami";
@@ -36,8 +37,17 @@ export const TextFields = ({ element, onConfigChange }: TextFieldsProps) => {
   );
 
   const handleFontFamilyChange = useCallback(
-    (fontFamily: string) => onConfigChange(element.id, { fontFamily }),
-    [onConfigChange, element.id],
+    (fontFamily: string) =>
+      onConfigChange(element.id, {
+        fontFamily,
+        fontWeight: snapGoogleFontWeight(fontFamily, element.config.fontWeight),
+      }),
+    [onConfigChange, element.config.fontWeight, element.id],
+  );
+
+  const resolveRenderWeight = useCallback(
+    (family: string) => snapGoogleFontWeight(family, element.config.fontWeight),
+    [element.config.fontWeight],
   );
 
   const handleFontWeightChange = useCallback(
@@ -101,12 +111,21 @@ export const TextFields = ({ element, onConfigChange }: TextFieldsProps) => {
       </Field>
 
       <Field label="Font family">
-        <FontFamilyCombobox onBlur={handleBlur} onChange={handleFontFamilyChange} value={element.config.fontFamily} />
+        <FontFamilyCombobox
+          onBlur={handleBlur}
+          onChange={handleFontFamilyChange}
+          resolveRenderWeight={resolveRenderWeight}
+          value={element.config.fontFamily}
+        />
       </Field>
 
       <div className="grid grid-cols-2 gap-4">
         <Field label="Font weight">
-          <FontWeightSelect onChange={handleFontWeightChange} value={element.config.fontWeight} />
+          <FontWeightSelect
+            fontFamily={element.config.fontFamily}
+            onChange={handleFontWeightChange}
+            value={element.config.fontWeight}
+          />
         </Field>
 
         <Field label="Font size (cm)">

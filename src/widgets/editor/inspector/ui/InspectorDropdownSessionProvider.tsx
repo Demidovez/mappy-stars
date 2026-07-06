@@ -65,6 +65,7 @@ export const InspectorDropdownSessionProvider = ({ children }: InspectorDropdown
 export function useInspectorDropdownSession(overlayId: InspectorDropdownId) {
   const context = useContext(InspectorDropdownSessionContext);
   const open = context?.openId === overlayId;
+  const openId = context?.openId ?? null;
 
   const onOpenChange = useCallback(
     (nextOpen: boolean) => {
@@ -77,5 +78,5 @@ export function useInspectorDropdownSession(overlayId: InspectorDropdownId) {
     [context, overlayId],
   );
 
-  return { onOpenChange, open };
+  return { onOpenChange, open, openId };
 }

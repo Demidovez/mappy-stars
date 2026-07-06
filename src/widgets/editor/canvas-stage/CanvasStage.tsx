@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 
+import { useProjectGoogleFonts } from "@/shared/lib/google-fonts/use-google-font-loader";
 import { cn } from "@/shared/lib/utils";
 
 import { AlignmentGuidesOverlay } from "./AlignmentGuidesOverlay";
@@ -74,6 +75,8 @@ export const CanvasStage = (props: CanvasStageProps) => {
     zoomPercentForHud,
     zoomSliderOpen,
   } = useCanvasStageController(props);
+
+  useProjectGoogleFonts(project);
 
   const effectiveScale = useMemo(
     () => computeEffectiveScale(zoom, computeDisplayScale(project.config.width, project.config.height)),

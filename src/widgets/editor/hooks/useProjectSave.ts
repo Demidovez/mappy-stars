@@ -80,6 +80,10 @@ export function useProjectSave({ projectId, stateRef, sessionRef, dispatchRaw, s
   const saveErrorToastSeqRef = useRef(0);
   /** Stale save loops from a prior mount stop after the next await (Fast Refresh). */
   const saveLoopMountedRef = useRef(true);
+  /** Nested flushSave calls (queued per project) keep this > 0 until all finish. */
+  const saveInFlightCountRef = useRef(0);
+  /** True while any flushSave / executeSaveLoop work is queued or in flight. */
+  const saveInFlightRef = useRef(false);
   /** After debounced circle star-map size edits, refresh SVG on server once editor state is persisted. */
   const pendingStarMapRasterRefreshRef = useRef(false);
 
@@ -194,6 +198,9 @@ export function useProjectSave({ projectId, stateRef, sessionRef, dispatchRaw, s
   );
 
   const flushSave = async (project: EditorProject, silent: boolean) => {
+    saveInFlightCountRef.current += 1;
+    saveInFlightRef.current = true;
+
     try {
       return await enqueueProjectSaveTask(project.id, () => executeSaveLoop(project, silent));
     } catch (saveError) {
@@ -260,6 +267,9 @@ export function useProjectSave({ projectId, stateRef, sessionRef, dispatchRaw, s
         },
       });
       throw saveError;
+    } finally {
+      saveInFlightCountRef.current -= 1;
+      saveInFlightRef.current = saveInFlightCountRef.current > 0;
     }
   };
 
@@ -277,5 +287,5 @@ export function useProjectSave({ projectId, stateRef, sessionRef, dispatchRaw, s
     flushSaveHolderRef.current.fn = flushSave;
   });
 
-  return { flushSaveHolderRef, pendingStarMapRasterRefreshRef };
+  return { flushSaveHolderRef, pendingStarMapRasterRefreshRef, saveInFlightRef };
 }

@@ -2,9 +2,13 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { buildGoogleFontPreviewStylesheetHref } from "@/shared/lib/google-fonts/build-css-url";
+import {
+  buildGoogleFontPreviewStylesheetHref,
+  buildGoogleFontRenderStylesheetHref,
+} from "@/shared/lib/google-fonts/build-css-url";
 import { googleFontLinkId } from "@/shared/lib/google-fonts/encode-family";
 import {
+  loadGoogleFontForRender,
   loadGoogleFontPreview,
   loadGoogleFontPreviewBatch,
   resetGoogleFontStylesheetsForTests,
@@ -56,5 +60,15 @@ describe("load-google-font", () => {
     loadGoogleFontPreviewBatch(families);
 
     expect(document.head.querySelectorAll("link[id^='google-font-preview-batch-']")).toHaveLength(2);
+  });
+
+  it("injects a weight-specific render stylesheet link", () => {
+    loadGoogleFontForRender("Inter", 600);
+
+    const links = document.head.querySelectorAll("link#google-font-render-inter-600");
+
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute("href", buildGoogleFontRenderStylesheetHref("Inter", 600));
+    expect(googleFontLinkId("Inter", "render", 600)).toBe("google-font-render-inter-600");
   });
 });

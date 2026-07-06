@@ -27,6 +27,8 @@ const EditorDesktopLayoutView = ({
   onClearSelection,
   onColorPickerDismiss,
   onColorPickerOpen,
+  onFontFamilyDismiss,
+  onFontFamilyOpen,
   onConfigChange,
   onDuplicateLayer,
   onDuplicateProject,
@@ -101,6 +103,8 @@ const EditorDesktopLayoutView = ({
           onElementChange={onElementChange}
           onExportPdf={onExportPdf}
           onExportPng={onExportPng}
+          onFontFamilyDismiss={onFontFamilyDismiss}
+          onFontFamilyOpen={onFontFamilyOpen}
           onMapRingFrameEditorChange={onMapRingFrameEditorChange}
           onOpenLayerRename={onOpenLayerRename}
           onPosterCanvasSizeChange={onPosterCanvasSizeChange}

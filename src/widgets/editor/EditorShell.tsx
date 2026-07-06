@@ -1,5 +1,5 @@
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import {
   createInitialEditorState,
@@ -98,20 +98,19 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     setProjectsPlusUpgradeOpen(true);
   }, []);
 
-  const [state, dispatchReducer] = useReducer(editorReducer, createInitialEditorState(initialProject));
+  const [state, setState] = useState(() => createInitialEditorState(initialProject));
   const stateRef = useRef(state);
   const loadedProjectIdRef = useRef(initialProject.id);
 
+  // Apply the reducer once against stateRef and commit the computed snapshot to React.
+  // Re-dispatching the action through useReducer would re-apply it to a stale React tree
+  // after async saves (autosave / flushSave), which can resurrect isDirty and loop PUTs.
   const dispatchRaw = useCallback((action: EditorAction) => {
     const next = editorReducer(stateRef.current, action);
 
     stateRef.current = next;
-    dispatchReducer(action);
+    setState(next);
   }, []);
-
-  useLayoutEffect(() => {
-    stateRef.current = state;
-  }, [state]);
 
   // Warn before closing the tab with unsaved edits (H16 tail).
   useBeforeUnloadWarning(state.isDirty);
@@ -129,7 +128,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
   const { dispatchWithHistory, undo, redo, canUndo, canRedo } = history;
   const { mapRingFrameEditor, setMapRingFrameEditor } = useMapRingFrameEditor(state);
 
-  const { flushSaveHolderRef, pendingStarMapRasterRefreshRef } = useProjectSave({
+  const { flushSaveHolderRef, pendingStarMapRasterRefreshRef, saveInFlightRef } = useProjectSave({
     projectId: initialProject.id,
     stateRef,
     sessionRef,
@@ -137,7 +136,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     save,
   });
 
-  const autosave = useEditorAutosave({ state, stateRef, flushSaveHolderRef });
+  const autosave = useEditorAutosave({ state, stateRef, flushSaveHolderRef, saveInFlightRef });
 
   const rasterRefresh = useStarMapRasterRefresh({
     state,
@@ -241,6 +240,8 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
       onClearSelection: selection.handleClearSelection,
       onColorPickerDismiss: autosave.handleInspectorColorPickerDismiss,
       onColorPickerOpen: autosave.handleInspectorColorPickerOpen,
+      onFontFamilyDismiss: autosave.handleInspectorFontFamilyDismiss,
+      onFontFamilyOpen: autosave.handleInspectorFontFamilyOpen,
       onConfigChange: commands.handleConfigChange,
       onDuplicateLayer: commands.handleDuplicateLayer,
       onDuplicateProject: projectActions.handleDuplicateProject,

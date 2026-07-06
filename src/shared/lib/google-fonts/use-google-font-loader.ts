@@ -2,11 +2,24 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { cssFontFamilyValue } from "./css-font-family";
+import { type EditorProject } from "@/entities/project";
+
+import { buildGoogleFontDocumentSpec } from "./css-font-family";
+import { ensureGoogleFontRenderReady, GOOGLE_FONT_RENDER_SIZE_PX } from "./ensure-google-font-render-ready";
 import { loadGoogleFontForRender, loadGoogleFontPreview, loadGoogleFontPreviewBatch } from "./load-google-font";
+import { collectGoogleFontRenderRequests } from "./project-google-font-requests";
+import { useStableGoogleFontRender } from "./use-stable-google-font-render";
+
+export type { StableGoogleFontRender } from "./ensure-google-font-render-ready";
+export { useStableGoogleFontRender } from "./use-stable-google-font-render";
 
 const PREVIEW_FONT_SIZE_PX = 16;
 const PREVIEW_LOAD_TIMEOUT_MS = 5_000;
+const RENDER_FONT_SIZE_PX = GOOGLE_FONT_RENDER_SIZE_PX;
+
+function buildGoogleFontRenderTargetKey(family: string, fontWeight: number): string {
+  return `${family}\0${fontWeight}`;
+}
 
 function waitForGoogleFontPreview(fontSpec: string, timeoutMs: number): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -66,7 +79,7 @@ export function useGoogleFontPreviewReady(family: string): boolean {
   const trimmed = family.trim();
 
   const fontSpec = useMemo(
-    () => (trimmed ? `${PREVIEW_FONT_SIZE_PX}px ${cssFontFamilyValue(trimmed)}` : null),
+    () => (trimmed ? buildGoogleFontDocumentSpec(trimmed, PREVIEW_FONT_SIZE_PX) : null),
     [trimmed],
   );
 
@@ -102,12 +115,59 @@ export function useGoogleFontPreviewReady(family: string): boolean {
   return cachedReady || loadedFamily === trimmed || failedFamily === trimmed;
 }
 
-export function useGoogleFontForRender(family: null | string | undefined, fontWeight?: number): void {
+export function useGoogleFontRenderReady(family: null | string | undefined, fontWeight?: number): boolean {
+  const trimmed = family?.trim() ?? "";
+  const resolvedWeight = fontWeight ?? 400;
+
+  const fontSpec = useMemo(
+    () => (trimmed ? buildGoogleFontDocumentSpec(trimmed, RENDER_FONT_SIZE_PX, resolvedWeight) : null),
+    [resolvedWeight, trimmed],
+  );
+
+  const readyKey = buildGoogleFontRenderTargetKey(trimmed, resolvedWeight);
+  const cachedReady = fontSpec !== null && typeof document !== "undefined" && document.fonts.check(fontSpec);
+  const [loadedKey, setLoadedKey] = useState<null | string>(null);
+
   useEffect(() => {
-    if (!family) {
+    if (!trimmed) {
       return;
     }
 
-    loadGoogleFontForRender(family, fontWeight);
-  }, [family, fontWeight]);
+    let cancelled = false;
+
+    const loadRenderFont = async () => {
+      await ensureGoogleFontRenderReady(trimmed, resolvedWeight);
+
+      if (!cancelled) {
+        setLoadedKey(readyKey);
+      }
+    };
+
+    void loadRenderFont();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [fontSpec, readyKey, resolvedWeight, trimmed]);
+
+  return cachedReady || loadedKey === readyKey;
+}
+
+/** @deprecated Use {@link useStableGoogleFontRender} when weight matters on canvas. */
+export function useStableGoogleFontFamily(family: string, fontWeight?: number): string {
+  return useStableGoogleFontRender(family, fontWeight).fontFamily;
+}
+
+export function useGoogleFontForRender(family: null | string | undefined, fontWeight?: number): void {
+  useGoogleFontRenderReady(family, fontWeight);
+}
+
+export function useProjectGoogleFonts(project: EditorProject): void {
+  const renderRequests = useMemo(() => collectGoogleFontRenderRequests(project), [project]);
+
+  useEffect(() => {
+    for (const { family, fontWeight } of renderRequests) {
+      loadGoogleFontForRender(family, fontWeight);
+    }
+  }, [renderRequests]);
 }

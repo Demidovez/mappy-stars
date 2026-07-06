@@ -1,10 +1,10 @@
 import { buildGoogleFontPreviewStylesheetHref, buildGoogleFontRenderStylesheetHref } from "./build-css-url";
 import { googleFontLinkId } from "./encode-family";
+import { clearGoogleFontStylesheetInjectionState, ensureGoogleFontStylesheet } from "./google-font-stylesheet";
 import { buildGoogleFontPreviewBatchStylesheetHref } from "./preview-batch-stylesheet-href";
 
 export const MAX_FAMILIES_PER_PREVIEW_BATCH = 8;
 
-const injectedLinkIds = new Set<string>();
 const loadedPreviewBatchKeys = new Set<string>();
 
 function sortFamiliesForBatch(families: readonly string[]): string[] {
@@ -55,30 +55,6 @@ function hashPreviewBatchKey(families: readonly string[]): string {
   return (hash >>> 0).toString(36);
 }
 
-export function ensureGoogleFontStylesheet(id: string, href: string): void {
-  if (typeof document === "undefined") {
-    return;
-  }
-
-  if (injectedLinkIds.has(id)) {
-    return;
-  }
-
-  if (document.getElementById(id)) {
-    injectedLinkIds.add(id);
-
-    return;
-  }
-
-  const link = document.createElement("link");
-
-  link.id = id;
-  link.rel = "stylesheet";
-  link.href = href;
-  document.head.appendChild(link);
-  injectedLinkIds.add(id);
-}
-
 export function loadGoogleFontPreview(family: string): void {
   const trimmed = family.trim();
 
@@ -124,6 +100,6 @@ export function loadGoogleFontForRender(family: string, fontWeight?: number): vo
 
 /** @internal Test helper */
 export function resetGoogleFontStylesheetsForTests(): void {
-  injectedLinkIds.clear();
+  clearGoogleFontStylesheetInjectionState();
   loadedPreviewBatchKeys.clear();
 }
