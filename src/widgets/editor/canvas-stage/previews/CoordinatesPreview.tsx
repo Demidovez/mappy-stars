@@ -1,10 +1,13 @@
 import { type CoordinatesElement } from "@/entities/project";
 import { formatCoordinatesLabel } from "@/shared/lib/format-coordinates";
+import { useGoogleFontForRender } from "@/shared/lib/google-fonts/use-google-font-loader";
 import { cn } from "@/shared/lib/utils";
 
 export const CoordinatesPreview = ({ element, layoutZoom }: { element: CoordinatesElement; layoutZoom: number }) => {
   const pad = 8 * layoutZoom;
   const label = formatCoordinatesLabel(element.config.lat, element.config.lon);
+
+  useGoogleFontForRender(element.config.fontFamily);
 
   return (
     <div
