@@ -1,5 +1,11 @@
 import { encodeGoogleFontFamilyParam, encodeGoogleFontTextParam } from "./encode-family";
 import { getGoogleFontPreviewFamilyParam } from "./font-preview-spec";
+import {
+  buildGoogleFontPreviewBatchStylesheetHref,
+  buildGoogleFontPreviewTextSubset,
+} from "./preview-batch-stylesheet-href";
+
+export { buildGoogleFontPreviewBatchStylesheetHref, buildGoogleFontPreviewTextSubset };
 
 const GOOGLE_FONTS_CSS_ORIGIN = "https://fonts.googleapis.com/css2";
 const GOOGLE_FONTS_STYLESHEET_PROXY_PATH = "/api/google-fonts/css";

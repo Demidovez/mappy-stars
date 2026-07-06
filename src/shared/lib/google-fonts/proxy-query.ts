@@ -19,16 +19,21 @@ export function normalizeGoogleFontFamilyParam(family: string): null | string {
 }
 
 export function buildGoogleFontsProxyUpstreamQuery(searchParams: URLSearchParams): null | string {
-  const rawFamily = searchParams.get("family");
-  const family = rawFamily ? normalizeGoogleFontFamilyParam(rawFamily) : null;
+  const rawFamilies = searchParams.getAll("family");
 
-  if (!family) {
+  const families = rawFamilies
+    .map((rawFamily) => normalizeGoogleFontFamilyParam(rawFamily))
+    .filter((family): family is string => family !== null);
+
+  if (families.length === 0) {
     return null;
   }
 
   const filtered = new URLSearchParams();
 
-  filtered.set("family", family);
+  for (const family of families) {
+    filtered.append("family", family);
+  }
 
   for (const [key, value] of searchParams.entries()) {
     if (key === "family" || !ALLOWED_QUERY_KEYS.has(key) || !value.trim()) {

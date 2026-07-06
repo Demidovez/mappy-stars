@@ -26,9 +26,11 @@ export function buildUpstreamQueryAttempts(upstreamQuery: string): string[] {
   const withoutText = new URLSearchParams();
 
   for (const [key, value] of params.entries()) {
-    if (key !== "text") {
-      withoutText.set(key, value);
+    if (key === "text") {
+      continue;
     }
+
+    withoutText.append(key, value);
   }
 
   if (withoutText.has("family")) {

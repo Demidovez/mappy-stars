@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildGoogleFontPreviewBatchStylesheetHref,
   buildGoogleFontPreviewCssUrl,
   buildGoogleFontPreviewStylesheetHref,
+  buildGoogleFontPreviewTextSubset,
   buildGoogleFontRenderCssUrl,
   buildGoogleFontRenderStylesheetHref,
 } from "@/shared/lib/google-fonts/build-css-url";
@@ -37,5 +39,18 @@ describe("build-css-url", () => {
     expect(buildGoogleFontRenderStylesheetHref("Inter", 600)).toBe(
       "/api/google-fonts/css?family=Inter:wght@600&display=swap",
     );
+  });
+
+  it("builds batched preview stylesheet hrefs for visible list rows", () => {
+    expect(buildGoogleFontPreviewBatchStylesheetHref(["Roboto", "Open Sans"])).toBe(
+      "/api/google-fonts/css?family=Open+Sans&family=Roboto&text=Open%20SasRobt&display=swap",
+    );
+    expect(buildGoogleFontPreviewBatchStylesheetHref(["Open Sans", "Roboto"])).toBe(
+      "/api/google-fonts/css?family=Open+Sans&family=Roboto&text=Open%20SasRobt&display=swap",
+    );
+  });
+
+  it("deduplicates unique characters in batched preview text subset", () => {
+    expect(buildGoogleFontPreviewTextSubset(["Roboto", "Open Sans"])).toBe("RobtOpen Sas");
   });
 });

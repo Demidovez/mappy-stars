@@ -4,7 +4,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { type RefObject, useCallback, useEffect, useRef } from "react";
 
 import { cssFontFamilyValue } from "@/shared/lib/google-fonts/css-font-family";
-import { useGoogleFontPreview } from "@/shared/lib/google-fonts/use-google-font-loader";
+import { useGoogleFontPreviewBatch, useGoogleFontPreviewReady } from "@/shared/lib/google-fonts/use-google-font-loader";
 import { cn } from "@/shared/lib/utils";
 
 const FONT_FAMILY_ROW_HEIGHT = 36;
@@ -17,7 +17,7 @@ type FontFamilyOptionProps = {
 };
 
 const FontFamilyOption = ({ family, isSelected, onSelect }: FontFamilyOptionProps) => {
-  useGoogleFontPreview(family);
+  const fontReady = useGoogleFontPreviewReady(family);
 
   const handleSelect = useCallback(() => {
     onSelect(family);
@@ -28,8 +28,9 @@ const FontFamilyOption = ({ family, isSelected, onSelect }: FontFamilyOptionProp
       aria-label={family}
       aria-pressed={isSelected}
       className={cn(
-        "flex h-9 w-full items-center rounded-lg px-2 text-left text-sm transition-colors",
+        "flex h-9 w-full items-center rounded-lg px-2 text-left text-sm transition-opacity duration-150",
         isSelected ? "bg-accent text-accent-foreground" : "hover:bg-accent/50",
+        fontReady ? "opacity-100" : "opacity-0",
       )}
       onClick={handleSelect}
       style={{ fontFamily: cssFontFamilyValue(family) }}
@@ -77,6 +78,13 @@ export const FontFamilyVirtualList = ({
 
     virtualizerRef.current.measure();
   }, [open, filteredFamilies.length]);
+
+  const visibleFamilies = virtualizer
+    .getVirtualItems()
+    .map((virtualRow) => filteredFamilies[virtualRow.index])
+    .filter((family): family is string => Boolean(family));
+
+  useGoogleFontPreviewBatch(visibleFamilies);
 
   if (filteredFamilies.length === 0) {
     return <p className="px-1 py-2 text-center text-xs text-muted-foreground">No fonts found</p>;

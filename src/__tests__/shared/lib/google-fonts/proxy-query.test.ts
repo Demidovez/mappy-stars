@@ -35,4 +35,12 @@ describe("buildGoogleFontsProxyUpstreamQuery", () => {
 
     expect(query).toBe("family=Inter%3Awght%40600&display=swap");
   });
+
+  it("supports multiple family parameters in one request", () => {
+    const query = buildGoogleFontsProxyUpstreamQuery(
+      new URLSearchParams("family=Roboto&family=Open+Sans&text=RobotoOpen%20Sans&display=swap"),
+    );
+
+    expect(query).toBe("family=Roboto&family=Open+Sans&text=RobotoOpen+Sans&display=swap");
+  });
 });
