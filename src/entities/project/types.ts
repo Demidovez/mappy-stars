@@ -203,6 +203,10 @@ export interface EditorProject {
   id: string;
   name: string;
   createdAt?: string;
+  /** Fingerprint of render-relevant config; returned by editor-state GET/PUT only. */
+  exportContentSignature?: string;
+  /** Formats with a reusable completed export for the current saved state (editor-state GET/PUT only). */
+  reusableExportFormats?: ReadonlyArray<"pdf" | "png">;
   updatedAt?: string;
 }
 
@@ -230,4 +234,6 @@ export interface ExportJob {
   projectId: string;
   status: "completed" | "failed" | "processing";
   updatedAt: string;
+  /** Present on POST /exports/projects/:id/jobs when an existing artifact is returned without charging. */
+  reused?: boolean;
 }

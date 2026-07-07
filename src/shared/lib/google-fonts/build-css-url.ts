@@ -30,13 +30,17 @@ export function buildGoogleFontPreviewStylesheetHref(family: string): string {
 }
 
 export function buildGoogleFontRenderCssUrl(family: string, fontWeight?: number): string {
+  return `${GOOGLE_FONTS_CSS_ORIGIN}?${buildGoogleFontRenderCssQuery(family, fontWeight)}`;
+}
+
+export function buildGoogleFontRenderCssQuery(family: string, fontWeight?: number): string {
   const familyParam = encodeGoogleFontFamilyParam(family);
 
   if (fontWeight !== undefined && Number.isFinite(fontWeight)) {
-    return `${GOOGLE_FONTS_CSS_ORIGIN}?family=${familyParam}:wght@${fontWeight}&display=swap`;
+    return `family=${familyParam}:wght@${fontWeight}&display=swap`;
   }
 
-  return `${GOOGLE_FONTS_CSS_ORIGIN}?family=${familyParam}&display=swap`;
+  return `family=${familyParam}&display=swap`;
 }
 
 /** Same-origin stylesheet href for the browser (avoids CSP blocks on fonts.googleapis.com). */

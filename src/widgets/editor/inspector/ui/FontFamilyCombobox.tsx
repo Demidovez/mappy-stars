@@ -14,15 +14,14 @@ import {
 } from "react";
 
 import { filterGoogleFontFamilies, GOOGLE_FONT_FAMILIES } from "@/shared/lib/google-fonts/catalog";
-import { cssFontFamilyValue } from "@/shared/lib/google-fonts/css-font-family";
 import { preloadGoogleFontRenderReady } from "@/shared/lib/google-fonts/ensure-google-font-render-ready";
 import { loadGoogleFontForRender } from "@/shared/lib/google-fonts/load-google-font";
 import { useGoogleFontForRender } from "@/shared/lib/google-fonts/use-google-font-loader";
-import { cn } from "@/shared/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Input } from "@/shared/ui";
 
 import { EditorSimpleBarScroll } from "../../ui/EditorSimpleBarScroll";
 
+import { FontFamilyPreviewLabel } from "./FontFamilyPreviewLabel";
 import { FontFamilyVirtualList } from "./FontFamilyVirtualList";
 import { useInspectorFontFamilySession } from "./InspectorColorPickerSessionProvider";
 import { useInspectorDropdownSession } from "./InspectorDropdownSessionProvider";
@@ -278,13 +277,17 @@ export const FontFamilyCombobox = ({
   return (
     <DropdownMenu modal={false} onOpenChange={handleOpenChange} open={open}>
       <DropdownMenuTrigger asChild>
-        <button className={TRIGGER_CLASS} onPointerDown={handleTriggerPointerDown} type="button">
-          <span
-            className={cn("min-w-0 truncate", !resolvedValue && "text-muted-foreground")}
-            style={resolvedValue ? { fontFamily: cssFontFamilyValue(resolvedValue) } : undefined}
-          >
-            {triggerLabel}
-          </span>
+        <button
+          aria-label={triggerLabel}
+          className={TRIGGER_CLASS}
+          onPointerDown={handleTriggerPointerDown}
+          type="button"
+        >
+          {resolvedValue ? (
+            <FontFamilyPreviewLabel className="min-w-0" family={resolvedValue} />
+          ) : (
+            <span className="min-w-0 truncate text-muted-foreground">{triggerLabel}</span>
+          )}
           <ChevronDownIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         </button>
       </DropdownMenuTrigger>

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { findReusableCompleted } from "@/server/db/repositories/export-jobs";
+import { findReusableCompleted, listReusableCompletedFormats } from "@/server/db/repositories/export-jobs";
 
 const mocks = vi.hoisted(() => ({
   listRows: vi.fn(),
@@ -53,6 +53,9 @@ function mockRows(rows: unknown[]) {
 const SIG = "a".repeat(64);
 const OTHER_SIG = "b".repeat(64);
 const MODIFIED_AT = new Date("2026-06-01T00:00:00.000Z");
+const CREATED_BEFORE_MODIFICATION = "2026-01-01T00:00:00.000Z";
+const CREATED_AFTER_MODIFICATION = "2026-09-01T00:00:00.000Z";
+const CREATED_EVEN_LATER = "2026-09-02T00:00:00.000Z";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -62,7 +65,7 @@ beforeEach(() => {
 describe("findReusableCompleted — content-signature keying", () => {
   it("reuses a signature match regardless of age, even one created before the last modification", async () => {
     // Simulates a non-visual save: updatedAt moved forward, but config (signature) is unchanged.
-    mockRows([row({ createdAt: "2026-01-01T00:00:00.000Z", contentSignature: SIG })]);
+    mockRows([row({ createdAt: CREATED_BEFORE_MODIFICATION, contentSignature: SIG })]);
 
     const job = await findReusableCompleted("p1", "png", SIG, MODIFIED_AT);
 
@@ -70,7 +73,7 @@ describe("findReusableCompleted — content-signature keying", () => {
   });
 
   it("does not reuse when the signature differs, even if the job is newer than the last modification", async () => {
-    mockRows([row({ createdAt: "2026-09-01T00:00:00.000Z", contentSignature: OTHER_SIG })]);
+    mockRows([row({ createdAt: CREATED_AFTER_MODIFICATION, contentSignature: OTHER_SIG })]);
 
     const job = await findReusableCompleted("p1", "png", SIG, MODIFIED_AT);
 
@@ -78,13 +81,13 @@ describe("findReusableCompleted — content-signature keying", () => {
   });
 
   it("does not match a different format", async () => {
-    mockRows([row({ createdAt: "2026-09-01T00:00:00.000Z", contentSignature: SIG, format: "pdf" })]);
+    mockRows([row({ createdAt: CREATED_AFTER_MODIFICATION, contentSignature: SIG, format: "pdf" })]);
 
     expect(await findReusableCompleted("p1", "png", SIG, MODIFIED_AT)).toBeNull();
   });
 
   it("falls back to the temporal rule for legacy jobs with no signature", async () => {
-    mockRows([row({ createdAt: "2026-09-01T00:00:00.000Z", contentSignature: null })]);
+    mockRows([row({ createdAt: CREATED_AFTER_MODIFICATION, contentSignature: null })]);
 
     const job = await findReusableCompleted("p1", "png", SIG, MODIFIED_AT);
 
@@ -92,7 +95,7 @@ describe("findReusableCompleted — content-signature keying", () => {
   });
 
   it("does not reuse a legacy job created before the last modification", async () => {
-    mockRows([row({ createdAt: "2026-01-01T00:00:00.000Z", contentSignature: null })]);
+    mockRows([row({ createdAt: CREATED_BEFORE_MODIFICATION, contentSignature: null })]);
 
     expect(await findReusableCompleted("p1", "png", SIG, MODIFIED_AT)).toBeNull();
   });
@@ -100,12 +103,29 @@ describe("findReusableCompleted — content-signature keying", () => {
   it("prefers a signature-matching job that still has a stored file", async () => {
     // orderDesc: newest first, but the newest lost its file.
     mockRows([
-      row({ createdAt: "2026-09-02T00:00:00.000Z", contentSignature: SIG, storageFileId: null }),
-      row({ createdAt: "2026-09-01T00:00:00.000Z", contentSignature: SIG, storageFileId: "file-keep" }),
+      row({ createdAt: CREATED_EVEN_LATER, contentSignature: SIG, storageFileId: null }),
+      row({ createdAt: CREATED_AFTER_MODIFICATION, contentSignature: SIG, storageFileId: "file-keep" }),
     ]);
 
     const job = await findReusableCompleted("p1", "png", SIG, MODIFIED_AT);
 
     expect(job?.storageFileId).toBe("file-keep");
+  });
+});
+
+describe("listReusableCompletedFormats", () => {
+  it("returns both formats when each has a matching completed export", async () => {
+    mockRows([
+      row({ createdAt: CREATED_AFTER_MODIFICATION, contentSignature: SIG, format: "png" }),
+      row({ createdAt: CREATED_EVEN_LATER, contentSignature: SIG, format: "pdf" }),
+    ]);
+
+    await expect(listReusableCompletedFormats("p1", SIG, MODIFIED_AT)).resolves.toEqual(["png", "pdf"]);
+  });
+
+  it("omits formats with no matching completed export", async () => {
+    mockRows([row({ createdAt: CREATED_AFTER_MODIFICATION, contentSignature: SIG, format: "png" })]);
+
+    await expect(listReusableCompletedFormats("p1", SIG, MODIFIED_AT)).resolves.toEqual(["png"]);
   });
 });

@@ -96,7 +96,7 @@ export const FontWeightSelect = ({
       open={open}
       value={resolved === null ? undefined : String(resolved)}
     >
-      <SelectTrigger className="w-full">
+      <SelectTrigger className="w-full min-w-0 overflow-hidden *:data-[slot=select-value]:block *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:flex-1 *:data-[slot=select-value]:truncate">
         <SelectValue placeholder={mixedPlaceholder ?? "Select weight"} />
       </SelectTrigger>
 

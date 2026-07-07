@@ -6,9 +6,11 @@ import { isAppwriteNotFound } from "@/server/db/appwrite-error";
 import { listAllRows } from "@/server/db/pagination";
 import { type AppwriteRow, mapRow, rowParsers, toRowData } from "@/server/db/rows";
 import { TableId } from "@/server/db/tables";
+import { type ExportFormat } from "@/shared/lib/export-credit-pricing";
 
 import type { ExportJobRow } from "@/server/db/types";
 
+const REUSABLE_EXPORT_FORMATS: ExportFormat[] = ["png", "pdf"];
 /** Appwrite system attribute holding the row creation timestamp. */
 const CREATED_AT_FIELD = "$createdAt";
 
@@ -56,12 +58,7 @@ export async function countRecentForUser(userId: string, since: Date): Promise<n
  * Legacy jobs predating the signature field (null) fall back to the old temporal
  * rule: created at/after the project's last modification.
  */
-export async function findReusableCompleted(
-  projectId: string,
-  format: string,
-  contentSignature: string,
-  notModifiedSince: Date,
-): Promise<ExportJobRow | null> {
+async function listCompletedJobsForProject(projectId: string): Promise<ExportJobRow[]> {
   // Only `projectId` and the system `$createdAt` are indexed, so filter on projectId
   // and narrow by status/format/signature in code (matches the indexed-only query
   // pattern elsewhere). No `$createdAt` lower bound: a signature match is reusable
@@ -72,18 +69,43 @@ export async function findReusableCompleted(
     queries: [Query.equal("projectId", projectId), Query.orderDesc(CREATED_AT_FIELD), Query.limit(50)],
   });
 
+  return (result.rows as AppwriteRow[]).map(parseExportJob).filter((job) => job.status === "completed");
+}
+
+function isJobReusableForState(job: ExportJobRow, contentSignature: string, notModifiedSinceMs: number): boolean {
+  return job.contentSignature !== null
+    ? job.contentSignature === contentSignature
+    : job.createdAt.getTime() >= notModifiedSinceMs;
+}
+
+export async function findReusableCompleted(
+  projectId: string,
+  format: string,
+  contentSignature: string,
+  notModifiedSince: Date,
+): Promise<ExportJobRow | null> {
   const notModifiedSinceMs = notModifiedSince.getTime();
 
-  const jobs = (result.rows as AppwriteRow[])
-    .map(parseExportJob)
-    .filter((job) => job.status === "completed" && job.format === format)
-    .filter((job) =>
-      job.contentSignature !== null
-        ? job.contentSignature === contentSignature
-        : job.createdAt.getTime() >= notModifiedSinceMs,
-    );
+  const jobs = (await listCompletedJobsForProject(projectId))
+    .filter((job) => job.format === format)
+    .filter((job) => isJobReusableForState(job, contentSignature, notModifiedSinceMs));
 
   return jobs.find((job) => job.storageFileId) ?? jobs[0] ?? null;
+}
+
+/** Formats with at least one completed export matching the project's current content signature. */
+export async function listReusableCompletedFormats(
+  projectId: string,
+  contentSignature: string,
+  notModifiedSince: Date,
+): Promise<ExportFormat[]> {
+  const notModifiedSinceMs = notModifiedSince.getTime();
+
+  const jobs = (await listCompletedJobsForProject(projectId)).filter((job) =>
+    isJobReusableForState(job, contentSignature, notModifiedSinceMs),
+  );
+
+  return REUSABLE_EXPORT_FORMATS.filter((format) => jobs.some((job) => job.format === format));
 }
 
 /**

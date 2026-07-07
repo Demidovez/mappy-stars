@@ -89,9 +89,10 @@ describe("createJob — reuse and charging decisions", () => {
     });
     mocks.getFile.mockResolvedValue({}); // file still exists
 
-    const { job } = await createJob("u1", "proj1", "png");
+    const { job, reused } = await createJob("u1", "proj1", "png");
 
     expect(job.id).toBe("old-job");
+    expect(reused).toBe(true);
     expect(mocks.debitCredits).not.toHaveBeenCalled();
     expect(mocks.jobInsert).not.toHaveBeenCalled();
   });
@@ -106,9 +107,10 @@ describe("createJob — reuse and charging decisions", () => {
     });
     mocks.getFile.mockRejectedValue(new Error("404 not found"));
 
-    const { job } = await createJob("u1", "proj1", "png");
+    const { job, reused } = await createJob("u1", "proj1", "png");
 
     expect(job.status).toBe("processing");
+    expect(reused).toBe(false);
     expect(mocks.jobInsert).toHaveBeenCalledWith(
       expect.objectContaining({ userId: "u1", projectId: "proj1", format: "png", status: "processing" }),
     );
@@ -118,9 +120,10 @@ describe("createJob — reuse and charging decisions", () => {
   it("debits credits for a first/paid export", async () => {
     mocks.findReusableCompleted.mockResolvedValue(null);
 
-    const { job } = await createJob("u1", "proj1", "png");
+    const { job, reused } = await createJob("u1", "proj1", "png");
 
     expect(job.status).toBe("processing");
+    expect(reused).toBe(false);
     expect(mocks.debitCredits).toHaveBeenCalledWith(
       "u1",
       4,

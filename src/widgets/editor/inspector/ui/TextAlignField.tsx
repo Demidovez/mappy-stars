@@ -26,8 +26,6 @@ type TextAlignFieldProps = {
 type TextAlignButtonProps = {
   icon: LucideIcon;
   index: number;
-  isFirst: boolean;
-  isLast: boolean;
   label: string;
   selected: boolean;
   value: TextAlignValue;
@@ -35,18 +33,8 @@ type TextAlignButtonProps = {
 };
 
 const ALIGN_TRANSITION_CLASS = "transition-colors duration-150 ease-out";
-const ALIGN_BEFORE_TRANSITION_CLASS = "before:transition-colors before:duration-150 before:ease-out";
 
-const TextAlignButton = ({
-  icon: Icon,
-  index,
-  isFirst,
-  isLast,
-  label,
-  onSelect,
-  selected,
-  value,
-}: TextAlignButtonProps) => {
+const TextAlignButton = ({ icon: Icon, index, label, onSelect, selected, value }: TextAlignButtonProps) => {
   const handleClick = useCallback(() => {
     onSelect(value);
   }, [onSelect, value]);
@@ -56,17 +44,11 @@ const TextAlignButton = ({
       aria-label={label}
       aria-pressed={selected}
       className={cn(
-        "relative flex h-9 min-w-0 flex-1 cursor-pointer items-center justify-center bg-transparent p-0 text-foreground focus-visible:z-20 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+        "relative flex h-9 min-w-0 flex-1 cursor-pointer items-center justify-center bg-transparent p-0 text-foreground focus-visible:z-20 focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50 focus-visible:outline-none",
         ALIGN_TRANSITION_CLASS,
         index > 0 && "border-l border-input",
-        isFirst && "rounded-l-xl",
-        isLast && "rounded-r-xl",
-        !selected && "hover:bg-[#00373e]/7",
-        "before:pointer-events-none before:absolute before:-inset-y-px before:z-0 before:bg-transparent before:content-['']",
-        ALIGN_BEFORE_TRANSITION_CLASS,
-        isFirst ? "before:-left-px before:rounded-l-xl" : "before:left-0",
-        isLast ? "before:-right-px before:rounded-r-xl" : "before:right-0",
-        selected && "z-10 text-white before:bg-[#0a4f58]",
+        !selected && "hover:bg-[#00373e]/7 dark:hover:bg-foreground/10",
+        selected && "z-10 bg-[#0a4f58] text-white dark:bg-white dark:text-[#00373e]",
       )}
       onClick={handleClick}
       type="button"
@@ -77,16 +59,12 @@ const TextAlignButton = ({
 };
 
 export const TextAlignField = ({ value, onChange, "aria-labelledby": ariaLabelledby }: TextAlignFieldProps) => {
-  const lastIndex = TEXT_ALIGN_OPTIONS.length - 1;
-
   return (
-    <div aria-labelledby={ariaLabelledby} className="flex rounded-xl border border-input" role="group">
+    <div aria-labelledby={ariaLabelledby} className="flex overflow-hidden rounded-xl border border-input" role="group">
       {TEXT_ALIGN_OPTIONS.map((option, index) => (
         <TextAlignButton
           icon={option.icon}
           index={index}
-          isFirst={index === 0}
-          isLast={index === lastIndex}
           key={option.value}
           label={option.label}
           onSelect={onChange}

@@ -40,6 +40,12 @@ export function buildUpstreamQueryAttempts(upstreamQuery: string): string[] {
   return attempts;
 }
 
+export function extractGoogleFontFileUrl(css: string): null | string {
+  const match = css.match(GSTATIC_FONT_URL_PATTERN);
+
+  return match?.[1]?.replace(/['"]/g, "") ?? null;
+}
+
 async function fetchSingleGoogleFontStylesheet(query: string, userAgent: string): Promise<null | string> {
   const upstreamUrl = `${GOOGLE_FONTS_CSS_ORIGIN}?${query}`;
 

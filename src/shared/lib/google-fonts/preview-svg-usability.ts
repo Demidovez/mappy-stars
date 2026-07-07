@@ -11,10 +11,6 @@ export function isUsablePreviewSvgMarkup(svg: string): boolean {
     return false;
   }
 
-  if (pathData.length > 20_000) {
-    return false;
-  }
-
   const viewBoxMatch = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
 
   if (viewBoxMatch && Number(viewBoxMatch[1]) <= 8 && Number(viewBoxMatch[2]) <= 8) {

@@ -1,4 +1,6 @@
-import { type EditorProject } from "@/entities/project";
+import { snapGoogleFontWeight } from "@/shared/lib/google-fonts/font-weights";
+
+import type { ProjectConfig } from "@/entities/project/types";
 
 export type GoogleFontRenderRequest = {
   family: string;
@@ -9,7 +11,7 @@ function buildGoogleFontRenderRequestKey(family: string, fontWeight: number): st
   return `${family}\0${fontWeight}`;
 }
 
-export function collectGoogleFontFamilies(project: EditorProject): string[] {
+export function collectGoogleFontFamilies(project: { config: ProjectConfig }): string[] {
   const seen = new Set<string>();
   const families: string[] = [];
 
@@ -31,7 +33,7 @@ export function collectGoogleFontFamilies(project: EditorProject): string[] {
   return families;
 }
 
-export function collectGoogleFontRenderRequests(project: EditorProject): GoogleFontRenderRequest[] {
+export function collectGoogleFontRenderRequests(project: { config: ProjectConfig }): GoogleFontRenderRequest[] {
   const seen = new Set<string>();
   const requests: GoogleFontRenderRequest[] = [];
 
@@ -46,7 +48,8 @@ export function collectGoogleFontRenderRequests(project: EditorProject): GoogleF
       continue;
     }
 
-    const fontWeight = element.type === "coordinates" ? 400 : (element.config.fontWeight ?? 400);
+    const rawWeight = element.type === "coordinates" ? 400 : (element.config.fontWeight ?? 400);
+    const fontWeight = snapGoogleFontWeight(family, rawWeight);
     const requestKey = buildGoogleFontRenderRequestKey(family, fontWeight);
 
     if (seen.has(requestKey)) {

@@ -138,10 +138,6 @@ function isUsablePreviewPathData(pathData) {
     return false;
   }
 
-  if (pathData.length > 20_000) {
-    return false;
-  }
-
   const tofuBoxes = pathData.match(/M(\d+) 16L\1 16/g) ?? [];
 
   return tofuBoxes.length < 3;

@@ -182,6 +182,8 @@ export interface ExportJob {
   projectId: string;
   status: "completed" | "failed" | "processing";
   updatedAt: string;
+  /** Present on POST /exports/projects/:id/jobs when an existing artifact is returned without charging. */
+  reused?: boolean;
 }
 
 export interface ApiUser {

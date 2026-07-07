@@ -6,6 +6,7 @@ import {
 import * as userImagesService from "@/server/modules/user-images/user-images-service";
 
 import { renderElement } from "./element-renderers";
+import { loadExportFontRegistry } from "./load-export-font-registry";
 import { escapeAttribute } from "./svg-helpers";
 
 import type { ProjectRow } from "./types";
@@ -49,6 +50,7 @@ async function renderPosterBackgroundLayer(project: ProjectRow): Promise<string>
 
 export async function renderProjectSvg(project: ProjectRow): Promise<string> {
   const { width, height, background, elements } = project.config;
+  const fonts = await loadExportFontRegistry(project);
 
   const sortedElements = [...elements]
     .filter((element) => element.visible !== false)
@@ -56,7 +58,7 @@ export async function renderProjectSvg(project: ProjectRow): Promise<string> {
 
   const [posterBackgroundLayer, ...renderedElementsParts] = await Promise.all([
     renderPosterBackgroundLayer(project),
-    ...sortedElements.map(async (element) => renderElement(element, project)),
+    ...sortedElements.map(async (element) => renderElement(element, project, fonts)),
   ]);
 
   return `

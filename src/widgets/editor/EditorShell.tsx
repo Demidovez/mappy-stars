@@ -37,6 +37,29 @@ import { EditorMobileLayout } from "./layout/EditorMobileLayout";
 import { BuyCreditsModal } from "./ui/BuyCreditsModal";
 import "./ui/editor-simplebar.css";
 
+function projectExportContentKey(project: EditorProject): string | undefined {
+  return project.exportContentSignature ?? project.updatedAt;
+}
+
+function exportRevisionSeedKey(project: EditorProject): string {
+  return [
+    project.id,
+    project.exportContentSignature ?? "",
+    project.updatedAt ?? "",
+    (project.reusableExportFormats ?? []).join(","),
+  ].join("\0");
+}
+
+function seedExportedRevisions(project: EditorProject): Partial<Record<ExportFormat, string>> {
+  const key = projectExportContentKey(project);
+
+  if (!key || !project.reusableExportFormats?.length) {
+    return {};
+  }
+
+  return Object.fromEntries(project.reusableExportFormats.map((format) => [format, key]));
+}
+
 interface EditorShellProps {
   initialProject: EditorProject;
   /** When set, editor saves use the guest API (no authenticated session). */
@@ -60,16 +83,30 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
   const [buyCreditsOpen, setBuyCreditsOpen] = useState(false);
   const [buyCreditsInsufficient, setBuyCreditsInsufficient] = useState(false);
   const [projectsPlusUpgradeOpen, setProjectsPlusUpgradeOpen] = useState(false);
-  // Project revision (updatedAt) at which each format was last exported this session.
-  // While the project is unchanged, re-exporting that format is free server-side.
-  const [exportedRevisions, setExportedRevisions] = useState<Partial<Record<ExportFormat, string>>>({});
 
-  const handleExportSucceeded = useCallback((format: ExportFormat, projectRevision: string | undefined) => {
-    if (!projectRevision) {
+  // Content signature (or updatedAt fallback) at which each format was exported this session.
+  // Seeded from server reusableExportFormats on load; updated after each successful export.
+  const [exportedRevisions, setExportedRevisions] = useState<Partial<Record<ExportFormat, string>>>(() =>
+    seedExportedRevisions(initialProject),
+  );
+
+  const [trackedExportRevisionSeedKey, setTrackedExportRevisionSeedKey] = useState(() =>
+    exportRevisionSeedKey(initialProject),
+  );
+
+  const nextExportRevisionSeedKey = exportRevisionSeedKey(initialProject);
+
+  if (trackedExportRevisionSeedKey !== nextExportRevisionSeedKey) {
+    setTrackedExportRevisionSeedKey(nextExportRevisionSeedKey);
+    setExportedRevisions(seedExportedRevisions(initialProject));
+  }
+
+  const handleExportSucceeded = useCallback((format: ExportFormat, exportContentKey: string | undefined) => {
+    if (!exportContentKey) {
       return;
     }
 
-    setExportedRevisions((prev) => ({ ...prev, [format]: projectRevision }));
+    setExportedRevisions((prev) => ({ ...prev, [format]: exportContentKey }));
   }, []);
 
   const openBuyCredits = useCallback(() => {
@@ -184,17 +221,29 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
   const selectedElements = useMemo(() => getSelectedElements(state), [state]);
   const hasUndoRedo = canUndo || canRedo;
 
-  // A format is free to re-download only while the project is clean and still at the
-  // exact revision it was exported at (any edit sets isDirty / bumps updatedAt).
+  // A format is free to re-download only while the project is clean and still matches the
+  // export content signature (server metadata + exports completed this session).
   const freeReexportFormats = useMemo<ExportFormat[]>(() => {
-    const revision = state.project.updatedAt;
+    const exportContentKey = projectExportContentKey(state.project);
 
-    if (!revision || state.isDirty) {
+    if (!exportContentKey || state.isDirty) {
       return [];
     }
 
-    return (["png", "pdf"] as const).filter((format) => exportedRevisions[format] === revision);
-  }, [state.project.updatedAt, state.isDirty, exportedRevisions]);
+    const formats = new Set<ExportFormat>();
+
+    for (const format of state.project.reusableExportFormats ?? []) {
+      formats.add(format);
+    }
+
+    for (const format of ["png", "pdf"] as const) {
+      if (exportedRevisions[format] === exportContentKey) {
+        formats.add(format);
+      }
+    }
+
+    return (["png", "pdf"] as const).filter((format) => formats.has(format));
+  }, [state.project, state.isDirty, exportedRevisions]);
 
   const layoutProps = useMemo((): EditorLayoutSharedProps => {
     return {
