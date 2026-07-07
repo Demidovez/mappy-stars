@@ -1,16 +1,14 @@
 import { useCallback } from "react";
 
-import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
+import { snapGoogleFontWeight } from "@/shared/lib/google-fonts/font-weights";
 import { trackUmamiEvent } from "@/shared/lib/umami";
-import { CmBackedPosterPxInput, ColorInput, Input as ShadcnInput } from "@/shared/ui";
+import { Input as ShadcnInput } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
-import { FontFamilyCombobox } from "../ui/FontFamilyCombobox";
-import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
-import { SelectField } from "../ui/SelectField";
+
+import { singleTypographyValues, TextTypographyFields } from "./TextTypographyFields";
 
 import type { CoordinatesElement } from "@/entities/project";
-import type { KeyboardEvent } from "react";
 
 type CoordinatesFieldsProps = {
   element: CoordinatesElement;
@@ -18,55 +16,28 @@ type CoordinatesFieldsProps = {
 };
 
 export const CoordinatesFields = ({ element, onConfigChange }: CoordinatesFieldsProps) => {
-  const colorPickerSessionProps = useInspectorColorPickerSession();
-
   const handleBlur = useCallback(() => {
     trackUmamiEvent("coordinates_layer_edit");
   }, []);
 
-  const handleLatChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => onConfigChange(element.id, { lat: Number(event.target.value) }),
+  const handlePatch = useCallback(
+    (patch: Record<string, unknown>) => onConfigChange(element.id, patch),
     [onConfigChange, element.id],
+  );
+
+  const handleLatChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => handlePatch({ lat: Number(event.target.value) }),
+    [handlePatch],
   );
 
   const handleLonChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => onConfigChange(element.id, { lon: Number(event.target.value) }),
-    [onConfigChange, element.id],
+    (event: React.ChangeEvent<HTMLInputElement>) => handlePatch({ lon: Number(event.target.value) }),
+    [handlePatch],
   );
 
-  const handleColorChange = useCallback(
-    (next: string) => onConfigChange(element.id, { color: next }),
-    [onConfigChange, element.id],
-  );
-
-  const handleColorPickerDismiss = useCallback(() => {
-    colorPickerSessionProps.onPickerDismiss?.();
-    handleBlur();
-  }, [colorPickerSessionProps, handleBlur]);
-
-  const handleFontFamilyChange = useCallback(
-    (fontFamily: string) => onConfigChange(element.id, { fontFamily }),
-    [onConfigChange, element.id],
-  );
-
-  const handleFontSizePxChange = useCallback(
-    (nextPx: number) => onConfigChange(element.id, { fontSize: Math.max(1, nextPx) }),
-    [onConfigChange, element.id],
-  );
-
-  const handleFontSizeKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLInputElement>) =>
-      handlePosterRoundedPxArrowKey(event, {
-        readPx: () => element.config.fontSize,
-        applyPx: (nextPx) => onConfigChange(element.id, { fontSize: Math.max(1, nextPx) }),
-        minPx: 1,
-      }),
-    [onConfigChange, element.id, element.config.fontSize],
-  );
-
-  const handleAlignChange = useCallback(
-    (value: string) => onConfigChange(element.id, { align: value }),
-    [onConfigChange, element.id],
+  const resolveRenderWeight = useCallback(
+    (family: string) => snapGoogleFontWeight(family, element.config.fontWeight),
+    [element.config.fontWeight],
   );
 
   return (
@@ -91,42 +62,12 @@ export const CoordinatesFields = ({ element, onConfigChange }: CoordinatesFields
         />
       </Field>
 
-      <Field label="Text color">
-        <ColorInput
-          {...colorPickerSessionProps}
-          onBlur={handleBlur}
-          onChange={handleColorChange}
-          onPickerDismiss={handleColorPickerDismiss}
-          value={element.config.color}
-        />
-      </Field>
-
-      <Field label="Font family">
-        <FontFamilyCombobox onBlur={handleBlur} onChange={handleFontFamilyChange} value={element.config.fontFamily} />
-      </Field>
-
-      <Field label="Font size (cm)">
-        <CmBackedPosterPxInput
-          onBlur={handleBlur}
-          onKeyDown={handleFontSizeKeyDown}
-          onPxChange={handleFontSizePxChange}
-          px={element.config.fontSize}
-          pxRounding="font"
-        />
-      </Field>
-
-      <Field label="Alignment">
-        <SelectField
-          onBlur={handleBlur}
-          onChange={handleAlignChange}
-          options={[
-            { value: "left", label: "Left" },
-            { value: "center", label: "Center" },
-            { value: "right", label: "Right" },
-          ]}
-          value={element.config.align}
-        />
-      </Field>
+      <TextTypographyFields
+        onBlur={handleBlur}
+        onPatch={handlePatch}
+        resolveRenderWeight={resolveRenderWeight}
+        values={singleTypographyValues(element.config)}
+      />
     </div>
   );
 };

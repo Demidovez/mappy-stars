@@ -28,10 +28,29 @@ export interface StarMapResizeGesture {
   /** Poster-space layout top-left at gesture start; used for free resize without aspect lock (image or star-map). */
   imageAnchorPosterX?: number;
   imageAnchorPosterY?: number;
+  /** Poster-space pointer origin for picking the next Shift axis after Shift is released. */
+  oneAxisIntentOriginPoster?: { x: number; y: number };
+  /** Dominant poster-space drag axis while Shift is held in the current segment. */
+  oneAxisLock?: "height" | "width";
+  shiftHeldPreviously?: boolean;
+  /** Element size + pointer when the current Shift segment started. */
+  shiftSegment?: {
+    height: number;
+    pointerPoster: { x: number; y: number };
+    width: number;
+  };
   startFontSize?: number;
 }
 
-export type ResizeMetrics = { dh: number; dw: number; lockAspect: boolean; maxDim: number; minSide: number };
+export type ResizeMetrics = {
+  dh: number;
+  dw: number;
+  lockAspect: boolean;
+  maxDim: number;
+  minSide: number;
+  /** When Shift constrains one axis, deltas are relative to the active Shift segment. */
+  segmentStart?: { height: number; width: number };
+};
 
 export interface AlignmentGuides {
   horizontalY: null | number;

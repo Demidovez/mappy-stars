@@ -63,6 +63,9 @@ export interface StarMapConfig {
   width: number;
 }
 
+export type TextAlign = "center" | "justify" | "left" | "right";
+export type TextVerticalAlign = "bottom" | "middle" | "top";
+
 export interface DateConfig {
   color: string;
   date: string;
@@ -70,6 +73,10 @@ export interface DateConfig {
   fontSize: number;
   fontWeight: number;
   format: "long" | "numeric" | "short";
+  align?: TextAlign;
+  letterSpacing?: number;
+  lineHeight?: number;
+  verticalAlign?: TextVerticalAlign;
 }
 
 export type { DividerCustomShapeSource, DividerType, DividerPattern };
@@ -83,8 +90,6 @@ export interface DividerConfig {
   customShape?: DividerCustomShapeSource;
 }
 
-export type TextAlign = "center" | "justify" | "left" | "right";
-
 export interface TextConfig {
   align: TextAlign;
   color: string;
@@ -97,16 +102,21 @@ export interface TextConfig {
   letterSpacing?: number;
   /** Unitless line-height multiplier (e.g. 1.2). */
   lineHeight?: number;
+  verticalAlign?: TextVerticalAlign;
 }
 
-/** Latitude/longitude label; typography matches {@link TextConfig} (more fields later). */
+/** Latitude/longitude label; typography matches {@link TextConfig}. */
 export interface CoordinatesConfig {
-  align: "center" | "left" | "right";
+  align: TextAlign;
   color: string;
   fontFamily: string;
   fontSize: number;
   lat: number;
   lon: number;
+  fontWeight?: number;
+  letterSpacing?: number;
+  lineHeight?: number;
+  verticalAlign?: TextVerticalAlign;
 }
 
 /** Decorative frame along the poster inner edge; position is always full-canvas. */

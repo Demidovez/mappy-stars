@@ -13,7 +13,13 @@ import {
 import { normalizeStarMapConfig } from "@/shared/api";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
-import { computeResizePatch, pointerEventResizeLocksAspectRatio } from "../utils/resize";
+import {
+  computeResizePatch,
+  computeResizePointerDeltas,
+  pointerEventResizeConstrainsToOneAxis,
+  pointerEventResizeLocksAspectRatio,
+  updateResizeShiftGestureState,
+} from "../utils/resize";
 import { type StarMapResizeGesture, type ViewState } from "../utils/types";
 import { clientToPoster } from "../utils/view-math";
 
@@ -112,16 +118,18 @@ export function useElementResize({
         project.config.height,
       );
 
-      const dpx = p.x - g.startPointerPoster.x;
-      const dpy = p.y - g.startPointerPoster.y;
-      const rad = (g.rotationDeg * Math.PI) / 180;
-      const cos = Math.cos(rad);
-      const sin = Math.sin(rad);
+      const lockAspect = pointerEventResizeLocksAspectRatio(event);
+      const shiftHeld = pointerEventResizeConstrainsToOneAxis(event);
+
+      updateResizeShiftGestureState(g, p, { width: el.width, height: el.height }, { lockAspect, shiftHeld });
+
+      const { dw, dh, segmentStart } = computeResizePointerDeltas(g, p, g.rotationDeg);
 
       const patch = computeResizePatch(el, g, {
-        dw: dpx * cos + dpy * sin,
-        dh: -dpx * sin + dpy * cos,
-        lockAspect: pointerEventResizeLocksAspectRatio(event),
+        dw,
+        dh,
+        lockAspect,
+        segmentStart,
         maxDim: Math.max(project.config.width, project.config.height) * 8,
         minSide: 32,
       });
@@ -135,7 +143,11 @@ export function useElementResize({
 
   const beginResizeGesture = useCallback(
     (gesture: StarMapResizeGesture, event: ReactPointerEvent<HTMLButtonElement>) => {
-      starMapResizeRef.current = gesture;
+      starMapResizeRef.current = {
+        ...gesture,
+        oneAxisIntentOriginPoster: { ...gesture.startPointerPoster },
+        shiftHeldPreviously: pointerEventResizeConstrainsToOneAxis(event),
+      };
 
       onMoveGestureStart?.();
       onCanvasElementDragStart?.();

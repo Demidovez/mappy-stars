@@ -63,6 +63,9 @@ export interface StarMapConfig {
   width: number;
 }
 
+export type TextAlign = "center" | "justify" | "left" | "right";
+export type TextVerticalAlign = "bottom" | "middle" | "top";
+
 export interface DateConfig {
   color: string;
   date: string;
@@ -70,6 +73,10 @@ export interface DateConfig {
   fontSize: number;
   fontWeight: number;
   format: "long" | "numeric" | "short";
+  align?: TextAlign;
+  letterSpacing?: number;
+  lineHeight?: number;
+  verticalAlign?: TextVerticalAlign;
 }
 
 export type { DividerType, DividerPattern };
@@ -82,8 +89,6 @@ export interface DividerConfig {
   type: DividerType;
 }
 
-export type TextAlign = "center" | "justify" | "left" | "right";
-
 export interface TextConfig {
   align: TextAlign;
   color: string;
@@ -93,15 +98,20 @@ export interface TextConfig {
   fontWeight?: number;
   letterSpacing?: number;
   lineHeight?: number;
+  verticalAlign?: TextVerticalAlign;
 }
 
 export interface CoordinatesConfig {
-  align: "center" | "left" | "right";
+  align: TextAlign;
   color: string;
   fontFamily: string;
   fontSize: number;
   lat: number;
   lon: number;
+  fontWeight?: number;
+  letterSpacing?: number;
+  lineHeight?: number;
+  verticalAlign?: TextVerticalAlign;
 }
 
 export interface CanvasFrameConfig {

@@ -1,258 +1,134 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_DIVIDER_PATTERN } from "@/shared/lib/divider-type";
-import { computeResizePatch } from "@/widgets/editor/canvas-stage/utils/resize";
+import {
+  applyResizeOneAxisLock,
+  computeResizePointerDeltas,
+  constrainResizeDeltaToOneAxis,
+  resolveResizeOneAxisLock,
+  updateResizeShiftGestureState,
+} from "@/widgets/editor/canvas-stage/utils/resize";
+import { type StarMapResizeGesture } from "@/widgets/editor/canvas-stage/utils/types";
 
-import type { CoordinatesElement, DateElement, DividerElement, TextElement } from "@/entities/project";
-import type { StarMapResizeGesture } from "@/widgets/editor/canvas-stage/utils/types";
-
-function createDividerElement(overrides: Partial<DividerElement> = {}): DividerElement {
+function makeGesture(overrides: Partial<StarMapResizeGesture> = {}): StarMapResizeGesture {
   return {
-    id: "divider-1",
-    type: "divider",
-    name: "Divider",
-    layerOrder: 0,
-    x: 100,
-    y: 200,
-    width: 200,
-    height: 100,
-    rotation: 0,
-    locked: false,
-    visible: true,
-    config: {
-      type: "custom-shape",
-      color: "#000000",
-      opacity: 100,
-      customShape: { kind: "user", userImageId: "test-shape", aspectRatio: 2 },
-      pattern: { ...DEFAULT_DIVIDER_PATTERN },
-    },
-    ...overrides,
-  };
-}
-
-function createDividerGesture(overrides: Partial<StarMapResizeGesture> = {}): StarMapResizeGesture {
-  return {
-    elementId: "divider-1",
-    resizeMode: "divider",
-    rotationDeg: 0,
-    startWidth: 200,
-    startHeight: 100,
-    startPointerPoster: { x: 300, y: 300 },
-    imageAnchorPosterX: 100,
-    imageAnchorPosterY: 200,
-    ...overrides,
-  };
-}
-
-function createTextElement(overrides: Partial<TextElement> = {}): TextElement {
-  return {
-    id: "text-1",
-    type: "text",
-    name: "Text",
-    layerOrder: 0,
-    x: 100,
-    y: 200,
-    width: 200,
-    height: 80,
-    rotation: 0,
-    locked: false,
-    visible: true,
-    config: {
-      text: "Hello",
-      color: "#ffffff",
-      fontFamily: "Inter",
-      fontSize: 32,
-      align: "center",
-    },
-    ...overrides,
-  };
-}
-
-function createTextGesture(overrides: Partial<StarMapResizeGesture> = {}): StarMapResizeGesture {
-  return {
-    elementId: "text-1",
+    elementId: "el-1",
     resizeMode: "text",
     rotationDeg: 0,
+    startHeight: 100,
+    startPointerPoster: { x: 0, y: 0 },
     startWidth: 200,
-    startHeight: 80,
-    startPointerPoster: { x: 300, y: 280 },
-    imageAnchorPosterX: 100,
-    imageAnchorPosterY: 200,
     ...overrides,
   };
 }
 
-describe("computeResizePatch divider custom-shape", () => {
-  it("anchors from the top-left when aspect lock is off", () => {
-    const element = createDividerElement();
-    const gesture = createDividerGesture();
-
-    const patch = computeResizePatch(element, gesture, {
-      dw: 100,
-      dh: 40,
-      lockAspect: false,
-      maxDim: 10_000,
-      minSide: 8,
-    });
-
-    expect(patch).toEqual({
-      x: 100,
-      y: 200,
-      width: 270,
-      height: 135,
-    });
+describe("constrainResizeDeltaToOneAxis", () => {
+  it("keeps width delta when horizontal movement dominates", () => {
+    expect(constrainResizeDeltaToOneAxis(40, 10)).toEqual({ dw: 40, dh: 0 });
+    expect(constrainResizeDeltaToOneAxis(-30, 5)).toEqual({ dw: -30, dh: 0 });
   });
 
-  it("keeps the center fixed when aspect lock is enabled", () => {
-    const element = createDividerElement();
-    const gesture = createDividerGesture();
+  it("keeps height delta when vertical movement dominates", () => {
+    expect(constrainResizeDeltaToOneAxis(10, 40)).toEqual({ dw: 0, dh: 40 });
+    expect(constrainResizeDeltaToOneAxis(5, -30)).toEqual({ dw: 0, dh: -30 });
+  });
+});
 
-    const patch = computeResizePatch(element, gesture, {
-      dw: 100,
-      dh: 40,
-      lockAspect: true,
-      maxDim: 10_000,
-      minSide: 8,
+describe("resolveResizeOneAxisLock", () => {
+  it("keeps an existing lock for the current Shift segment", () => {
+    expect(resolveResizeOneAxisLock("width", 0, 80)).toBe("width");
+    expect(resolveResizeOneAxisLock("height", 80, 0)).toBe("height");
+  });
+
+  it("waits for a small movement threshold before locking", () => {
+    expect(resolveResizeOneAxisLock(undefined, 2, 1)).toBeUndefined();
+    expect(resolveResizeOneAxisLock(undefined, 8, 2)).toBe("width");
+    expect(resolveResizeOneAxisLock(undefined, 2, 8)).toBe("height");
+  });
+});
+
+describe("updateResizeShiftGestureState", () => {
+  it("clears axis lock when Shift is released so a new direction can be picked", () => {
+    const gesture = makeGesture({
+      oneAxisIntentOriginPoster: { x: 0, y: 0 },
+      oneAxisLock: "width",
+      shiftHeldPreviously: true,
+      shiftSegment: {
+        pointerPoster: { x: 100, y: 0 },
+        width: 300,
+        height: 100,
+      },
     });
 
-    expect(patch).toEqual({
-      x: 65,
-      y: 182.5,
-      width: 270,
-      height: 135,
+    updateResizeShiftGestureState(
+      gesture,
+      { x: 100, y: 0 },
+      { width: 300, height: 100 },
+      {
+        lockAspect: false,
+        shiftHeld: false,
+      },
+    );
+
+    expect(gesture.oneAxisLock).toBeUndefined();
+    expect(gesture.shiftSegment).toBeUndefined();
+    expect(gesture.oneAxisIntentOriginPoster).toEqual({ x: 100, y: 0 });
+  });
+
+  it("picks a new axis from movement after Shift was released", () => {
+    const gesture = makeGesture({
+      oneAxisIntentOriginPoster: { x: 100, y: 0 },
+      shiftHeldPreviously: false,
+    });
+
+    updateResizeShiftGestureState(
+      gesture,
+      { x: 105, y: 50 },
+      { width: 300, height: 100 },
+      {
+        lockAspect: false,
+        shiftHeld: true,
+      },
+    );
+
+    expect(gesture.oneAxisLock).toBe("height");
+    expect(gesture.shiftSegment).toEqual({
+      pointerPoster: { x: 105, y: 50 },
+      width: 300,
+      height: 100,
     });
   });
 });
 
-describe("computeResizePatch text", () => {
-  it("resizes only the container from the top-left anchor", () => {
-    const element = createTextElement();
-    const gesture = createTextGesture();
-
-    const patch = computeResizePatch(element, gesture, {
-      dw: 100,
-      dh: 40,
-      lockAspect: false,
-      maxDim: 10_000,
-      minSide: 24,
+describe("computeResizePointerDeltas", () => {
+  it("uses gesture start for free resize", () => {
+    expect(computeResizePointerDeltas(makeGesture(), { x: 60, y: 8 }, 0)).toEqual({
+      dw: 60,
+      dh: 8,
     });
-
-    expect(patch).toEqual({
-      x: 100,
-      y: 200,
-      width: 300,
-      height: 120,
-    });
-    expect(patch).not.toHaveProperty("config");
   });
 
-  it("keeps the center fixed when aspect lock is enabled", () => {
-    const element = createTextElement();
-    const gesture = createTextGesture();
+  it("uses shift segment base so width is preserved when height axis is locked", () => {
+    const gesture = makeGesture({
+      oneAxisLock: "height",
+      shiftSegment: {
+        pointerPoster: { x: 100, y: 0 },
+        width: 300,
+        height: 100,
+      },
+    });
 
-    const patch = computeResizePatch(element, gesture, {
-      dw: 100,
+    expect(computeResizePointerDeltas(gesture, { x: 160, y: 40 }, 0)).toEqual({
+      dw: 0,
       dh: 40,
-      lockAspect: true,
-      maxDim: 10_000,
-      minSide: 24,
+      segmentStart: { width: 300, height: 100 },
     });
-
-    expect(patch).toEqual({
-      x: 65,
-      y: 186,
-      width: 270,
-      height: 108,
-    });
-    expect(patch).not.toHaveProperty("config");
   });
 });
 
-describe.each([
-  {
-    label: "date",
-    createElement: (): DateElement => ({
-      id: "date-1",
-      type: "date",
-      name: "Date",
-      layerOrder: 0,
-      x: 100,
-      y: 200,
-      width: 200,
-      height: 80,
-      rotation: 0,
-      locked: false,
-      visible: true,
-      config: {
-        date: "2026-07-04",
-        format: "long",
-        color: "#ffffff",
-        fontFamily: "Georgia",
-        fontSize: 34,
-        fontWeight: 600,
-      },
-    }),
-    createGesture: (): StarMapResizeGesture => ({
-      elementId: "date-1",
-      resizeMode: "date",
-      rotationDeg: 0,
-      startWidth: 200,
-      startHeight: 80,
-      startPointerPoster: { x: 300, y: 280 },
-      imageAnchorPosterX: 100,
-      imageAnchorPosterY: 200,
-    }),
-  },
-  {
-    label: "coordinates",
-    createElement: (): CoordinatesElement => ({
-      id: "coordinates-1",
-      type: "coordinates",
-      name: "Coordinates",
-      layerOrder: 0,
-      x: 100,
-      y: 200,
-      width: 200,
-      height: 80,
-      rotation: 0,
-      locked: false,
-      visible: true,
-      config: {
-        lat: 55.7558,
-        lon: 37.6173,
-        color: "#ffffff",
-        fontFamily: "Inter",
-        fontSize: 28,
-        align: "center",
-      },
-    }),
-    createGesture: (): StarMapResizeGesture => ({
-      elementId: "coordinates-1",
-      resizeMode: "coordinates",
-      rotationDeg: 0,
-      startWidth: 200,
-      startHeight: 80,
-      startPointerPoster: { x: 300, y: 280 },
-      imageAnchorPosterX: 100,
-      imageAnchorPosterY: 200,
-    }),
-  },
-])("$label", ({ createElement, createGesture }) => {
-  it("resizes only the container from the top-left anchor", () => {
-    const patch = computeResizePatch(createElement(), createGesture(), {
-      dw: 100,
-      dh: 40,
-      lockAspect: false,
-      maxDim: 10_000,
-      minSide: 24,
-    });
-
-    expect(patch).toEqual({
-      x: 100,
-      y: 200,
-      width: 300,
-      height: 120,
-    });
-    expect(patch).not.toHaveProperty("config");
+describe("applyResizeOneAxisLock", () => {
+  it("zeros poster-space movement on the locked axis", () => {
+    expect(applyResizeOneAxisLock(40, 12, "width")).toEqual({ dpx: 40, dpy: 0 });
+    expect(applyResizeOneAxisLock(12, 40, "height")).toEqual({ dpx: 0, dpy: 40 });
+    expect(applyResizeOneAxisLock(40, 12, undefined)).toEqual({ dpx: 0, dpy: 0 });
   });
 });

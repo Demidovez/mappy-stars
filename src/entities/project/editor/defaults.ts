@@ -234,6 +234,10 @@ export function createElement(
           fontFamily: "Georgia",
           fontSize: 34,
           fontWeight: 600,
+          align: "center",
+          letterSpacing: 0,
+          lineHeight: 1.2,
+          verticalAlign: "top",
         },
       };
 
@@ -314,7 +318,11 @@ export function createElement(
           color: "#e2e8f0",
           fontFamily: "Inter",
           fontSize: 28,
+          fontWeight: 400,
           align: "center",
+          letterSpacing: 0,
+          lineHeight: 1.2,
+          verticalAlign: "top",
         },
       };
     case "text":
@@ -337,6 +345,7 @@ export function createElement(
           fontSize: 32,
           fontWeight: 400,
           align: "center",
+          verticalAlign: "top",
           letterSpacing: 0,
           lineHeight: 1.2,
         },
