@@ -9,3 +9,8 @@ export const LAYER_ROW_HOVER_FILL_TRANSITION_CLASS = "transition-opacity duratio
 
 /** Unselected row hover tint (matches dropdown/icon hover). */
 export const LAYER_ROW_HOVER_FILL_CLASS = "bg-[#00373e]/7 dark:bg-foreground/10";
+
+/** Selected row — matches Layers tab active state (`dark:bg-white`, not `bg-primary`). */
+export const LAYER_ROW_SELECTED_FILL_CLASS = "bg-[#00373e] hover:bg-[#00373e] dark:bg-white dark:hover:bg-white";
+
+export const LAYER_ROW_SELECTED_FOREGROUND_CLASS = "text-white dark:text-[#00373e]";

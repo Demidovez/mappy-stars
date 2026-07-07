@@ -31,7 +31,7 @@ describe("StarMapLayerIcon", () => {
     expect(darkGlyph?.querySelector("path")?.getAttribute("fill")).toBe("var(--background)");
   });
 
-  it("uses primary stars on muted disc when selected in dark mode", () => {
+  it("uses white stars on muted disc when selected in dark mode", () => {
     const { container } = render(
       <div className="dark">
         <StarMapLayerIcon selected />
@@ -41,6 +41,6 @@ describe("StarMapLayerIcon", () => {
     const darkGlyph = container.querySelector("g.hidden.dark\\:block");
 
     expect(darkGlyph?.querySelector("circle")?.getAttribute("fill")).toBe("currentColor");
-    expect(darkGlyph?.querySelector("path")?.getAttribute("fill")).toBe("var(--primary)");
+    expect(darkGlyph?.querySelector("path")?.getAttribute("fill")).toBe("#ffffff");
   });
 });

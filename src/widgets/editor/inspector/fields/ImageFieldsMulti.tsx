@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 
 import { UserImageGalleryDialog } from "@/features/user-image-gallery";
+import { imageLayerSupportsRasterControls } from "@/shared/lib/default-image-element";
 import { POSTER_BACKGROUND_OBJECT_FITS } from "@/shared/lib/poster-background";
 import { Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
 import { compactPrimaryButtonClass, PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
@@ -46,7 +47,7 @@ export const ImageFieldsMulti = ({ elements, user, onConfigChange }: ImageFields
   const fitU = pickUniform(elements, (e) => e.config.objectFit);
   const positionU = pickUniform(elements, (e) => e.config.objectPosition);
   const allHaveImage = imageIdU !== null && imageIdU.trim() !== "";
-  const hasImage = elements.some((e) => Boolean(e.config.userImageId.trim()));
+  const canAdjustRaster = elements.some((element) => imageLayerSupportsRasterControls(element.config.userImageId));
 
   const handleOpenGallery = useCallback(() => {
     setGalleryOpen(true);
@@ -128,7 +129,7 @@ export const ImageFieldsMulti = ({ elements, user, onConfigChange }: ImageFields
       <div className="flex flex-col gap-1.5">
         <Label className="text-xs text-muted-foreground">Fit</Label>
         <Select
-          disabled={!hasImage}
+          disabled={!canAdjustRaster}
           onOpenChange={onImageObjectFitOpenChange}
           onValueChange={handleObjectFitChange}
           open={imageObjectFitOpen}
@@ -151,7 +152,7 @@ export const ImageFieldsMulti = ({ elements, user, onConfigChange }: ImageFields
         <div className="flex flex-col gap-1.5">
           <Label className="text-xs text-muted-foreground">Position</Label>
           <ObjectPositionPicker
-            disabled={!hasImage}
+            disabled={!canAdjustRaster}
             onValueChange={handleObjectPositionChange}
             triggerLabel={positionU === null ? "Various" : undefined}
             value={positionU ?? "center"}

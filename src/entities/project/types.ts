@@ -128,7 +128,7 @@ export interface CanvasFrameConfig {
   strokeWidth: number;
 }
 
-/** User gallery raster; `userImageId` is empty until the user picks an image in the inspector. */
+/** User gallery raster; `userImageId` is empty until the user picks an image in the inspector (canvas shows a built-in placeholder meanwhile). */
 export interface ImageConfig {
   objectFit: PosterBackgroundObjectFit;
   objectPosition: PosterBackgroundObjectPosition;

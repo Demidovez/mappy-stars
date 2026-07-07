@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 
 import { UserImageGalleryDialog } from "@/features/user-image-gallery";
+import { imageLayerSupportsRasterControls } from "@/shared/lib/default-image-element";
 import { POSTER_BACKGROUND_OBJECT_FITS } from "@/shared/lib/poster-background";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
@@ -31,7 +32,8 @@ export const ImageFields = ({ element, user, onConfigChange }: ImageFieldsProps)
   );
 
   const [galleryOpen, setGalleryOpen] = useState(false);
-  const hasImage = Boolean(element.config.userImageId.trim());
+  const hasUserImage = Boolean(element.config.userImageId.trim());
+  const canAdjustRaster = imageLayerSupportsRasterControls(element.config.userImageId);
   const canFetch = Boolean(user);
   const fit = element.config.objectFit;
   const position = element.config.objectPosition;
@@ -88,7 +90,7 @@ export const ImageFields = ({ element, user, onConfigChange }: ImageFieldsProps)
               userImageId={element.config.userImageId || null}
             />
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-              {!hasImage ? (
+              {!hasUserImage ? (
                 <PrimaryButton
                   className={compactPrimaryButtonClass}
                   disabled={!user}
@@ -98,7 +100,7 @@ export const ImageFields = ({ element, user, onConfigChange }: ImageFieldsProps)
                   Choose from gallery
                 </PrimaryButton>
               ) : null}
-              {hasImage && element.config.userImageId ? (
+              {hasUserImage && element.config.userImageId ? (
                 <UserImageInspectorNameBar
                   canFetch={canFetch}
                   fallbackNameKey="Image"
@@ -121,7 +123,7 @@ export const ImageFields = ({ element, user, onConfigChange }: ImageFieldsProps)
       <div className="flex flex-col gap-1.5">
         <Label className="text-xs text-muted-foreground">Fit</Label>
         <Select
-          disabled={!hasImage}
+          disabled={!canAdjustRaster}
           onOpenChange={onImageObjectFitOpenChange}
           onValueChange={handleObjectFitChange}
           open={imageObjectFitOpen}
@@ -143,7 +145,11 @@ export const ImageFields = ({ element, user, onConfigChange }: ImageFieldsProps)
       {fit !== "fill" ? (
         <div className="flex flex-col gap-1.5">
           <Label className="text-xs text-muted-foreground">Position</Label>
-          <ObjectPositionPicker disabled={!hasImage} onValueChange={handleObjectPositionChange} value={position} />
+          <ObjectPositionPicker
+            disabled={!canAdjustRaster}
+            onValueChange={handleObjectPositionChange}
+            value={position}
+          />
         </div>
       ) : null}
 
