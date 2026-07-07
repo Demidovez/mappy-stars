@@ -6,6 +6,7 @@ import { coerceDividerPattern, coerceDividerType } from "@/shared/lib/divider-ty
 import { normalizeTextFontWeight } from "@/shared/lib/font-weight";
 import { snapGoogleFontWeight } from "@/shared/lib/google-fonts/font-weights";
 import { coerceStarMapShape, STAR_MAP_DEFAULTS } from "@/shared/lib/star-map-config";
+import { DEFAULT_TEXT_VERTICAL_ALIGN } from "@/shared/lib/text-typography";
 
 import { dividerStrokeColorForCanvas, starMapContrastColorsFromPosterBackground } from "./contrast-colors";
 import {
@@ -71,17 +72,54 @@ function normalizeStarMapConfigFields(
   };
 }
 
-function normalizeDateConfigFields(config: Record<string, unknown>): Record<string, unknown> {
-  const fontFamily = strOr(config.fontFamily, "Georgia");
-  const fontWeight = snapGoogleFontWeight(fontFamily, clamp(numOr(config.fontWeight, 600), 300, 900));
+function normalizeTextAlign(align: unknown): "center" | "justify" | "left" | "right" {
+  return align === "left" || align === "right" || align === "justify" ? align : "center";
+}
 
+function normalizeTextVerticalAlign(verticalAlign: unknown): "bottom" | "middle" | "top" {
+  return verticalAlign === "middle" || verticalAlign === "bottom" ? verticalAlign : DEFAULT_TEXT_VERTICAL_ALIGN;
+}
+
+function normalizeSharedTypographyFields(
+  config: Record<string, unknown>,
+  options: {
+    defaultColor: string;
+    defaultFontFamily: string;
+    defaultFontSize: number;
+    defaultFontWeight: number;
+  },
+) {
+  const letterSpacing = numOr(config.letterSpacing, 0);
+  const lineHeight = numOr(config.lineHeight, 1.2);
+  const fontFamily = strOr(config.fontFamily, options.defaultFontFamily);
+
+  const fontWeight = snapGoogleFontWeight(
+    fontFamily,
+    normalizeTextFontWeight(numOr(config.fontWeight, options.defaultFontWeight)),
+  );
+
+  return {
+    color: normalizeColor(config.color, options.defaultColor),
+    fontFamily,
+    fontSize: clamp(numOr(config.fontSize, options.defaultFontSize), 12, 400),
+    fontWeight,
+    align: normalizeTextAlign(config.align),
+    letterSpacing: Number.isFinite(letterSpacing) ? clamp(letterSpacing, -200, 400) : 0,
+    lineHeight: Number.isFinite(lineHeight) && lineHeight > 0 ? clamp(lineHeight, 0.5, 5) : 1.2,
+    verticalAlign: normalizeTextVerticalAlign(config.verticalAlign),
+  };
+}
+
+function normalizeDateConfigFields(config: Record<string, unknown>): Record<string, unknown> {
   return {
     date: normalizeDate(config.date),
     format: strOr(config.format, "long"),
-    color: normalizeColor(config.color, "#f8fafc"),
-    fontFamily,
-    fontSize: clamp(numOr(config.fontSize, 34), 12, 400),
-    fontWeight,
+    ...normalizeSharedTypographyFields(config, {
+      defaultColor: "#f8fafc",
+      defaultFontFamily: "Georgia",
+      defaultFontSize: 34,
+      defaultFontWeight: 600,
+    }),
   };
 }
 
@@ -140,28 +178,24 @@ function normalizeCoordinatesConfigFields(config: Record<string, unknown>): Reco
   return {
     lat: Number.isFinite(lat) ? lat : 55.7558,
     lon: Number.isFinite(lon) ? lon : 37.6173,
-    color: normalizeColor(config.color, "#e2e8f0"),
-    fontFamily: strOr(config.fontFamily, "Inter"),
-    fontSize: clamp(numOr(config.fontSize, 28), 12, 400),
-    align: config.align === "left" || config.align === "right" ? config.align : "center",
+    ...normalizeSharedTypographyFields(config, {
+      defaultColor: "#e2e8f0",
+      defaultFontFamily: "Inter",
+      defaultFontSize: 28,
+      defaultFontWeight: 400,
+    }),
   };
 }
 
 function normalizeTextConfigFields(config: Record<string, unknown>): Record<string, unknown> {
-  const letterSpacing = numOr(config.letterSpacing, 0);
-  const lineHeight = numOr(config.lineHeight, 1.2);
-  const fontFamily = strOr(config.fontFamily, "Inter");
-  const fontWeight = snapGoogleFontWeight(fontFamily, normalizeTextFontWeight(numOr(config.fontWeight, 400)));
-
   return {
     text: strOr(config.text, "A day written in the stars"),
-    color: normalizeColor(config.color, "#e2e8f0"),
-    fontFamily,
-    fontSize: clamp(numOr(config.fontSize, 32), 12, 400),
-    fontWeight,
-    align: config.align === "left" || config.align === "right" || config.align === "justify" ? config.align : "center",
-    letterSpacing: Number.isFinite(letterSpacing) ? clamp(letterSpacing, -200, 400) : 0,
-    lineHeight: Number.isFinite(lineHeight) && lineHeight > 0 ? clamp(lineHeight, 0.5, 5) : 1.2,
+    ...normalizeSharedTypographyFields(config, {
+      defaultColor: "#e2e8f0",
+      defaultFontFamily: "Inter",
+      defaultFontSize: 32,
+      defaultFontWeight: 400,
+    }),
   };
 }
 

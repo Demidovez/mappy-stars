@@ -48,7 +48,8 @@ export function useColorPickerPopover({ onPickerOpen, onPickerDismiss }: UseColo
 
     const r = row.getBoundingClientRect();
     const width = Math.min(POPOVER_WIDTH_PX, window.innerWidth - VIEWPORT_MARGIN_PX * 2);
-    const left = Math.min(Math.max(VIEWPORT_MARGIN_PX, r.left), window.innerWidth - width - VIEWPORT_MARGIN_PX);
+    const centeredLeft = r.left + r.width / 2 - width / 2;
+    const left = Math.min(Math.max(VIEWPORT_MARGIN_PX, centeredLeft), window.innerWidth - width - VIEWPORT_MARGIN_PX);
 
     setPopoverRect({
       top: r.bottom + POPOVER_GAP_PX,

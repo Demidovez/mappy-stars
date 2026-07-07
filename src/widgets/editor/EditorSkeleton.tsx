@@ -3,7 +3,11 @@
 import { cn } from "@/shared/lib/utils";
 import { Card, Skeleton } from "@/shared/ui";
 
-import { EDITOR_WORKSPACE_BG_CLASS, VIEWPORT_PADDING } from "./canvas-stage/utils/constants";
+import {
+  EDITOR_POSTER_SKELETON_BG_CLASS,
+  EDITOR_WORKSPACE_BG_CLASS,
+  VIEWPORT_PADDING,
+} from "./canvas-stage/utils/constants";
 import { LAYER_ROW_HEIGHT_PX } from "./element-tree/layer-row-metrics";
 import { useEditorLayoutMode } from "./hooks/useEditorLayoutMode";
 import { EDITOR_PANEL_CARD_CLASS } from "./panel-card-styles";
@@ -54,7 +58,7 @@ const EditorLayerRowsSkeleton = () => {
 
 const EditorPosterSkeletonContent = ({ className }: { className?: string }) => {
   return (
-    <div aria-hidden className={cn("relative box-border shrink-0 bg-white", className)}>
+    <div aria-hidden className={cn("relative box-border shrink-0", EDITOR_POSTER_SKELETON_BG_CLASS, className)}>
       <div className="pointer-events-none absolute inset-[50px] border-4 border-muted" />
       <div className="box-border flex h-full min-h-0 flex-col items-center p-[50px]">
         <Skeleton className="mt-[10%] aspect-square w-[92%] max-w-full shrink-0 rounded-full" />

@@ -1,5 +1,8 @@
+import type { TextVerticalAlign } from "@/entities/project/types";
+
 export const DEFAULT_TEXT_LINE_HEIGHT = 1.2;
 export const DEFAULT_TEXT_LETTER_SPACING_PX = 0;
+export const DEFAULT_TEXT_VERTICAL_ALIGN: TextVerticalAlign = "top";
 export const MIN_LINE_HEIGHT_PERCENT = 50;
 export const MAX_LINE_HEIGHT_PERCENT = 500;
 export const LINE_HEIGHT_PERCENT_STEP = 5;
@@ -34,6 +37,72 @@ export function lineHeightMultiplierFromPercent(percent: number): number {
 
 export function textLineHeightPx(fontSize: number, lineHeight: number | undefined): number {
   return fontSize * resolveTextLineHeight(lineHeight);
+}
+
+export function resolveTextVerticalAlign(verticalAlign: TextVerticalAlign | undefined): TextVerticalAlign {
+  if (verticalAlign === "middle" || verticalAlign === "bottom") {
+    return verticalAlign;
+  }
+
+  return DEFAULT_TEXT_VERTICAL_ALIGN;
+}
+
+export function textBlockHeightPx(lineCount: number, fontSize: number, lineHeight: number | undefined): number {
+  if (lineCount <= 0) {
+    return 0;
+  }
+
+  return lineCount * textLineHeightPx(fontSize, lineHeight);
+}
+
+export function resolveTextVerticalOffsetPx(
+  verticalAlign: TextVerticalAlign | undefined,
+  boxHeight: number,
+  lineCount: number,
+  fontSize: number,
+  lineHeight: number | undefined,
+): number {
+  const blockHeight = textBlockHeightPx(lineCount, fontSize, lineHeight);
+  const resolved = resolveTextVerticalAlign(verticalAlign);
+
+  if (resolved === "middle") {
+    return Math.max(0, (boxHeight - blockHeight) / 2);
+  }
+
+  if (resolved === "bottom") {
+    return Math.max(0, boxHeight - blockHeight);
+  }
+
+  return 0;
+}
+
+export function resolveTextStartBaselineY(
+  boxY: number,
+  boxHeight: number,
+  fontSize: number,
+  lineCount: number,
+  lineHeight: number | undefined,
+  verticalAlign: TextVerticalAlign | undefined,
+): number {
+  const offsetY = resolveTextVerticalOffsetPx(verticalAlign, boxHeight, lineCount, fontSize, lineHeight);
+
+  return boxY + offsetY + fontSize;
+}
+
+export function textVerticalAlignToFlexJustify(
+  verticalAlign: TextVerticalAlign | undefined,
+): "center" | "flex-end" | "flex-start" {
+  const resolved = resolveTextVerticalAlign(verticalAlign);
+
+  if (resolved === "middle") {
+    return "center";
+  }
+
+  if (resolved === "bottom") {
+    return "flex-end";
+  }
+
+  return "flex-start";
 }
 
 /** DOM keyboard event shape for {@link handleLineHeightPercentArrowKey}. */

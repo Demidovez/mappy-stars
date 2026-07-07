@@ -74,26 +74,26 @@ export function layerOuterFramePlacementStyle(
 
 export function resizeHandleLabelKey(elementType: EditorElement["type"]): string {
   if (elementType === "star-map") {
-    return "Resize star map (free width and height; hold ⌘ or Ctrl to lock aspect ratio)";
+    return "Resize star map (free width and height; hold ⌘ or Ctrl to lock aspect ratio; hold Shift to lock drag axis)";
   }
 
   if (elementType === "image") {
-    return "Resize image (free width and height; hold ⌘ or Ctrl to lock aspect ratio)";
+    return "Resize image (free width and height; hold ⌘ or Ctrl to lock aspect ratio; hold Shift to lock drag axis)";
   }
 
   if (elementType === "text") {
-    return "Resize text box (free width and height; hold ⌘ or Ctrl to lock aspect ratio)";
+    return "Resize text box (free width and height; hold ⌘ or Ctrl to lock aspect ratio; hold Shift to lock drag axis)";
   }
 
   if (elementType === "date") {
-    return "Resize date box (free width and height; hold ⌘ or Ctrl to lock aspect ratio)";
+    return "Resize date box (free width and height; hold ⌘ or Ctrl to lock aspect ratio; hold Shift to lock drag axis)";
   }
 
   if (elementType === "coordinates") {
-    return "Resize coordinates box (free width and height; hold ⌘ or Ctrl to lock aspect ratio)";
+    return "Resize coordinates box (free width and height; hold ⌘ or Ctrl to lock aspect ratio; hold Shift to lock drag axis)";
   }
 
-  return "Resize divider (free width and height; hold ⌘ or Ctrl to lock aspect ratio)";
+  return "Resize divider (free width and height; hold ⌘ or Ctrl to lock aspect ratio; hold Shift to lock drag axis)";
 }
 
 export function layerElementCursorClass(dragActive: boolean, element: EditorElement, spaceHeld: boolean): string {

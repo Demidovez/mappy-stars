@@ -41,14 +41,16 @@ export const ColorPickerPopover = ({ color, onChange, popoverRect, popoverRef }:
         <div className="flex items-center gap-2 px-2 pb-2">
           <ColorPicker.EyeDropper
             className={cn(
-              "shrink-0 rounded-xl border border-input bg-transparent shadow-xs text-foreground",
+              "size-9 shrink-0 rounded-xl border border-input bg-transparent shadow-xs text-foreground",
               ICON_BUTTON_HOVER_CLASS,
             )}
             title="Choose color"
           >
             <Pipette aria-hidden className="size-4" />
           </ColorPicker.EyeDropper>
-          <ColorPicker.Hue className="h-3 min-w-0 flex-1 rounded-full" />
+          <div className="flex min-w-0 flex-1 items-center pl-3">
+            <ColorPicker.Hue className="h-3 w-full rounded-full" />
+          </div>
         </div>
       </ColorPicker>
     </div>

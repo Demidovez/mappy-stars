@@ -44,6 +44,152 @@ export function pointerEventResizeLocksAspectRatio(event: ReactPointerEvent<Elem
   return false;
 }
 
+/** Hold Shift to constrain resize to the drag axis picked since the last Shift release. */
+export function pointerEventResizeConstrainsToOneAxis(event: ReactPointerEvent<Element>): boolean {
+  if (event.shiftKey) {
+    return true;
+  }
+
+  const native = event.nativeEvent;
+
+  if (native instanceof PointerEvent && typeof native.getModifierState === "function") {
+    return native.getModifierState("Shift");
+  }
+
+  return false;
+}
+
+/** Keep resize delta on the axis with the larger absolute movement (element-local space). */
+export function constrainResizeDeltaToOneAxis(dw: number, dh: number): { dh: number; dw: number } {
+  if (Math.abs(dw) >= Math.abs(dh)) {
+    return { dw, dh: 0 };
+  }
+
+  return { dw: 0, dh };
+}
+
+const RESIZE_ONE_AXIS_LOCK_THRESHOLD_PX = 3;
+
+export type ResizeOneAxisLock = "height" | "width";
+
+/** Pick width/height once from poster-space pointer travel. */
+export function resolveResizeOneAxisLock(
+  lockedAxis: ResizeOneAxisLock | undefined,
+  dpx: number,
+  dpy: number,
+  threshold = RESIZE_ONE_AXIS_LOCK_THRESHOLD_PX,
+): ResizeOneAxisLock | undefined {
+  if (lockedAxis) {
+    return lockedAxis;
+  }
+
+  const absX = Math.abs(dpx);
+  const absY = Math.abs(dpy);
+
+  if (absX < threshold && absY < threshold) {
+    return undefined;
+  }
+
+  return absX >= absY ? "width" : "height";
+}
+
+/** Shift release resets axis intent; Shift press opens a new constrained segment. */
+export function updateResizeShiftGestureState(
+  gesture: StarMapResizeGesture,
+  pointerPoster: { x: number; y: number },
+  elementSize: { height: number; width: number },
+  options: { lockAspect: boolean; shiftHeld: boolean },
+): void {
+  gesture.oneAxisIntentOriginPoster ??= { ...gesture.startPointerPoster };
+
+  const wasShiftHeld = gesture.shiftHeldPreviously ?? false;
+
+  if (wasShiftHeld && !options.shiftHeld) {
+    gesture.oneAxisLock = undefined;
+    gesture.oneAxisIntentOriginPoster = { x: pointerPoster.x, y: pointerPoster.y };
+    gesture.shiftSegment = undefined;
+  }
+
+  if (!options.lockAspect && options.shiftHeld) {
+    gesture.shiftSegment ??= {
+      pointerPoster: { x: pointerPoster.x, y: pointerPoster.y },
+      width: elementSize.width,
+      height: elementSize.height,
+    };
+
+    if (!gesture.oneAxisLock) {
+      const intentOrigin = gesture.oneAxisIntentOriginPoster;
+
+      gesture.oneAxisLock = resolveResizeOneAxisLock(
+        undefined,
+        pointerPoster.x - intentOrigin.x,
+        pointerPoster.y - intentOrigin.y,
+      );
+    }
+  }
+
+  gesture.shiftHeldPreviously = options.shiftHeld;
+}
+
+export function computeResizePointerDeltas(
+  gesture: StarMapResizeGesture,
+  pointerPoster: { x: number; y: number },
+  rotationDeg: number,
+): { dh: number; dw: number; segmentStart?: { height: number; width: number } } {
+  const rad = (rotationDeg * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+
+  if (gesture.shiftSegment && gesture.oneAxisLock) {
+    let segDpx = pointerPoster.x - gesture.shiftSegment.pointerPoster.x;
+    let segDpy = pointerPoster.y - gesture.shiftSegment.pointerPoster.y;
+
+    ({ dpx: segDpx, dpy: segDpy } = applyResizeOneAxisLock(segDpx, segDpy, gesture.oneAxisLock));
+
+    return {
+      dw: segDpx * cos + segDpy * sin,
+      dh: -segDpx * sin + segDpy * cos,
+      segmentStart: {
+        width: gesture.shiftSegment.width,
+        height: gesture.shiftSegment.height,
+      },
+    };
+  }
+
+  const dpx = pointerPoster.x - gesture.startPointerPoster.x;
+  const dpy = pointerPoster.y - gesture.startPointerPoster.y;
+
+  return {
+    dw: dpx * cos + dpy * sin,
+    dh: -dpx * sin + dpy * cos,
+  };
+}
+
+function resizeStartDimensions(g: StarMapResizeGesture, m: ResizeMetrics): { startHeight: number; startWidth: number } {
+  if (m.segmentStart) {
+    return { startWidth: m.segmentStart.width, startHeight: m.segmentStart.height };
+  }
+
+  return { startWidth: g.startWidth, startHeight: g.startHeight };
+}
+
+/** Zero poster-space movement on the locked axis before mapping into element-local dw/dh. */
+export function applyResizeOneAxisLock(
+  dpx: number,
+  dpy: number,
+  lockedAxis: ResizeOneAxisLock | undefined,
+): { dpx: number; dpy: number } {
+  if (lockedAxis === "width") {
+    return { dpx, dpy: 0 };
+  }
+
+  if (lockedAxis === "height") {
+    return { dpx: 0, dpy };
+  }
+
+  return { dpx: 0, dpy: 0 };
+}
+
 function freeResizeDim(start: number, delta: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, start + delta));
 }
@@ -127,8 +273,10 @@ function computeDividerResizePatch(
       m.maxDim,
     ));
   } else {
-    nextW = freeResizeDim(g.startWidth, m.dw, DIVIDER_CANVAS_RESIZE_MIN_WIDTH_PX, m.maxDim);
-    nextH = freeResizeDim(g.startHeight, m.dh, DIVIDER_CANVAS_RESIZE_MIN_HEIGHT_PX, m.maxDim);
+    const { startWidth, startHeight } = resizeStartDimensions(g, m);
+
+    nextW = freeResizeDim(startWidth, m.dw, DIVIDER_CANVAS_RESIZE_MIN_WIDTH_PX, m.maxDim);
+    nextH = freeResizeDim(startHeight, m.dh, DIVIDER_CANVAS_RESIZE_MIN_HEIGHT_PX, m.maxDim);
   }
 
   return m.lockAspect
@@ -155,8 +303,10 @@ function computeImageResizePatch(el: ImageElement, g: StarMapResizeGesture, m: R
       m.maxDim,
     ));
   } else {
-    nextW = freeResizeDim(g.startWidth, m.dw, m.minSide, m.maxDim);
-    nextH = freeResizeDim(g.startHeight, m.dh, m.minSide, m.maxDim);
+    const { startWidth, startHeight } = resizeStartDimensions(g, m);
+
+    nextW = freeResizeDim(startWidth, m.dw, m.minSide, m.maxDim);
+    nextH = freeResizeDim(startHeight, m.dh, m.minSide, m.maxDim);
   }
 
   return m.lockAspect
@@ -187,8 +337,10 @@ function computeTextBoxResizePatch(
       m.maxDim,
     ));
   } else {
-    nextW = freeResizeDim(g.startWidth, m.dw, TEXT_CANVAS_RESIZE_MIN_SIDE_PX, m.maxDim);
-    nextH = freeResizeDim(g.startHeight, m.dh, TEXT_CANVAS_RESIZE_MIN_SIDE_PX, m.maxDim);
+    const { startWidth, startHeight } = resizeStartDimensions(g, m);
+
+    nextW = freeResizeDim(startWidth, m.dw, TEXT_CANVAS_RESIZE_MIN_SIDE_PX, m.maxDim);
+    nextH = freeResizeDim(startHeight, m.dh, TEXT_CANVAS_RESIZE_MIN_SIDE_PX, m.maxDim);
   }
 
   return m.lockAspect
@@ -221,8 +373,10 @@ function computeStarMapResizePatch(
       m.maxDim,
     ));
   } else {
-    nextW = freeResizeDim(g.startWidth, m.dw, m.minSide, m.maxDim);
-    nextH = freeResizeDim(g.startHeight, m.dh, m.minSide, m.maxDim);
+    const { startWidth, startHeight } = resizeStartDimensions(g, m);
+
+    nextW = freeResizeDim(startWidth, m.dw, m.minSide, m.maxDim);
+    nextH = freeResizeDim(startHeight, m.dh, m.minSide, m.maxDim);
   }
 
   return m.lockAspect

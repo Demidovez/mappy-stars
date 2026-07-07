@@ -32,6 +32,7 @@ export const UserImageGalleryDialog = ({
         <DialogContent
           className={APP_DIALOG_GALLERY_SHELL_CLASS}
           closeButtonClassName="top-5 right-6 sm:right-8"
+          data-app-dialog
           showCloseButton
         >
           <GalleryDialogHeader

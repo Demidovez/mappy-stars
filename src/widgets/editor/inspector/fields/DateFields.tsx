@@ -1,15 +1,13 @@
 import { useCallback } from "react";
 
 import { snapGoogleFontWeight } from "@/shared/lib/google-fonts/font-weights";
-import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
 import { trackUmamiEvent } from "@/shared/lib/umami";
-import { CmBackedPosterPxInput, ColorInput, Input as ShadcnInput } from "@/shared/ui";
+import { Input as ShadcnInput } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
-import { FontFamilyCombobox } from "../ui/FontFamilyCombobox";
-import { FontWeightSelect } from "../ui/FontWeightSelect";
-import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
 import { SelectField } from "../ui/SelectField";
+
+import { singleTypographyValues, TextTypographyFields } from "./TextTypographyFields";
 
 import type { DateElement } from "@/entities/project";
 
@@ -19,65 +17,25 @@ type DateFieldsProps = {
 };
 
 export const DateFields = ({ element, onConfigChange }: DateFieldsProps) => {
-  const colorPickerSessionProps = useInspectorColorPickerSession();
-
   const handleBlur = useCallback(() => {
     trackUmamiEvent("date_layer_edit");
   }, []);
 
+  const handlePatch = useCallback(
+    (patch: Record<string, unknown>) => onConfigChange(element.id, patch),
+    [onConfigChange, element.id],
+  );
+
   const handleDateChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => onConfigChange(element.id, { date: event.target.value }),
-    [onConfigChange, element.id],
+    (event: React.ChangeEvent<HTMLInputElement>) => handlePatch({ date: event.target.value }),
+    [handlePatch],
   );
 
-  const handleFormatChange = useCallback(
-    (value: string) => onConfigChange(element.id, { format: value }),
-    [onConfigChange, element.id],
-  );
-
-  const handleColorChange = useCallback(
-    (next: string) => onConfigChange(element.id, { color: next }),
-    [onConfigChange, element.id],
-  );
-
-  const handleFontFamilyChange = useCallback(
-    (fontFamily: string) =>
-      onConfigChange(element.id, {
-        fontFamily,
-        fontWeight: snapGoogleFontWeight(fontFamily, element.config.fontWeight),
-      }),
-    [onConfigChange, element.config.fontWeight, element.id],
-  );
+  const handleFormatChange = useCallback((value: string) => handlePatch({ format: value }), [handlePatch]);
 
   const resolveRenderWeight = useCallback(
     (family: string) => snapGoogleFontWeight(family, element.config.fontWeight),
     [element.config.fontWeight],
-  );
-
-  const handleFontSizePxChange = useCallback(
-    (nextPx: number) =>
-      onConfigChange(element.id, {
-        fontSize: Math.max(1, nextPx),
-      }),
-    [onConfigChange, element.id],
-  );
-
-  const handleFontSizeKeyDown = useCallback(
-    (event: React.KeyboardEvent<HTMLInputElement>) =>
-      handlePosterRoundedPxArrowKey(event, {
-        readPx: () => element.config.fontSize,
-        applyPx: (nextPx) =>
-          onConfigChange(element.id, {
-            fontSize: Math.max(1, nextPx),
-          }),
-        minPx: 1,
-      }),
-    [onConfigChange, element.id, element.config.fontSize],
-  );
-
-  const handleFontWeightChange = useCallback(
-    (fontWeight: number) => onConfigChange(element.id, { fontWeight }),
-    [onConfigChange, element.id],
   );
 
   return (
@@ -98,35 +56,12 @@ export const DateFields = ({ element, onConfigChange }: DateFieldsProps) => {
         />
       </Field>
 
-      <Field label="Text color">
-        <ColorInput {...colorPickerSessionProps} onChange={handleColorChange} value={element.config.color} />
-      </Field>
-
-      <Field label="Font family">
-        <FontFamilyCombobox
-          onBlur={handleBlur}
-          onChange={handleFontFamilyChange}
-          resolveRenderWeight={resolveRenderWeight}
-          value={element.config.fontFamily}
-        />
-      </Field>
-
-      <Field label="Font size (cm)">
-        <CmBackedPosterPxInput
-          onKeyDown={handleFontSizeKeyDown}
-          onPxChange={handleFontSizePxChange}
-          px={element.config.fontSize}
-          pxRounding="font"
-        />
-      </Field>
-
-      <Field label="Font weight">
-        <FontWeightSelect
-          fontFamily={element.config.fontFamily}
-          onChange={handleFontWeightChange}
-          value={element.config.fontWeight}
-        />
-      </Field>
+      <TextTypographyFields
+        onBlur={handleBlur}
+        onPatch={handlePatch}
+        resolveRenderWeight={resolveRenderWeight}
+        values={singleTypographyValues(element.config)}
+      />
     </div>
   );
 };

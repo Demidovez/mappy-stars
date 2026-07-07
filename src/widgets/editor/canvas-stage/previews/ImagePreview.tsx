@@ -3,6 +3,7 @@ import Image from "next/image";
 import { type CSSProperties, useCallback } from "react";
 
 import { type ImageElement } from "@/entities/project";
+import { DEFAULT_IMAGE_ELEMENT_SRC } from "@/shared/lib/default-image-element";
 import {
   posterBackgroundCssObjectPosition,
   type PosterBackgroundObjectFit,
@@ -20,13 +21,14 @@ export const ImagePreview = ({ element, isAuthenticated }: { element: ImageEleme
   const objectPosition: PosterBackgroundObjectPosition = element.config.objectPosition;
   const cssObjectPosition = posterBackgroundCssObjectPosition(objectPosition);
   const cssObjectFit: CSSProperties["objectFit"] = objectFit === "fill" ? "fill" : objectFit;
-  const url = useUserImageObjectUrl(id, isAuthenticated);
+  const userImageUrl = useUserImageObjectUrl(id, isAuthenticated);
+  const displaySrc = userImageUrl ?? (!id ? DEFAULT_IMAGE_ELEMENT_SRC : null);
 
   const handleDragStart = useCallback((e: React.DragEvent<HTMLImageElement>) => {
     e.preventDefault();
   }, []);
 
-  if (!url) {
+  if (!displaySrc) {
     return (
       <div aria-label={element.name} className="flex size-full items-center justify-center bg-muted/30" role="img">
         <ImageIcon aria-hidden className="size-10 shrink-0 text-muted-foreground/50" />
@@ -43,7 +45,7 @@ export const ImagePreview = ({ element, isAuthenticated }: { element: ImageEleme
         fill
         onDragStart={handleDragStart}
         sizes="512px"
-        src={url}
+        src={displaySrc}
         style={{
           objectFit: cssObjectFit,
           objectPosition: cssObjectPosition,

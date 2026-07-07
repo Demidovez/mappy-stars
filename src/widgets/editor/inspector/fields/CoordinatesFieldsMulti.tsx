@@ -1,16 +1,19 @@
 import { useCallback } from "react";
 
-import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
-import { CmBackedPosterPxInput, ColorInput, Input as ShadcnInput } from "@/shared/ui";
+import { snapGoogleFontWeight } from "@/shared/lib/google-fonts/font-weights";
+import {
+  resolveTextLetterSpacingPx,
+  resolveTextLineHeight,
+  resolveTextVerticalAlign,
+} from "@/shared/lib/text-typography";
+import { Input as ShadcnInput } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
-import { FontFamilyCombobox } from "../ui/FontFamilyCombobox";
-import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
-import { SelectFieldMixed } from "../ui/SelectFieldMixed";
 import { pickUniform } from "../utils/pick-uniform";
 
+import { TextTypographyFields } from "./TextTypographyFields";
+
 import type { CoordinatesElement } from "@/entities/project";
-import type { KeyboardEvent } from "react";
 
 type CoordinatesFieldsMultiProps = {
   elements: CoordinatesElement[];
@@ -18,8 +21,6 @@ type CoordinatesFieldsMultiProps = {
 };
 
 export const CoordinatesFieldsMulti = ({ elements, onConfigChange }: CoordinatesFieldsMultiProps) => {
-  const colorPickerSessionProps = useInspectorColorPickerSession();
-
   const patchAll = useCallback(
     (patch: Record<string, unknown>) => {
       for (const element of elements) {
@@ -34,7 +35,11 @@ export const CoordinatesFieldsMulti = ({ elements, onConfigChange }: Coordinates
   const colorU = pickUniform(elements, (e) => e.config.color);
   const fontU = pickUniform(elements, (e) => e.config.fontFamily);
   const sizeU = pickUniform(elements, (e) => e.config.fontSize);
+  const weightU = pickUniform(elements, (e) => e.config.fontWeight);
+  const letterSpacingU = pickUniform(elements, (e) => resolveTextLetterSpacingPx(e.config.letterSpacing));
+  const lineHeightU = pickUniform(elements, (e) => resolveTextLineHeight(e.config.lineHeight));
   const alignU = pickUniform(elements, (e) => e.config.align);
+  const verticalAlignU = pickUniform(elements, (e) => resolveTextVerticalAlign(e.config.verticalAlign));
 
   const handleLatChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => patchAll({ lat: Number(event.target.value) }),
@@ -46,30 +51,10 @@ export const CoordinatesFieldsMulti = ({ elements, onConfigChange }: Coordinates
     [patchAll],
   );
 
-  const handleColorChange = useCallback((next: string) => patchAll({ color: next }), [patchAll]);
-  const handleFontFamilyChange = useCallback((fontFamily: string) => patchAll({ fontFamily }), [patchAll]);
-
-  const handleFontSizePxChange = useCallback(
-    (nextPx: number) => patchAll({ fontSize: Math.max(1, nextPx) }),
-    [patchAll],
+  const resolveRenderWeight = useCallback(
+    (family: string) => snapGoogleFontWeight(family, weightU ?? elements[0]?.config.fontWeight),
+    [elements, weightU],
   );
-
-  const handleFontSizeKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLInputElement>) => {
-      if (sizeU === null) {
-        return;
-      }
-
-      return handlePosterRoundedPxArrowKey(event, {
-        readPx: () => sizeU,
-        applyPx: (nextPx) => patchAll({ fontSize: Math.max(1, nextPx) }),
-        minPx: 1,
-      });
-    },
-    [patchAll, sizeU],
-  );
-
-  const handleAlignChange = useCallback((value: string) => patchAll({ align: value }), [patchAll]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -93,44 +78,21 @@ export const CoordinatesFieldsMulti = ({ elements, onConfigChange }: Coordinates
         />
       </Field>
 
-      <Field label="Text color">
-        <ColorInput
-          {...colorPickerSessionProps}
-          onChange={handleColorChange}
-          value={colorU ?? elements[0]?.config.color ?? ""}
-        />
-      </Field>
-
-      <Field label="Font family">
-        <FontFamilyCombobox
-          mixedPlaceholder={fontU === null ? "Various" : undefined}
-          onChange={handleFontFamilyChange}
-          value={fontU}
-        />
-      </Field>
-
-      <Field label="Font size (cm)">
-        <CmBackedPosterPxInput
-          mixedPlaceholder={sizeU === null ? "Various" : undefined}
-          onKeyDown={handleFontSizeKeyDown}
-          onPxChange={handleFontSizePxChange}
-          px={sizeU}
-          pxRounding="font"
-        />
-      </Field>
-
-      <Field label="Alignment">
-        <SelectFieldMixed
-          mixedLabel="Various"
-          onChange={handleAlignChange}
-          options={[
-            { value: "left", label: "Left" },
-            { value: "center", label: "Center" },
-            { value: "right", label: "Right" },
-          ]}
-          value={alignU}
-        />
-      </Field>
+      <TextTypographyFields
+        fontFamiliesForWeight={fontU === null ? elements.map((element) => element.config.fontFamily) : undefined}
+        onPatch={patchAll}
+        resolveRenderWeight={resolveRenderWeight}
+        values={{
+          align: alignU,
+          color: colorU ?? elements[0]?.config.color ?? "",
+          fontFamily: fontU,
+          fontSize: sizeU,
+          fontWeight: weightU,
+          letterSpacing: letterSpacingU,
+          lineHeight: lineHeightU,
+          verticalAlign: verticalAlignU,
+        }}
+      />
     </div>
   );
 };

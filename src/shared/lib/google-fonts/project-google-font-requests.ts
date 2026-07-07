@@ -48,7 +48,7 @@ export function collectGoogleFontRenderRequests(project: { config: ProjectConfig
       continue;
     }
 
-    const rawWeight = element.type === "coordinates" ? 400 : (element.config.fontWeight ?? 400);
+    const rawWeight = element.config.fontWeight ?? 400;
     const fontWeight = snapGoogleFontWeight(family, rawWeight);
     const requestKey = buildGoogleFontRenderRequestKey(family, fontWeight);
 

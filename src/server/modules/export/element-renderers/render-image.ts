@@ -1,24 +1,43 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+
 import {
   normalizePosterBackgroundObjectFit,
   normalizePosterBackgroundObjectPosition,
   posterBackgroundSvgPreserveAspectRatio,
 } from "@/server/modules/editor/poster-background";
 import * as userImagesService from "@/server/modules/user-images/user-images-service";
+import { DEFAULT_IMAGE_ELEMENT_FILENAME } from "@/shared/lib/default-image-element";
 
 import { escapeAttribute } from "../svg-helpers";
 
 import type { ProjectRow } from "../types";
 import type { RenderableElement } from "./types";
 
-function renderImagePlaceholder(element: RenderableElement): string {
+let cachedDefaultImageElementHref: null | string = null;
+
+async function defaultImageElementHref(): Promise<string> {
+  if (cachedDefaultImageElementHref) {
+    return cachedDefaultImageElementHref;
+  }
+
+  const filePath = path.join(process.cwd(), "public", DEFAULT_IMAGE_ELEMENT_FILENAME);
+  const buffer = await readFile(filePath);
+
+  cachedDefaultImageElementHref = `data:image/svg+xml;base64,${buffer.toString("base64")}`;
+
+  return cachedDefaultImageElementHref;
+}
+
+function renderRasterImage(element: RenderableElement, href: string, preserveAspectRatio: string): string {
   return `
-    <rect
+    <image
       x="${element.x}"
       y="${element.y}"
       width="${element.width}"
       height="${element.height}"
-      fill="#1e293b"
-      opacity="0.35"
+      href="${escapeAttribute(href)}"
+      preserveAspectRatio="${escapeAttribute(preserveAspectRatio)}"
     />
   `.trim();
 }
@@ -32,25 +51,16 @@ export async function renderUserImage(element: RenderableElement, project: Proje
   const ownerId = project.ownerId;
 
   if (!ownerId || !userImageId) {
-    return renderImagePlaceholder(element);
+    return renderRasterImage(element, await defaultImageElementHref(), preserveAspectRatio);
   }
 
   const loaded = await userImagesService.readFileBufferForOwner(ownerId, userImageId);
 
   if (!loaded) {
-    return renderImagePlaceholder(element);
+    return renderRasterImage(element, await defaultImageElementHref(), preserveAspectRatio);
   }
 
   const href = `data:${loaded.mimeType};base64,${loaded.buffer.toString("base64")}`;
 
-  return `
-    <image
-      x="${element.x}"
-      y="${element.y}"
-      width="${element.width}"
-      height="${element.height}"
-      href="${escapeAttribute(href)}"
-      preserveAspectRatio="${escapeAttribute(preserveAspectRatio)}"
-    />
-  `.trim();
+  return renderRasterImage(element, href, preserveAspectRatio);
 }

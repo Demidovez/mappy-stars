@@ -4,6 +4,7 @@ import { resolveTextLetterSpacingPx, textLineHeightPx } from "@/shared/lib/text-
 
 import { type ExportFontRegistry, getExportFontFace } from "../export-font-registry";
 import { buildOutlinedTextLines, renderOutlinedText } from "../render-outlined-text";
+import { resolveRenderableTextInitialBaselineY } from "../resolve-renderable-text-baseline";
 import { escapeAttribute, escapeText, getTextAnchor, stringifyConfigField } from "../svg-helpers";
 
 import type { RenderableElement } from "./types";
@@ -16,9 +17,10 @@ function renderTextFallback(element: RenderableElement): string {
   const fontWeight = normalizeTextFontWeight(Number(element.config.fontWeight));
   const align = stringifyConfigField(element.config.align, "center");
   const letterSpacing = resolveTextLetterSpacingPx(Number(element.config.letterSpacing));
-  const lineStep = textLineHeightPx(fontSize, Number(element.config.lineHeight));
+  const lineHeight = Number(element.config.lineHeight);
+  const lineStep = textLineHeightPx(fontSize, lineHeight);
   const lines = text.split("\n").slice(0, 4);
-  const initialY = element.y + fontSize;
+  const initialY = resolveRenderableTextInitialBaselineY(element, lines.length, fontSize, lineHeight);
   const letterSpacingAttr = letterSpacing !== 0 ? `\n      letter-spacing="${letterSpacing}"` : "";
   const fontWeightAttr = fontWeight !== 400 ? `\n      font-weight="${fontWeight}"` : "";
 
@@ -72,8 +74,9 @@ export function renderText(element: RenderableElement, fonts: ExportFontRegistry
   const font = getExportFontFace(fonts, fontFamily, snappedWeight);
   const align = stringifyConfigField(element.config.align, "center");
   const letterSpacing = resolveTextLetterSpacingPx(Number(element.config.letterSpacing));
+  const lineHeight = Number(element.config.lineHeight);
   const lines = text.split("\n").slice(0, 4);
-  const initialY = element.y + fontSize;
+  const initialY = resolveRenderableTextInitialBaselineY(element, lines.length, fontSize, lineHeight);
 
   if (!font) {
     return renderTextFallback(element);
@@ -87,6 +90,6 @@ export function renderText(element: RenderableElement, fonts: ExportFontRegistry
     font,
     fontSize,
     letterSpacing,
-    lines: buildOutlinedTextLines(lines, initialY, fontSize, Number(element.config.lineHeight)),
+    lines: buildOutlinedTextLines(lines, initialY, fontSize, lineHeight),
   });
 }

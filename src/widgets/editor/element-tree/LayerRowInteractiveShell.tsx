@@ -15,6 +15,8 @@ import {
   LAYER_ROW_HOVER_COLOR_TRANSITION_CLASS,
   LAYER_ROW_HOVER_FILL_CLASS,
   LAYER_ROW_HOVER_FILL_TRANSITION_CLASS,
+  LAYER_ROW_SELECTED_FILL_CLASS,
+  LAYER_ROW_SELECTED_FOREGROUND_CLASS,
 } from "./layer-row-metrics";
 import { type LayerRowActions } from "./layer-row-types";
 import { LayerRowContextItems } from "./LayerRowContextItems";
@@ -65,7 +67,7 @@ export const LayerRowInteractiveShell = ({
           className={cn(
             "group relative isolate flex min-w-0 w-full flex-row items-stretch gap-0 overflow-hidden py-0",
             "shadow-none ring-0",
-            isSelected ? "bg-primary hover:bg-primary" : "bg-transparent",
+            isSelected ? LAYER_ROW_SELECTED_FILL_CLASS : "bg-transparent",
             !layerVisible && "opacity-60",
           )}
           style={{
@@ -107,7 +109,7 @@ export const LayerRowInteractiveShell = ({
               className={cn(
                 "size-4 shrink-0",
                 isSelected
-                  ? "text-primary-foreground"
+                  ? LAYER_ROW_SELECTED_FOREGROUND_CLASS
                   : cn("text-muted-foreground group-hover:text-foreground", LAYER_ROW_HOVER_COLOR_TRANSITION_CLASS),
               )}
               {...(element.type === "star-map" ? { selected: isSelected } : {})}
@@ -116,7 +118,7 @@ export const LayerRowInteractiveShell = ({
               className={cn(
                 "min-w-0 flex-1 truncate text-sm font-medium leading-tight select-none",
                 isSelected
-                  ? "text-primary-foreground"
+                  ? LAYER_ROW_SELECTED_FOREGROUND_CLASS
                   : cn("text-muted-foreground group-hover:text-foreground", LAYER_ROW_HOVER_COLOR_TRANSITION_CLASS),
               )}
               title={element.name}

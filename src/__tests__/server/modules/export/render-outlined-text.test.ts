@@ -45,4 +45,19 @@ describe("renderOutlinedText", () => {
 
     expect(svg).toContain("M20 20");
   });
+
+  it("uses a vertically offset baseline for middle-aligned blocks", () => {
+    const svg = renderOutlinedText({
+      align: "center",
+      boxWidth: 200,
+      boxX: 0,
+      color: "#000000",
+      font: createMockFont(10),
+      fontSize: 32,
+      letterSpacing: 0,
+      lines: buildOutlinedTextLines(["AB"], 60, 32, undefined),
+    });
+
+    expect(svg).toContain("M90 60");
+  });
 });

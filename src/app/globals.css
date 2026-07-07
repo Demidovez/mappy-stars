@@ -23,6 +23,8 @@
 
 @custom-variant workspace-dark (&:is(.dark [data-workspace-layout] *));
 
+@custom-variant app-dialog-dark (&:is(.dark [data-slot=dialog-content][data-app-dialog] *));
+
 @theme inline {
   --font-heading: "Rum Raisin", var(--font-sans);
 

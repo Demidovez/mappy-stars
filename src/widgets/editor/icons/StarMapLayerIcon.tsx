@@ -6,7 +6,7 @@ const LIGHT_DISC_FILL = "#00373e";
 const LIGHT_STAR_FILL = "#ffffff";
 const DARK_DISC_FILL = "currentColor";
 const DARK_STAR_FILL = "var(--background)";
-const DARK_SELECTED_STAR_FILL = "var(--primary)";
+const DARK_SELECTED_STAR_FILL = "#ffffff";
 
 const STAR_PATHS = [
   "M175.55,236.03c0-60.23-62.204-62.204-62.204-62.204c60.23,0,62.204-62.204,62.204-62.204c0,60.23,62.204,62.204,62.204,62.204C177.524,173.827,175.55,236.03,175.55,236.03z",
