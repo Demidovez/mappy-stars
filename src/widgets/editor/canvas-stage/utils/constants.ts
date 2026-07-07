@@ -3,6 +3,9 @@ import { type EditorElement } from "@/entities/project";
 /** Shared workspace backdrop behind the poster on the canvas stage. */
 export const EDITOR_WORKSPACE_BG_CLASS = "bg-[#ebebeb] dark:bg-[#232323]";
 
+/** Loading placeholder poster surface; dark matches workspace so it does not flash white. */
+export const EDITOR_POSTER_SKELETON_BG_CLASS = "bg-white dark:bg-[#232323]";
+
 export const CANVAS_FRAME = "canvas-frame";
 export const MIN_ZOOM = 0.05;
 /** Display-space zoom cap — limits screenshot resolution atop {@link PREVIEW_MAX_EDGE_PX}. */

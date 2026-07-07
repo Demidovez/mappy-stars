@@ -39,6 +39,7 @@ export const GalleryPlusUpgradeDialog = ({ open, onOpenChange }: GalleryPlusUpgr
     <Dialog modal={false} onOpenChange={handleDialogOpenChange} open={open}>
       <DialogContent
         className={cn(APP_DIALOG_SHELL_CLASS, checkoutActive && checkoutPassiveClass)}
+        data-app-dialog
         onBackdropPointerDown={handleBackdropPointerDown}
         onEscapeKeyDown={handleEscapeKeyDown}
         onInteractOutside={handleInteractOutside}

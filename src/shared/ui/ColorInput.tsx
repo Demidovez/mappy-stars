@@ -40,6 +40,7 @@ export const ColorInput = ({
 }: ColorInputProps) => {
   const pickerAlphaRef = useRef(1);
   const onChangeRef = useRef(onChange);
+  const valueRef = useRef(value);
   const parsed = useMemo(() => parseHexColor(value) ?? FALLBACK, [value]);
 
   const { anchorRowRef, dismiss, open, pickerOpen, popoverRect, popoverRef } = useColorPickerPopover({
@@ -65,6 +66,10 @@ export const ColorInput = ({
   useLayoutEffect(() => {
     onChangeRef.current = onChange;
   }, [onChange]);
+
+  useLayoutEffect(() => {
+    valueRef.current = value;
+  }, [value]);
 
   useLayoutEffect(() => {
     pickerAlphaRef.current = hideOpacity ? 1 : parsed.a;
@@ -130,13 +135,13 @@ export const ColorInput = ({
       const { r, g, b } = next.getRgb();
       const formatted = formatHexColor(r, g, b, hideOpacity ? 1 : pickerAlphaRef.current);
 
-      if (hexColorsEqual(formatted, value)) {
+      if (hexColorsEqual(formatted, valueRef.current)) {
         return;
       }
 
       onChangeRef.current(formatted);
     },
-    [hideOpacity, value],
+    [hideOpacity],
   );
 
   const openPicker = useCallback(() => {

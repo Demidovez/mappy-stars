@@ -94,6 +94,7 @@ export const ExportCreditsBreakdownDialog = ({
     <Dialog modal={false} onOpenChange={onOpenChange} open={open}>
       <DialogContent
         className={cn(APP_DIALOG_SHELL_CLASS, "gap-6 ring-0")}
+        data-app-dialog
         persistentBackdrop
         showCloseButton={false}
         showOverlay={false}
