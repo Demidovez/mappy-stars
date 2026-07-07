@@ -159,12 +159,12 @@ export const InspectorExportHeader = ({
         >
           {renderExportMenuItem(
             "png",
-            freeReexportFormats.includes("png") ? "Re-download PNG (free)" : "Download PNG",
+            freeReexportFormats.includes("png") ? "Re-download PNG" : "Download PNG",
             handleSelectExportPng,
           )}
           {renderExportMenuItem(
             "pdf",
-            freeReexportFormats.includes("pdf") ? "Re-download PDF (free)" : "Download PDF",
+            freeReexportFormats.includes("pdf") ? "Re-download PDF" : "Download PDF",
             handleSelectExportPdf,
           )}
         </DropdownMenuContent>

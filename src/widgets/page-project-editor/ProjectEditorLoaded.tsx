@@ -1,10 +1,10 @@
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 
 import { type EditorProject } from "@/entities/project";
 import { useAuth } from "@/entities/user";
 import { resolveApiErrorMessage } from "@/shared/lib/api-errors";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
-import { Alert, AlertDescription } from "@/shared/ui";
+import { Button, Card, CardContent } from "@/shared/ui";
 import { DocumentTitle } from "@/shared/ui/DocumentTitle";
 import { EditorShell } from "@/widgets/editor/EditorShell";
 import { EditorSkeleton } from "@/widgets/editor/EditorSkeleton";
@@ -37,9 +37,14 @@ export const ProjectEditorLoaded = ({ projectId, guestAccessToken }: ProjectEdit
     scopeKey,
   });
 
+  const { refetch } = editorQuery;
   const project: EditorProject | null = editorQuery.data ?? null;
   const isLoading = editorQuery.isPending;
   const error = editorQuery.isError ? resolveApiErrorMessage(editorQuery.error, "Could not load the project") : null;
+
+  const handleRetryLoad = useCallback(() => {
+    void refetch();
+  }, [refetch]);
 
   useEffect(() => {
     if (editorQuery.isError) {
@@ -73,9 +78,14 @@ export const ProjectEditorLoaded = ({ projectId, guestAccessToken }: ProjectEdit
       <>
         <DocumentTitle title="Could not load the project" />
         <div className="flex h-full min-h-0 flex-1 items-center justify-center p-8">
-          <Alert className="max-w-md" variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
+          <Card className="w-full max-w-md rounded-[50px] border-0 shadow-none ring-0">
+            <CardContent className="flex flex-col items-center gap-6 py-12 text-center">
+              <p className="text-lg text-muted-foreground">{error}</p>
+              <Button onClick={handleRetryLoad} variant="outline">
+                Try again
+              </Button>
+            </CardContent>
+          </Card>
         </div>
       </>
     );

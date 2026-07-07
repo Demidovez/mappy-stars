@@ -1,11 +1,13 @@
 import { useCallback } from "react";
 
+import { snapGoogleFontWeight } from "@/shared/lib/google-fonts/font-weights";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { CmBackedPosterPxInput, ColorInput, Input as ShadcnInput } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
 import { FontFamilyCombobox } from "../ui/FontFamilyCombobox";
+import { FontWeightSelect } from "../ui/FontWeightSelect";
 import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
 import { SelectField } from "../ui/SelectField";
 
@@ -39,8 +41,17 @@ export const DateFields = ({ element, onConfigChange }: DateFieldsProps) => {
   );
 
   const handleFontFamilyChange = useCallback(
-    (fontFamily: string) => onConfigChange(element.id, { fontFamily }),
-    [onConfigChange, element.id],
+    (fontFamily: string) =>
+      onConfigChange(element.id, {
+        fontFamily,
+        fontWeight: snapGoogleFontWeight(fontFamily, element.config.fontWeight),
+      }),
+    [onConfigChange, element.config.fontWeight, element.id],
+  );
+
+  const resolveRenderWeight = useCallback(
+    (family: string) => snapGoogleFontWeight(family, element.config.fontWeight),
+    [element.config.fontWeight],
   );
 
   const handleFontSizePxChange = useCallback(
@@ -65,10 +76,7 @@ export const DateFields = ({ element, onConfigChange }: DateFieldsProps) => {
   );
 
   const handleFontWeightChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) =>
-      onConfigChange(element.id, {
-        fontWeight: Number(event.target.value),
-      }),
+    (fontWeight: number) => onConfigChange(element.id, { fontWeight }),
     [onConfigChange, element.id],
   );
 
@@ -95,7 +103,12 @@ export const DateFields = ({ element, onConfigChange }: DateFieldsProps) => {
       </Field>
 
       <Field label="Font family">
-        <FontFamilyCombobox onBlur={handleBlur} onChange={handleFontFamilyChange} value={element.config.fontFamily} />
+        <FontFamilyCombobox
+          onBlur={handleBlur}
+          onChange={handleFontFamilyChange}
+          resolveRenderWeight={resolveRenderWeight}
+          value={element.config.fontFamily}
+        />
       </Field>
 
       <Field label="Font size (cm)">
@@ -108,7 +121,11 @@ export const DateFields = ({ element, onConfigChange }: DateFieldsProps) => {
       </Field>
 
       <Field label="Font weight">
-        <ShadcnInput onChange={handleFontWeightChange} type="number" value={element.config.fontWeight} />
+        <FontWeightSelect
+          fontFamily={element.config.fontFamily}
+          onChange={handleFontWeightChange}
+          value={element.config.fontWeight}
+        />
       </Field>
     </div>
   );

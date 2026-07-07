@@ -18,6 +18,7 @@ import { createDefaultProjectConfig, mergeProjectConfig } from "@/server/modules
 import * as usersService from "@/server/modules/users/users-service";
 import { API_ERROR } from "@/shared/lib/error-codes";
 
+import { buildEditorStatePayload } from "./editor-state-payload";
 import { assertGuestProject, getOwnedProject } from "./project-access";
 import { toEditorState, toProjectSummary } from "./project-serializers";
 import { canOwnMoreProjects, FREE_MAX_PROJECTS } from "./projects-limits";
@@ -117,7 +118,7 @@ export async function createGuestProject(dto: CreateProjectInput) {
 export async function getGuestEditorState(projectId: string, guestToken: string) {
   const project = await assertGuestProject(projectId, guestToken);
 
-  return toEditorState(project);
+  return buildEditorStatePayload(project, { includeReusableFormats: false });
 }
 
 /**
@@ -155,7 +156,7 @@ export async function updateGuestEditorState(projectId: string, guestToken: stri
   return withKeyedLock(`project:${projectId}`, async () => {
     const project = await assertGuestProject(projectId, guestToken);
 
-    return updateEditorStateOnEntity(project, dto);
+    return updateEditorStateOnEntity(project, dto, { includeReusableFormats: false });
   });
 }
 
@@ -200,7 +201,11 @@ export async function claimGuestProject(projectId: string, guestToken: string, u
   });
 }
 
-async function updateEditorStateOnEntity(project: ProjectRow, dto: UpdateEditorStateInput) {
+async function updateEditorStateOnEntity(
+  project: ProjectRow,
+  dto: UpdateEditorStateInput,
+  options: { includeReusableFormats?: boolean } = {},
+) {
   // Optimistic concurrency: reject a save whose base revision no longer matches the
   // stored one (another tab/device saved in between) instead of silently clobbering it.
   if (dto.baseUpdatedAt && project.updatedAt.toISOString() !== dto.baseUpdatedAt) {
@@ -221,7 +226,9 @@ async function updateEditorStateOnEntity(project: ProjectRow, dto: UpdateEditorS
 
   const reloaded = await projectsRepo.findById(project.id);
 
-  return toEditorState(reloaded!);
+  return buildEditorStatePayload(reloaded!, {
+    includeReusableFormats: options.includeReusableFormats ?? true,
+  });
 }
 
 export async function getProjectSummary(projectId: string, userId: string) {
@@ -229,7 +236,7 @@ export async function getProjectSummary(projectId: string, userId: string) {
 }
 
 export async function getEditorState(projectId: string, userId: string) {
-  return toEditorState(await getOwnedProject(projectId, userId));
+  return buildEditorStatePayload(await getOwnedProject(projectId, userId));
 }
 
 export async function updateProjectMetadata(projectId: string, userId: string, dto: UpdateProjectInput) {

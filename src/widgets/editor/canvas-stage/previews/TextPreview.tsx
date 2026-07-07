@@ -2,15 +2,29 @@ import { useMemo } from "react";
 
 import { type TextElement } from "@/entities/project";
 import { normalizeTextFontWeight } from "@/shared/lib/font-weight";
-import { useGoogleFontForRender } from "@/shared/lib/google-fonts/use-google-font-loader";
+import { cssFontFaceFamily, cssFontFamilyValue } from "@/shared/lib/google-fonts/css-font-family";
+import { type StableGoogleFontRender } from "@/shared/lib/google-fonts/ensure-google-font-render-ready";
+import { snapGoogleFontWeight } from "@/shared/lib/google-fonts/font-weights";
+import { useStableGoogleFontRender } from "@/shared/lib/google-fonts/use-stable-google-font-render";
 import { resolveTextLetterSpacingPx, resolveTextLineHeight } from "@/shared/lib/text-typography";
 
 export const TextPreview = ({ element, layoutZoom }: { element: TextElement; layoutZoom: number }) => {
   const pad = 8 * layoutZoom;
   const align = element.config.align;
-  const fontWeight = normalizeTextFontWeight(element.config.fontWeight);
 
-  useGoogleFontForRender(element.config.fontFamily, fontWeight);
+  const targetFontWeight = snapGoogleFontWeight(
+    element.config.fontFamily,
+    normalizeTextFontWeight(element.config.fontWeight),
+  );
+
+  const {
+    fontFamily: displayFontFamily,
+    fontWeight,
+    hideUntilFirstSettle,
+    isSettling,
+  }: StableGoogleFontRender = useStableGoogleFontRender(element.config.fontFamily, targetFontWeight);
+
+  const paintFontFamily = isSettling ? cssFontFaceFamily(displayFontFamily) : cssFontFamilyValue(displayFontFamily);
 
   const lineRows = useMemo(() => {
     const seen = new Map<string, number>();
@@ -43,10 +57,11 @@ export const TextPreview = ({ element, layoutZoom }: { element: TextElement; lay
       className="h-full w-full"
       style={{
         color: element.config.color,
-        fontFamily: element.config.fontFamily,
+        fontFamily: paintFontFamily,
         fontSize: `${element.config.fontSize * layoutZoom}px`,
         fontWeight,
         letterSpacing: `${letterSpacing}px`,
+        opacity: hideUntilFirstSettle ? 0 : 1,
         padding: `${pad}px`,
       }}
     >

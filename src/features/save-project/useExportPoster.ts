@@ -37,10 +37,15 @@ export function useExportPoster(onExported?: () => void) {
       });
 
       await downloadExportArtifact(created.id, fileName);
+
+      return { reused: created.reused === true };
     },
-    onSuccess: (_result, variables) => {
+    onSuccess: (result, variables) => {
       trackUmamiEvent("export_complete", { format: variables.format });
-      onExported?.();
+
+      if (!result.reused) {
+        onExported?.();
+      }
     },
     onError: (error, variables) => {
       trackUmamiEvent("export_failed", { format: variables.format });

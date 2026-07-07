@@ -96,6 +96,8 @@ export function resolveSyncedProjectAfterSave(persisted: EditorProject, saved: E
     createdAt: saved.createdAt,
     name: saved.name,
     updatedAt: saved.updatedAt,
+    exportContentSignature: saved.exportContentSignature,
+    reusableExportFormats: saved.reusableExportFormats,
   };
 }
 

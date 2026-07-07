@@ -24,7 +24,7 @@ type ProjectActionsParams = {
   onInsufficientCredits: () => void;
   onProjectQuotaExceeded: () => void;
   /** Records a successful export so the same, unchanged state can be re-downloaded for free. */
-  onExportSucceeded?: (format: "pdf" | "png", projectRevision: string | undefined) => void;
+  onExportSucceeded?: (format: "pdf" | "png", exportContentKey: string | undefined) => void;
 };
 
 /**
@@ -88,7 +88,7 @@ export function useProjectActions({
 
         await exportPoster(activeProject.id, format);
         // The just-exported state can now be re-downloaded for free until the project changes.
-        onExportSucceeded?.(format, activeProject.updatedAt);
+        onExportSucceeded?.(format, activeProject.exportContentSignature ?? activeProject.updatedAt);
       } catch (exportError) {
         // 402 = not enough credits; prompt to buy instead of showing a raw error.
         if (exportError instanceof ApiRequestError && exportError.status === 402) {

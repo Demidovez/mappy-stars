@@ -26,9 +26,11 @@ export function buildUpstreamQueryAttempts(upstreamQuery: string): string[] {
   const withoutText = new URLSearchParams();
 
   for (const [key, value] of params.entries()) {
-    if (key !== "text") {
-      withoutText.set(key, value);
+    if (key === "text") {
+      continue;
     }
+
+    withoutText.append(key, value);
   }
 
   if (withoutText.has("family")) {
@@ -36,6 +38,12 @@ export function buildUpstreamQueryAttempts(upstreamQuery: string): string[] {
   }
 
   return attempts;
+}
+
+export function extractGoogleFontFileUrl(css: string): null | string {
+  const match = css.match(GSTATIC_FONT_URL_PATTERN);
+
+  return match?.[1]?.replace(/['"]/g, "") ?? null;
 }
 
 async function fetchSingleGoogleFontStylesheet(query: string, userAgent: string): Promise<null | string> {

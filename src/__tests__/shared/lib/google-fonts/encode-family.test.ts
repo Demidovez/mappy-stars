@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   encodeGoogleFontFamilyParam,
   encodeGoogleFontTextParam,
+  googleFontFamilySlug,
   googleFontLinkId,
 } from "@/shared/lib/google-fonts/encode-family";
 
@@ -18,6 +19,7 @@ describe("encode-family", () => {
   });
 
   it("builds stable link ids", () => {
+    expect(googleFontFamilySlug("Open Sans")).toBe("open-sans");
     expect(googleFontLinkId("Open Sans", "preview")).toBe("google-font-preview-open-sans-all");
     expect(googleFontLinkId("Open Sans", "render", 700)).toBe("google-font-render-open-sans-700");
   });

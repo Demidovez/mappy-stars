@@ -44,6 +44,8 @@ interface InspectorPanelProps {
   onToggleLayerVisibility: (elementId: string) => void;
   onColorPickerDismiss?: () => void;
   onColorPickerOpen?: () => void;
+  onFontFamilyDismiss?: () => void;
+  onFontFamilyOpen?: () => void;
 }
 
 const InspectorPanelView = ({
@@ -57,6 +59,8 @@ const InspectorPanelView = ({
   onBackgroundFieldChange,
   onColorPickerOpen,
   onColorPickerDismiss,
+  onFontFamilyOpen,
+  onFontFamilyDismiss,
   onPosterCanvasSizeChange,
   onElementChange,
   onConfigChange,
@@ -79,8 +83,16 @@ const InspectorPanelView = ({
       next.onPickerDismiss = onColorPickerDismiss;
     }
 
+    if (onFontFamilyOpen !== undefined) {
+      next.onFontFamilyOpen = onFontFamilyOpen;
+    }
+
+    if (onFontFamilyDismiss !== undefined) {
+      next.onFontFamilyDismiss = onFontFamilyDismiss;
+    }
+
     return next;
-  }, [onColorPickerOpen, onColorPickerDismiss]);
+  }, [onColorPickerDismiss, onColorPickerOpen, onFontFamilyDismiss, onFontFamilyOpen]);
 
   const primaryElement = selectedElements[0] ?? null;
   const multiCount = selectedElements.length;

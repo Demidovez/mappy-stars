@@ -346,7 +346,7 @@ export async function createJob(
   userId: string,
   projectId: string,
   format: ExportFormat,
-): Promise<{ job: ExportJobResponse }> {
+): Promise<{ job: ExportJobResponse; reused: boolean }> {
   const user = await usersService.findById(userId);
 
   if (!user) {
@@ -365,21 +365,34 @@ export async function createJob(
   if (reusable) {
     if (reusable.storageFileId && (await storageFileExists(reusable.storageFileId))) {
       // Free re-download: hand back the artifact the user already paid for.
-      return { job: toJobResponse(reusable) };
+      return { job: toJobResponse(reusable), reused: true };
     }
 
     // The paid artifact is gone (storage loss) — re-render at no charge.
-    return startExportRender({
+    return {
+      ...(await startExportRender({
+        userId,
+        userEmail: user.email,
+        project,
+        format,
+        contentSignature,
+        chargeCredits: false,
+      })),
+      reused: false,
+    };
+  }
+
+  return {
+    ...(await startExportRender({
       userId,
       userEmail: user.email,
       project,
       format,
       contentSignature,
-      chargeCredits: false,
-    });
-  }
-
-  return startExportRender({ userId, userEmail: user.email, project, format, contentSignature, chargeCredits: true });
+      chargeCredits: true,
+    })),
+    reused: false,
+  };
 }
 
 /**

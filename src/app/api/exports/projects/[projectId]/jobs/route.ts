@@ -17,7 +17,7 @@ export const POST = withErrorHandling(async (req: Request, ctx: Ctx) => {
   const dto = await parseJson(req, createExportSchema);
   // Credits are debited synchronously here; the render runs in the background.
   // The client polls GET /exports/jobs/:id and downloads once the job completes.
-  const { job } = await createJob(user.userId, projectId, dto.format);
+  const { job, reused } = await createJob(user.userId, projectId, dto.format);
 
-  return NextResponse.json(job, { status: 202 });
+  return NextResponse.json({ ...job, reused }, { status: 202 });
 });

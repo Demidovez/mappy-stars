@@ -1,5 +1,11 @@
 import { encodeGoogleFontFamilyParam, encodeGoogleFontTextParam } from "./encode-family";
 import { getGoogleFontPreviewFamilyParam } from "./font-preview-spec";
+import {
+  buildGoogleFontPreviewBatchStylesheetHref,
+  buildGoogleFontPreviewTextSubset,
+} from "./preview-batch-stylesheet-href";
+
+export { buildGoogleFontPreviewBatchStylesheetHref, buildGoogleFontPreviewTextSubset };
 
 const GOOGLE_FONTS_CSS_ORIGIN = "https://fonts.googleapis.com/css2";
 const GOOGLE_FONTS_STYLESHEET_PROXY_PATH = "/api/google-fonts/css";
@@ -24,13 +30,17 @@ export function buildGoogleFontPreviewStylesheetHref(family: string): string {
 }
 
 export function buildGoogleFontRenderCssUrl(family: string, fontWeight?: number): string {
+  return `${GOOGLE_FONTS_CSS_ORIGIN}?${buildGoogleFontRenderCssQuery(family, fontWeight)}`;
+}
+
+export function buildGoogleFontRenderCssQuery(family: string, fontWeight?: number): string {
   const familyParam = encodeGoogleFontFamilyParam(family);
 
   if (fontWeight !== undefined && Number.isFinite(fontWeight)) {
-    return `${GOOGLE_FONTS_CSS_ORIGIN}?family=${familyParam}:wght@${fontWeight}&display=swap`;
+    return `family=${familyParam}:wght@${fontWeight}&display=swap`;
   }
 
-  return `${GOOGLE_FONTS_CSS_ORIGIN}?family=${familyParam}&display=swap`;
+  return `family=${familyParam}&display=swap`;
 }
 
 /** Same-origin stylesheet href for the browser (avoids CSP blocks on fonts.googleapis.com). */

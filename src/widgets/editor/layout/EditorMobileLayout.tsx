@@ -38,6 +38,8 @@ const EditorMobileLayoutView = ({
   onClearSelection,
   onColorPickerDismiss,
   onColorPickerOpen,
+  onFontFamilyDismiss,
+  onFontFamilyOpen,
   onConfigChange,
   onDuplicateLayer,
   onDuplicateProject,
@@ -227,6 +229,8 @@ const EditorMobileLayoutView = ({
               onElementChange={onElementChange}
               onExportPdf={onExportPdf}
               onExportPng={onExportPng}
+              onFontFamilyDismiss={onFontFamilyDismiss}
+              onFontFamilyOpen={onFontFamilyOpen}
               onMapRingFrameEditorChange={onMapRingFrameEditorChange}
               onOpenLayerRename={onOpenLayerRename}
               onPosterCanvasSizeChange={onPosterCanvasSizeChange}

@@ -11,23 +11,28 @@ import { renderStarMap } from "./render-star-map";
 import { renderText } from "./render-text";
 import { asRenderable } from "./types";
 
+import type { ExportFontRegistry } from "../export-font-registry";
 import type { ProjectRow } from "../types";
 import type { EditorElement } from "@/entities/project/types";
 
-export async function renderElement(element: EditorElement, project: ProjectRow): Promise<string> {
+export async function renderElement(
+  element: EditorElement,
+  project: ProjectRow,
+  fonts: ExportFontRegistry,
+): Promise<string> {
   const el = asRenderable(element);
 
   switch (el.type) {
     case ProjectElementType.StarMap:
       return wrapRotation(el, await renderStarMap(el, project));
     case ProjectElementType.Date:
-      return wrapRotation(el, renderDate(el));
+      return wrapRotation(el, renderDate(el, fonts));
     case ProjectElementType.Divider:
       return wrapRotation(el, await renderDivider(el, project));
     case ProjectElementType.Text:
-      return wrapRotation(el, renderText(el));
+      return wrapRotation(el, renderText(el, fonts));
     case ProjectElementType.Coordinates:
-      return wrapRotation(el, renderCoordinates(el));
+      return wrapRotation(el, renderCoordinates(el, fonts));
     case ProjectElementType.CanvasFrame:
       return renderCanvasFrame(el);
     case ProjectElementType.Image:
