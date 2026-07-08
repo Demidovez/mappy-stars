@@ -1,7 +1,6 @@
-import { APP_DIALOG_CANCEL_BUTTON_CLASS } from "@/widgets/header/app-dialog-styles";
+import { APP_DIALOG_CANCEL_BUTTON_CLASS, APP_DIALOG_SHELL_CLASS } from "@/widgets/header/app-dialog-styles";
 
-export const dialogShellClass =
-  "max-w-[480px] gap-8 rounded-[36px] border-0 bg-white px-6 py-10 text-[#00373e] shadow-[0_24px_60px_-28px_rgba(0,55,62,0.18)] ring-0 sm:rounded-[50px] sm:px-8 sm:py-12";
+export const dialogShellClass = APP_DIALOG_SHELL_CLASS;
 
 export const secondaryButtonClass = APP_DIALOG_CANCEL_BUTTON_CLASS;
 

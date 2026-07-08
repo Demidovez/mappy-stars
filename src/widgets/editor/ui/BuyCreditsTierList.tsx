@@ -2,6 +2,7 @@ import { Coins } from "lucide-react";
 
 import { type TopupPricingOption } from "@/shared/api";
 import { applyTemplate, formatUsdPrice } from "@/shared/lib/format-marketing-pricing";
+import { cn } from "@/shared/lib/utils";
 
 import { tierButtonClass, tierIconWrapClass } from "./buy-credits-modal-constants";
 import { type TopupPackSavings } from "./buy-credits-topup-pricing";
@@ -29,9 +30,12 @@ export const BuyCreditsTierList = ({
 
         return (
           <button
-            className={`${tierButtonClass} ${
-              isSelected ? "bg-[#00373e] text-white" : "bg-[#00373e]/8 text-[#00373e] hover:bg-[#00373e]/12"
-            }`}
+            className={cn(
+              tierButtonClass,
+              isSelected
+                ? "bg-[#00373e] text-white app-dialog-dark:bg-white app-dialog-dark:text-[#00373e]"
+                : "bg-[#00373e]/8 text-[#00373e] hover:bg-[#00373e]/12 dark:bg-foreground/10 dark:text-foreground dark:hover:bg-foreground/15",
+            )}
             data-tier-credits={option.credits}
             data-tier-index={index}
             data-tier-pricing-id={option.pricingId}
@@ -41,9 +45,12 @@ export const BuyCreditsTierList = ({
             type="button"
           >
             <span
-              className={`${tierIconWrapClass} ${
-                isSelected ? "bg-white/15 text-white" : "bg-[#00373e]/7 text-[#00373e]"
-              }`}
+              className={cn(
+                tierIconWrapClass,
+                isSelected
+                  ? "bg-white/15 text-white app-dialog-dark:bg-[#00373e]/10 app-dialog-dark:text-[#00373e]"
+                  : "bg-[#00373e]/7 text-[#00373e] dark:bg-foreground/10 dark:text-foreground",
+              )}
             >
               <Coins aria-hidden className="size-5" strokeWidth={2} />
             </span>
@@ -51,15 +58,25 @@ export const BuyCreditsTierList = ({
               <span className="text-[20px] font-semibold tabular-nums tracking-[0.3px]">
                 {option.credits.toLocaleString("en-US")} credits
               </span>
-              <span className={`text-[15px] tracking-[0.3px] ${isSelected ? "text-white/80" : "text-[#00373e]/70"}`}>
+              <span
+                className={cn(
+                  "text-[15px] tracking-[0.3px]",
+                  isSelected
+                    ? "text-white/80 app-dialog-dark:text-[#00373e]/70"
+                    : "text-[#00373e]/70 dark:text-muted-foreground",
+                )}
+              >
                 {formatUsdPrice(option.priceUsd)}
               </span>
             </span>
             {savings ? (
               <span
-                className={`shrink-0 rounded-full px-2.5 py-1 text-[13px] font-semibold tracking-[0.2px] ${
-                  isSelected ? "bg-white/15 text-white" : "bg-[#00373e]/7 text-[#00373e]/80"
-                }`}
+                className={cn(
+                  "shrink-0 rounded-full px-2.5 py-1 text-[13px] font-semibold tracking-[0.2px]",
+                  isSelected
+                    ? "bg-white/15 text-white app-dialog-dark:bg-[#00373e]/10 app-dialog-dark:text-[#00373e]"
+                    : "bg-[#00373e]/7 text-[#00373e]/80 dark:bg-foreground/10 dark:text-muted-foreground",
+                )}
               >
                 {applyTemplate("Save {{percent}}%", { percent: String(savings.percent) })}
               </span>

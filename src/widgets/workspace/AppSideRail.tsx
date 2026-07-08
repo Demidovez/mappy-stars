@@ -95,8 +95,6 @@ export const AppSideRail = () => {
     }
 
     if (projectsActive) {
-      clearProjectsBackToEditorProjectId();
-
       return;
     }
 

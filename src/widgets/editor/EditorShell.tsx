@@ -122,6 +122,11 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     setBuyCreditsOpen(true);
   }, [hasPlusPlan, startPlusCheckout]);
 
+  const openBuyCredits = useCallback(() => {
+    setBuyCreditsInsufficient(false);
+    setBuyCreditsOpen(true);
+  }, []);
+
   const openProjectsPlusUpgrade = useCallback(() => {
     setProjectsPlusUpgradeOpen(true);
   }, []);
@@ -304,6 +309,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
       revealLayerListRequest: selection.revealLayerListRequest,
       revealInspectorSectionRequest: selection.revealInspectorSectionRequest,
       onAdd: commands.handleAddElement,
+      onBuyCredits: openBuyCredits,
       onClearSelection: selection.handleClearSelection,
       onColorPickerDismiss: autosave.handleInspectorColorPickerDismiss,
       onColorPickerOpen: autosave.handleInspectorColorPickerOpen,
@@ -347,6 +353,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     layerOrderPreviewElements,
     layerRename,
     mapRingFrameEditor,
+    openBuyCredits,
     projectActions,
     rasterRefresh,
     redo,

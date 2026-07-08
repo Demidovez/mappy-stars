@@ -30,6 +30,7 @@ interface ElementTreePanelProps {
   /** When set after a canvas selection, switches to the Layers tab and scrolls the row into view. */
   revealLayerListRequest?: null | { elementId: string; requestId: number };
   onAdd: (elementType: ElementType) => void;
+  onBuyCredits: () => void;
   onDuplicateLayer: (elementId: string) => void;
   onMoveLayerOrder: (activeIndex: number, overIndex: number) => void;
   onProjectMetaPatched: (patch: { name?: string; updatedAt?: string }) => void;
@@ -58,6 +59,7 @@ const ElementTreePanelView = ({
   selectedElementIds,
   onSelect,
   onAdd,
+  onBuyCredits,
   onMoveLayerOrder,
   onRemove,
   onDuplicateLayer,
@@ -128,7 +130,12 @@ const ElementTreePanelView = ({
 
       <Card className={cn("pointer-events-auto shrink-0", EDITOR_PANEL_CARD_CLASS)} size="sm">
         <div className="flex flex-col gap-4 px-4 py-3">
-          <InspectorFooter saveFooterPending={saveFooterPending} />
+          <InspectorFooter
+            isAuthenticated={isAuthenticated}
+            onBuyCredits={onBuyCredits}
+            saveFooterPending={saveFooterPending}
+            user={user}
+          />
         </div>
       </Card>
 
