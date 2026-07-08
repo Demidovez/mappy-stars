@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
 
 import { Card } from "@/shared/ui";
 
@@ -56,13 +56,31 @@ const EditorMobileLayoutView = ({
   onRemoveLayer,
   onRenameLayer,
   onRevealLayerListRequestHandled,
+  onRevealInspectorSectionRequestHandled,
   onSelectLayer,
   onToggleLayerVisibility,
+  revealInspectorSectionRequest,
   revealLayerListRequest,
   setLayerRename,
 }: EditorMobileLayoutProps) => {
   const [panelOverride, setPanelOverride] = useState<MobilePanelOverride>(null);
   const [dismissedSelectionKey, setDismissedSelectionKey] = useState<null | string>(null);
+
+  useEffect(() => {
+    if (revealInspectorSectionRequest === null) {
+      return;
+    }
+
+    const frameId = window.requestAnimationFrame(() => {
+      setPanelOverride("properties");
+      setDismissedSelectionKey(null);
+    });
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+    };
+  }, [revealInspectorSectionRequest]);
+
   const selectedCount = selectedElementIds.length;
   const selectionKey = useMemo(() => buildMobileSelectionKey(selectedElementIds), [selectedElementIds]);
 
@@ -235,8 +253,10 @@ const EditorMobileLayoutView = ({
               onOpenLayerRename={onOpenLayerRename}
               onPosterCanvasSizeChange={onPosterCanvasSizeChange}
               onRemoveLayer={onRemoveLayer}
+              onRevealInspectorSectionRequestHandled={onRevealInspectorSectionRequestHandled}
               onToggleLayerVisibility={onToggleLayerVisibility}
               project={project}
+              revealInspectorSectionRequest={revealInspectorSectionRequest}
               selectedElements={selectedElements}
               showExportHeader={false}
               user={user}

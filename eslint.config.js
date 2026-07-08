@@ -223,6 +223,8 @@ export default defineConfig(
       "react/jsx-pascal-case": "error",
       "react/no-array-index-key": "warn",
       "react/jsx-curly-brace-presence": ["error", { props: "never", children: "never" }],
+      // False positives on TSX when ESLint runs outside the package cwd (monorepo IDE).
+      "react/no-unescaped-entities": "off",
       "react/function-component-definition": [
         "error",
         {

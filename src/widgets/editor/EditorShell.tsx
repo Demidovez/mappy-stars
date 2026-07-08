@@ -29,7 +29,9 @@ import { useMapRingFrameEditor } from "./hooks/useMapRingFrameEditor";
 import { useProjectActions } from "./hooks/useProjectActions";
 import { useProjectSave } from "./hooks/useProjectSave";
 import { useStarMapRasterRefresh } from "./hooks/useStarMapRasterRefresh";
+import { ExportCreditInspectorNavigationProvider } from "./inspector/ExportCreditInspectorNavigationContext";
 import { ExportReuseProvider } from "./inspector/ExportReuseContext";
+import { findCustomShapeDividerElementId } from "./inspector/inspector-section-targets";
 import { InspectorDropdownSessionProvider } from "./inspector/ui/InspectorDropdownSessionProvider";
 import { type EditorLayoutSharedProps } from "./layout/editor-layout-types";
 import { EditorDesktopLayout } from "./layout/EditorDesktopLayout";
@@ -210,6 +212,32 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
   const selectedElements = useMemo(() => getSelectedElements(state), [state]);
   const hasUndoRedo = canUndo || canRedo;
 
+  const navigateToExportCreditFeature = useCallback(
+    (feature: "divider-custom-shape" | "poster-size") => {
+      setMapRingFrameEditor(null);
+
+      if (feature === "poster-size") {
+        selection.handleClearSelection();
+        selection.requestRevealInspectorSection({ sectionId: "poster-size" });
+
+        return;
+      }
+
+      const dividerElementId = findCustomShapeDividerElementId(state.project.config.elements);
+
+      if (dividerElementId === null) {
+        return;
+      }
+
+      selection.handleLayerSelect(dividerElementId, false);
+      selection.requestRevealInspectorSection({
+        elementId: dividerElementId,
+        sectionId: "layer-settings",
+      });
+    },
+    [selection, setMapRingFrameEditor, state.project.config.elements],
+  );
+
   // A format is free to re-download only while the project is clean and still matches the
   // export content signature (server metadata + exports completed this session).
   const freeReexportFormats = useMemo<ExportFormat[]>(() => {
@@ -274,6 +302,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
       setLayerRename,
       user: session?.user ?? null,
       revealLayerListRequest: selection.revealLayerListRequest,
+      revealInspectorSectionRequest: selection.revealInspectorSectionRequest,
       onAdd: commands.handleAddElement,
       onClearSelection: selection.handleClearSelection,
       onColorPickerDismiss: autosave.handleInspectorColorPickerDismiss,
@@ -298,6 +327,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
       onRemoveLayer: commands.handleRemoveLayer,
       onRenameLayer: commands.handleRenameLayer,
       onRevealLayerListRequestHandled: selection.handleRevealLayerListRequestHandled,
+      onRevealInspectorSectionRequestHandled: selection.handleRevealInspectorSectionRequestHandled,
       onSelectLayer: selection.handleLayerSelect,
       onToggleLayerVisibility: commands.handleToggleLayerVisibility,
     };
@@ -336,9 +366,11 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
       )}
     >
       <ExportReuseProvider freeReexportFormats={freeReexportFormats}>
-        <InspectorDropdownSessionProvider>
-          {isMobile ? <EditorMobileLayout {...layoutProps} /> : <EditorDesktopLayout {...layoutProps} />}
-        </InspectorDropdownSessionProvider>
+        <ExportCreditInspectorNavigationProvider navigateToExportCreditFeature={navigateToExportCreditFeature}>
+          <InspectorDropdownSessionProvider>
+            {isMobile ? <EditorMobileLayout {...layoutProps} /> : <EditorDesktopLayout {...layoutProps} />}
+          </InspectorDropdownSessionProvider>
+        </ExportCreditInspectorNavigationProvider>
       </ExportReuseProvider>
 
       {hasPlusPlan ? (

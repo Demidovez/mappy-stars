@@ -9,6 +9,7 @@ import { cn } from "@/shared/lib/utils";
 import { type OnBackgroundFieldChange, type OnPosterCanvasSizeChange } from "../layout/editor-layout-types";
 import { EditorSimpleBarScroll } from "../ui/EditorSimpleBarScroll";
 
+import { useRevealInspectorSection } from "./hooks/useRevealInspectorSection";
 import { InspectorCanvasSection } from "./InspectorCanvasSection";
 import { InspectorExportHeader } from "./InspectorExportHeader";
 import { InspectorMultiSelectionBlock } from "./InspectorMultiSelectionBlock";
@@ -21,6 +22,7 @@ import {
   InspectorColorPickerSessionProvider,
 } from "./ui/InspectorColorPickerSessionProvider";
 
+import type { RevealInspectorSectionRequest } from "./inspector-section-targets";
 import type { ApiUser } from "@/shared/api";
 
 interface InspectorPanelProps {
@@ -31,6 +33,7 @@ interface InspectorPanelProps {
   project: EditorProject;
   selectedElements: EditorElement[];
   user: ApiUser | null;
+  revealInspectorSectionRequest?: null | RevealInspectorSectionRequest;
   showExportHeader?: boolean;
   onClearSelection: () => void;
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
@@ -46,6 +49,7 @@ interface InspectorPanelProps {
   onColorPickerOpen?: () => void;
   onFontFamilyDismiss?: () => void;
   onFontFamilyOpen?: () => void;
+  onRevealInspectorSectionRequestHandled?: () => void;
 }
 
 const InspectorPanelView = ({
@@ -71,6 +75,8 @@ const InspectorPanelView = ({
   onToggleLayerVisibility,
   onOpenLayerRename,
   onClearSelection,
+  revealInspectorSectionRequest = null,
+  onRevealInspectorSectionRequestHandled,
 }: InspectorPanelProps) => {
   const colorPickerSessionContextValue = useMemo((): InspectorColorPickerSession => {
     const next: InspectorColorPickerSession = {};
@@ -96,6 +102,18 @@ const InspectorPanelView = ({
 
   const primaryElement = selectedElements[0] ?? null;
   const multiCount = selectedElements.length;
+
+  const { highlightState, registerSectionRef } = useRevealInspectorSection({
+    onRevealInspectorSectionRequestHandled,
+    revealInspectorSectionRequest,
+    selectedElementCount: multiCount,
+    selectedElementId: primaryElement?.id ?? null,
+  });
+
+  const posterSizeHighlightRequestId = highlightState?.sectionId === "poster-size" ? highlightState.requestId : null;
+
+  const layerSettingsHighlightRequestId =
+    highlightState?.sectionId === "layer-settings" ? highlightState.requestId : null;
 
   const ringDetailFrame = useMemo(() => {
     if (multiCount !== 1 || primaryElement?.type !== "star-map") {
@@ -199,14 +217,17 @@ const InspectorPanelView = ({
               <div className="pointer-events-none flex w-full flex-col gap-4 pb-4">
                 {multiCount === 0 ? (
                   <InspectorCanvasSection
+                    highlightRequestId={posterSizeHighlightRequestId}
                     onBackgroundFieldChange={onBackgroundFieldChange}
                     onPosterCanvasSizeChange={onPosterCanvasSizeChange}
+                    onSectionRefChange={registerSectionRef}
                     project={project}
                     user={user}
                   />
                 ) : multiCount === 1 && primaryElement !== null ? (
                   <InspectorSingleSelectionBlock
                     hideHeader
+                    highlightRequestId={layerSettingsHighlightRequestId}
                     mapRingFrameEditor={mapRingFrameEditor}
                     onClearSelection={onClearSelection}
                     onConfigChange={onConfigChange}
@@ -215,6 +236,7 @@ const InspectorPanelView = ({
                     onMapRingFrameEditorChange={onMapRingFrameEditorChange}
                     onOpenLayerRename={onOpenLayerRename}
                     onRemoveLayer={onRemoveLayer}
+                    onSectionRefChange={registerSectionRef}
                     onToggleLayerVisibility={onToggleLayerVisibility}
                     posterHeight={project.config.height}
                     posterWidth={project.config.width}

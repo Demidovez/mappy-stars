@@ -46,8 +46,10 @@ const EditorDesktopLayoutView = ({
   onRemoveLayer,
   onRenameLayer,
   onRevealLayerListRequestHandled,
+  onRevealInspectorSectionRequestHandled,
   onSelectLayer,
   onToggleLayerVisibility,
+  revealInspectorSectionRequest,
   revealLayerListRequest,
   setLayerRename,
 }: EditorDesktopLayoutProps) => {
@@ -107,8 +109,10 @@ const EditorDesktopLayoutView = ({
           onOpenLayerRename={onOpenLayerRename}
           onPosterCanvasSizeChange={onPosterCanvasSizeChange}
           onRemoveLayer={onRemoveLayer}
+          onRevealInspectorSectionRequestHandled={onRevealInspectorSectionRequestHandled}
           onToggleLayerVisibility={onToggleLayerVisibility}
           project={project}
+          revealInspectorSectionRequest={revealInspectorSectionRequest}
           selectedElements={selectedElements}
           showExportHeader
           user={user}

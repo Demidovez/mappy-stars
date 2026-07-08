@@ -63,6 +63,7 @@ export const MobileEditorTopBar = ({
               onDuplicateProjectSelect={projectMeta.handleDuplicateProjectSelect}
               onOpenDeleteProjectSelect={projectMeta.handleOpenDeleteProjectSelect}
               onOpenRenameProjectSelect={projectMeta.handleOpenRenameProjectSelect}
+              projectId={project.id}
               projectName={project.name}
             />
           </div>

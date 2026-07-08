@@ -49,6 +49,12 @@ export function useStarMapPreviewSkeleton(
       return;
     }
 
+    const resolvedProjectId = projectId;
+
+    if (!resolvedProjectId) {
+      return;
+    }
+
     // Blur the previous baked preview while debouncing + fetching; keep old SVG until the new one arrives.
     queueMicrotask(() => setIsPreviewRefreshing(true));
 
@@ -57,7 +63,7 @@ export function useStarMapPreviewSkeleton(
     const debounceTimer = window.setTimeout(() => {
       const loadPreview = async () => {
         try {
-          const raw = await fetchStarMapPreview(projectId!, previewKey, {
+          const raw = await fetchStarMapPreview(resolvedProjectId, previewKey, {
             signal: ac.signal,
             clientBake: true,
             guestToken: isAuthenticated ? null : guestToken,

@@ -4,6 +4,7 @@ import { ArrowLeftIcon, Copy, PencilLine, Settings2, Trash2 } from "lucide-react
 import Link from "next/link";
 import { useCallback } from "react";
 
+import { markProjectsBackToEditor } from "@/shared/lib/projects-back-to-editor";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui";
 import {
@@ -16,6 +17,7 @@ type ElementTreeHeaderProps = {
   canDuplicateProject: boolean;
   deleteProjectSaving: boolean;
   duplicateProjectPending: boolean;
+  projectId: string;
   projectName: string;
   onDuplicateProjectSelect: () => void;
   onOpenDeleteProjectSelect: () => void;
@@ -23,6 +25,7 @@ type ElementTreeHeaderProps = {
 };
 
 export const ElementTreeHeader = ({
+  projectId,
   projectName,
   canDuplicateProject,
   duplicateProjectPending,
@@ -32,8 +35,9 @@ export const ElementTreeHeader = ({
   onOpenDeleteProjectSelect,
 }: ElementTreeHeaderProps) => {
   const handleNavProjects = useCallback(() => {
+    markProjectsBackToEditor(projectId);
     trackUmamiEvent("nav_projects");
-  }, []);
+  }, [projectId]);
 
   const handleDuplicateProject = useCallback(() => {
     trackUmamiEvent("project_duplicate", { source: "editor" });
@@ -44,6 +48,12 @@ export const ElementTreeHeader = ({
     trackUmamiEvent("project_delete_confirm", { source: "editor" });
     onOpenDeleteProjectSelect();
   }, [onOpenDeleteProjectSelect]);
+
+  const handleOpenRenameProject = useCallback(() => {
+    onOpenRenameProjectSelect();
+  }, [onOpenRenameProjectSelect]);
+
+  const isDuplicateProjectDisabled = !canDuplicateProject || duplicateProjectPending || deleteProjectSaving;
 
   return (
     <div className="flex min-w-0 items-center gap-1.5 py-1.5 pl-1.5 pr-3">
@@ -66,7 +76,7 @@ export const ElementTreeHeader = ({
         <DropdownMenuTrigger asChild>
           <Button
             aria-label="Project menu"
-            className="size-7 shrink-0 bg-transparent hover:bg-transparent active:translate-y-0 active:bg-transparent aria-expanded:bg-transparent data-[state=open]:bg-transparent focus-visible:border-transparent focus-visible:ring-0 dark:hover:bg-transparent dark:aria-expanded:bg-transparent dark:data-[state=open]:bg-transparent"
+            className="size-7 shrink-0 rounded-lg text-[#00373e] active:translate-y-0 focus-visible:border-transparent focus-visible:ring-0 dark:text-foreground"
             size="icon"
             type="button"
             variant="ghost"
@@ -77,7 +87,7 @@ export const ElementTreeHeader = ({
         <DropdownMenuContent align="end" className={APP_DROPDOWN_CONTENT_CLASS} sideOffset={8}>
           <DropdownMenuItem
             className={APP_DROPDOWN_MENU_ITEM_CLASS}
-            disabled={!canDuplicateProject || duplicateProjectPending || deleteProjectSaving}
+            disabled={isDuplicateProjectDisabled}
             onSelect={handleDuplicateProject}
           >
             <Copy aria-hidden className="size-4" />
@@ -86,7 +96,7 @@ export const ElementTreeHeader = ({
           <DropdownMenuItem
             className={APP_DROPDOWN_MENU_ITEM_CLASS}
             disabled={deleteProjectSaving}
-            onSelect={onOpenRenameProjectSelect}
+            onSelect={handleOpenRenameProject}
           >
             <PencilLine aria-hidden className="size-4" />
             Rename

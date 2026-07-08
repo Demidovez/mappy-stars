@@ -1,341 +1,88 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
+"use client";
 
-import { useAuth } from "@/entities/user";
-import {
-  createProject,
-  deleteProject,
-  duplicateEditorProject,
-  getEditorState,
-  listProjects,
-  type ProjectSummary,
-  updateProject,
-} from "@/shared/api";
-import { resolveApiErrorDescription, resolveApiErrorMessage } from "@/shared/lib/api-errors";
-import { userHasPlusPlan } from "@/shared/lib/billing-tier";
-import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
-import {
-  useProjectsBackToEditorProjectId,
-  useSyncProjectsBackToEditorNavigation,
-} from "@/shared/lib/projects-back-to-editor.hooks";
-import { canCreateMoreProjects, isProjectQuotaExceededError } from "@/shared/lib/projects-limits";
-import { readCachedProjectsList, writeCachedProjectsList } from "@/shared/lib/projects-list-cache";
-import {
-  DEFAULT_PROJECTS_LIST_SORT,
-  prepareProjectsList,
-  type ProjectsListSortOption,
-  projectSummaryFromEditorDuplicate,
-} from "@/shared/lib/projects-list-view";
-import { queryKeys } from "@/shared/lib/query-keys";
-import { restoreBodyPointerEventsIfStuck } from "@/shared/lib/restore-body-pointer-events";
-import { trackUmamiEvent } from "@/shared/lib/umami";
-
-import { ProjectDeleteDialog } from "./ProjectDeleteDialog";
-import { ProjectRenameDialog } from "./ProjectRenameDialog";
+import { useProjectsListAuth } from "./hooks/useProjectsListAuth";
+import { useProjectsListCardActions } from "./hooks/useProjectsListCardActions";
+import { useProjectsListCreate } from "./hooks/useProjectsListCreate";
+import { useProjectsListData } from "./hooks/useProjectsListData";
+import { useProjectsListDialogs } from "./hooks/useProjectsListDialogs";
+import { useProjectsListFilters } from "./hooks/useProjectsListFilters";
 import { ProjectsListBody } from "./ProjectsListBody";
+import { ProjectsListDialogs } from "./ProjectsListDialogs";
 import { ProjectsListHeader } from "./ProjectsListHeader";
-import { ProjectsPlusUpgradeDialog } from "./ProjectsPlusUpgradeDialog";
-
-const EMPTY_PROJECTS: ProjectSummary[] = [];
 
 export const ProjectsListContent = () => {
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const { session } = useAuth();
+  const {
+    backToEditorProjectId,
+    hasPlusPlan,
+    isLoadingProjects,
+    loadError,
+    projects,
+    session,
+    sessionUserId,
+    showBackToEditor,
+    subscriptionTier,
+    updateProjectsCache,
+    handleRetryLoad,
+  } = useProjectsListData();
 
-  useSyncProjectsBackToEditorNavigation();
+  const { runWithAuth } = useProjectsListAuth(sessionUserId);
 
-  const backToEditorProjectId = useProjectsBackToEditorProjectId();
-  const sessionUserId = session?.user.id;
-  const cachedProjects = sessionUserId ? readCachedProjectsList(sessionUserId) : null;
-
-  const projectsQuery = useQuery({
-    enabled: Boolean(sessionUserId),
-    placeholderData: cachedProjects ?? undefined,
-    queryFn: ({ signal }) => listProjects(signal),
-    queryKey: queryKeys.projects(sessionUserId ?? ""),
+  const {
+    createPending,
+    handleBackToEditor,
+    handleCreateProjectHeaderClick,
+    plusUpgradeOpen,
+    setPlusUpgradeRequested,
+    showProjectsPlusUpgrade,
+  } = useProjectsListCreate({
+    backToEditorProjectId,
+    hasPlusPlan,
+    projectsLength: projects.length,
+    runWithAuth,
+    subscriptionTier,
   });
 
-  const projects = projectsQuery.data ?? EMPTY_PROJECTS;
-  const isLoadingProjects = Boolean(sessionUserId) && projectsQuery.isPending && projects.length === 0;
+  const {
+    handleSearchQueryChange,
+    handleSortOptionChange,
+    searchQuery,
+    showProjectsToolbar,
+    showSearchNoResults,
+    sortOption,
+    sortOptions,
+    visibleProjects,
+  } = useProjectsListFilters(projects);
 
-  const loadError =
-    projectsQuery.isError && projects.length === 0
-      ? resolveApiErrorMessage(projectsQuery.error, "Could not load your projects")
-      : null;
+  const {
+    deleteSaving,
+    deleteTarget,
+    handleCardDelete,
+    handleCardRename,
+    handleDeleteCancelClick,
+    handleDeleteConfirmClick,
+    handleDeleteDialogOpenChange,
+    handleRenameCancelClick,
+    handleRenameDialogOpenChange,
+    handleRenameNameChange,
+    handleRenameSaveClick,
+    projectDialogError,
+    renameName,
+    renameSaving,
+    renameTarget,
+  } = useProjectsListDialogs({
+    runWithAuth,
+    session,
+    updateProjectsCache,
+  });
 
-  const [renameTarget, setRenameTarget] = useState<null | ProjectSummary>(null);
-  const [renameName, setRenameName] = useState("");
-  const [renameSaving, setRenameSaving] = useState(false);
-  const [projectDialogError, setProjectDialogError] = useState<null | string>(null);
-  const [duplicatingProjectId, setDuplicatingProjectId] = useState<null | string>(null);
-  const [deleteTarget, setDeleteTarget] = useState<null | ProjectSummary>(null);
-  const [deleteSaving, setDeleteSaving] = useState(false);
-  const [createPending, setCreatePending] = useState(false);
-  const [plusUpgradeRequested, setPlusUpgradeRequested] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [sortOption, setSortOption] = useState<ProjectsListSortOption>(DEFAULT_PROJECTS_LIST_SORT);
-
-  const updateProjectsCache = useCallback(
-    (updater: (current: ProjectSummary[]) => ProjectSummary[]) => {
-      if (!sessionUserId) {
-        return;
-      }
-
-      queryClient.setQueryData<ProjectSummary[]>(queryKeys.projects(sessionUserId), (current) =>
-        updater(current ?? []),
-      );
-    },
-    [queryClient, sessionUserId],
-  );
-
-  const showBackToEditor =
-    backToEditorProjectId !== null &&
-    (isLoadingProjects || projects.some((project) => project.id === backToEditorProjectId));
-
-  useEffect(() => {
-    if (!sessionUserId || !projectsQuery.data) {
-      return;
-    }
-
-    writeCachedProjectsList(sessionUserId, projectsQuery.data);
-  }, [projectsQuery.data, sessionUserId]);
-
-  useEffect(() => {
-    // Toast only when a refresh fails but stale/cached projects remain visible.
-    if (!projectsQuery.isError || projects.length === 0) {
-      return;
-    }
-
-    toast.error(resolveApiErrorMessage(projectsQuery.error, "Could not refresh your projects"), {
-      description: resolveApiErrorDescription(projectsQuery.error, "Could not refresh your projects"),
-    });
-  }, [projects.length, projectsQuery.error, projectsQuery.isError]);
-
-  useEffect(() => {
-    restoreBodyPointerEventsIfStuck();
-  }, []);
-
-  const sortOptions = useMemo(
-    () => [
-      { value: "updated-desc" as const, label: "Last saved (newest)" },
-      { value: "updated-asc" as const, label: "Last saved (oldest)" },
-      { value: "name-asc" as const, label: "Name (A–Z)" },
-      { value: "name-desc" as const, label: "Name (Z–A)" },
-      { value: "created-desc" as const, label: "Date created (newest)" },
-    ],
-    [],
-  );
-
-  const visibleProjects = useMemo(
-    () => prepareProjectsList(projects, searchQuery, sortOption),
-    [projects, searchQuery, sortOption],
-  );
-
-  const showProjectsToolbar = projects.length > 0;
-  const showSearchNoResults = showProjectsToolbar && visibleProjects.length === 0;
-
-  const handleSearchQueryChange = useCallback((query: string) => {
-    setSearchQuery(query);
-  }, []);
-
-  const handleSortOptionChange = useCallback((sort: ProjectsListSortOption) => {
-    setSortOption(sort);
-  }, []);
-
-  const handleRetryLoad = useCallback(() => {
-    void projectsQuery.refetch();
-  }, [projectsQuery]);
-
-  const subscriptionTier = session?.user.subscriptionTier;
-  const hasPlusPlan = userHasPlusPlan(subscriptionTier);
-  const plusUpgradeOpen = plusUpgradeRequested && !canCreateMoreProjects(subscriptionTier, projects.length);
-
-  const showProjectsPlusUpgrade = useCallback(() => {
-    setPlusUpgradeRequested(true);
-  }, []);
-
-  const handleCreateProject = useCallback(async () => {
-    if (createPending) {
-      return;
-    }
-
-    if (!canCreateMoreProjects(subscriptionTier, projects.length)) {
-      showProjectsPlusUpgrade();
-
-      return;
-    }
-
-    trackUmamiEvent("create_project_click", { source: "projects_list_header" });
-    setCreatePending(true);
-
-    try {
-      const project = await createProject();
-
-      try {
-        window.sessionStorage.setItem(LAST_EDITOR_PROJECT_ID_KEY, project.id);
-      } catch {
-        // ignore quota / private mode
-      }
-
-      trackUmamiEvent("project_created", { mode: "auth" });
-      router.push(`/projects/${project.id}`);
-    } catch (err) {
-      trackUmamiEvent("project_create_failed", { mode: "auth" });
-
-      if (!hasPlusPlan && isProjectQuotaExceededError(err)) {
-        showProjectsPlusUpgrade();
-
-        return;
-      }
-
-      toast.error(resolveApiErrorMessage(err, "Could not create the project"), {
-        description: resolveApiErrorDescription(err, "Could not create the project"),
-      });
-    } finally {
-      setCreatePending(false);
-    }
-  }, [createPending, hasPlusPlan, projects.length, router, showProjectsPlusUpgrade, subscriptionTier]);
-
-  const handleBackToEditor = useCallback(() => {
-    if (!backToEditorProjectId) {
-      return;
-    }
-
-    trackUmamiEvent("nav_editor", { source: "projects_list_back" });
-    router.push(`/projects/${backToEditorProjectId}`);
-  }, [backToEditorProjectId, router]);
-
-  const handleCreateProjectHeaderClick = useCallback(() => {
-    void handleCreateProject();
-  }, [handleCreateProject]);
-
-  const handleRenameDialogOpenChange = useCallback((open: boolean) => {
-    if (!open) {
-      setRenameTarget(null);
-      setProjectDialogError(null);
-    }
-  }, []);
-
-  const handleDeleteDialogOpenChange = useCallback((open: boolean) => {
-    if (!open) {
-      setDeleteTarget(null);
-    }
-  }, []);
-
-  const handleRenameNameChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    setRenameName(event.target.value);
-  }, []);
-
-  const handleRenameCancelClick = useCallback(() => {
-    setRenameTarget(null);
-  }, []);
-
-  const handleRenameSaveClick = useCallback(async () => {
-    if (!session || !renameTarget) {
-      return;
-    }
-
-    const trimmed = renameName.trim();
-
-    if (!trimmed) {
-      return;
-    }
-
-    setRenameSaving(true);
-    setProjectDialogError(null);
-
-    try {
-      const updated = await updateProject(renameTarget.id, { name: trimmed });
-
-      updateProjectsCache((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
-      trackUmamiEvent("project_rename_save", { source: "projects_list" });
-      setRenameTarget(null);
-    } catch (err) {
-      setProjectDialogError(resolveApiErrorMessage(err, "Could not update the project"));
-    } finally {
-      setRenameSaving(false);
-    }
-  }, [renameName, renameTarget, session, updateProjectsCache]);
-
-  const handleDeleteCancelClick = useCallback(() => {
-    setDeleteTarget(null);
-  }, []);
-
-  const handleDeleteConfirmClick = useCallback(async () => {
-    if (!session || !deleteTarget) {
-      return;
-    }
-
-    setDeleteSaving(true);
-
-    try {
-      await deleteProject(deleteTarget.id);
-      trackUmamiEvent("project_delete_confirm", { source: "projects_list" });
-
-      const removedId = deleteTarget.id;
-
-      setDeleteTarget(null);
-      updateProjectsCache((prev) => prev.filter((p) => p.id !== removedId));
-      window.setTimeout(() => {
-        restoreBodyPointerEventsIfStuck();
-      }, 150);
-    } catch (err) {
-      toast.error(resolveApiErrorMessage(err, "Could not delete the project"), {
-        description: resolveApiErrorDescription(err, "Could not delete the project"),
-      });
-    } finally {
-      setDeleteSaving(false);
-    }
-  }, [deleteTarget, session, updateProjectsCache]);
-
-  const handleCardDuplicate = useCallback(
-    async (project: ProjectSummary) => {
-      if (!canCreateMoreProjects(subscriptionTier, projects.length)) {
-        showProjectsPlusUpgrade();
-
-        return;
-      }
-
-      setDuplicatingProjectId(project.id);
-
-      try {
-        const source = await getEditorState(project.id);
-        const copyLabel = `Copy of ${source.name}`;
-        const duplicated = await duplicateEditorProject(source, copyLabel);
-
-        updateProjectsCache((prev) => [...prev, projectSummaryFromEditorDuplicate(duplicated, project)]);
-        trackUmamiEvent("project_duplicate", { source: "list" });
-      } catch (err) {
-        if (!hasPlusPlan && isProjectQuotaExceededError(err)) {
-          showProjectsPlusUpgrade();
-
-          return;
-        }
-
-        toast.error(resolveApiErrorMessage(err, "Could not duplicate the project"), {
-          description: resolveApiErrorDescription(err, "Could not duplicate the project"),
-        });
-      } finally {
-        setDuplicatingProjectId(null);
-      }
-    },
-    [hasPlusPlan, projects.length, showProjectsPlusUpgrade, subscriptionTier, updateProjectsCache],
-  );
-
-  const handleCardRename = useCallback((project: ProjectSummary) => {
-    setRenameTarget(project);
-    setRenameName(project.name);
-    setProjectDialogError(null);
-  }, []);
-
-  const handleCardDelete = useCallback((project: ProjectSummary) => {
-    window.setTimeout(() => {
-      setDeleteTarget(project);
-    }, 0);
-  }, []);
+  const { duplicatingProjectId, handleCardDuplicate } = useProjectsListCardActions({
+    hasPlusPlan,
+    projectsLength: projects.length,
+    runWithAuth,
+    showProjectsPlusUpgrade,
+    subscriptionTier,
+    updateProjectsCache,
+  });
 
   return (
     <div className="h-full min-h-0 flex-1 overflow-y-auto scrollbar-thin">
@@ -368,29 +115,23 @@ export const ProjectsListContent = () => {
           visibleProjects={visibleProjects}
         />
 
-        <ProjectRenameDialog
-          error={projectDialogError}
-          name={renameName}
-          onCancel={handleRenameCancelClick}
-          onNameChange={handleRenameNameChange}
-          onOpenChange={handleRenameDialogOpenChange}
-          onSave={handleRenameSaveClick}
-          open={renameTarget !== null}
-          saving={renameSaving}
-        />
-
-        <ProjectDeleteDialog
-          onCancel={handleDeleteCancelClick}
-          onConfirm={handleDeleteConfirmClick}
-          onOpenChange={handleDeleteDialogOpenChange}
-          open={deleteTarget !== null}
-          projectName={deleteTarget?.name}
-          saving={deleteSaving}
-        />
-
-        <ProjectsPlusUpgradeDialog
-          onOpenChange={setPlusUpgradeRequested}
-          open={plusUpgradeOpen}
+        <ProjectsListDialogs
+          deleteOpen={deleteTarget !== null}
+          deleteProjectName={deleteTarget?.name}
+          deleteSaving={deleteSaving}
+          onDeleteCancel={handleDeleteCancelClick}
+          onDeleteConfirm={handleDeleteConfirmClick}
+          onDeleteOpenChange={handleDeleteDialogOpenChange}
+          onPlusUpgradeOpenChange={setPlusUpgradeRequested}
+          onRenameCancel={handleRenameCancelClick}
+          onRenameNameChange={handleRenameNameChange}
+          onRenameOpenChange={handleRenameDialogOpenChange}
+          onRenameSave={handleRenameSaveClick}
+          plusUpgradeOpen={plusUpgradeOpen}
+          renameError={projectDialogError}
+          renameName={renameName}
+          renameOpen={renameTarget !== null}
+          renameSaving={renameSaving}
           soleProjectId={projects.length === 1 ? (projects[0]?.id ?? null) : null}
         />
       </div>

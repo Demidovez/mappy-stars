@@ -91,6 +91,7 @@ const ElementTreePanelView = ({
           onDuplicateProjectSelect={projectMeta.handleDuplicateProjectSelect}
           onOpenDeleteProjectSelect={projectMeta.handleOpenDeleteProjectSelect}
           onOpenRenameProjectSelect={projectMeta.handleOpenRenameProjectSelect}
+          projectId={projectId}
           projectName={projectName}
         />
       </Card>

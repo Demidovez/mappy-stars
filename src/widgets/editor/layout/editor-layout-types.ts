@@ -9,6 +9,7 @@ import {
 import { type ApiUser } from "@/shared/api";
 
 import { type CanvasStageProps } from "../canvas-stage/utils/types";
+import { type RevealInspectorSectionRequest } from "../inspector/inspector-section-targets";
 
 import type { PosterSizePresetId } from "@/shared/lib/export-credit-pricing";
 
@@ -95,6 +96,7 @@ export type EditorLayoutSharedProps = {
   selectedElements: EditorElement[];
   setLayerRename: Dispatch<SetStateAction<null | { draft: string; elementId: string }>>;
   user: ApiUser | null;
+  revealInspectorSectionRequest?: null | RevealInspectorSectionRequest;
   revealLayerListRequest?: null | { elementId: string; requestId: number };
   onAdd: (elementType: ElementType) => void;
   onClearSelection: () => void;
@@ -119,6 +121,7 @@ export type EditorLayoutSharedProps = {
   onLayerOrderDragActiveIdChange?: (elementId: null | string) => void;
   onLayerOrderDragChange?: (active: boolean) => void;
   onLayerOrderPreviewChange?: (elements: EditorElement[] | null) => void;
+  onRevealInspectorSectionRequestHandled?: () => void;
   onRevealLayerListRequestHandled?: () => void;
 };
 
