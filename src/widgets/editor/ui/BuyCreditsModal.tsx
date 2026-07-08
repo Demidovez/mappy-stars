@@ -2,6 +2,7 @@ import { Loader2Icon } from "lucide-react";
 
 import { cn } from "@/shared/lib/utils";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui";
+import { APP_DIALOG_DESCRIPTION_CLASS, APP_DIALOG_TITLE_CLASS } from "@/widgets/header/app-dialog-styles";
 import { PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
 
 import { checkoutPassiveClass, dialogShellClass, secondaryButtonClass } from "./buy-credits-modal-constants";
@@ -39,6 +40,7 @@ export const BuyCreditsModal = ({ open, onOpenChange, insufficient = false }: Bu
     <Dialog modal={false} onOpenChange={handleDialogOpenChange} open={open}>
       <DialogContent
         className={cn(dialogShellClass, checkoutActive && checkoutPassiveClass)}
+        data-app-dialog
         onBackdropPointerDown={handleBackdropPointerDown}
         onEscapeKeyDown={handleEscapeKeyDown}
         onInteractOutside={handleInteractOutside}
@@ -47,10 +49,8 @@ export const BuyCreditsModal = ({ open, onOpenChange, insufficient = false }: Bu
         showOverlay={false}
       >
         <DialogHeader className="gap-4 text-center sm:text-left">
-          <DialogTitle className="text-balance text-3xl font-bold leading-tight tracking-[0.5px] text-[#00373e] sm:text-4xl">
-            {title}
-          </DialogTitle>
-          <DialogDescription className="text-balance whitespace-pre-line text-[17px] font-normal leading-snug tracking-[0.3px] text-[#00373e]/85">
+          <DialogTitle className={APP_DIALOG_TITLE_CLASS}>{title}</DialogTitle>
+          <DialogDescription className={cn(APP_DIALOG_DESCRIPTION_CLASS, "whitespace-pre-line")}>
             {description}
           </DialogDescription>
         </DialogHeader>
@@ -66,7 +66,7 @@ export const BuyCreditsModal = ({ open, onOpenChange, insufficient = false }: Bu
             />
           ) : (
             <div aria-busy="true" className="flex justify-center py-1">
-              <Loader2Icon aria-hidden className="size-6 animate-spin text-[#00373e]/50" />
+              <Loader2Icon aria-hidden className="size-6 animate-spin text-muted-foreground" />
             </div>
           )}
 

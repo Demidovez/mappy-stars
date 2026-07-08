@@ -99,6 +99,7 @@ export type EditorLayoutSharedProps = {
   revealInspectorSectionRequest?: null | RevealInspectorSectionRequest;
   revealLayerListRequest?: null | { elementId: string; requestId: number };
   onAdd: (elementType: ElementType) => void;
+  onBuyCredits: () => void;
   onClearSelection: () => void;
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
   onDuplicateLayer: (elementId: string) => void;
