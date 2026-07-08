@@ -92,7 +92,7 @@ export const DividerCustomShapePicker = ({
               {!hasUserShape ? (
                 <PrimaryButton
                   className={compactPrimaryButtonClass}
-                  disabled={!user || isSelecting}
+                  disabled={isSelecting}
                   loading={isSelecting}
                   onClick={handleOpenGallery}
                   type="button"
@@ -112,7 +112,6 @@ export const DividerCustomShapePicker = ({
               ) : null}
             </div>
           </div>
-          {!user ? <p className="text-xs text-muted-foreground">Sign in to choose a shape from your gallery.</p> : null}
           {selectError ? <p className="text-xs text-destructive">{selectError}</p> : null}
         </div>
 

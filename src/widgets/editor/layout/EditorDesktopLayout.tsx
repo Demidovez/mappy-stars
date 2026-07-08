@@ -23,7 +23,6 @@ const EditorDesktopLayoutView = ({
   selectedElements,
   user,
   onAdd,
-  onBuyCredits,
   onClearSelection,
   onColorPickerDismiss,
   onColorPickerOpen,
@@ -65,7 +64,6 @@ const EditorDesktopLayoutView = ({
             isAuthenticated={isAuthenticated}
             layerRename={layerRename}
             onAdd={onAdd}
-            onBuyCredits={onBuyCredits}
             onDuplicateLayer={onDuplicateLayer}
             onDuplicateProject={onDuplicateProject}
             onLayerOrderDragActiveIdChange={onLayerOrderDragActiveIdChange}

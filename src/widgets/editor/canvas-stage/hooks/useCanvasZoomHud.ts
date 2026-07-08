@@ -2,13 +2,14 @@ import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } fro
 
 import { type EditorProject } from "@/entities/project";
 
-import { ZOOM_HUD_MAX_PERCENT_OF_FIT, ZOOM_HUD_MIN_PERCENT_OF_FIT } from "../utils/constants";
+import { ZOOM_HUD_MIN_PERCENT_OF_FIT } from "../utils/constants";
 import { type ViewState } from "../utils/types";
-import { clamp, computeFitZoom } from "../utils/view-math";
+import { clamp, computeFitZoom, resolveZoomHudMaxPercentOfFit } from "../utils/view-math";
 import { panForZoomChangeAtViewportPivot } from "../utils/view-pivot-math";
 
 interface UseCanvasZoomHudArgs {
   hudViewportSize: { h: number; w: number };
+  isAuthenticated: boolean;
   project: EditorProject;
   viewportRef: RefObject<HTMLDivElement | null>;
   viewRef: RefObject<ViewState>;
@@ -20,6 +21,7 @@ interface UseCanvasZoomHudArgs {
 
 /** Zoom HUD percent model + slider/popover controls. */
 export function useCanvasZoomHud({
+  isAuthenticated,
   project,
   viewportRef,
   viewRef,
@@ -31,6 +33,7 @@ export function useCanvasZoomHud({
 }: UseCanvasZoomHudArgs) {
   const [zoomSliderOpen, setZoomSliderOpen] = useState(false);
   const zoomHudRef = useRef<HTMLDivElement | null>(null);
+  const zoomHudMaxPercentOfFit = resolveZoomHudMaxPercentOfFit(isAuthenticated);
 
   useEffect(() => {
     if (!zoomSliderOpen) {
@@ -69,14 +72,14 @@ export function useCanvasZoomHud({
 
     return {
       mode: "fitRelative" as const,
-      percent: clamp(Math.round((zoom / fitZ) * 100), ZOOM_HUD_MIN_PERCENT_OF_FIT, ZOOM_HUD_MAX_PERCENT_OF_FIT),
+      percent: clamp(Math.round((zoom / fitZ) * 100), ZOOM_HUD_MIN_PERCENT_OF_FIT, zoomHudMaxPercentOfFit),
     };
-  }, [hudViewportSize, zoom, project.config.width, project.config.height]);
+  }, [hudViewportSize, zoom, project.config.width, project.config.height, zoomHudMaxPercentOfFit]);
 
   const zoomPercentForHud =
     zoomHudModel.mode === "fitRelative"
       ? zoomHudModel.percent
-      : clamp(Math.round(zoom * 100), ZOOM_HUD_MIN_PERCENT_OF_FIT, ZOOM_HUD_MAX_PERCENT_OF_FIT);
+      : clamp(Math.round(zoom * 100), ZOOM_HUD_MIN_PERCENT_OF_FIT, zoomHudMaxPercentOfFit);
 
   const applyZoomFromSliderPercent = useCallback(
     (percent: number) => {
@@ -86,7 +89,7 @@ export function useCanvasZoomHud({
         return;
       }
 
-      const pct = clamp(percent, ZOOM_HUD_MIN_PERCENT_OF_FIT, ZOOM_HUD_MAX_PERCENT_OF_FIT);
+      const pct = clamp(percent, ZOOM_HUD_MIN_PERCENT_OF_FIT, zoomHudMaxPercentOfFit);
       const newZoom = pct / 100;
       const r = el.getBoundingClientRect();
       const { zoom: z, panX: px, panY: py } = viewRef.current;
@@ -109,7 +112,16 @@ export function useCanvasZoomHud({
       setPanX(newPan.panX);
       setPanY(newPan.panY);
     },
-    [project.config.height, project.config.width, setPanX, setPanY, setZoom, viewRef, viewportRef],
+    [
+      project.config.height,
+      project.config.width,
+      setPanX,
+      setPanY,
+      setZoom,
+      viewRef,
+      viewportRef,
+      zoomHudMaxPercentOfFit,
+    ],
   );
 
   const applyZoomFromHudPercentOfFit = useCallback(
@@ -132,7 +144,7 @@ export function useCanvasZoomHud({
         return;
       }
 
-      const pct = clamp(percent, ZOOM_HUD_MIN_PERCENT_OF_FIT, ZOOM_HUD_MAX_PERCENT_OF_FIT);
+      const pct = clamp(percent, ZOOM_HUD_MIN_PERCENT_OF_FIT, zoomHudMaxPercentOfFit);
       const newZoom = (pct / 100) * fitZ;
       const { zoom: z, panX: px, panY: py } = viewRef.current;
       const cx = r.width / 2;
@@ -154,7 +166,16 @@ export function useCanvasZoomHud({
       setPanX(newPan.panX);
       setPanY(newPan.panY);
     },
-    [project.config.height, project.config.width, setPanX, setPanY, setZoom, viewRef, viewportRef],
+    [
+      project.config.height,
+      project.config.width,
+      setPanX,
+      setPanY,
+      setZoom,
+      viewRef,
+      viewportRef,
+      zoomHudMaxPercentOfFit,
+    ],
   );
 
   const handleZoomPanelWheel = useCallback((event: React.WheelEvent<HTMLDivElement>) => {
@@ -169,13 +190,15 @@ export function useCanvasZoomHud({
         return;
       }
 
+      const effectiveNext = isAuthenticated ? next : Math.min(next, zoomHudMaxPercentOfFit);
+
       if (zoomHudModel.mode === "fitRelative") {
-        applyZoomFromHudPercentOfFit(next);
+        applyZoomFromHudPercentOfFit(effectiveNext);
       } else {
-        applyZoomFromSliderPercent(next);
+        applyZoomFromSliderPercent(effectiveNext);
       }
     },
-    [zoomHudModel, applyZoomFromHudPercentOfFit, applyZoomFromSliderPercent],
+    [isAuthenticated, zoomHudModel, applyZoomFromHudPercentOfFit, applyZoomFromSliderPercent, zoomHudMaxPercentOfFit],
   );
 
   const handleZoomPercentButtonClick = useCallback(() => {

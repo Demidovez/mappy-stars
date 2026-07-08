@@ -13,17 +13,23 @@ import { type EditorProject } from "@/entities/project";
 import { ZOOM_WHEEL_SENSITIVITY } from "../utils/constants";
 import { trackCanvasZoomWheel } from "../utils/track-canvas-zoom";
 import { type ViewportPanDrag, type ViewState } from "../utils/types";
-import { clampZoomToFitHudRange, computeFitFromViewportRect, spaceKeyActivatesCanvasPan } from "../utils/view-math";
+import {
+  clampZoomToFitHudRange,
+  computeFitFromViewportRect,
+  resolveZoomHudMaxPercentOfFit,
+  spaceKeyActivatesCanvasPan,
+} from "../utils/view-math";
 import { panForZoomChangeAtViewportPivot } from "../utils/view-pivot-math";
 
 interface UseCanvasViewArgs {
+  isAuthenticated: boolean;
   project: EditorProject;
   viewportRef: RefObject<HTMLDivElement | null>;
   viewRef: RefObject<ViewState>;
 }
 
 /** Owns zoom/pan state + viewRef sync, fit-to-viewport, wheel zoom/pan, space-to-pan, and viewport panning. */
-export function useCanvasView({ project, viewRef, viewportRef }: UseCanvasViewArgs) {
+export function useCanvasView({ isAuthenticated, project, viewRef, viewportRef }: UseCanvasViewArgs) {
   const [zoom, setZoom] = useState(1);
   const [panX, setPanX] = useState(0);
   const [panY, setPanY] = useState(0);
@@ -35,6 +41,7 @@ export function useCanvasView({ project, viewRef, viewportRef }: UseCanvasViewAr
   const panDragRef = useRef<null | ViewportPanDrag>(null);
   const viewFitKey = `${project.id}:${project.config.width}x${project.config.height}`;
   const isViewReady = readyFitKey === viewFitKey;
+  const zoomHudMaxPercentOfFit = resolveZoomHudMaxPercentOfFit(isAuthenticated);
 
   useLayoutEffect(() => {
     viewRef.current = { zoom, panX, panY };
@@ -83,7 +90,15 @@ export function useCanvasView({ project, viewRef, viewportRef }: UseCanvasViewAr
       }
 
       const v = viewRef.current;
-      const nextZ = clampZoomToFitHudRange(v.zoom, r.width, r.height, project.config.width, project.config.height);
+
+      const nextZ = clampZoomToFitHudRange(
+        v.zoom,
+        r.width,
+        r.height,
+        project.config.width,
+        project.config.height,
+        zoomHudMaxPercentOfFit,
+      );
 
       if (Math.abs(nextZ - v.zoom) <= 1e-9) {
         return;
@@ -129,7 +144,7 @@ export function useCanvasView({ project, viewRef, viewportRef }: UseCanvasViewAr
     });
 
     return () => ro.disconnect();
-  }, [project.config.height, project.config.width, viewFitKey, viewRef, viewportRef]);
+  }, [project.config.height, project.config.width, viewFitKey, viewRef, viewportRef, zoomHudMaxPercentOfFit]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -199,6 +214,7 @@ export function useCanvasView({ project, viewRef, viewportRef }: UseCanvasViewAr
           rect.height,
           project.config.width,
           project.config.height,
+          zoomHudMaxPercentOfFit,
         );
 
         const newPan = panForZoomChangeAtViewportPivot({
@@ -234,7 +250,7 @@ export function useCanvasView({ project, viewRef, viewportRef }: UseCanvasViewAr
     el.addEventListener("wheel", onWheel, { passive: false });
 
     return () => el.removeEventListener("wheel", onWheel);
-  }, [project.config.height, project.config.width, viewRef, viewportRef]);
+  }, [project.config.height, project.config.width, viewRef, viewportRef, zoomHudMaxPercentOfFit]);
 
   const endViewportPan = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = panDragRef.current;

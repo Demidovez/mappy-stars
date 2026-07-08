@@ -1,12 +1,12 @@
 import type { DividerBuiltinShapeId } from "./catalog";
 
 export const DIVIDER_BUILTIN_SHAPE_LABEL_BY_ID: Record<DividerBuiltinShapeId, string> = {
-  "floral-scroll-a": "Floral scroll A",
-  "floral-scroll-b": "Floral scroll B",
-  "floral-scroll-c": "Floral scroll C",
-  "floral-scroll-d": "Floral scroll D",
-  "floral-scroll-e": "Floral scroll E",
-  "floral-scroll-f": "Floral scroll F",
-  "floral-scroll-g": "Floral scroll G",
-  "floral-scroll-h": "Floral scroll H",
+  "floral-scroll-a": "Ornate vine scroll",
+  "floral-scroll-b": "Center bloom line",
+  "floral-scroll-c": "Winged flourish",
+  "floral-scroll-d": "Baroque filigree",
+  "floral-scroll-e": "Simple accent line",
+  "floral-scroll-f": "Swooping curve ends",
+  "floral-scroll-g": "Heart garland scroll",
+  "floral-scroll-h": "Grand scrollwork",
 };

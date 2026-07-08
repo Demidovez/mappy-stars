@@ -18,6 +18,7 @@ export function normalizeProjectForState(project: EditorProject): EditorProject 
       elements: synced.map((element) => {
         const next = {
           ...element,
+          projectId: project.id,
           visible: element.visible !== false,
         };
 

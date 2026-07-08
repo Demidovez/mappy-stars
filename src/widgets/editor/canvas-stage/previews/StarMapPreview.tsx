@@ -3,7 +3,6 @@ import { useMemo } from "react";
 
 import { type StarMapElement } from "@/entities/project";
 import {
-  getStarMapImage,
   normalizeStarMapConfig,
   type StarMapConfig,
   starMapGeometryConfigJson,
@@ -24,16 +23,20 @@ import {
 
 export const StarMapPreview = ({
   element,
+  guestToken = null,
   isAuthenticated,
   layoutZoom,
   posterWidth,
   posterHeight,
+  projectId,
 }: {
   element: StarMapElement;
   isAuthenticated: boolean;
   layoutZoom: number;
   posterHeight: number;
   posterWidth: number;
+  projectId: string;
+  guestToken?: null | string;
 }) => {
   const normalized = useMemo(() => normalizeStarMapConfig(element.config), [element.config]);
   const previewKey = useMemo(() => starMapPreviewConfigJson(normalized), [normalized]);
@@ -60,11 +63,14 @@ export const StarMapPreview = ({
     ],
   );
 
+  const resolvedGuestToken = !isAuthenticated && projectId ? (guestToken ?? readGuestProjectToken(projectId)) : null;
+
   const { skeletonSvg, isPreviewRefreshing } = useStarMapPreviewSkeleton(
     isAuthenticated,
-    element.projectId,
+    projectId,
     previewKey,
     geometryKey,
+    resolvedGuestToken,
   );
 
   const bakedPreview = useMemo(() => {
@@ -74,15 +80,6 @@ export const StarMapPreview = ({
 
     return bakeStarMapSkeleton(skeletonSvg, { ...normalized });
   }, [skeletonSvg, normalized]);
-
-  // Guests render the saved star map via GET <img>; authorize it with the guest token
-  // (from sessionStorage) since an <img> can't send the X-Guest-Token header.
-  const guestToken = element.projectId && !isAuthenticated ? readGuestProjectToken(element.projectId) : null;
-
-  const fallbackSrc =
-    element.projectId && !isAuthenticated && guestToken
-      ? getStarMapImage(element.projectId, previewKey, guestToken)
-      : null;
 
   const isCircle = normalized.shape === "circle";
   const w = element.width;
@@ -116,7 +113,6 @@ export const StarMapPreview = ({
       >
         <StarMapPreviewMapContent
           bakedPreview={bakedPreview}
-          fallbackSrc={fallbackSrc}
           isPreviewRefreshing={isPreviewRefreshing}
           layoutZoom={layoutZoom}
         />

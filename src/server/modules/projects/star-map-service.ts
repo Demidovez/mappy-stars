@@ -93,6 +93,18 @@ export async function getStarMapSvgWithOverrides(
   return renderStarMapSvgFor(element, overrides);
 }
 
+export async function getGuestStarMapSvgWithOverrides(
+  projectId: string,
+  guestToken: string,
+  overrides: Record<string, unknown>,
+): Promise<string> {
+  await assertGuestProject(projectId, guestToken);
+
+  const element = await findStarMapElement(projectId);
+
+  return renderStarMapSvgFor(element, overrides);
+}
+
 /** Raw skeleton without server bake (client applies theme for faster preview). */
 export async function getStarMapSkeletonSvgWithOverrides(
   projectId: string,
@@ -102,6 +114,19 @@ export async function getStarMapSkeletonSvgWithOverrides(
   if (userId) {
     await getOwnedProject(projectId, userId);
   }
+
+  const element = await findStarMapElement(projectId);
+
+  return getStarMapSkeletonRaw(element, overrides);
+}
+
+/** Guest-authorized live preview skeleton (X-Guest-Token on fetch). */
+export async function getGuestStarMapSkeletonSvgWithOverrides(
+  projectId: string,
+  guestToken: string,
+  overrides: Record<string, unknown>,
+): Promise<string> {
+  await assertGuestProject(projectId, guestToken);
 
   const element = await findStarMapElement(projectId);
 

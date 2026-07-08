@@ -140,3 +140,22 @@ export async function sendGalleryHighCountAlert(payload: {
 
   await sendGalleryTelegramAlert(telegramText);
 }
+
+export async function sendNewUserRegistrationAlert(payload: {
+  email: string;
+  userId: string;
+  displayName?: null | string;
+}): Promise<void> {
+  const source = getEnv("TELEGRAM_SOURCE_NAME") ?? "Unknown project";
+  const displayName = payload.displayName?.trim() || "—";
+
+  const telegramText = [
+    `👤 <b>New user registration</b>`,
+    `<b>Source:</b> ${escapeHtml(source)}`,
+    `<b>User ID:</b> ${escapeHtml(payload.userId)}`,
+    `<b>Email:</b> ${escapeHtml(payload.email)}`,
+    `<b>Name:</b> ${escapeHtml(displayName)}`,
+  ].join("\n");
+
+  await sendGalleryTelegramAlert(telegramText);
+}

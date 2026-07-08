@@ -2,6 +2,7 @@ import {
   MAX_ZOOM,
   MIN_ZOOM,
   VIEWPORT_PADDING,
+  ZOOM_HUD_GUEST_MAX_PERCENT_OF_FIT,
   ZOOM_HUD_MAX_PERCENT_OF_FIT,
   ZOOM_HUD_MIN_PERCENT_OF_FIT,
 } from "./constants";
@@ -30,8 +31,12 @@ function zoomMinForFit(fitZ: number): number {
   return fitZ * (ZOOM_HUD_MIN_PERCENT_OF_FIT / 100);
 }
 
-function zoomMaxForFit(fitZ: number): number {
-  return fitZ * (ZOOM_HUD_MAX_PERCENT_OF_FIT / 100);
+function zoomMaxForFit(fitZ: number, maxPercentOfFit: number): number {
+  return fitZ * (maxPercentOfFit / 100);
+}
+
+export function resolveZoomHudMaxPercentOfFit(isAuthenticated: boolean): number {
+  return isAuthenticated ? ZOOM_HUD_MAX_PERCENT_OF_FIT : ZOOM_HUD_GUEST_MAX_PERCENT_OF_FIT;
 }
 
 export function clampZoomToFitHudRange(
@@ -40,6 +45,7 @@ export function clampZoomToFitHudRange(
   viewportHeight: number,
   posterWidth: number,
   posterHeight: number,
+  maxPercentOfFit: number = ZOOM_HUD_MAX_PERCENT_OF_FIT,
 ): number {
   if (viewportWidth < 8 || viewportHeight < 8 || posterWidth <= 0 || posterHeight <= 0) {
     return zoomValue;
@@ -51,7 +57,7 @@ export function clampZoomToFitHudRange(
     return zoomValue;
   }
 
-  return clamp(zoomValue, zoomMinForFit(fitZ), zoomMaxForFit(fitZ));
+  return clamp(zoomValue, zoomMinForFit(fitZ), zoomMaxForFit(fitZ, maxPercentOfFit));
 }
 
 export function computeFitFromViewportRect(

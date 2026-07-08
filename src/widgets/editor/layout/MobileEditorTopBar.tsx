@@ -60,7 +60,6 @@ export const MobileEditorTopBar = ({
               canDuplicateProject={onDuplicateProject !== undefined}
               deleteProjectSaving={projectMeta.deleteProjectSaving}
               duplicateProjectPending={projectMeta.duplicateProjectPending}
-              isAuthenticated={isAuthenticated}
               onDuplicateProjectSelect={projectMeta.handleDuplicateProjectSelect}
               onOpenDeleteProjectSelect={projectMeta.handleOpenDeleteProjectSelect}
               onOpenRenameProjectSelect={projectMeta.handleOpenRenameProjectSelect}

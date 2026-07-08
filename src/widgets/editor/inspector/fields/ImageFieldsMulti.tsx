@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 
 import { UserImageGalleryDialog } from "@/features/user-image-gallery";
 import { imageLayerSupportsRasterControls } from "@/shared/lib/default-image-element";
@@ -13,6 +13,7 @@ import { ObjectPositionPicker } from "../ui/ObjectPositionPicker";
 import { InspectorImageFieldRow } from "../user-image/InspectorImageFieldRow";
 import { UserImageInspectorNameBar } from "../user-image/UserImageInspectorNameBar";
 import { UserImageInspectorSwatch } from "../user-image/UserImageInspectorSwatch";
+import { useUserImageGalleryDialog } from "../user-image/useUserImageGalleryDialog";
 import { pickUniform } from "../utils/pick-uniform";
 import { posterBackgroundFitTranslationKey } from "../utils/poster-labels";
 
@@ -31,7 +32,7 @@ export const ImageFieldsMulti = ({ elements, user, onConfigChange }: ImageFields
     INSPECTOR_DROPDOWN_IDS.imageObjectFitMulti,
   );
 
-  const [galleryOpen, setGalleryOpen] = useState(false);
+  const { galleryOpen, handleOpenGallery, setGalleryOpen } = useUserImageGalleryDialog({ user });
   const canFetch = Boolean(user);
 
   const patchAll = useCallback(
@@ -48,10 +49,6 @@ export const ImageFieldsMulti = ({ elements, user, onConfigChange }: ImageFields
   const positionU = pickUniform(elements, (e) => e.config.objectPosition);
   const allHaveImage = imageIdU !== null && imageIdU.trim() !== "";
   const canAdjustRaster = elements.some((element) => imageLayerSupportsRasterControls(element.config.userImageId));
-
-  const handleOpenGallery = useCallback(() => {
-    setGalleryOpen(true);
-  }, []);
 
   const handleRemoveImage = useCallback(() => {
     patchAll({
@@ -97,12 +94,7 @@ export const ImageFieldsMulti = ({ elements, user, onConfigChange }: ImageFields
             />
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               {!allHaveImage ? (
-                <PrimaryButton
-                  className={compactPrimaryButtonClass}
-                  disabled={!user}
-                  onClick={handleOpenGallery}
-                  type="button"
-                >
+                <PrimaryButton className={compactPrimaryButtonClass} onClick={handleOpenGallery} type="button">
                   Choose from gallery
                 </PrimaryButton>
               ) : null}
@@ -118,11 +110,6 @@ export const ImageFieldsMulti = ({ elements, user, onConfigChange }: ImageFields
               ) : null}
             </div>
           </div>
-          {!user ? (
-            <p className="text-xs text-muted-foreground">
-              Sign in to pick a background image from your uploaded gallery.
-            </p>
-          ) : null}
         </div>
       </InspectorImageFieldRow>
 

@@ -17,6 +17,7 @@ export function renderElementPreview(
   project: EditorProject,
   isAuthenticated: boolean,
   layoutZoom: number,
+  guestToken: null | string = null,
   onCanvasFrameStrokePointerDown?: (event: ReactPointerEvent<SVGRectElement>) => void,
 ) {
   switch (element.type) {
@@ -24,10 +25,12 @@ export function renderElementPreview(
       return (
         <StarMapPreview
           element={element}
+          guestToken={guestToken}
           isAuthenticated={isAuthenticated}
           layoutZoom={layoutZoom}
           posterHeight={project.config.height}
           posterWidth={project.config.width}
+          projectId={project.id}
         />
       );
     case "date":

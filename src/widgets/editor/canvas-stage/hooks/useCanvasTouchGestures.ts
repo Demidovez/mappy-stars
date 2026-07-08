@@ -5,12 +5,13 @@ import { type EditorProject } from "@/entities/project";
 import { computePinchZoomRatio, pointerDistance, pointerMidpoint } from "../utils/touch-gesture-math";
 import { trackCanvasZoomPinch } from "../utils/track-canvas-zoom";
 import { type ViewState } from "../utils/types";
-import { clampZoomToFitHudRange } from "../utils/view-math";
+import { clampZoomToFitHudRange, resolveZoomHudMaxPercentOfFit } from "../utils/view-math";
 import { zoomAroundViewportPivot } from "../utils/view-pivot-math";
 
 interface UseCanvasTouchGesturesArgs {
   elementDragPointerIdRef: RefObject<null | number>;
   enabled: boolean;
+  isAuthenticated: boolean;
   project: EditorProject;
   viewportRef: RefObject<HTMLDivElement | null>;
   viewRef: RefObject<ViewState>;
@@ -33,6 +34,7 @@ type PinchSession = {
 /** Pinch-to-zoom and two-finger pan on the canvas viewport (mobile). */
 export function useCanvasTouchGestures({
   enabled,
+  isAuthenticated,
   viewportRef,
   viewRef,
   elementDragPointerIdRef,
@@ -43,6 +45,7 @@ export function useCanvasTouchGestures({
 }: UseCanvasTouchGesturesArgs) {
   const pointersRef = useRef(new Map<number, PointerPoint>());
   const pinchRef = useRef<null | PinchSession>(null);
+  const zoomHudMaxPercentOfFit = resolveZoomHudMaxPercentOfFit(isAuthenticated);
 
   useEffect(() => {
     if (!enabled) {
@@ -118,6 +121,7 @@ export function useCanvasTouchGestures({
         rect.height,
         project.config.width,
         project.config.height,
+        zoomHudMaxPercentOfFit,
       );
 
       const zoomed = zoomAroundViewportPivot({
@@ -211,6 +215,7 @@ export function useCanvasTouchGestures({
     };
   }, [
     enabled,
+    isAuthenticated,
     elementDragPointerIdRef,
     project.config.height,
     project.config.width,
@@ -219,5 +224,6 @@ export function useCanvasTouchGestures({
     setZoom,
     viewRef,
     viewportRef,
+    zoomHudMaxPercentOfFit,
   ]);
 }

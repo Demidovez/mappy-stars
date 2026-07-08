@@ -9,6 +9,8 @@ import { dividerShapeSvgAspectRatio } from "@/shared/lib/divider-shapes/tint-sha
 import { looksLikeSvgFromBlob } from "@/shared/lib/looks-like-svg";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
+import { useUserImageGalleryDialog } from "../user-image/useUserImageGalleryDialog";
+
 import type { ApiUser } from "@/shared/api/types";
 
 type UseDividerCustomShapeGalleryParams = {
@@ -22,21 +24,13 @@ export function useDividerCustomShapeGallery({
   onCustomShapeChange,
   user,
 }: UseDividerCustomShapeGalleryParams) {
-  const [galleryOpen, setGalleryOpen] = useState(false);
+  const { galleryOpen, handleOpenGallery, setGalleryOpen } = useUserImageGalleryDialog({
+    onBeforeOpen: () => trackUmamiEvent("divider_shape_gallery_open"),
+    user,
+  });
+
   const [isSelecting, setIsSelecting] = useState(false);
   const [selectError, setSelectError] = useState<null | string>(null);
-
-  const handleOpenGallery = useCallback(() => {
-    if (!user) {
-      setSelectError("Sign in to choose a shape from your gallery.");
-
-      return;
-    }
-
-    setSelectError(null);
-    trackUmamiEvent("divider_shape_gallery_open");
-    setGalleryOpen(true);
-  }, [user]);
 
   const handleSelectImage = useCallback(
     async (imageId: string) => {
@@ -65,7 +59,7 @@ export function useDividerCustomShapeGallery({
         setIsSelecting(false);
       }
     },
-    [onBlur, onCustomShapeChange],
+    [onBlur, onCustomShapeChange, setGalleryOpen],
   );
 
   const handleRemoveUserShape = useCallback(() => {

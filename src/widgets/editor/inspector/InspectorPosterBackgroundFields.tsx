@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 
 import { UserImageGalleryDialog } from "@/features/user-image-gallery";
 import { POSTER_BACKGROUND_OBJECT_FITS } from "@/shared/lib/poster-background";
@@ -10,6 +10,7 @@ import { INSPECTOR_DROPDOWN_IDS, useInspectorDropdownSession } from "./ui/Inspec
 import { ObjectPositionPicker } from "./ui/ObjectPositionPicker";
 import { UserImageInspectorNameBar } from "./user-image/UserImageInspectorNameBar";
 import { UserImageInspectorSwatch } from "./user-image/UserImageInspectorSwatch";
+import { useUserImageGalleryDialog } from "./user-image/useUserImageGalleryDialog";
 import { posterBackgroundFitTranslationKey } from "./utils/poster-labels";
 
 import type { EditorProject, PosterBackgroundField } from "@/entities/project/types";
@@ -33,12 +34,13 @@ export const InspectorPosterBackgroundFields = ({
     INSPECTOR_DROPDOWN_IDS.posterBackgroundFit,
   );
 
-  const [posterBackgroundGalleryOpen, setPosterBackgroundGalleryOpen] = useState(false);
-  const hasPosterBackgroundImage = Boolean(project.config.background.imageId?.trim());
+  const {
+    galleryOpen: posterBackgroundGalleryOpen,
+    handleOpenGallery,
+    setGalleryOpen: setPosterBackgroundGalleryOpen,
+  } = useUserImageGalleryDialog({ user });
 
-  const handleOpenGallery = useCallback(() => {
-    setPosterBackgroundGalleryOpen(true);
-  }, []);
+  const hasPosterBackgroundImage = Boolean(project.config.background.imageId?.trim());
 
   const handleRemoveBackgroundImage = useCallback(() => {
     onBackgroundFieldChange("imageId", null);
@@ -81,12 +83,7 @@ export const InspectorPosterBackgroundFields = ({
             />
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               {!hasPosterBackgroundImage ? (
-                <PrimaryButton
-                  className={compactPrimaryButtonClass}
-                  disabled={!user}
-                  onClick={handleOpenGallery}
-                  type="button"
-                >
+                <PrimaryButton className={compactPrimaryButtonClass} onClick={handleOpenGallery} type="button">
                   Choose from gallery
                 </PrimaryButton>
               ) : null}
@@ -102,11 +99,6 @@ export const InspectorPosterBackgroundFields = ({
               ) : null}
             </div>
           </div>
-          {!user ? (
-            <p className="text-xs text-muted-foreground">
-              Sign in to pick a background image from your uploaded gallery.
-            </p>
-          ) : null}
         </div>
       </Field>
 

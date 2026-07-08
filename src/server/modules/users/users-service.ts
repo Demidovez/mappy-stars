@@ -2,6 +2,7 @@ import * as creditTransactionsRepo from "@/server/db/repositories/credit-transac
 import * as usersRepo from "@/server/db/repositories/users";
 import { ConflictError } from "@/server/http/errors";
 import { FREE_SIGNUP_CREDITS } from "@/server/modules/billing/credits-config";
+import { sendNewUserRegistrationAlert } from "@/server/modules/notifications/notifications-service";
 import { resolveAvatarUrlFromGoogle } from "@/shared/lib/avatar-url";
 import { API_ERROR } from "@/shared/lib/error-codes";
 import { pickRandomAvatarColor } from "@/shared/lib/user-avatar";
@@ -76,6 +77,14 @@ export async function createUser(input: CreateUserInput): Promise<UserRow> {
     });
 
     await ensureSignupGrant(row.id);
+
+    void sendNewUserRegistrationAlert({
+      displayName: row.displayName,
+      email: row.email,
+      userId: row.id,
+    }).catch((error: unknown) => {
+      console.warn("[users] registration Telegram alert failed:", error);
+    });
 
     return row;
   } catch (error) {

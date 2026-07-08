@@ -52,6 +52,7 @@ export type EditorLayoutCanvasProps = Pick<
   CanvasStageProps,
   | "canRedo"
   | "canUndo"
+  | "guestToken"
   | "historyHudVisible"
   | "isAuthenticated"
   | "layerOrderDragActiveId"
@@ -96,7 +97,6 @@ export type EditorLayoutSharedProps = {
   user: ApiUser | null;
   revealLayerListRequest?: null | { elementId: string; requestId: number };
   onAdd: (elementType: ElementType) => void;
-  onBuyCredits: () => void;
   onClearSelection: () => void;
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
   onDuplicateLayer: (elementId: string) => void;
