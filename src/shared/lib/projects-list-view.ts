@@ -1,8 +1,45 @@
-import { type EditorProject, type ProjectSummary } from "@/shared/api";
+import { type EditorElement, type EditorProject, type ProjectSummary } from "@/shared/api";
+import { normalizeStarMapConfig } from "@/shared/api/utils";
 
 export type ProjectsListSortOption = "created-desc" | "name-asc" | "name-desc" | "updated-asc" | "updated-desc";
 
 export const DEFAULT_PROJECTS_LIST_SORT: ProjectsListSortOption = "updated-desc";
+
+function readStarMapSummaryFromElements(elements: EditorElement[]) {
+  const starMap = elements.find((element) => element.type === "star-map");
+
+  if (!starMap) {
+    return {
+      starMapDate: null,
+      starMapLat: null,
+      starMapLon: null,
+    };
+  }
+
+  const config = normalizeStarMapConfig(starMap.config);
+
+  return {
+    starMapDate: config.date,
+    starMapLat: config.lat,
+    starMapLon: config.lon,
+  };
+}
+
+export function projectSummaryFromEditorState(editor: EditorProject): ProjectSummary {
+  const timestamp = editor.updatedAt ?? editor.createdAt ?? new Date().toISOString();
+
+  return {
+    id: editor.id,
+    name: editor.name,
+    width: editor.config.width,
+    height: editor.config.height,
+    backgroundColor: editor.config.background.color,
+    elementCount: editor.config.elements.length,
+    createdAt: editor.createdAt ?? timestamp,
+    updatedAt: editor.updatedAt ?? timestamp,
+    ...readStarMapSummaryFromElements(editor.config.elements),
+  };
+}
 
 export function projectSummaryFromEditorDuplicate(duplicated: EditorProject, source: ProjectSummary): ProjectSummary {
   const timestamp = duplicated.updatedAt ?? duplicated.createdAt ?? new Date().toISOString();
@@ -77,4 +114,22 @@ export function prepareProjectsList(
   sort: ProjectsListSortOption,
 ): ProjectSummary[] {
   return sortProjects(filterProjectsByQuery(projects, query), sort);
+}
+
+export function shouldShowProjectsBackToEditor(params: {
+  backToEditorProjectId: null | string;
+  isGuestMode: boolean;
+  isLoadingProjects: boolean;
+  projects: ProjectSummary[];
+  guestProjectId?: null | string;
+}): boolean {
+  if (params.backToEditorProjectId === null) {
+    return false;
+  }
+
+  if (params.isGuestMode) {
+    return params.backToEditorProjectId === params.guestProjectId;
+  }
+
+  return params.isLoadingProjects || params.projects.some((project) => project.id === params.backToEditorProjectId);
 }

@@ -3,6 +3,11 @@ import { type RefObject, useCallback, useMemo, useRef, useState } from "react";
 import { type EditorAction, type EditorState } from "@/entities/project";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
+import {
+  type RevealInspectorSectionParams,
+  type RevealInspectorSectionRequest,
+} from "../inspector/inspector-section-targets";
+
 type EditorSelectionParams = {
   stateRef: RefObject<EditorState>;
   dispatchWithHistory: (action: EditorAction) => void;
@@ -15,6 +20,7 @@ type EditorSelectionParams = {
 export function useEditorSelection({ stateRef, dispatchWithHistory }: EditorSelectionParams) {
   const revealLayerListSeqRef = useRef(0);
   const revealCanvasSelectionSeqRef = useRef(0);
+  const revealInspectorSectionSeqRef = useRef(0);
 
   const [revealLayerListRequest, setRevealLayerListRequest] = useState<null | {
     elementId: string;
@@ -25,6 +31,9 @@ export function useEditorSelection({ stateRef, dispatchWithHistory }: EditorSele
     elementId: string;
     requestId: number;
   }>(null);
+
+  const [revealInspectorSectionRequest, setRevealInspectorSectionRequest] =
+    useState<null | RevealInspectorSectionRequest>(null);
 
   const applySelection = useCallback(
     (elementIds: string[], revealLayerId: null | string) => {
@@ -53,6 +62,14 @@ export function useEditorSelection({ stateRef, dispatchWithHistory }: EditorSele
     setRevealCanvasSelectionRequest({
       elementId,
       requestId: revealCanvasSelectionSeqRef.current,
+    });
+  }, []);
+
+  const requestRevealInspectorSection = useCallback((params: RevealInspectorSectionParams) => {
+    revealInspectorSectionSeqRef.current += 1;
+    setRevealInspectorSectionRequest({
+      ...params,
+      requestId: revealInspectorSectionSeqRef.current,
     });
   }, []);
 
@@ -143,6 +160,10 @@ export function useEditorSelection({ stateRef, dispatchWithHistory }: EditorSele
     setRevealLayerListRequest(null);
   }, []);
 
+  const handleRevealInspectorSectionRequestHandled = useCallback(() => {
+    setRevealInspectorSectionRequest(null);
+  }, []);
+
   const handleClearSelection = useCallback(() => {
     handleCanvasSelect(null);
   }, [handleCanvasSelect]);
@@ -150,23 +171,31 @@ export function useEditorSelection({ stateRef, dispatchWithHistory }: EditorSele
   return useMemo(
     () => ({
       revealCanvasSelectionRequest,
+      revealInspectorSectionRequest,
       revealLayerListRequest,
       handleRevealCanvasSelectionRequestHandled,
+      handleRevealInspectorSectionRequestHandled,
       handleRevealLayerListRequestHandled,
       handleLayerSelect,
       handleCanvasSelect,
       handleMarqueeSelect,
       handleClearSelection,
+      requestRevealCanvasSelection,
+      requestRevealInspectorSection,
     }),
     [
       revealCanvasSelectionRequest,
+      revealInspectorSectionRequest,
       revealLayerListRequest,
       handleRevealCanvasSelectionRequestHandled,
+      handleRevealInspectorSectionRequestHandled,
       handleRevealLayerListRequestHandled,
       handleLayerSelect,
       handleCanvasSelect,
       handleMarqueeSelect,
       handleClearSelection,
+      requestRevealCanvasSelection,
+      requestRevealInspectorSection,
     ],
   );
 }

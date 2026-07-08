@@ -8,6 +8,7 @@ import {
   starMapGeometryConfigJson,
   starMapPreviewConfigJson,
 } from "@/shared/api";
+import { starMapPreviewLoaderColor } from "@/shared/lib/color";
 import { readGuestProjectToken } from "@/shared/lib/guest-project-token";
 import { bakeStarMapSkeleton } from "@/shared/lib/star-map-bake";
 import { cn } from "@/shared/lib/utils";
@@ -88,6 +89,11 @@ export const StarMapPreview = ({
   const circleBoxPct = computeCircleBoxPct(isCircle, w, h, minSide);
   const mapBounds = starMapMapBounds(isCircle, element, w, h, minSide);
 
+  const loaderColor = useMemo(
+    () => starMapPreviewLoaderColor(normalized.backgroundColor),
+    [normalized.backgroundColor],
+  );
+
   const mapPosterMaskStyle = posterOverflowMaskStyle(
     layoutZoom,
     posterWidth,
@@ -118,7 +124,11 @@ export const StarMapPreview = ({
         />
         {isPreviewRefreshing ? (
           <div aria-hidden className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-            <Loader2Icon aria-hidden className="size-10 animate-spin text-foreground motion-reduce:animate-none" />
+            <Loader2Icon
+              aria-hidden
+              className="size-12 animate-spin motion-reduce:animate-none"
+              style={{ color: loaderColor }}
+            />
           </div>
         ) : null}
       </div>

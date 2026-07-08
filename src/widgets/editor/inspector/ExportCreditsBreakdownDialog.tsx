@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { type ReactNode, useCallback, useMemo } from "react";
 
 import {
   calculateExportCreditCost,
@@ -21,6 +21,10 @@ import {
   APP_DIALOG_TITLE_CLASS,
 } from "@/widgets/header/app-dialog-styles";
 import { PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
+
+import { useExportCreditInspectorNavigation } from "./ExportCreditInspectorNavigationContext";
+
+import type { ExportCreditInspectorFeature } from "./inspector-section-targets";
 
 type ExportCreditsBreakdownDialogProps = {
   open: boolean;
@@ -64,12 +68,40 @@ const BreakdownAmount = ({ amount, emphasized = false }: BreakdownAmountProps) =
   );
 };
 
+const BREAKDOWN_LINK_CLASS =
+  "cursor-pointer text-left underline-offset-2 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 rounded-sm";
+
+type BreakdownFeatureLinkProps = {
+  children: ReactNode;
+  feature: ExportCreditInspectorFeature;
+  navigation: ReturnType<typeof useExportCreditInspectorNavigation>;
+  onClose: () => void;
+};
+
+const BreakdownFeatureLink = ({ children, feature, navigation, onClose }: BreakdownFeatureLinkProps) => {
+  const handleClick = useCallback(() => {
+    onClose();
+    navigation?.navigateToExportCreditFeature(feature);
+  }, [feature, navigation, onClose]);
+
+  if (navigation === null) {
+    return <span>{children}</span>;
+  }
+
+  return (
+    <button className={BREAKDOWN_LINK_CLASS} onClick={handleClick} type="button">
+      {children}
+    </button>
+  );
+};
+
 export const ExportCreditsBreakdownDialog = ({
   open,
   onOpenChange,
   posterSizePresetId,
   usesDividerCustomShape,
 }: ExportCreditsBreakdownDialogProps) => {
+  const navigation = useExportCreditInspectorNavigation();
   const posterSizeLabel = useMemo(() => formatPosterSizePresetLabel(posterSizePresetId), [posterSizePresetId]);
 
   const breakdown = useMemo(() => {
@@ -113,11 +145,11 @@ export const ExportCreditsBreakdownDialog = ({
           </div>
 
           <div className={BREAKDOWN_ROW_CLASS}>
-            <span>
+            <BreakdownFeatureLink feature="poster-size" navigation={navigation} onClose={handleClose}>
               {applyTemplate("Poster size: {{size}}", {
                 size: posterSizeLabel,
               })}
-            </span>
+            </BreakdownFeatureLink>
             {breakdown.sizeAddon > 0 ? (
               <span className="tabular-nums">
                 {applyTemplate("+{{count}}", {
@@ -131,7 +163,9 @@ export const ExportCreditsBreakdownDialog = ({
 
           {breakdown.dividerCustomShapeAddon > 0 ? (
             <div className={BREAKDOWN_ROW_CLASS}>
-              <span>Custom shape divider</span>
+              <BreakdownFeatureLink feature="divider-custom-shape" navigation={navigation} onClose={handleClose}>
+                Custom shape divider
+              </BreakdownFeatureLink>
               <span className="tabular-nums">
                 {applyTemplate("+{{count}}", {
                   count: breakdown.dividerCustomShapeAddon.toLocaleString(),

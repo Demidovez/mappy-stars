@@ -8,6 +8,7 @@ import { InspectorSectionCard } from "./InspectorSectionCard";
 import { PosterBackgroundVisibilityButton } from "./PosterBackgroundVisibilityButton";
 import { useInspectorColorPickerSession } from "./ui/InspectorColorPickerSessionProvider";
 
+import type { InspectorSectionId } from "./inspector-section-targets";
 import type { OnPosterCanvasSizeChange } from "../layout/editor-layout-types";
 import type { EditorProject } from "@/entities/project";
 import type { ApiUser } from "@/shared/api";
@@ -16,7 +17,9 @@ type InspectorCanvasSectionProps = {
   onPosterCanvasSizeChange: OnPosterCanvasSizeChange;
   project: EditorProject;
   user: ApiUser | null;
+  highlightRequestId?: null | number;
   onBackgroundFieldChange: (field: PosterBackgroundField, value: boolean | null | number | string) => void;
+  onSectionRefChange?: (sectionId: InspectorSectionId, node: HTMLDivElement | null) => void;
 };
 
 export const InspectorCanvasSection = ({
@@ -24,6 +27,8 @@ export const InspectorCanvasSection = ({
   user,
   onBackgroundFieldChange,
   onPosterCanvasSizeChange,
+  highlightRequestId = null,
+  onSectionRefChange,
 }: InspectorCanvasSectionProps) => {
   const colorPickerSessionProps = useInspectorColorPickerSession();
 
@@ -43,7 +48,12 @@ export const InspectorCanvasSection = ({
 
   return (
     <>
-      <InspectorSectionCard title="Poster size">
+      <InspectorSectionCard
+        highlightRequestId={highlightRequestId}
+        onSectionRefChange={onSectionRefChange}
+        sectionId="poster-size"
+        title="Poster size"
+      >
         <InspectorPosterSizeFields onPosterCanvasSizeChange={onPosterCanvasSizeChange} project={project} />
       </InspectorSectionCard>
 

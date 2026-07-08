@@ -29,6 +29,7 @@ import { StarMapRingsListSection } from "./rings/StarMapRingsListSection";
 import { RotationSliderField } from "./RotationSliderField";
 import { Field } from "./ui/Field";
 
+import type { InspectorSectionId } from "./inspector-section-targets";
 import type { EditorElement } from "@/entities/project";
 import type { ApiUser } from "@/shared/api";
 
@@ -47,6 +48,7 @@ type InspectorSingleSelectionBlockProps = {
   primaryElement: EditorElement;
   user: ApiUser | null;
   hideHeader?: boolean;
+  highlightRequestId?: null | number;
   onClearSelection: () => void;
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
   onDuplicateLayer: (elementId: string) => void;
@@ -55,10 +57,12 @@ type InspectorSingleSelectionBlockProps = {
   onOpenLayerRename: (payload: { draft: string; elementId: string }) => void;
   onRemoveLayer: (elementId: string) => void;
   onToggleLayerVisibility: (elementId: string) => void;
+  onSectionRefChange?: (sectionId: InspectorSectionId, node: HTMLDivElement | null) => void;
 };
 
 export const InspectorSingleSelectionBlock = ({
   hideHeader = false,
+  highlightRequestId = null,
   primaryElement,
   posterWidth,
   posterHeight,
@@ -72,6 +76,7 @@ export const InspectorSingleSelectionBlock = ({
   onRemoveLayer,
   onToggleLayerVisibility,
   onOpenLayerRename,
+  onSectionRefChange,
 }: InspectorSingleSelectionBlockProps) => {
   const ringDetailFrame =
     primaryElement.type === "star-map" && mapRingFrameEditor?.elementId === primaryElement.id
@@ -315,7 +320,12 @@ export const InspectorSingleSelectionBlock = ({
       </InspectorSectionCard>
 
       {hasTypeContent ? (
-        <InspectorSectionCard title="Layer settings">
+        <InspectorSectionCard
+          highlightRequestId={highlightRequestId}
+          onSectionRefChange={onSectionRefChange}
+          sectionId="layer-settings"
+          title="Layer settings"
+        >
           {primaryElement.type === "star-map" && (
             <StarMapFields element={primaryElement} onConfigChange={onConfigChange} />
           )}

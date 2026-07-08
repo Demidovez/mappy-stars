@@ -1,0 +1,98 @@
+import { useRouter } from "next/navigation";
+import { useCallback, useState } from "react";
+import { toast } from "sonner";
+
+import { createProject } from "@/shared/api";
+import { resolveApiErrorDescription, resolveApiErrorMessage } from "@/shared/lib/api-errors";
+import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
+import { canCreateMoreProjects, isProjectQuotaExceededError } from "@/shared/lib/projects-limits";
+import { trackUmamiEvent } from "@/shared/lib/umami";
+
+type UseProjectsListCreateParams = {
+  backToEditorProjectId: null | string;
+  hasPlusPlan: boolean;
+  projectsLength: number;
+  subscriptionTier: string | undefined;
+  runWithAuth: (action: () => Promise<void> | void) => void;
+};
+
+export function useProjectsListCreate({
+  backToEditorProjectId,
+  hasPlusPlan,
+  projectsLength,
+  runWithAuth,
+  subscriptionTier,
+}: UseProjectsListCreateParams) {
+  const router = useRouter();
+  const [createPending, setCreatePending] = useState(false);
+  const [plusUpgradeRequested, setPlusUpgradeRequested] = useState(false);
+  const plusUpgradeOpen = plusUpgradeRequested && !canCreateMoreProjects(subscriptionTier, projectsLength);
+
+  const showProjectsPlusUpgrade = useCallback(() => {
+    setPlusUpgradeRequested(true);
+  }, [setPlusUpgradeRequested]);
+
+  const handleCreateProject = useCallback(async () => {
+    if (createPending) {
+      return;
+    }
+
+    if (!canCreateMoreProjects(subscriptionTier, projectsLength)) {
+      showProjectsPlusUpgrade();
+
+      return;
+    }
+
+    trackUmamiEvent("create_project_click", { source: "projects_list_header" });
+    setCreatePending(true);
+
+    try {
+      const project = await createProject();
+
+      try {
+        window.sessionStorage.setItem(LAST_EDITOR_PROJECT_ID_KEY, project.id);
+      } catch {
+        // ignore quota / private mode
+      }
+
+      trackUmamiEvent("project_created", { mode: "auth" });
+      router.push(`/projects/${project.id}`);
+    } catch (err) {
+      trackUmamiEvent("project_create_failed", { mode: "auth" });
+
+      if (!hasPlusPlan && isProjectQuotaExceededError(err)) {
+        showProjectsPlusUpgrade();
+
+        return;
+      }
+
+      toast.error(resolveApiErrorMessage(err, "Could not create the project"), {
+        description: resolveApiErrorDescription(err, "Could not create the project"),
+      });
+    } finally {
+      setCreatePending(false);
+    }
+  }, [createPending, hasPlusPlan, projectsLength, router, setCreatePending, showProjectsPlusUpgrade, subscriptionTier]);
+
+  const handleCreateProjectHeaderClick = useCallback(() => {
+    runWithAuth(() => void handleCreateProject());
+  }, [handleCreateProject, runWithAuth]);
+
+  const handleBackToEditor = useCallback(() => {
+    if (!backToEditorProjectId) {
+      return;
+    }
+
+    trackUmamiEvent("nav_editor", { source: "projects_list_back" });
+    router.push(`/projects/${backToEditorProjectId}`);
+  }, [backToEditorProjectId, router]);
+
+  return {
+    createPending,
+    handleBackToEditor,
+    handleCreateProjectHeaderClick,
+    plusUpgradeOpen,
+    setPlusUpgradeRequested,
+    showProjectsPlusUpgrade,
+  };
+}
