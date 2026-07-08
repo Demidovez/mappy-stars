@@ -43,6 +43,7 @@ export const ImagePreview = ({ element, isAuthenticated }: { element: ImageEleme
         className="pointer-events-none max-h-none max-w-none select-none"
         draggable={false}
         fill
+        loading={!id ? "eager" : undefined}
         onDragStart={handleDragStart}
         sizes="512px"
         src={displaySrc}

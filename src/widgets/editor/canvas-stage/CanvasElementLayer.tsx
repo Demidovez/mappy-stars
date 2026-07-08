@@ -22,6 +22,7 @@ interface CanvasElementLayerProps {
   project: EditorProject;
   spaceHeld: boolean;
   stackIndex: number;
+  guestToken?: null | string;
   onLayerPointerDown: (element: EditorElement, event: ReactPointerEvent<HTMLDivElement | SVGRectElement>) => void;
   onSelect: (elementId: null | string, additive?: boolean) => void;
 }
@@ -34,6 +35,7 @@ export const CanvasElementLayer = ({
   layerOrderDragActiveId,
   committedVisibleStackIndexById,
   project,
+  guestToken = null,
   isAuthenticated,
   dragState,
   spaceHeld,
@@ -130,6 +132,7 @@ export const CanvasElementLayer = ({
             project,
             isAuthenticated,
             effectiveScale,
+            guestToken,
             element.type === CANVAS_FRAME ? handleCanvasFrameStrokePointerDown : undefined,
           )}
         </div>

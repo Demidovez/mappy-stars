@@ -109,17 +109,6 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     setExportedRevisions((prev) => ({ ...prev, [format]: exportContentKey }));
   }, []);
 
-  const openBuyCredits = useCallback(() => {
-    if (!hasPlusPlan) {
-      void startPlusCheckout();
-
-      return;
-    }
-
-    setBuyCreditsInsufficient(false);
-    setBuyCreditsOpen(true);
-  }, [hasPlusPlan, startPlusCheckout]);
-
   const openBuyCreditsInsufficient = useCallback(() => {
     if (!hasPlusPlan) {
       void startPlusCheckout();
@@ -250,6 +239,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
       canvas: {
         canRedo,
         canUndo,
+        guestToken,
         historyHudVisible: hasUndoRedo,
         isAuthenticated: Boolean(session),
         layerOrderDragActiveId,
@@ -285,7 +275,6 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
       user: session?.user ?? null,
       revealLayerListRequest: selection.revealLayerListRequest,
       onAdd: commands.handleAddElement,
-      onBuyCredits: openBuyCredits,
       onClearSelection: selection.handleClearSelection,
       onColorPickerDismiss: autosave.handleInspectorColorPickerDismiss,
       onColorPickerOpen: autosave.handleInspectorColorPickerOpen,
@@ -317,6 +306,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     canRedo,
     canUndo,
     commands,
+    guestToken,
     hasUndoRedo,
     history,
     isExporting,
@@ -327,7 +317,6 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     layerOrderPreviewElements,
     layerRename,
     mapRingFrameEditor,
-    openBuyCredits,
     projectActions,
     rasterRefresh,
     redo,

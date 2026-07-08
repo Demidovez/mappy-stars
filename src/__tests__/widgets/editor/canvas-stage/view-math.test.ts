@@ -50,6 +50,21 @@ describe("initial fit zoom on narrow viewport", () => {
   });
 });
 
+describe("clampZoomToFitHudRange for guest users", () => {
+  const posterWidth = 3508;
+  const posterHeight = 4961;
+  const viewportWidth = 300;
+  const viewportHeight = 700;
+
+  it("caps zoom at 150% of fit for guests", () => {
+    const fitZoom = computeFitZoom(viewportWidth, viewportHeight, posterWidth, posterHeight);
+    const guestMaxZoom = fitZoom * 1.5;
+    const clamped = clampZoomToFitHudRange(fitZoom * 3, viewportWidth, viewportHeight, posterWidth, posterHeight, 150);
+
+    expect(clamped).toBeCloseTo(guestMaxZoom);
+  });
+});
+
 describe("computePanToCenterBoundsInViewport", () => {
   const posterWidth = 800;
   const posterHeight = 600;

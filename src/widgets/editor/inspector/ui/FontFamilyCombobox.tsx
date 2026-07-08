@@ -284,7 +284,7 @@ export const FontFamilyCombobox = ({
           type="button"
         >
           {resolvedValue ? (
-            <FontFamilyPreviewLabel className="min-w-0" family={resolvedValue} />
+            <FontFamilyPreviewLabel className="min-w-0" compact family={resolvedValue} />
           ) : (
             <span className="min-w-0 truncate text-muted-foreground">{triggerLabel}</span>
           )}

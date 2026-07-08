@@ -16,7 +16,6 @@ type ElementTreeHeaderProps = {
   canDuplicateProject: boolean;
   deleteProjectSaving: boolean;
   duplicateProjectPending: boolean;
-  isAuthenticated: boolean;
   projectName: string;
   onDuplicateProjectSelect: () => void;
   onOpenDeleteProjectSelect: () => void;
@@ -25,7 +24,6 @@ type ElementTreeHeaderProps = {
 
 export const ElementTreeHeader = ({
   projectName,
-  isAuthenticated,
   canDuplicateProject,
   duplicateProjectPending,
   deleteProjectSaving,
@@ -69,7 +67,6 @@ export const ElementTreeHeader = ({
           <Button
             aria-label="Project menu"
             className="size-7 shrink-0 bg-transparent hover:bg-transparent active:translate-y-0 active:bg-transparent aria-expanded:bg-transparent data-[state=open]:bg-transparent focus-visible:border-transparent focus-visible:ring-0 dark:hover:bg-transparent dark:aria-expanded:bg-transparent dark:data-[state=open]:bg-transparent"
-            disabled={!isAuthenticated}
             size="icon"
             type="button"
             variant="ghost"
@@ -80,7 +77,7 @@ export const ElementTreeHeader = ({
         <DropdownMenuContent align="end" className={APP_DROPDOWN_CONTENT_CLASS} sideOffset={8}>
           <DropdownMenuItem
             className={APP_DROPDOWN_MENU_ITEM_CLASS}
-            disabled={!isAuthenticated || !canDuplicateProject || duplicateProjectPending || deleteProjectSaving}
+            disabled={!canDuplicateProject || duplicateProjectPending || deleteProjectSaving}
             onSelect={handleDuplicateProject}
           >
             <Copy aria-hidden className="size-4" />
@@ -88,7 +85,7 @@ export const ElementTreeHeader = ({
           </DropdownMenuItem>
           <DropdownMenuItem
             className={APP_DROPDOWN_MENU_ITEM_CLASS}
-            disabled={!isAuthenticated || deleteProjectSaving}
+            disabled={deleteProjectSaving}
             onSelect={onOpenRenameProjectSelect}
           >
             <PencilLine aria-hidden className="size-4" />
@@ -96,7 +93,7 @@ export const ElementTreeHeader = ({
           </DropdownMenuItem>
           <DropdownMenuItem
             className={APP_DROPDOWN_DESTRUCTIVE_MENU_ITEM_CLASS}
-            disabled={!isAuthenticated || deleteProjectSaving}
+            disabled={deleteProjectSaving}
             onSelect={handleOpenDeleteProject}
             variant="destructive"
           >

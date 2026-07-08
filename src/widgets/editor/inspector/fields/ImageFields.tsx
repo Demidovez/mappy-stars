@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 
 import { UserImageGalleryDialog } from "@/features/user-image-gallery";
 import { imageLayerSupportsRasterControls } from "@/shared/lib/default-image-element";
@@ -14,6 +14,7 @@ import { ObjectPositionPicker } from "../ui/ObjectPositionPicker";
 import { InspectorImageFieldRow } from "../user-image/InspectorImageFieldRow";
 import { UserImageInspectorNameBar } from "../user-image/UserImageInspectorNameBar";
 import { UserImageInspectorSwatch } from "../user-image/UserImageInspectorSwatch";
+import { useUserImageGalleryDialog } from "../user-image/useUserImageGalleryDialog";
 import { posterBackgroundFitTranslationKey } from "../utils/poster-labels";
 
 import type { ImageElement } from "@/entities/project";
@@ -31,17 +32,16 @@ export const ImageFields = ({ element, user, onConfigChange }: ImageFieldsProps)
     INSPECTOR_DROPDOWN_IDS.imageObjectFit,
   );
 
-  const [galleryOpen, setGalleryOpen] = useState(false);
+  const { galleryOpen, handleOpenGallery, setGalleryOpen } = useUserImageGalleryDialog({
+    onBeforeOpen: () => trackUmamiEvent("image_layer_gallery_open"),
+    user,
+  });
+
   const hasUserImage = Boolean(element.config.userImageId.trim());
   const canAdjustRaster = imageLayerSupportsRasterControls(element.config.userImageId);
   const canFetch = Boolean(user);
   const fit = element.config.objectFit;
   const position = element.config.objectPosition;
-
-  const handleOpenGallery = useCallback(() => {
-    trackUmamiEvent("image_layer_gallery_open");
-    setGalleryOpen(true);
-  }, []);
 
   const handleRemoveImage = useCallback(() => {
     trackUmamiEvent("image_layer_remove");
@@ -91,12 +91,7 @@ export const ImageFields = ({ element, user, onConfigChange }: ImageFieldsProps)
             />
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
               {!hasUserImage ? (
-                <PrimaryButton
-                  className={compactPrimaryButtonClass}
-                  disabled={!user}
-                  onClick={handleOpenGallery}
-                  type="button"
-                >
+                <PrimaryButton className={compactPrimaryButtonClass} onClick={handleOpenGallery} type="button">
                   Choose from gallery
                 </PrimaryButton>
               ) : null}
@@ -112,11 +107,6 @@ export const ImageFields = ({ element, user, onConfigChange }: ImageFieldsProps)
               ) : null}
             </div>
           </div>
-          {!user ? (
-            <p className="text-xs text-muted-foreground">
-              Sign in to pick a background image from your uploaded gallery.
-            </p>
-          ) : null}
         </div>
       </InspectorImageFieldRow>
 

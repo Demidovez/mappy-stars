@@ -6,6 +6,7 @@ import { resolveApiErrorMessage } from "@/shared/lib/api-errors";
 import { removeProjectFromProjectsListCache } from "@/shared/lib/projects-list-cache";
 import { restoreBodyPointerEventsIfStuck } from "@/shared/lib/restore-body-pointer-events";
 import { trackUmamiEvent } from "@/shared/lib/umami";
+import { useAuthModal } from "@/widgets/auth-modal";
 
 type ProjectMetaActionsParams = {
   isAuthenticated: boolean;
@@ -29,6 +30,7 @@ export function useProjectMetaActions({
   onDuplicateProject,
 }: ProjectMetaActionsParams) {
   const router = useRouter();
+  const { openAuthModal } = useAuthModal();
   const [renameOpen, setRenameOpen] = useState(false);
   const [renameName, setRenameName] = useState("");
   const [renameSaving, setRenameSaving] = useState(false);
@@ -37,6 +39,19 @@ export function useProjectMetaActions({
   const [deleteProjectDialogOpen, setDeleteProjectDialogOpen] = useState(false);
   const [deleteProjectSaving, setDeleteProjectSaving] = useState(false);
   const [deleteProjectError, setDeleteProjectError] = useState<null | string>(null);
+
+  const runWithAuth = useCallback(
+    (action: () => Promise<void> | void) => {
+      if (isAuthenticated) {
+        void action();
+
+        return;
+      }
+
+      openAuthModal({ onSuccess: action });
+    },
+    [isAuthenticated, openAuthModal],
+  );
 
   const handleRenameSave = useCallback(async () => {
     const trimmed = renameName.trim();
@@ -99,7 +114,7 @@ export function useProjectMetaActions({
       return;
     }
 
-    const runDuplicateProject = async () => {
+    runWithAuth(async () => {
       setDuplicateProjectPending(true);
 
       try {
@@ -107,24 +122,26 @@ export function useProjectMetaActions({
       } finally {
         setDuplicateProjectPending(false);
       }
-    };
-
-    void runDuplicateProject();
-  }, [onDuplicateProject]);
+    });
+  }, [onDuplicateProject, runWithAuth]);
 
   const handleOpenRenameProjectSelect = useCallback(() => {
-    setRenameName(projectName);
-    setProjectDialogError(null);
-    setRenameOpen(true);
-  }, [projectName]);
+    runWithAuth(() => {
+      setRenameName(projectName);
+      setProjectDialogError(null);
+      setRenameOpen(true);
+    });
+  }, [projectName, runWithAuth]);
 
   const handleOpenDeleteProjectSelect = useCallback(() => {
-    setDeleteProjectError(null);
+    runWithAuth(() => {
+      setDeleteProjectError(null);
 
-    window.setTimeout(() => {
-      setDeleteProjectDialogOpen(true);
-    }, 0);
-  }, []);
+      window.setTimeout(() => {
+        setDeleteProjectDialogOpen(true);
+      }, 0);
+    });
+  }, [runWithAuth]);
 
   const handleRenameProjectDialogOpenChange = useCallback((open: boolean) => {
     if (!open) {

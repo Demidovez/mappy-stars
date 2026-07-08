@@ -251,14 +251,6 @@ export async function getEditorState(projectId: string, signal?: AbortSignal) {
   return authorizedJsonRequest<EditorProject>(`/projects/${projectId}/editor-state`, { method: "GET", signal });
 }
 
-export function getStarMapImage(projectId: string, updatedAt?: string, guestToken?: null | string) {
-  const base = `${API_BASE_URL}/projects/${projectId}/star-map?v=${updatedAt || Date.now()}`;
-
-  // The GET render is authorized by the guest token (passed as a query param because an
-  // <img> can't send headers). Without it the request is rejected.
-  return guestToken ? `${base}&token=${encodeURIComponent(guestToken)}` : base;
-}
-
 /** Base64url (no padding) for stable, URL-safe preview cache keys. */
 function base64UrlEncodeUtf8(plain: string): string {
   const bytes = new TextEncoder().encode(plain);
@@ -281,7 +273,7 @@ function base64UrlEncodeUtf8(plain: string): string {
 export async function fetchStarMapPreview(
   projectId: string,
   normalizedConfigJson: string,
-  init?: { clientBake?: boolean; signal?: AbortSignal },
+  init?: { clientBake?: boolean; guestToken?: null | string; signal?: AbortSignal },
 ): Promise<string> {
   const configParam = base64UrlEncodeUtf8(normalizedConfigJson);
 
@@ -291,11 +283,19 @@ export async function fetchStarMapPreview(
     url += "&clientBake=true";
   }
 
-  const response = await authorizedFetch(url, {
-    method: "GET",
-    cache: init?.clientBake ? "no-store" : "default",
-    signal: init?.signal,
-  });
+  const response = init?.guestToken
+    ? await fetch(url, {
+        method: "GET",
+        credentials: "include",
+        headers: { "X-Guest-Token": init.guestToken },
+        cache: "no-store",
+        signal: init.signal,
+      })
+    : await authorizedFetch(url, {
+        method: "GET",
+        cache: init?.clientBake ? "no-store" : "default",
+        signal: init?.signal,
+      });
 
   if (!response.ok) {
     const text = await response.text();

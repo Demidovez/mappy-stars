@@ -29,7 +29,9 @@ import type { UpdateEditorStateInput } from "@/server/modules/editor/schemas";
 
 export { getOwnedProject } from "./project-access";
 export {
+  getGuestStarMapSkeletonSvgWithOverrides,
   getGuestStarMapSvg,
+  getGuestStarMapSvgWithOverrides,
   getStarMapSkeletonSvgWithOverrides,
   getStarMapSvg,
   getStarMapSvgWithOverrides,

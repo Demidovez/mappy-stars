@@ -117,14 +117,6 @@ export const UserImageInspectorSwatch = ({
     );
   }
 
-  if (!canFetch) {
-    return (
-      <div aria-hidden className={cn(swatchClass, "bg-muted/30", dimmed && "opacity-50")}>
-        {inner}
-      </div>
-    );
-  }
-
   return (
     <button
       aria-label={openGalleryAriaLabel}

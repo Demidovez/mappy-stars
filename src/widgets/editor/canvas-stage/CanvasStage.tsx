@@ -18,6 +18,7 @@ export const CanvasStage = (props: CanvasStageProps) => {
   const {
     project,
     selectedElementIds,
+    guestToken = null,
     isAuthenticated,
     onSelect,
     historyHudVisible = false,
@@ -163,6 +164,7 @@ export const CanvasStage = (props: CanvasStageProps) => {
               dragState={dragState}
               effectiveScale={effectiveScale}
               element={element}
+              guestToken={guestToken}
               isAuthenticated={isAuthenticated}
               isSelected={selectedIdSet.has(element.id)}
               key={element.id}

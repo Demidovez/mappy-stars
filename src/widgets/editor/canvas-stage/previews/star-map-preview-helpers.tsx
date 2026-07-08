@@ -31,12 +31,15 @@ export function useStarMapPreviewSkeleton(
   projectId: string | undefined,
   previewKey: string,
   geometryKey: string,
+  guestToken: null | string = null,
 ): { isPreviewRefreshing: boolean; skeletonSvg: null | string } {
   const [skeletonSvg, setSkeletonSvg] = useState<null | string>(null);
   const [isPreviewRefreshing, setIsPreviewRefreshing] = useState(false);
 
   useEffect(() => {
-    if (!isAuthenticated || !projectId) {
+    const canFetchPreview = Boolean(projectId) && (isAuthenticated || guestToken);
+
+    if (!canFetchPreview) {
       if (skeletonSvg) {
         queueMicrotask(() => setSkeletonSvg(null));
       }
@@ -54,9 +57,10 @@ export function useStarMapPreviewSkeleton(
     const debounceTimer = window.setTimeout(() => {
       const loadPreview = async () => {
         try {
-          const raw = await fetchStarMapPreview(projectId, previewKey, {
+          const raw = await fetchStarMapPreview(projectId!, previewKey, {
             signal: ac.signal,
             clientBake: true,
+            guestToken: isAuthenticated ? null : guestToken,
           });
 
           if (ac.signal.aborted) {
@@ -84,48 +88,33 @@ export function useStarMapPreviewSkeleton(
     };
     // Intentionally omit previewKey from deps: refetch only when geometry changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- previewKey matches geometryKey on the same render
-  }, [isAuthenticated, projectId, geometryKey]);
+  }, [guestToken, isAuthenticated, projectId, geometryKey]);
 
   return { skeletonSvg, isPreviewRefreshing };
 }
 
 export const StarMapPreviewMapContent = ({
   bakedPreview,
-  fallbackSrc,
   isPreviewRefreshing,
   layoutZoom,
 }: {
   bakedPreview: null | string;
-  fallbackSrc: null | string;
   isPreviewRefreshing: boolean;
   layoutZoom: number;
 }) => {
-  if (bakedPreview) {
-    return (
-      <div
-        className="absolute inset-0 h-full w-full transition-[filter] duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[filter] [&_svg]:block [&_svg]:h-full [&_svg]:w-full"
-        dangerouslySetInnerHTML={{ __html: bakedPreview }}
-        style={{
-          filter: isPreviewRefreshing ? `blur(${2 * layoutZoom}px)` : "none",
-        }}
-      />
-    );
+  if (!bakedPreview) {
+    return null;
   }
 
-  if (fallbackSrc) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element -- guest star-map from authorized API URL
-      <img
-        alt=""
-        className="absolute inset-0 block size-full"
-        draggable={false}
-        src={fallbackSrc}
-        style={{ objectFit: "fill" }}
-      />
-    );
-  }
-
-  return null;
+  return (
+    <div
+      className="absolute inset-0 h-full w-full transition-[filter] duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[filter] [&_svg]:block [&_svg]:h-full [&_svg]:w-full"
+      dangerouslySetInnerHTML={{ __html: bakedPreview }}
+      style={{
+        filter: isPreviewRefreshing ? `blur(${2 * layoutZoom}px)` : "none",
+      }}
+    />
+  );
 };
 
 export const StarMapPreviewRings = ({

@@ -1,10 +1,14 @@
 import { createHash } from "node:crypto";
 
-import { getAuthUser } from "@/server/http/auth";
-import { BadRequestError, withErrorHandling } from "@/server/http/errors";
+import { readGuestTokenHeader } from "@/server/auth/guest-token";
+import { type AuthenticatedUser, getAuthUser } from "@/server/http/auth";
+import { getAuthTokenFromRequest } from "@/server/http/auth-cookie";
+import { BadRequestError, UnauthorizedError, withErrorHandling } from "@/server/http/errors";
 import { rateLimit } from "@/server/http/rate-limit";
 import { parseQuery } from "@/server/http/validate";
 import {
+  getGuestStarMapSkeletonSvgWithOverrides,
+  getGuestStarMapSvgWithOverrides,
   getStarMapSkeletonSvgWithOverrides,
   getStarMapSvgWithOverrides,
 } from "@/server/modules/projects/projects-service";
@@ -67,30 +71,59 @@ function ifNoneMatchSatisfies(header: null | string, etag: string): boolean {
   return false;
 }
 
+type StarMapPreviewAuth = { guestToken: string; mode: "guest" } | { mode: "user"; user: AuthenticatedUser };
+
+async function resolveStarMapPreviewAuth(req: Request): Promise<StarMapPreviewAuth> {
+  const authToken = getAuthTokenFromRequest(req);
+
+  if (authToken) {
+    const user = await getAuthUser(req);
+
+    return { mode: "user", user };
+  }
+
+  const guestToken = readGuestTokenHeader(req)?.trim() || null;
+
+  if (guestToken) {
+    return { mode: "guest", guestToken };
+  }
+
+  throw new UnauthorizedError();
+}
+
 export const GET = withErrorHandling(async (req: Request, ctx: Ctx) => {
-  const user = await getAuthUser(req);
   const { projectId } = await ctx.params;
   const query = parseQuery(req, starMapPreviewQuerySchema);
   const overrides = decodeStarMapPreviewConfigParam(query.config);
+  const auth = await resolveStarMapPreviewAuth(req);
 
   // Each render spins up jsdom + the Celestial engine. Limit the per-user render rate
   // (concurrency is separately bounded in the service); cache hits below return 304
   // before this, so they don't consume the budget. Generous enough for interactive
   // editing, which debounces preview requests.
   const enforceRenderRateLimit = (): void => {
-    rateLimit(req, { bucket: `star-map-preview:${user.userId}`, limit: 120, windowMs: 60_000 });
+    if (auth.mode === "user") {
+      rateLimit(req, { bucket: `star-map-preview:${auth.user.userId}`, limit: 120, windowMs: 60_000 });
+
+      return;
+    }
+
+    rateLimit(req, { bucket: "star-map-preview-guest", limit: 60, windowMs: 60_000 });
   };
 
   if (query.clientBake) {
     enforceRenderRateLimit();
 
-    const svg = await getStarMapSkeletonSvgWithOverrides(projectId, user.userId, overrides);
+    const svg =
+      auth.mode === "user"
+        ? await getStarMapSkeletonSvgWithOverrides(projectId, auth.user.userId, overrides)
+        : await getGuestStarMapSkeletonSvgWithOverrides(projectId, auth.guestToken, overrides);
 
     return new Response(svg, {
       status: 200,
       headers: {
         "Cache-Control": "private, no-store",
-        Vary: "Authorization",
+        Vary: auth.mode === "user" ? "Authorization" : "X-Guest-Token",
         "Content-Type": "image/svg+xml; charset=utf-8",
         "Content-Length": String(Buffer.byteLength(svg, "utf8")),
       },
@@ -101,7 +134,7 @@ export const GET = withErrorHandling(async (req: Request, ctx: Ctx) => {
 
   const sharedHeaders: Record<string, string> = {
     "Cache-Control": "private, max-age=3600",
-    Vary: "Authorization",
+    Vary: auth.mode === "user" ? "Authorization" : "X-Guest-Token",
     ETag: etag,
   };
 
@@ -111,7 +144,10 @@ export const GET = withErrorHandling(async (req: Request, ctx: Ctx) => {
 
   enforceRenderRateLimit();
 
-  const svg = await getStarMapSvgWithOverrides(projectId, user.userId, overrides);
+  const svg =
+    auth.mode === "user"
+      ? await getStarMapSvgWithOverrides(projectId, auth.user.userId, overrides)
+      : await getGuestStarMapSvgWithOverrides(projectId, auth.guestToken, overrides);
 
   return new Response(svg, {
     status: 200,

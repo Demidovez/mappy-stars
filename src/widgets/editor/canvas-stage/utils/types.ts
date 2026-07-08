@@ -80,6 +80,7 @@ export interface CanvasStageProps {
   selectedElementIds: readonly string[];
   canRedo?: boolean;
   canUndo?: boolean;
+  guestToken?: null | string;
   /** Undo/redo in the bottom floating HUD; hidden when false. */
   historyHudVisible?: boolean;
   /** Mobile layout: touch gestures and pan-over-marquee routing. */

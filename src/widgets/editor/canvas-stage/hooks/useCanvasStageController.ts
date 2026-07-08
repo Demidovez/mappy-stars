@@ -19,6 +19,7 @@ export function useCanvasStageController(props: CanvasStageProps) {
   const {
     project,
     selectedElementIds,
+    isAuthenticated,
     onSelect,
     onMarqueeSelect,
     onMoveElements,
@@ -60,11 +61,12 @@ export function useCanvasStageController(props: CanvasStageProps) {
     stageRef,
   });
 
-  const view = useCanvasView({ project, viewRef, viewportRef });
+  const view = useCanvasView({ isAuthenticated, project, viewRef, viewportRef });
   const { setZoom, setPanX, setPanY } = view;
 
   useCanvasTouchGestures({
     enabled: isMobile,
+    isAuthenticated,
     viewportRef,
     viewRef,
     elementDragPointerIdRef,
@@ -87,6 +89,7 @@ export function useCanvasStageController(props: CanvasStageProps) {
   });
 
   const zoomHud = useCanvasZoomHud({
+    isAuthenticated,
     project,
     viewportRef,
     viewRef,

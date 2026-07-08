@@ -13,6 +13,8 @@ export const MAX_ZOOM = 3;
 /** User-facing zoom range relative to “fit poster in viewport” (percent). */
 export const ZOOM_HUD_MIN_PERCENT_OF_FIT = 10;
 export const ZOOM_HUD_MAX_PERCENT_OF_FIT = 1000;
+/** Max zoom for unauthenticated users (percent of fit). */
+export const ZOOM_HUD_GUEST_MAX_PERCENT_OF_FIT = 150;
 export const ZOOM_WHEEL_SENSITIVITY = 0.002;
 export const VIEWPORT_PADDING = 48;
 /** Mask alpha outside the poster (inside = 1). */
