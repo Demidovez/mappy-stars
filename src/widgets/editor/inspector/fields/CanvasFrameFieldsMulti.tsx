@@ -1,21 +1,40 @@
 import { useCallback } from "react";
 
+import {
+  type CanvasFramePattern,
+  coerceCanvasFrameBorderRadiusPercent,
+  coerceCanvasFramePattern,
+  coerceCanvasFrameType,
+  isCanvasFrameNineSliceType,
+} from "@/shared/lib/canvas-frame-type";
+import { CANVAS_FRAME_NINE_SLICE_EXPORT_ADDON } from "@/shared/lib/export-credit-pricing";
+import { defaultFrameNineSliceSource } from "@/shared/lib/frame-nine-slice/source";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
-import { CmBackedPosterPxInput, ColorInput } from "@/shared/ui";
+import { CmBackedPosterPxInput, ColorInput, SliderField } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
 import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
+import { SelectFieldMixed } from "../ui/SelectFieldMixed";
+import { CanvasFrameTypeIcon } from "../ui/stroke-style-type-icon";
+import { CANVAS_FRAME_TYPE_OPTIONS } from "../utils/canvas-frame-type-options";
+import { dividerInspectorColorValue, dividerInspectorParseColorChange } from "../utils/divider-color";
 import { pickUniform } from "../utils/pick-uniform";
 
+import { CanvasFrameNineSlicePicker } from "./CanvasFrameNineSlicePicker";
+import { CanvasFramePatternFields } from "./CanvasFramePatternFields";
+
 import type { CanvasFrameElement } from "@/entities/project";
+import type { ApiUser } from "@/shared/api/types";
+import type { FrameNineSliceSource } from "@/shared/lib/frame-nine-slice/source";
 import type { KeyboardEvent } from "react";
 
 type CanvasFrameFieldsMultiProps = {
   elements: CanvasFrameElement[];
+  user: ApiUser | null;
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
 };
 
-export const CanvasFrameFieldsMulti = ({ elements, onConfigChange }: CanvasFrameFieldsMultiProps) => {
+export const CanvasFrameFieldsMulti = ({ elements, onConfigChange, user }: CanvasFrameFieldsMultiProps) => {
   const colorPickerSessionProps = useInspectorColorPickerSession();
 
   const patchAll = useCallback(
@@ -28,10 +47,62 @@ export const CanvasFrameFieldsMulti = ({ elements, onConfigChange }: CanvasFrame
   );
 
   const colorU = pickUniform(elements, (e) => e.config.color);
+  const opacityU = pickUniform(elements, (e) => e.config.opacity);
+  const frameTypeU = pickUniform(elements, (e) => coerceCanvasFrameType(e.config.type));
   const strokeU = pickUniform(elements, (e) => e.config.strokeWidth);
   const insetU = pickUniform(elements, (e) => e.config.inset);
   const radiusU = pickUniform(elements, (e) => e.config.borderRadius);
-  const handleColorChange = useCallback((next: string) => patchAll({ color: next }), [patchAll]);
+  const first = elements[0];
+  const frameType = coerceCanvasFrameType(first?.config.type);
+  const pattern = coerceCanvasFramePattern(first?.config.pattern);
+  const nineSlice = first?.config.nineSlice ?? defaultFrameNineSliceSource();
+  const isNineSlice = isCanvasFrameNineSliceType(frameType);
+
+  const mergedColorValue = dividerInspectorColorValue(
+    colorU ?? first?.config.color ?? "#000000",
+    opacityU ?? first?.config.opacity ?? 100,
+  );
+
+  const handleTypeChange = useCallback(
+    (value: string) => {
+      const nextType = coerceCanvasFrameType(value);
+
+      if (isCanvasFrameNineSliceType(nextType)) {
+        patchAll({
+          type: nextType,
+          nineSlice: defaultFrameNineSliceSource(),
+          borderRadius: 0,
+        });
+
+        return;
+      }
+
+      patchAll({ type: nextType });
+    },
+    [patchAll],
+  );
+
+  const handlePatternChange = useCallback(
+    (patch: Partial<CanvasFramePattern>) => {
+      patchAll({
+        pattern: { ...pattern, ...patch },
+      });
+    },
+    [patchAll, pattern],
+  );
+
+  const handleNineSliceChange = useCallback(
+    (nextNineSlice: FrameNineSliceSource) => {
+      patchAll({
+        type: "nine-slice",
+        nineSlice: nextNineSlice,
+        borderRadius: 0,
+      });
+    },
+    [patchAll],
+  );
+
+  const handleColorChange = useCallback((next: string) => patchAll(dividerInspectorParseColorChange(next)), [patchAll]);
 
   const handleStrokeWidthPxChange = useCallback(
     (nextPx: number) => patchAll({ strokeWidth: Math.max(1, nextPx) }),
@@ -70,21 +141,11 @@ export const CanvasFrameFieldsMulti = ({ elements, onConfigChange }: CanvasFrame
     [patchAll, insetU],
   );
 
-  const handleBorderRadiusPxChange = useCallback(
-    (nextPx: number) => patchAll({ borderRadius: Math.max(0, nextPx) }),
-    [patchAll],
-  );
-
-  const handleBorderRadiusKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLInputElement>) => {
-      if (radiusU === null) {
-        return;
-      }
-
-      return handlePosterRoundedPxArrowKey(event, {
-        readPx: () => radiusU,
-        applyPx: (nextPx) => patchAll({ borderRadius: Math.max(0, nextPx) }),
-        minPx: 0,
+  const handleBorderRadiusPercentChange = useCallback(
+    (next: number[]) => {
+      patchAll({
+        borderRadius: coerceCanvasFrameBorderRadiusPercent(next[0] ?? radiusU ?? 0),
+        borderRadiusUnit: "percent",
       });
     },
     [patchAll, radiusU],
@@ -92,15 +153,31 @@ export const CanvasFrameFieldsMulti = ({ elements, onConfigChange }: CanvasFrame
 
   return (
     <div className="flex flex-col gap-3">
-      <Field label="Frame color">
-        <ColorInput
-          {...colorPickerSessionProps}
-          onChange={handleColorChange}
-          value={colorU ?? elements[0]?.config.color ?? ""}
+      <Field label="Type">
+        <SelectFieldMixed
+          mixedLabel="Various"
+          onChange={handleTypeChange}
+          options={CANVAS_FRAME_TYPE_OPTIONS.map((option) => ({
+            creditAddon: option.value === "nine-slice" ? CANVAS_FRAME_NINE_SLICE_EXPORT_ADDON : undefined,
+            icon: <CanvasFrameTypeIcon type={option.value} />,
+            label: option.labelKey,
+            value: option.value,
+          }))}
+          value={frameTypeU}
         />
       </Field>
 
-      <Field label="Stroke width (cm)">
+      {isNineSlice && frameTypeU !== null ? (
+        <CanvasFrameNineSlicePicker nineSlice={nineSlice} onNineSliceChange={handleNineSliceChange} user={user} />
+      ) : frameTypeU !== null ? (
+        <CanvasFramePatternFields frameType={frameType} onPatternChange={handlePatternChange} pattern={pattern} />
+      ) : null}
+
+      <Field label="Frame color">
+        <ColorInput {...colorPickerSessionProps} onChange={handleColorChange} value={mergedColorValue} />
+      </Field>
+
+      <Field label={isNineSlice ? "Frame thickness (cm)" : "Stroke width (cm)"}>
         <CmBackedPosterPxInput
           mixedPlaceholder={strokeU === null ? "Various" : undefined}
           onKeyDown={handleStrokeWidthKeyDown}
@@ -118,14 +195,22 @@ export const CanvasFrameFieldsMulti = ({ elements, onConfigChange }: CanvasFrame
         />
       </Field>
 
-      <Field label="Corner radius (cm)">
-        <CmBackedPosterPxInput
-          mixedPlaceholder={radiusU === null ? "Various" : undefined}
-          onKeyDown={handleBorderRadiusKeyDown}
-          onPxChange={handleBorderRadiusPxChange}
-          px={radiusU}
-        />
-      </Field>
+      {!isNineSlice ? (
+        radiusU === null ? (
+          <p className="text-sm text-muted-foreground">Various</p>
+        ) : (
+          <SliderField
+            aria-label="Corner roundness"
+            label="Corner roundness"
+            max={100}
+            min={0}
+            onValueChange={handleBorderRadiusPercentChange}
+            step={1}
+            value={[coerceCanvasFrameBorderRadiusPercent(radiusU)]}
+            valueLabel={`${coerceCanvasFrameBorderRadiusPercent(radiusU)}%`}
+          />
+        )
+      ) : null}
     </div>
   );
 };

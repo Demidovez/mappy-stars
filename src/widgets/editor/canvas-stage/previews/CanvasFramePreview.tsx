@@ -1,30 +1,29 @@
 import { type PointerEvent as ReactPointerEvent, useCallback } from "react";
 
 import { type CanvasFrameElement } from "@/entities/project";
+import {
+  buildCanvasFrameLineSpec,
+  coerceCanvasFramePattern,
+  coerceCanvasFrameType,
+  isCanvasFrameNineSliceType,
+} from "@/shared/lib/canvas-frame-type";
+
+import { CanvasFrameNineSlicePreview } from "./CanvasFrameNineSlicePreview";
 
 export const CanvasFramePreview = ({
   element,
   posterWidth,
   posterHeight,
+  isAuthenticated,
   onStrokePointerDown,
 }: {
   element: CanvasFrameElement;
+  isAuthenticated: boolean;
   posterHeight: number;
   posterWidth: number;
   onStrokePointerDown?: (event: ReactPointerEvent<SVGRectElement>) => void;
 }) => {
-  const pw = posterWidth;
-  const ph = posterHeight;
-  const { color, strokeWidth, inset, borderRadius } = element.config;
-  const sw = strokeWidth;
-  const maxInset = Math.max(0, Math.min(pw, ph) / 2 - sw / 2);
-  const ins = Math.min(Math.max(0, inset), maxInset);
-  const innerW = Math.max(0, pw - 2 * ins - sw);
-  const innerH = Math.max(0, ph - 2 * ins - sw);
-  const maxR = Math.max(0, Math.min(innerW, innerH) / 2);
-  const rx = Math.min(Math.max(0, borderRadius), maxR);
-  const x = ins + sw / 2;
-  const y = ins + sw / 2;
+  const frameType = coerceCanvasFrameType(element.config.type);
 
   const handleStrokePointerDown = useCallback(
     (event: ReactPointerEvent<SVGRectElement>) => {
@@ -33,26 +32,55 @@ export const CanvasFramePreview = ({
     [onStrokePointerDown],
   );
 
+  if (isCanvasFrameNineSliceType(frameType)) {
+    return (
+      <CanvasFrameNineSlicePreview
+        element={element}
+        isAuthenticated={isAuthenticated}
+        posterHeight={posterHeight}
+        posterWidth={posterWidth}
+      />
+    );
+  }
+
+  const { color, strokeWidth, inset, borderRadius, opacity } = element.config;
+  const opacityValue = Math.min(1, Math.max(0, opacity / 100));
+
+  const spec = buildCanvasFrameLineSpec(
+    posterWidth,
+    posterHeight,
+    frameType,
+    inset,
+    strokeWidth,
+    borderRadius,
+    coerceCanvasFramePattern(element.config.pattern),
+  );
+
   return (
     <svg
       className="block h-full w-full"
       preserveAspectRatio="none"
       style={{ pointerEvents: "none" }}
-      viewBox={`0 0 ${pw} ${ph}`}
+      viewBox={`0 0 ${posterWidth} ${posterHeight}`}
     >
-      <rect
-        fill="none"
-        height={innerH}
-        onPointerDown={handleStrokePointerDown}
-        rx={rx}
-        ry={rx}
-        stroke={color}
-        strokeWidth={sw}
-        style={{ pointerEvents: "stroke", cursor: "default" }}
-        width={innerW}
-        x={x}
-        y={y}
-      />
+      {spec.rects.map((rect) => (
+        <rect
+          fill="none"
+          height={rect.height}
+          key={`${rect.x}-${rect.y}-${rect.width}-${rect.height}-${rect.strokeWidth}`}
+          onPointerDown={handleStrokePointerDown}
+          rx={rect.rx}
+          ry={rect.ry}
+          stroke={color}
+          strokeDasharray={rect.strokeDasharray}
+          strokeLinecap={rect.strokeLinecap}
+          strokeWidth={rect.strokeWidth}
+          style={{ cursor: "default", opacity: opacityValue, pointerEvents: "stroke" }}
+          width={rect.width}
+          x={rect.x}
+          y={rect.y}
+        />
+      ))}
     </svg>
   );
 };

@@ -1,3 +1,4 @@
+import { coerceCanvasFrameType, isCanvasFrameNineSliceType } from "@/shared/lib/canvas-frame-type";
 import { coerceDividerType } from "@/shared/lib/divider-type";
 import { POSTER_FORMAT_BASES, POSTER_PRESET_CUSTOM_ID, type PosterFormatBaseId } from "@/shared/lib/poster-print";
 
@@ -9,6 +10,8 @@ export type PosterSizePresetId = PosterFormatBaseId | typeof POSTER_PRESET_CUSTO
 export const EXPORT_BASE_CREDIT_COST = 200;
 
 export const DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON = 20;
+
+export const CANVAS_FRAME_NINE_SLICE_EXPORT_ADDON = 20;
 
 export const EXPORT_FORMAT_ADDONS: Record<ExportFormat, number> = {
   png: 0,
@@ -56,28 +59,51 @@ export function projectUsesDividerCustomShape(elements: ReadonlyArray<{ config: 
   });
 }
 
+export function projectUsesCanvasFrameNineSlice(elements: ReadonlyArray<{ config: unknown; type: string }>): boolean {
+  return elements.some((element) => {
+    if (element.type !== "canvas-frame") {
+      return false;
+    }
+
+    const config =
+      element.config && typeof element.config === "object" ? (element.config as Record<string, unknown>) : {};
+
+    return isCanvasFrameNineSliceType(coerceCanvasFrameType(config.type));
+  });
+}
+
 export function getDividerCustomShapeExportAddon(usesCustomShape: boolean): number {
   return usesCustomShape ? DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON : 0;
+}
+
+export function getCanvasFrameNineSliceExportAddon(usesNineSlice: boolean): number {
+  return usesNineSlice ? CANVAS_FRAME_NINE_SLICE_EXPORT_ADDON : 0;
 }
 
 export function getExportBaseCreditCost(
   posterSizePresetId: PosterSizePresetId,
   usesDividerCustomShape = false,
+  usesCanvasFrameNineSlice = false,
 ): number {
   return (
     EXPORT_BASE_CREDIT_COST +
     getExportPosterSizeAddon(posterSizePresetId) +
-    getDividerCustomShapeExportAddon(usesDividerCustomShape)
+    getDividerCustomShapeExportAddon(usesDividerCustomShape) +
+    getCanvasFrameNineSliceExportAddon(usesCanvasFrameNineSlice)
   );
 }
 
 export function calculateExportCreditCost(params: {
   format: ExportFormat;
   posterSizePresetId: PosterSizePresetId;
+  usesCanvasFrameNineSlice?: boolean;
   usesDividerCustomShape?: boolean;
 }): number {
   return (
-    getExportBaseCreditCost(params.posterSizePresetId, params.usesDividerCustomShape ?? false) +
-    getExportFormatAddon(params.format)
+    getExportBaseCreditCost(
+      params.posterSizePresetId,
+      params.usesDividerCustomShape ?? false,
+      params.usesCanvasFrameNineSlice ?? false,
+    ) + getExportFormatAddon(params.format)
   );
 }

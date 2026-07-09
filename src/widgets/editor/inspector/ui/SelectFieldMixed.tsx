@@ -4,11 +4,20 @@ import { MenuItemCreditAddon, Select, SelectContent, SelectItem, SelectTrigger, 
 
 import { useInspectorDropdownSession } from "./InspectorDropdownSessionProvider";
 
+import type { ReactNode } from "react";
+
 const INSPECTOR_SELECT_MIXED = "__inspector_select_mixed__";
+
+type SelectFieldMixedOption = {
+  label: string;
+  value: string;
+  creditAddon?: number;
+  icon?: ReactNode;
+};
 
 type SelectFieldMixedProps = {
   mixedLabel: string;
-  options: Array<{ label: string; value: string; creditAddon?: number }>;
+  options: SelectFieldMixedOption[];
   value: null | string;
   "aria-labelledby"?: string;
   onChange: (value: string) => void;
@@ -24,7 +33,8 @@ export const SelectFieldMixed = ({
   const dropdownId = useId();
   const { onOpenChange, open } = useInspectorDropdownSession(dropdownId);
   const selectValue = value ?? INSPECTOR_SELECT_MIXED;
-  const selectedCreditAddon = value ? options.find((option) => option.value === value)?.creditAddon : undefined;
+  const selectedOption = value ? options.find((option) => option.value === value) : undefined;
+  const selectedCreditAddon = selectedOption?.creditAddon;
 
   const handleValueChange = useCallback(
     (next: string) => {
@@ -40,7 +50,10 @@ export const SelectFieldMixed = ({
   return (
     <Select onOpenChange={onOpenChange} onValueChange={handleValueChange} open={open} value={selectValue}>
       <SelectTrigger aria-labelledby={ariaLabelledby} className="w-full">
-        <SelectValue className="min-w-0 flex-1 truncate" />
+        <span className="flex min-w-0 flex-1 items-center gap-2">
+          {selectedOption?.icon}
+          <SelectValue className="min-w-0 flex-1 truncate" />
+        </span>
         {selectedCreditAddon ? (
           <span className="ml-auto flex shrink-0 items-center">
             <MenuItemCreditAddon amount={selectedCreditAddon} />
@@ -52,6 +65,7 @@ export const SelectFieldMixed = ({
         {options.map((option) => (
           <SelectItem
             addon={option.creditAddon ? <MenuItemCreditAddon amount={option.creditAddon} /> : undefined}
+            icon={option.icon}
             key={option.value}
             value={option.value}
           >

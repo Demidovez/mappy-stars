@@ -68,7 +68,7 @@ types and their `config`:
 | `text`         | `text`, `color`, `fontFamily`, `fontSize`, `align`                                                                                                                                                                                        |
 | `coordinates`  | `lat`, `lon`, `color`, `fontFamily`, `fontSize`, `align`                                                                                                                                                                                  |
 | `divider`      | `color`, `type` (`solid`/`dashed`/…), `opacity` (0–100), `pattern`                                                                                                                                                                        |
-| `canvas-frame` | `color`, `strokeWidth`, `inset`, `borderRadius` — always pinned to fill the poster                                                                                                                                                        |
+| `canvas-frame` | `color`, `opacity`, `type` (`solid` / `dashed` / `dotted` / `double` / `nine-slice`), `pattern`, `strokeWidth`, `inset`, `borderRadius` (0–100% corner roundness, line types only), optional `nineSlice` (builtin or user SVG) — always pinned to fill the poster |
 | `image`        | `userImageId`, `objectFit` (`cover`/`contain`/`fill`), `objectPosition` (9-point)                                                                                                                                                         |
 
 ## The editor reducer

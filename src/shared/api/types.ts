@@ -1,5 +1,7 @@
 import type { PosterBackgroundObjectFit, PosterBackgroundObjectPosition } from "../lib/poster-background";
+import type { CanvasFramePattern, CanvasFrameType } from "@/shared/lib/canvas-frame-type";
 import type { DividerPattern, DividerType } from "@/shared/lib/divider-type";
+import type { FrameNineSliceSource } from "@/shared/lib/frame-nine-slice/source";
 
 export type ElementType = "canvas-frame" | "coordinates" | "date" | "divider" | "image" | "star-map" | "text";
 
@@ -79,7 +81,7 @@ export interface DateConfig {
   verticalAlign?: TextVerticalAlign;
 }
 
-export type { DividerType, DividerPattern };
+export type { CanvasFramePattern, CanvasFrameType, DividerPattern, DividerType, FrameNineSliceSource };
 
 export interface DividerConfig {
   color: string;
@@ -115,10 +117,16 @@ export interface CoordinatesConfig {
 }
 
 export interface CanvasFrameConfig {
+  /** Corner roundness 0–100 (% of max corner radius for the frame rect). */
   borderRadius: number;
   color: string;
   inset: number;
+  opacity: number;
+  pattern: CanvasFramePattern;
   strokeWidth: number;
+  type: CanvasFrameType;
+  borderRadiusUnit?: "percent";
+  nineSlice?: FrameNineSliceSource;
 }
 
 export interface ImageConfig {

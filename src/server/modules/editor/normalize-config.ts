@@ -1,9 +1,17 @@
 import { isValidAppwriteId } from "@/server/http/uuid";
 import { ProjectElementType } from "@/server/modules/common/enums";
 import { mergeStarMapThemeDefaults } from "@/server/modules/map-theme/merge-defaults";
+import {
+  coerceCanvasFramePattern,
+  coerceCanvasFrameType,
+  DEFAULT_CANVAS_FRAME_PATTERN,
+  isCanvasFrameNineSliceType,
+  normalizeCanvasFrameBorderRadiusPercent,
+} from "@/shared/lib/canvas-frame-type";
 import { coerceDividerCustomShape } from "@/shared/lib/divider-shapes/custom-shape";
 import { coerceDividerPattern, coerceDividerType } from "@/shared/lib/divider-type";
 import { normalizeTextFontWeight } from "@/shared/lib/font-weight";
+import { coerceFrameNineSliceSource } from "@/shared/lib/frame-nine-slice/source";
 import { snapGoogleFontWeight } from "@/shared/lib/google-fonts/font-weights";
 import { coerceStarMapShape, STAR_MAP_DEFAULTS } from "@/shared/lib/star-map-config";
 import { DEFAULT_TEXT_VERTICAL_ALIGN } from "@/shared/lib/text-typography";
@@ -157,17 +165,39 @@ function normalizeCanvasFrameConfigFields(
   const defaultInset = Math.round(posterW * 0.04);
   const rawInset = config.inset;
   const inset = clamp(isPresentFiniteNumber(rawInset) ? Number(rawInset) : defaultInset, 0, maxInset);
-  const innerW = Math.max(0, posterW - 2 * inset - strokeWidth);
-  const innerH = Math.max(0, posterH - 2 * inset - strokeWidth);
-  const maxR = Math.max(0, Math.min(innerW, innerH) / 2);
-  const borderRadius = clamp(numOr(config.borderRadius, 0), 0, maxR);
+  const frameType = coerceCanvasFrameType(config.type);
+
+  const borderRadius = isCanvasFrameNineSliceType(frameType)
+    ? 0
+    : normalizeCanvasFrameBorderRadiusPercent(
+        config.borderRadius,
+        posterW,
+        posterH,
+        inset,
+        strokeWidth,
+        config.borderRadiusUnit,
+      );
+
   const defaultColor = dividerStrokeColorForCanvas(posterBgHex);
 
-  return {
+  const base = {
     color: normalizeColor(config.color, defaultColor),
     strokeWidth,
     inset,
     borderRadius,
+    ...(isCanvasFrameNineSliceType(frameType) ? {} : { borderRadiusUnit: "percent" as const }),
+    type: frameType,
+    opacity: clamp(numOr(config.opacity, 100), 0, 100),
+    pattern: coerceCanvasFramePattern(config.pattern ?? DEFAULT_CANVAS_FRAME_PATTERN),
+  };
+
+  if (!isCanvasFrameNineSliceType(frameType)) {
+    return base;
+  }
+
+  return {
+    ...base,
+    nineSlice: coerceFrameNineSliceSource(config.nineSlice),
   };
 }
 

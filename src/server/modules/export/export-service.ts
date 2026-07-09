@@ -19,6 +19,7 @@ import { API_ERROR } from "@/shared/lib/error-codes";
 import {
   calculateExportCreditCost,
   normalizePosterSizePresetId,
+  projectUsesCanvasFrameNineSlice,
   projectUsesDividerCustomShape,
 } from "@/shared/lib/export-credit-pricing";
 
@@ -284,9 +285,10 @@ async function startExportRender(input: {
 
   const posterSizePresetId = normalizePosterSizePresetId(project.config.posterSizePresetId);
   const usesDividerCustomShape = projectUsesDividerCustomShape(project.config.elements);
+  const usesCanvasFrameNineSlice = projectUsesCanvasFrameNineSlice(project.config.elements);
 
   const creditCost = chargeCredits
-    ? calculateExportCreditCost({ format, posterSizePresetId, usesDividerCustomShape })
+    ? calculateExportCreditCost({ format, posterSizePresetId, usesDividerCustomShape, usesCanvasFrameNineSlice })
     : 0;
 
   const job = await exportJobsRepo.insert({

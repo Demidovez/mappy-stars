@@ -1,6 +1,14 @@
+import {
+  coerceCanvasFramePattern,
+  coerceCanvasFrameType,
+  DEFAULT_CANVAS_FRAME_PATTERN,
+  isCanvasFrameNineSliceType,
+  normalizeCanvasFrameBorderRadiusPercent,
+} from "@/shared/lib/canvas-frame-type";
 import { parseHexColor } from "@/shared/lib/color";
 import { coerceDividerCustomShape, dividerHeightForCustomShapeWidth } from "@/shared/lib/divider-shapes/custom-shape";
 import { coerceDividerPattern, coerceDividerType, DEFAULT_DIVIDER_PATTERN } from "@/shared/lib/divider-type";
+import { coerceFrameNineSliceSource } from "@/shared/lib/frame-nine-slice/source";
 import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
 import {
   defaultImageRasterConfig,
@@ -10,7 +18,13 @@ import {
 import { DEFAULT_NEW_PROJECT_POSTER_PX } from "@/shared/lib/poster-print";
 import { STAR_MAP_DEFAULTS } from "@/shared/lib/star-map-config";
 
-import { type DividerElement, type EditorElement, type ElementType, type ImageElement } from "../types";
+import {
+  type CanvasFrameElement,
+  type DividerElement,
+  type EditorElement,
+  type ElementType,
+  type ImageElement,
+} from "../types";
 
 function createId() {
   return crypto.randomUUID();
@@ -77,6 +91,58 @@ export function coerceDividerElement(element: DividerElement): DividerElement {
     ...element,
     width,
     height,
+    config,
+  };
+}
+
+export function coerceCanvasFrameElement(element: CanvasFrameElement): CanvasFrameElement {
+  const raw = element.config as unknown as Record<string, unknown>;
+  const frameType = coerceCanvasFrameType(raw.type);
+  const pattern = coerceCanvasFramePattern(raw.pattern);
+
+  let opacity = 100;
+
+  if (typeof raw.opacity === "number" && Number.isFinite(raw.opacity)) {
+    opacity = Math.min(100, Math.max(0, Math.round(raw.opacity)));
+  }
+
+  const color = typeof raw.color === "string" && raw.color.trim() ? raw.color.trim() : "#000000";
+
+  const strokeWidth =
+    typeof raw.strokeWidth === "number" && Number.isFinite(raw.strokeWidth)
+      ? Math.max(1, Math.round(raw.strokeWidth))
+      : Math.max(1, Math.round(element.width * 0.01));
+
+  const inset = typeof raw.inset === "number" && Number.isFinite(raw.inset) ? Math.max(0, Math.round(raw.inset)) : 0;
+
+  const borderRadius = isCanvasFrameNineSliceType(frameType)
+    ? 0
+    : normalizeCanvasFrameBorderRadiusPercent(
+        raw.borderRadius,
+        element.width,
+        element.height,
+        inset,
+        strokeWidth,
+        raw.borderRadiusUnit,
+      );
+
+  const config: CanvasFrameElement["config"] = {
+    color,
+    type: frameType,
+    opacity,
+    pattern,
+    strokeWidth,
+    inset,
+    borderRadius: isCanvasFrameNineSliceType(frameType) ? 0 : borderRadius,
+    ...(isCanvasFrameNineSliceType(frameType) ? {} : { borderRadiusUnit: "percent" as const }),
+  };
+
+  if (isCanvasFrameNineSliceType(frameType)) {
+    config.nineSlice = coerceFrameNineSliceSource(raw.nineSlice);
+  }
+
+  return {
+    ...element,
     config,
   };
 }
@@ -295,6 +361,10 @@ export function createElement(
           strokeWidth,
           inset,
           borderRadius: 0,
+          borderRadiusUnit: "percent",
+          type: "solid",
+          opacity: 100,
+          pattern: { ...DEFAULT_CANVAS_FRAME_PATTERN },
         },
       };
     }

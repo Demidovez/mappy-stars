@@ -8,6 +8,7 @@ import {
   type ExportFormat,
   getExportBaseCreditCost,
   getExportFormatAddon,
+  projectUsesCanvasFrameNineSlice,
   projectUsesDividerCustomShape,
 } from "@/shared/lib/export-credit-pricing";
 import { applyTemplate } from "@/shared/lib/format-marketing-pricing";
@@ -61,9 +62,14 @@ export const InspectorExportHeader = ({
     [project.config.elements],
   );
 
+  const usesCanvasFrameNineSlice = useMemo(
+    () => projectUsesCanvasFrameNineSlice(project.config.elements),
+    [project.config.elements],
+  );
+
   const exportBaseCreditCost = useMemo(
-    () => getExportBaseCreditCost(posterSizePresetId, usesDividerCustomShape),
-    [posterSizePresetId, usesDividerCustomShape],
+    () => getExportBaseCreditCost(posterSizePresetId, usesDividerCustomShape, usesCanvasFrameNineSlice),
+    [posterSizePresetId, usesCanvasFrameNineSlice, usesDividerCustomShape],
   );
 
   const exportCreditCostLabel = useMemo(
@@ -174,6 +180,7 @@ export const InspectorExportHeader = ({
         onOpenChange={setExportCreditsInfoOpen}
         open={exportCreditsInfoOpen}
         posterSizePresetId={posterSizePresetId}
+        usesCanvasFrameNineSlice={usesCanvasFrameNineSlice}
         usesDividerCustomShape={usesDividerCustomShape}
       />
     </div>

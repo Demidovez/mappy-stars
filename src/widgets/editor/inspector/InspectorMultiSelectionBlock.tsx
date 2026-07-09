@@ -150,7 +150,11 @@ export const InspectorMultiSelectionBlock = ({
   const canvasFrameSection = (
     <InspectorSectionCard title="Layer settings">
       {sameType ? (
-        <CanvasFrameFieldsMulti elements={elements as CanvasFrameElement[]} onConfigChange={onConfigChange} />
+        <CanvasFrameFieldsMulti
+          elements={elements as CanvasFrameElement[]}
+          onConfigChange={onConfigChange}
+          user={user}
+        />
       ) : (
         <p className="text-sm text-muted-foreground">
           Select layers of the same type to edit their shared settings here. Layout fields above still apply to every
