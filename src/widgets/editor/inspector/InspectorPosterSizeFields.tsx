@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from "react";
+import { LockIcon, LockOpenIcon, TriangleAlertIcon } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { getExportPosterSizeAddon } from "@/shared/lib/export-credit-pricing";
 import {
@@ -20,6 +21,9 @@ import {
   SelectTrigger,
   SelectValue,
   Input as ShadcnInput,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
 } from "@/shared/ui";
 
 import { Field } from "./ui/Field";
@@ -86,6 +90,7 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
   const [customEditorOpen, setCustomEditorOpen] = useState(false);
   const [customWidthCm, setCustomWidthCm] = useState("");
   const [customHeightCm, setCustomHeightCm] = useState("");
+  const [customHeightLocked, setCustomHeightLocked] = useState(true);
   const [customError, setCustomError] = useState<null | string>(null);
   // Display: infer from current dimensions so the selector matches the poster size readout.
   // Pricing still uses posterSizePresetId (explicit Custom stays Custom even when dims match A4).
@@ -116,20 +121,32 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
     posterCmStr: posterHeightCmStr,
   });
 
+  useEffect(() => {
+    if (!showCustomFields || customEditorOpen) {
+      return;
+    }
+
+    if (posterWidthCmStr !== posterHeightCmStr) {
+      setCustomHeightLocked(false);
+    }
+  }, [customEditorOpen, posterHeightCmStr, posterWidthCmStr, showCustomFields]);
+
   const handleFormatSelectChange = useCallback(
     (id: string) => {
       setCustomError(null);
 
       if (id === POSTER_PRESET_CUSTOM_ID) {
         setCustomEditorOpen(true);
+        setCustomHeightLocked(true);
         setCustomWidthCm(posterWidthCmStr);
-        setCustomHeightCm(posterHeightCmStr);
+        setCustomHeightCm(posterWidthCmStr);
         onPosterCanvasSizeChange(project.config.width, project.config.height, POSTER_PRESET_CUSTOM_ID);
 
         return;
       }
 
       setCustomEditorOpen(false);
+      setCustomHeightLocked(true);
 
       const spec = findPosterFormatBaseById(id);
 
@@ -145,14 +162,7 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
 
       onPosterCanvasSizeChange(posterWidth, posterHeight, spec.id);
     },
-    [
-      formatMatch,
-      onPosterCanvasSizeChange,
-      posterHeightCmStr,
-      posterWidthCmStr,
-      project.config.height,
-      project.config.width,
-    ],
+    [formatMatch, onPosterCanvasSizeChange, posterWidthCmStr, project.config.height, project.config.width],
   );
 
   const handlePortraitChange = useCallback(
@@ -169,17 +179,41 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
     [formatMatch, onPosterCanvasSizeChange],
   );
 
-  const handleCustomWidthChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setCustomEditorOpen(true);
-    setCustomWidthCm(e.target.value);
-    setCustomError(null);
-  }, []);
+  const handleCustomWidthChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const nextWidth = e.target.value;
+
+      setCustomEditorOpen(true);
+      setCustomWidthCm(nextWidth);
+      setCustomError(null);
+
+      if (customHeightLocked) {
+        setCustomHeightCm(nextWidth);
+      }
+    },
+    [customHeightLocked],
+  );
 
   const handleCustomHeightChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setCustomEditorOpen(true);
     setCustomHeightCm(e.target.value);
     setCustomError(null);
   }, []);
+
+  const handleToggleCustomHeightLock = useCallback(() => {
+    setCustomHeightLocked((locked) => {
+      if (locked) {
+        return false;
+      }
+
+      const widthSrc = customEditorOpen ? customWidthCm : posterWidthCmStr;
+
+      setCustomHeightCm(widthSrc);
+
+      return true;
+    });
+    setCustomError(null);
+  }, [customEditorOpen, customWidthCm, posterWidthCmStr]);
 
   const selectedPosterSizeCreditAddon = useMemo(
     () => renderPosterSizeCreditAddon(selectValue as PosterSizePresetId),
@@ -188,7 +222,7 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
 
   const handleApplyCustomSize = useCallback(() => {
     const wSrc = customEditorOpen ? customWidthCm : posterWidthCmStr;
-    const hSrc = customEditorOpen ? customHeightCm : posterHeightCmStr;
+    const hSrc = customHeightLocked ? wSrc : customEditorOpen ? customHeightCm : posterHeightCmStr;
     const w = Number.parseFloat(wSrc.replace(",", "."));
     const h = Number.parseFloat(hSrc.replace(",", "."));
 
@@ -204,7 +238,15 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
     const { posterWidth, posterHeight } = cmToPosterPxPair(w, h);
 
     onPosterCanvasSizeChange(posterWidth, posterHeight, POSTER_PRESET_CUSTOM_ID);
-  }, [customEditorOpen, customHeightCm, customWidthCm, onPosterCanvasSizeChange, posterHeightCmStr, posterWidthCmStr]);
+  }, [
+    customEditorOpen,
+    customHeightCm,
+    customHeightLocked,
+    customWidthCm,
+    onPosterCanvasSizeChange,
+    posterHeightCmStr,
+    posterWidthCmStr,
+  ]);
 
   return (
     <>
@@ -248,8 +290,8 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
 
       {showCustomFields ? (
         <div className="flex flex-col gap-3">
-          <div className="grid grid-cols-2 gap-4">
-            <Field label="Width (cm)">
+          <div className="grid grid-cols-2 items-end gap-4">
+            <Field label="Width (cm)" labelEnd={<span aria-hidden className="size-6 shrink-0" />}>
               <ShadcnInput
                 inputMode="decimal"
                 min={0}
@@ -259,8 +301,27 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
                 value={customWidthFieldValue}
               />
             </Field>
-            <Field label="Height (cm)">
+            <Field
+              label="Height (cm)"
+              labelEnd={
+                <Button
+                  aria-label={customHeightLocked ? "Unlock height" : "Lock height to match width"}
+                  className="size-6 shrink-0 text-muted-foreground"
+                  onClick={handleToggleCustomHeightLock}
+                  size="icon"
+                  type="button"
+                  variant="ghost"
+                >
+                  {customHeightLocked ? (
+                    <LockIcon aria-hidden className="size-3.5" />
+                  ) : (
+                    <LockOpenIcon aria-hidden className="size-3.5" />
+                  )}
+                </Button>
+              }
+            >
               <ShadcnInput
+                disabled={customHeightLocked}
                 inputMode="decimal"
                 min={0}
                 onChange={handleCustomHeightChange}
@@ -270,9 +331,33 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
               />
             </Field>
           </div>
-          <Button className="self-start" onClick={handleApplyCustomSize} size="sm" type="button" variant="secondary">
-            Apply size
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button className="self-start" onClick={handleApplyCustomSize} size="sm" type="button" variant="secondary">
+              Apply size
+            </Button>
+            {!customHeightLocked ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span
+                    aria-label="Non-standard poster size warning"
+                    className="inline-flex size-8 shrink-0 cursor-default items-center justify-center text-amber-600"
+                    role="img"
+                    tabIndex={-1}
+                  >
+                    <TriangleAlertIcon aria-hidden className="size-4" />
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent
+                  avoidCollisions={false}
+                  className="max-w-56 rounded-xl leading-snug"
+                  side="top"
+                  sideOffset={2}
+                >
+                  With non-standard sizes, some elements may have artifacts.
+                </TooltipContent>
+              </Tooltip>
+            ) : null}
+          </div>
           {customError ? <p className="text-xs text-destructive">{customError}</p> : null}
         </div>
       ) : null}
