@@ -21,6 +21,7 @@ import { API_ERROR } from "@/shared/lib/error-codes";
 
 import { buildEditorStatePayload } from "./editor-state-payload";
 import { assertGuestProject, getOwnedProject } from "./project-access";
+import { projectEditorRevision } from "./project-revision";
 import { toEditorState, toProjectSummary } from "./project-serializers";
 import { scheduleProjectThumbRefresh } from "./project-thumb-scheduler";
 import { canOwnMoreProjects, FREE_MAX_PROJECTS } from "./projects-limits";
@@ -222,9 +223,11 @@ async function updateEditorStateOnEntity(
   dto: UpdateEditorStateInput,
   options: { includeReusableFormats?: boolean } = {},
 ) {
-  // Optimistic concurrency: reject a save whose base revision no longer matches the
-  // stored one (another tab/device saved in between) instead of silently clobbering it.
-  if (dto.baseUpdatedAt && project.updatedAt.toISOString() !== dto.baseUpdatedAt) {
+  // Optimistic concurrency: reject a save whose base revision no longer matches the stored one
+  // (another tab/device saved in between) instead of silently clobbering it. Keyed off the content-save
+  // revision, not Appwrite's `$updatedAt`, so a background thumbnail write between two of our own
+  // single-tab autosaves doesn't spuriously 409 — see {@link projectEditorRevision}.
+  if (dto.baseUpdatedAt && projectEditorRevision(project) !== dto.baseUpdatedAt) {
     throw new ConflictError(API_ERROR.EDITOR_STATE_CONFLICT);
   }
 

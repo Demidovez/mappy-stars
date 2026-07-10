@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { type CanvasFrameElement } from "@/entities/project";
-import { buildCanvasFrameNineSliceMarkup } from "@/shared/lib/frame-nine-slice/build-nine-slice-markup";
+import { buildNineSliceFrameSvg } from "@/shared/lib/frame-engine";
 import { loadFrameShapeSvg } from "@/shared/lib/frame-nine-slice/load-frame-shape-svg";
 import {
   coerceFrameNineSliceSource,
@@ -12,7 +12,6 @@ import {
   resolveFrameNineSliceSourceSize,
   resolveFrameNineSliceTileMode,
 } from "@/shared/lib/frame-nine-slice/source";
-import { tintShapeSvg } from "@/shared/lib/shape-assets/tint-shape-svg";
 
 import { useUserImageObjectUrl } from "../hooks/useUserImageObjectUrl";
 
@@ -67,9 +66,8 @@ export const CanvasFrameNineSlicePreview = ({
       return null;
     }
 
-    const tinted = tintShapeSvg(rawSvg, color, opacity);
-
-    return buildCanvasFrameNineSliceMarkup(tinted, {
+    return buildNineSliceFrameSvg({
+      rawSvg,
       posterW: posterWidth,
       posterH: posterHeight,
       inset,
@@ -77,6 +75,8 @@ export const CanvasFrameNineSlicePreview = ({
       slice: resolveFrameNineSliceSlice(nineSlice),
       sourceSize: resolveFrameNineSliceSourceSize(nineSlice),
       tileMode: resolveFrameNineSliceTileMode(nineSlice),
+      color,
+      opacityPercent: opacity,
     });
   }, [color, inset, nineSlice, opacity, posterHeight, posterWidth, rawSvg, strokeWidth]);
 

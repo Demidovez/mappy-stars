@@ -1,5 +1,7 @@
 import { normalizeStarMapConfig } from "@/shared/api/utils";
 
+import { projectEditorRevision } from "./project-revision";
+
 import type { ProjectRow } from "./types";
 import type { EditorElement, EditorProject, ProjectSummary } from "@/entities/project/types";
 
@@ -60,6 +62,8 @@ export function toEditorState(project: ProjectRow): EditorProject {
       })),
     },
     createdAt: project.createdAt.toISOString(),
-    updatedAt: project.updatedAt.toISOString(),
+    // The editor's optimistic-concurrency token: the last content save, not Appwrite's `$updatedAt`
+    // (which background thumbnail writes bump). See {@link projectEditorRevision}.
+    updatedAt: projectEditorRevision(project),
   };
 }

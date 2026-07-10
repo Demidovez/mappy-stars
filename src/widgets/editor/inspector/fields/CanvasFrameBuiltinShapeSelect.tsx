@@ -132,7 +132,7 @@ export const CanvasFrameBuiltinShapeSelect = ({
     }
 
     return FRAME_BUILTIN_SHAPES.filter((shape) =>
-      FRAME_BUILTIN_SHAPE_LABEL_BY_ID[shape.id].toLowerCase().includes(normalizedQuery),
+      (FRAME_BUILTIN_SHAPE_LABEL_BY_ID[shape.id] ?? shape.id).toLowerCase().includes(normalizedQuery),
     );
   }, [query]);
 
@@ -241,7 +241,7 @@ export const CanvasFrameBuiltinShapeSelect = ({
                     fileName={shape.fileName}
                     isSelected={selectedBuiltinId === shape.id}
                     key={shape.id}
-                    label={FRAME_BUILTIN_SHAPE_LABEL_BY_ID[shape.id]}
+                    label={FRAME_BUILTIN_SHAPE_LABEL_BY_ID[shape.id] ?? shape.id}
                     onSelect={handleSelect}
                   />
                 ))

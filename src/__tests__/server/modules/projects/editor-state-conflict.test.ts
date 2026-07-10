@@ -24,6 +24,16 @@ vi.mock("@/server/modules/projects/project-serializers", () => ({
   sortElements: (elements: unknown) => elements,
 }));
 
+// buildEditorStatePayload (on the success path) reads reusable export formats and schedules a thumb
+// refresh — stub both so the write assertions don't reach Appwrite / a background render.
+vi.mock("@/server/db/repositories/export-jobs", () => ({
+  listReusableCompletedFormats: vi.fn().mockResolvedValue([]),
+}));
+
+vi.mock("@/server/modules/projects/project-thumb-scheduler", () => ({
+  scheduleProjectThumbRefresh: vi.fn(),
+}));
+
 const STORED_UPDATED_AT = "2026-01-01T00:00:00.000Z";
 
 function storedProject() {
@@ -61,5 +71,31 @@ describe("updateEditorState optimistic concurrency", () => {
     await updateEditorState("p1", "u1", { name: "Renamed" });
 
     expect(mocks.update).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not conflict when only $updatedAt advanced (background thumb write) but lastSavedAt held", async () => {
+    // A thumb refresh after the last save bumped Appwrite's $updatedAt past lastSavedAt. The client's
+    // base is lastSavedAt (the content-save revision), so this must still be accepted, not 409'd.
+    mocks.getOwnedProject.mockResolvedValue({
+      ...storedProject(),
+      lastSavedAt: new Date(STORED_UPDATED_AT),
+      updatedAt: new Date("2026-01-01T00:05:00.000Z"),
+    });
+
+    await updateEditorState("p1", "u1", { baseUpdatedAt: STORED_UPDATED_AT, name: "Renamed" });
+
+    expect(mocks.update).toHaveBeenCalledTimes(1);
+  });
+
+  it("still conflicts when lastSavedAt itself advanced (another tab saved)", async () => {
+    mocks.getOwnedProject.mockResolvedValue({
+      ...storedProject(),
+      lastSavedAt: new Date("2026-02-02T00:00:00.000Z"),
+    });
+
+    await expect(
+      updateEditorState("p1", "u1", { baseUpdatedAt: STORED_UPDATED_AT, name: "Renamed" }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(mocks.update).not.toHaveBeenCalled();
   });
 });

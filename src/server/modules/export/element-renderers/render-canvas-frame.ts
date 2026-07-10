@@ -6,14 +6,13 @@ import {
   coerceCanvasFrameType,
   isCanvasFrameNineSliceType,
 } from "@/shared/lib/canvas-frame-type";
-import { buildCanvasFrameNineSliceMarkup } from "@/shared/lib/frame-nine-slice/build-nine-slice-markup";
+import { buildNineSliceFrameSvg } from "@/shared/lib/frame-engine";
 import {
   coerceFrameNineSliceSource,
   resolveFrameNineSliceSlice,
   resolveFrameNineSliceSourceSize,
   resolveFrameNineSliceTileMode,
 } from "@/shared/lib/frame-nine-slice/source";
-import { tintShapeSvg } from "@/shared/lib/shape-assets/tint-shape-svg";
 
 import { readBuiltinFrameShapeSvg } from "../frame-shape-assets";
 import { clampOpacity, escapeAttribute, stringifyConfigField } from "../svg-helpers";
@@ -72,9 +71,9 @@ export async function renderCanvasFrame(element: RenderableElement, project: Pro
     }
 
     const nineSlice = coerceFrameNineSliceSource(element.config.nineSlice);
-    const tinted = tintShapeSvg(rawSvg, color, opacityPercent);
 
-    const markup = buildCanvasFrameNineSliceMarkup(tinted, {
+    return buildNineSliceFrameSvg({
+      rawSvg,
       posterW: pw,
       posterH: ph,
       inset,
@@ -82,9 +81,9 @@ export async function renderCanvasFrame(element: RenderableElement, project: Pro
       slice: resolveFrameNineSliceSlice(nineSlice),
       sourceSize: resolveFrameNineSliceSourceSize(nineSlice),
       tileMode: resolveFrameNineSliceTileMode(nineSlice),
+      color,
+      opacityPercent,
     });
-
-    return markup.replace(/<svg\b/, `<svg opacity="${opacity}"`);
   }
 
   const spec = buildCanvasFrameLineSpec(

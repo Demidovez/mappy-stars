@@ -5,6 +5,14 @@ export interface FrameSliceInsets {
   top: number;
 }
 
+/**
+ * How the edge bands adapt to non-square posters:
+ * - `stretch`     — one band stretched across the edge (best for plain line edges).
+ * - `tile`        — the band repeated at natural size (best for a seamless repeat).
+ * - `tile-mirror` — repeated, flipping every other tile so adjacent tiles meet the same edge.
+ */
+export type FrameNineSliceTileMode = "stretch" | "tile" | "tile-mirror";
+
 export const DEFAULT_USER_FRAME_SLICE_RATIO = 0.25;
 
 export function defaultUserFrameSliceInsets(sourceSize: number): FrameSliceInsets {

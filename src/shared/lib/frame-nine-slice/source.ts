@@ -1,6 +1,10 @@
-import { type FrameNineSliceTileMode } from "./build-nine-slice-markup";
 import { DEFAULT_FRAME_BUILTIN_SHAPE_ID, findFrameBuiltinShape, isFrameBuiltinShapeId } from "./catalog";
-import { coerceFrameSliceInsets, defaultUserFrameSliceInsets, type FrameSliceInsets } from "./slice-insets";
+import {
+  coerceFrameSliceInsets,
+  defaultUserFrameSliceInsets,
+  type FrameNineSliceTileMode,
+  type FrameSliceInsets,
+} from "./slice-insets";
 
 const APPWRITE_ID_RE = /^[a-zA-Z0-9._-]{1,36}$/;
 
