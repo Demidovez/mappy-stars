@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDownIcon, SearchIcon } from "lucide-react";
-import { type ChangeEvent, useCallback, useId, useMemo, useRef, useState } from "react";
+import { type ChangeEvent, type RefObject, useCallback, useId, useMemo, useRef, useState } from "react";
 
 import {
   findFrameBuiltinShape,
@@ -11,6 +11,7 @@ import {
 import { FRAME_BUILTIN_SHAPE_LABEL_BY_ID } from "@/shared/lib/frame-nine-slice/frame-builtin-shape-labels";
 import { cn } from "@/shared/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Input } from "@/shared/ui";
+import { ContactSupportDialog } from "@/widgets/contact-support";
 
 import { EditorSimpleBarScroll } from "../../ui/EditorSimpleBarScroll";
 import { useInspectorDropdownSession } from "../ui/InspectorDropdownSessionProvider";
@@ -71,11 +72,13 @@ type CanvasFrameBuiltinShapeOptionProps = {
   fileName: string;
   isSelected: boolean;
   label: string;
+  buttonRef?: RefObject<HTMLButtonElement | null>;
   onSelect: (builtinId: FrameBuiltinShapeId) => void;
 };
 
 const CanvasFrameBuiltinShapeOption = ({
   builtinId,
+  buttonRef,
   fileName,
   isSelected,
   label,
@@ -92,6 +95,7 @@ const CanvasFrameBuiltinShapeOption = ({
         isSelected && "bg-accent",
       )}
       onClick={handleSelect}
+      ref={buttonRef}
       type="button"
     >
       <CanvasFrameBuiltinShapePreviewFrame fallbackLabel={label} fileName={fileName} layout="card" />
@@ -101,29 +105,24 @@ const CanvasFrameBuiltinShapeOption = ({
 };
 
 type CanvasFrameBuiltinShapeSelectProps = {
-  hasUserShape: boolean;
   selectedBuiltinId: FrameBuiltinShapeId | null;
   onSelect: (builtinId: FrameBuiltinShapeId) => void;
   onBlur?: () => void;
 };
 
 export const CanvasFrameBuiltinShapeSelect = ({
-  hasUserShape,
   onBlur,
   onSelect,
   selectedBuiltinId,
 }: CanvasFrameBuiltinShapeSelectProps) => {
   const dropdownId = useId();
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const selectedOptionRef = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState("");
+  const [shapeRequestOpen, setShapeRequestOpen] = useState(false);
   const { onOpenChange, open } = useInspectorDropdownSession(dropdownId);
   const selectedShape = selectedBuiltinId ? findFrameBuiltinShape(selectedBuiltinId) : null;
-
-  const triggerLabel = hasUserShape
-    ? "Custom SVG selected"
-    : selectedBuiltinId
-      ? FRAME_BUILTIN_SHAPE_LABEL_BY_ID[selectedBuiltinId]
-      : "Shape";
+  const triggerLabel = selectedBuiltinId ? FRAME_BUILTIN_SHAPE_LABEL_BY_ID[selectedBuiltinId] : "Shape";
 
   const filteredShapes = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -149,10 +148,16 @@ export const CanvasFrameBuiltinShapeSelect = ({
       }
 
       requestAnimationFrame(() => {
-        searchInputRef.current?.focus();
+        requestAnimationFrame(() => {
+          searchInputRef.current?.focus();
+
+          if (selectedBuiltinId) {
+            selectedOptionRef.current?.scrollIntoView({ block: "nearest" });
+          }
+        });
       });
     },
-    [onBlur, onOpenChange],
+    [onBlur, onOpenChange, selectedBuiltinId],
   );
 
   const handleSelect = useCallback(
@@ -175,70 +180,96 @@ export const CanvasFrameBuiltinShapeSelect = ({
     event.preventDefault();
   }, []);
 
+  const handleNeedMoreClick = useCallback(() => {
+    onOpenChange(false);
+    setShapeRequestOpen(true);
+  }, [onOpenChange]);
+
   return (
-    <DropdownMenu modal={false} onOpenChange={handleOpenChange} open={open}>
-      <DropdownMenuTrigger asChild>
-        <button
-          className={cn(TRIGGER_CLASS, !hasUserShape && selectedShape ? SELECTED_TRIGGER_HEIGHT_CLASS : undefined)}
-          type="button"
+    <>
+      <DropdownMenu modal={false} onOpenChange={handleOpenChange} open={open}>
+        <DropdownMenuTrigger asChild>
+          <button
+            className={cn(TRIGGER_CLASS, selectedShape ? SELECTED_TRIGGER_HEIGHT_CLASS : undefined)}
+            type="button"
+          >
+            {selectedShape ? (
+              <CanvasFrameBuiltinShapePreviewFrame
+                className="h-12 w-full shrink-0"
+                fileName={selectedShape.fileName}
+                layout="inline"
+              />
+            ) : null}
+            <span className="flex min-h-0 shrink-0 items-center justify-between gap-2">
+              <span className="truncate">{triggerLabel}</span>
+              <ChevronDownIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+            </span>
+          </button>
+        </DropdownMenuTrigger>
+
+        <DropdownMenuContent
+          align="start"
+          className="flex w-(--radix-dropdown-menu-trigger-width) min-w-0 flex-col gap-2 overflow-hidden rounded-xl p-2"
+          onCloseAutoFocus={handleCloseAutoFocus}
+          sideOffset={4}
         >
-          {!hasUserShape && selectedShape ? (
-            <CanvasFrameBuiltinShapePreviewFrame
-              className="h-12 w-full shrink-0"
-              fileName={selectedShape.fileName}
-              layout="inline"
+          <div className="relative">
+            <SearchIcon
+              aria-hidden
+              className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
             />
-          ) : null}
-          <span className="flex min-h-0 shrink-0 items-center justify-between gap-2">
-            <span className="truncate">{triggerLabel}</span>
-            <ChevronDownIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-          </span>
-        </button>
-      </DropdownMenuTrigger>
-
-      <DropdownMenuContent
-        align="start"
-        className="flex w-(--radix-dropdown-menu-trigger-width) min-w-0 flex-col gap-2 overflow-hidden rounded-xl p-2"
-        onCloseAutoFocus={handleCloseAutoFocus}
-        sideOffset={4}
-      >
-        <div className="relative">
-          <SearchIcon
-            aria-hidden
-            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            className="border-0 bg-transparent pl-8 shadow-none focus-visible:border-0 focus-visible:ring-0"
-            onChange={handleSearchChange}
-            onKeyDown={handleSearchKeyDown}
-            placeholder="Search shapes…"
-            ref={searchInputRef}
-            value={query}
-          />
-        </div>
-
-        <EditorSimpleBarScroll
-          className="editor-simplebar--popover h-auto max-h-60 overscroll-contain"
-          fill="constrained"
-        >
-          <div className="flex flex-col gap-2">
-            {filteredShapes.length > 0 ? (
-              filteredShapes.map((shape) => (
-                <CanvasFrameBuiltinShapeOption
-                  builtinId={shape.id}
-                  fileName={shape.fileName}
-                  isSelected={!hasUserShape && selectedBuiltinId === shape.id}
-                  key={shape.id}
-                  label={FRAME_BUILTIN_SHAPE_LABEL_BY_ID[shape.id]}
-                  onSelect={handleSelect}
-                />
-              ))
-            ) : (
-              <p className="px-1 py-2 text-center text-xs text-muted-foreground">No shapes found</p>
-            )}
+            <Input
+              className="border-0 bg-transparent pl-8 shadow-none focus-visible:border-0 focus-visible:ring-0"
+              onChange={handleSearchChange}
+              onKeyDown={handleSearchKeyDown}
+              placeholder="Search shapes…"
+              ref={searchInputRef}
+              value={query}
+            />
           </div>
-        </EditorSimpleBarScroll>
-      </DropdownMenuContent>
-    </DropdownMenu>
+
+          <EditorSimpleBarScroll
+            className="editor-simplebar--popover h-auto max-h-60 overscroll-contain"
+            fill="constrained"
+          >
+            <div className="flex flex-col gap-2">
+              {filteredShapes.length > 0 ? (
+                filteredShapes.map((shape) => (
+                  <CanvasFrameBuiltinShapeOption
+                    builtinId={shape.id}
+                    buttonRef={selectedBuiltinId === shape.id ? selectedOptionRef : undefined}
+                    fileName={shape.fileName}
+                    isSelected={selectedBuiltinId === shape.id}
+                    key={shape.id}
+                    label={FRAME_BUILTIN_SHAPE_LABEL_BY_ID[shape.id]}
+                    onSelect={handleSelect}
+                  />
+                ))
+              ) : (
+                <p className="px-1 py-2 text-center text-xs text-muted-foreground">No shapes found</p>
+              )}
+            </div>
+          </EditorSimpleBarScroll>
+
+          <button
+            className="w-full rounded-lg px-1.5 py-2 text-center text-xs font-medium text-primary transition-colors hover:bg-accent"
+            onClick={handleNeedMoreClick}
+            type="button"
+          >
+            Need more?
+          </button>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <ContactSupportDialog
+        description="If you'd like to suggest a new frame shape or need something specific, tell us — we'll consider adding it. You can also add an Image element to use your own custom graphic on the poster."
+        messagePlaceholder="Describe the frame you're looking for…"
+        onOpenChange={setShapeRequestOpen}
+        open={shapeRequestOpen}
+        origin="canvas_frame_shape_request"
+        source="canvas_frame_shape_request"
+        title="Need a different frame?"
+      />
+    </>
   );
 };

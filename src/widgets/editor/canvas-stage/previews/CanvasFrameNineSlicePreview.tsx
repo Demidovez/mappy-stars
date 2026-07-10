@@ -10,6 +10,7 @@ import {
   frameNineSliceSourceKey,
   resolveFrameNineSliceSlice,
   resolveFrameNineSliceSourceSize,
+  resolveFrameNineSliceTileMode,
 } from "@/shared/lib/frame-nine-slice/source";
 import { tintShapeSvg } from "@/shared/lib/shape-assets/tint-shape-svg";
 
@@ -75,6 +76,7 @@ export const CanvasFrameNineSlicePreview = ({
       frameThickness: strokeWidth,
       slice: resolveFrameNineSliceSlice(nineSlice),
       sourceSize: resolveFrameNineSliceSourceSize(nineSlice),
+      tileMode: resolveFrameNineSliceTileMode(nineSlice),
     });
   }, [color, inset, nineSlice, opacity, posterHeight, posterWidth, rawSvg, strokeWidth]);
 

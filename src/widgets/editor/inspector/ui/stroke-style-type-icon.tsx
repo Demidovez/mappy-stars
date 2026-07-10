@@ -1,17 +1,19 @@
+import { PaletteIcon, SquareDashed } from "lucide-react";
+
 import type { CanvasFrameType } from "@/shared/lib/canvas-frame-type";
 import type { DividerType } from "@/shared/lib/divider-type";
 
 const ICON_CLASS = "size-5 shrink-0 text-foreground";
 
-type StrokeStyleIconKind =
-  | "dash-dot"
-  | "dashed"
-  | "dotted"
-  | "double"
-  | "ornate-frame"
-  | "shape"
-  | "solid"
-  | "solid-square";
+const CustomTypePaletteIcon = () => {
+  return (
+    <span className="flex size-5 shrink-0 items-center justify-center">
+      <PaletteIcon aria-hidden className="size-[17px] translate-x-0.4 text-foreground" />
+    </span>
+  );
+};
+
+type StrokeStyleIconKind = "dash-dot" | "dashed" | "dotted" | "double" | "solid" | "solid-square";
 
 const LineStrokeIcon = ({
   strokeDasharray,
@@ -53,6 +55,32 @@ const LineStrokeIcon = ({
   );
 };
 
+// Dot centers follow the same rounded-square layout as Lucide's square-dashed.
+const SQUARE_DOTTED_ICON_DOTS: Array<[number, number]> = [
+  [4, 4],
+  [9.5, 3],
+  [14.5, 3],
+  [20, 4],
+  [21, 9.5],
+  [21, 14.5],
+  [20, 20],
+  [14.5, 21],
+  [9.5, 21],
+  [4, 20],
+  [3, 14.5],
+  [3, 9.5],
+];
+
+const SquareDottedIcon = () => {
+  return (
+    <svg aria-hidden className={ICON_CLASS} fill="none" viewBox="0 0 24 24">
+      {SQUARE_DOTTED_ICON_DOTS.map(([cx, cy]) => (
+        <circle cx={cx} cy={cy} fill="currentColor" key={`${cx}-${cy}`} r="1" />
+      ))}
+    </svg>
+  );
+};
+
 const FrameStrokeIcon = ({
   strokeDasharray,
   strokeLinecap = "round",
@@ -79,25 +107,6 @@ const FrameStrokeIcon = ({
   );
 };
 
-const ShapeStrokeIcon = () => {
-  return (
-    <svg aria-hidden className={ICON_CLASS} viewBox="0 0 24 24">
-      <path d="M4 14c3-4 5-4 8 0s5 4 8 0" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2" />
-      <path d="M5 10c2-2 3-2 5 0" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5" />
-      <path d="M14 10c2-2 3-2 5 0" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5" />
-    </svg>
-  );
-};
-
-const OrnateFrameIcon = () => {
-  return (
-    <svg aria-hidden className={ICON_CLASS} viewBox="0 0 24 24">
-      <rect fill="none" height="14" stroke="currentColor" strokeWidth="1.5" width="14" x="5" y="5" />
-      <path d="M5 5h3v3H5V5zm11 0h3v3h-3V5zm-11 11h3v3H5v-3zm11 0h3v3h-3v-3z" fill="currentColor" />
-    </svg>
-  );
-};
-
 function strokeStyleTypeIcon(kind: StrokeStyleIconKind) {
   switch (kind) {
     case "solid":
@@ -112,10 +121,6 @@ function strokeStyleTypeIcon(kind: StrokeStyleIconKind) {
       return <LineStrokeIcon strokeDasharray="5 3 1 3" strokeLinecap="round" />;
     case "double":
       return <LineStrokeIcon secondLine={{ y1: 16, y2: 16 }} y1={8} y2={8} />;
-    case "shape":
-      return <ShapeStrokeIcon />;
-    case "ornate-frame":
-      return <OrnateFrameIcon />;
   }
 }
 
@@ -124,9 +129,9 @@ function canvasFrameStrokeIcon(kind: Exclude<CanvasFrameType, "nine-slice">) {
     case "solid":
       return <FrameStrokeIcon />;
     case "dashed":
-      return <FrameStrokeIcon strokeDasharray="4 3" strokeLinecap="butt" />;
+      return <SquareDashed aria-hidden className={ICON_CLASS} />;
     case "dotted":
-      return <FrameStrokeIcon strokeDasharray="1 3" strokeLinecap="round" />;
+      return <SquareDottedIcon />;
     case "double":
       return (
         <svg aria-hidden className={ICON_CLASS} viewBox="0 0 24 24">
@@ -137,18 +142,18 @@ function canvasFrameStrokeIcon(kind: Exclude<CanvasFrameType, "nine-slice">) {
   }
 }
 
-export function DividerTypeIcon({ type }: { type: DividerType }) {
+export const DividerTypeIcon = ({ type }: { type: DividerType }) => {
   if (type === "custom-shape") {
-    return strokeStyleTypeIcon("shape");
+    return <CustomTypePaletteIcon />;
   }
 
   return strokeStyleTypeIcon(type);
-}
+};
 
-export function CanvasFrameTypeIcon({ type }: { type: CanvasFrameType }) {
+export const CanvasFrameTypeIcon = ({ type }: { type: CanvasFrameType }) => {
   if (type === "nine-slice") {
-    return strokeStyleTypeIcon("ornate-frame");
+    return <CustomTypePaletteIcon />;
   }
 
   return canvasFrameStrokeIcon(type);
-}
+};

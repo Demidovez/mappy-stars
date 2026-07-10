@@ -3,9 +3,11 @@ import { useCallback } from "react";
 import {
   CANVAS_FRAME_PATTERN_FIELD_LIMITS,
   CANVAS_FRAME_PATTERN_FIELDS_BY_TYPE,
+  canvasFrameDottedGapSliderValue,
   type CanvasFramePattern,
   type CanvasFramePatternField,
   type CanvasFrameType,
+  DOTTED_GAP_SLIDER,
 } from "@/shared/lib/canvas-frame-type";
 import { SliderField } from "@/shared/ui";
 
@@ -25,16 +27,24 @@ type CanvasFramePatternFieldsProps = {
 };
 
 type CanvasFramePatternSliderProps = {
-  field: CanvasFramePatternField;
   label: string;
+  max: number;
+  min: number;
   value: number;
+  valueLabel: string;
   onChange: (value: number) => void;
   onBlur?: () => void;
 };
 
-const CanvasFramePatternSlider = ({ field, label, onBlur, onChange, value }: CanvasFramePatternSliderProps) => {
-  const limits = CANVAS_FRAME_PATTERN_FIELD_LIMITS[field];
-
+const CanvasFramePatternSlider = ({
+  label,
+  max,
+  min,
+  onBlur,
+  onChange,
+  value,
+  valueLabel,
+}: CanvasFramePatternSliderProps) => {
   const handleValueChange = useCallback(
     (next: number[]) => {
       onChange(next[0] ?? value);
@@ -50,13 +60,13 @@ const CanvasFramePatternSlider = ({ field, label, onBlur, onChange, value }: Can
     <SliderField
       aria-label={label}
       label={label}
-      max={limits.max}
-      min={limits.min}
+      max={max}
+      min={min}
       onPointerUp={handlePointerUp}
       onValueChange={handleValueChange}
       step={1}
       value={[value]}
-      valueLabel={`${value}%`}
+      valueLabel={valueLabel}
     />
   );
 };
@@ -67,6 +77,34 @@ function patternFieldLabel(field: CanvasFramePatternField, frameType: CanvasFram
   }
 
   return PATTERN_FIELD_LABEL_KEYS[field];
+}
+
+function patternFieldSliderConfig(
+  field: CanvasFramePatternField,
+  frameType: CanvasFrameType,
+  pattern: CanvasFramePattern,
+): { max: number; min: number; value: number; valueLabel: string } {
+  if (field === "gap" && frameType === "dotted") {
+    const value = canvasFrameDottedGapSliderValue(pattern);
+
+    return {
+      min: DOTTED_GAP_SLIDER.min,
+      max: DOTTED_GAP_SLIDER.max,
+      value,
+      valueLabel: `${value}%`,
+    };
+  }
+
+  const limits = CANVAS_FRAME_PATTERN_FIELD_LIMITS[field];
+  const value = pattern[field];
+  const min = field === "gap" ? 10 : limits.min;
+
+  return {
+    min,
+    max: limits.max,
+    value,
+    valueLabel: `${value}%`,
+  };
 }
 
 type CanvasFramePatternFieldRowProps = {
@@ -84,20 +122,30 @@ const CanvasFramePatternFieldRow = ({
   onPatternChange,
   pattern,
 }: CanvasFramePatternFieldRowProps) => {
+  const sliderConfig = patternFieldSliderConfig(field, frameType, pattern);
+
   const handleChange = useCallback(
     (value: number) => {
+      if (field === "gap" && frameType === "dotted") {
+        onPatternChange({ gap: value, gapOffset: true });
+
+        return;
+      }
+
       onPatternChange({ [field]: value });
     },
-    [field, onPatternChange],
+    [field, frameType, onPatternChange],
   );
 
   return (
     <CanvasFramePatternSlider
-      field={field}
       label={patternFieldLabel(field, frameType)}
+      max={sliderConfig.max}
+      min={sliderConfig.min}
       onBlur={onBlur}
       onChange={handleChange}
-      value={pattern[field]}
+      value={sliderConfig.value}
+      valueLabel={sliderConfig.valueLabel}
     />
   );
 };

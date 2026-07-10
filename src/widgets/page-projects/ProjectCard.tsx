@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
 
 import { type ProjectSummary } from "@/shared/api";
-import { formatCoordinatesInline } from "@/shared/lib/format-coordinates";
-import { formatStarMapDisplayDate } from "@/shared/lib/format-star-map-display";
+import { resolveProjectLastSavedAt } from "@/shared/lib/project-last-saved-at";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { cn } from "@/shared/lib/utils";
 import {
@@ -28,6 +27,7 @@ import {
   ProjectCardTitle,
 } from "./project-card-layout";
 import { PROJECT_CARD_PREVIEW_FRAME_CLASS } from "./project-card-preview-frame";
+import { getProjectCardStarMapLine } from "./project-card-star-map-line";
 import { PROJECT_CARD_MENU_PANEL_CLASS, ProjectCardActionsMenu } from "./ProjectCardActionsMenu";
 
 const PROJECT_CARD_PREVIEW_PLACEHOLDER_SRC = "/examples/example-1.png";
@@ -49,6 +49,8 @@ type ProjectCardProps = {
   project: ProjectSummary;
   renameLabel: string;
   className?: string;
+  previewLoading?: boolean;
+  previewUrl?: string;
   /** Preload preview when the card is likely above the fold (LCP). */
   priority?: boolean;
   onDelete: (project: ProjectSummary) => void;
@@ -60,6 +62,8 @@ export const ProjectCard = ({
   className,
   project,
   priority = false,
+  previewLoading = false,
+  previewUrl,
   duplicatingProjectId,
   deleteSaving,
   onDuplicate,
@@ -74,26 +78,11 @@ export const ProjectCard = ({
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
   const isMenuActive = dropdownOpen || contextMenuOpen;
-
-  const starMapDateLabel = useMemo(() => {
-    if (!project.starMapDate) {
-      return null;
-    }
-
-    return formatStarMapDisplayDate(project.starMapDate);
-  }, [project.starMapDate]);
-
-  const starMapLocationLabel = useMemo(() => {
-    if (project.starMapLat === null || project.starMapLon === null) {
-      return null;
-    }
-
-    return formatCoordinatesInline(project.starMapLat, project.starMapLon);
-  }, [project.starMapLat, project.starMapLon]);
+  const starMapLine = useMemo(() => getProjectCardStarMapLine(project), [project]);
 
   const lastSavedDateLabel = useMemo(
-    () => new Date(project.updatedAt).toLocaleDateString("en-US"),
-    [project.updatedAt],
+    () => new Date(resolveProjectLastSavedAt(project)).toLocaleDateString("en-US"),
+    [project],
   );
 
   const previewAspectRatio = useMemo(() => {
@@ -126,6 +115,8 @@ export const ProjectCard = ({
 
   const projectHref = `/projects/${project.id}`;
   const isDuplicating = duplicatingProjectId === project.id;
+  const previewSrc = previewUrl ?? PROJECT_CARD_PREVIEW_PLACEHOLDER_SRC;
+  const usePriorityLoading = priority && !previewUrl;
 
   const actionsMenuProps = {
     deleteLabel,
@@ -197,33 +188,36 @@ export const ProjectCard = ({
           <ProjectCardContentLayout
             metadata={
               <>
-                {starMapDateLabel || starMapLocationLabel ? (
-                  <p className={PROJECT_CARD_STAR_MAP_LINE_CLASS}>
-                    {starMapDateLabel}
-                    {starMapLocationLabel ? (
-                      <span className="text-xs font-normal leading-4 opacity-80"> ({starMapLocationLabel})</span>
-                    ) : null}
-                  </p>
-                ) : (
-                  <span aria-hidden className="block min-h-5" />
-                )}
+                <p
+                  className={cn(
+                    PROJECT_CARD_STAR_MAP_LINE_CLASS,
+                    starMapLine.isFullyUnconfigured && "font-normal text-muted-foreground",
+                  )}
+                >
+                  {starMapLine.primaryLabel}
+                  {starMapLine.locationLabel ? (
+                    <span className="text-xs font-normal leading-4 opacity-80"> ({starMapLine.locationLabel})</span>
+                  ) : null}
+                </p>
                 <p className={PROJECT_CARD_LAST_SAVED_LINE_CLASS}>
                   {lastSavedLabel}: {lastSavedDateLabel}
                 </p>
               </>
             }
             preview={
-              <div className={PROJECT_CARD_PREVIEW_FRAME_CLASS} style={{ aspectRatio: previewAspectRatio }}>
+              <div
+                className={cn(PROJECT_CARD_PREVIEW_FRAME_CLASS, previewLoading && "animate-pulse")}
+                style={{ aspectRatio: previewAspectRatio }}
+              >
                 <Image
                   alt=""
                   className="object-cover"
                   fill
-                  // Shared static placeholder: every card uses the same src, and Next.js dev LCP
-                  // tracking keeps one entry per optimized URL — a later lazy card overwrites eager.
-                  loading="eager"
-                  priority={priority}
+                  loading={usePriorityLoading ? "eager" : "lazy"}
+                  priority={usePriorityLoading}
                   sizes="(max-width: 640px) 50vw, (max-width: 1280px) 33vw, 25vw"
-                  src={PROJECT_CARD_PREVIEW_PLACEHOLDER_SRC}
+                  src={previewSrc}
+                  unoptimized={Boolean(previewUrl)}
                 />
               </div>
             }

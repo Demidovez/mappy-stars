@@ -24,17 +24,15 @@ import { CanvasFrameNineSlicePicker } from "./CanvasFrameNineSlicePicker";
 import { CanvasFramePatternFields } from "./CanvasFramePatternFields";
 
 import type { CanvasFrameElement } from "@/entities/project";
-import type { ApiUser } from "@/shared/api/types";
 import type { FrameNineSliceSource } from "@/shared/lib/frame-nine-slice/source";
 import type { KeyboardEvent } from "react";
 
 type CanvasFrameFieldsProps = {
   element: CanvasFrameElement;
-  user: ApiUser | null;
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
 };
 
-export const CanvasFrameFields = ({ element, onConfigChange, user }: CanvasFrameFieldsProps) => {
+export const CanvasFrameFields = ({ element, onConfigChange }: CanvasFrameFieldsProps) => {
   const colorPickerSessionProps = useInspectorColorPickerSession();
   const frameType = coerceCanvasFrameType(element.config.type);
   const pattern = coerceCanvasFramePattern(element.config.pattern);
@@ -163,7 +161,6 @@ export const CanvasFrameFields = ({ element, onConfigChange, user }: CanvasFrame
           nineSlice={nineSlice}
           onBlur={handleBlur}
           onNineSliceChange={handleNineSliceChange}
-          user={user}
         />
       ) : (
         <CanvasFramePatternFields
@@ -184,21 +181,23 @@ export const CanvasFrameFields = ({ element, onConfigChange, user }: CanvasFrame
         />
       </Field>
 
-      <Field label={isNineSlice ? "Frame thickness (cm)" : "Stroke width (cm)"}>
-        <CmBackedPosterPxInput
-          onKeyDown={handleStrokeWidthKeyDown}
-          onPxChange={handleStrokeWidthPxChange}
-          px={element.config.strokeWidth}
-        />
-      </Field>
+      <div className="grid grid-cols-2 gap-4">
+        <Field label={isNineSlice ? "Thickness (cm)" : "Stroke width (cm)"}>
+          <CmBackedPosterPxInput
+            onKeyDown={handleStrokeWidthKeyDown}
+            onPxChange={handleStrokeWidthPxChange}
+            px={element.config.strokeWidth}
+          />
+        </Field>
 
-      <Field label="Inset from edge (cm)">
-        <CmBackedPosterPxInput
-          onKeyDown={handleInsetKeyDown}
-          onPxChange={handleInsetPxChange}
-          px={element.config.inset}
-        />
-      </Field>
+        <Field label="Inset (cm)">
+          <CmBackedPosterPxInput
+            onKeyDown={handleInsetKeyDown}
+            onPxChange={handleInsetPxChange}
+            px={element.config.inset}
+          />
+        </Field>
+      </div>
 
       {!isNineSlice ? (
         <SliderField

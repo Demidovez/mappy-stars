@@ -21,12 +21,12 @@ export const CanvasFramePreview = ({
   isAuthenticated: boolean;
   posterHeight: number;
   posterWidth: number;
-  onStrokePointerDown?: (event: ReactPointerEvent<SVGRectElement>) => void;
+  onStrokePointerDown?: (event: ReactPointerEvent<SVGElement>) => void;
 }) => {
   const frameType = coerceCanvasFrameType(element.config.type);
 
   const handleStrokePointerDown = useCallback(
-    (event: ReactPointerEvent<SVGRectElement>) => {
+    (event: ReactPointerEvent<SVGElement>) => {
       onStrokePointerDown?.(event);
     },
     [onStrokePointerDown],
@@ -63,6 +63,41 @@ export const CanvasFramePreview = ({
       style={{ pointerEvents: "none" }}
       viewBox={`0 0 ${posterWidth} ${posterHeight}`}
     >
+      {(spec.dots ?? []).map((dot) => (
+        <circle
+          cx={dot.cx}
+          cy={dot.cy}
+          fill={color}
+          key={`${dot.cx}-${dot.cy}-${dot.r}`}
+          onPointerDown={handleStrokePointerDown}
+          r={dot.r}
+          stroke="none"
+          style={{ cursor: "default", opacity: opacityValue, pointerEvents: "fill" }}
+        />
+      ))}
+      {(spec.fills ?? []).map((fill) => (
+        <path
+          d={fill.d}
+          fill={color}
+          key={fill.d}
+          onPointerDown={handleStrokePointerDown}
+          stroke="none"
+          style={{ cursor: "default", opacity: opacityValue, pointerEvents: "fill" }}
+        />
+      ))}
+      {(spec.paths ?? []).map((path) => (
+        <path
+          d={path.d}
+          fill="none"
+          key={path.d}
+          onPointerDown={handleStrokePointerDown}
+          stroke={color}
+          strokeDasharray={path.strokeDasharray}
+          strokeLinecap={path.strokeLinecap}
+          strokeWidth={path.strokeWidth}
+          style={{ cursor: "default", opacity: opacityValue, pointerEvents: "stroke" }}
+        />
+      ))}
       {spec.rects.map((rect) => (
         <rect
           fill="none"

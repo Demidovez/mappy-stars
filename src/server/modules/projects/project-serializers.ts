@@ -39,6 +39,8 @@ export function toProjectSummary(project: ProjectRow): ProjectSummary {
     elementCount: elements.length,
     createdAt: project.createdAt.toISOString(),
     updatedAt: project.updatedAt.toISOString(),
+    lastSavedAt: project.lastSavedAt?.toISOString() ?? null,
+    thumbContentSignature: project.thumbContentSignature,
     ...readStarMapSummaryFromElements(elements),
   };
 }

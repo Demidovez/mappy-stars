@@ -1,5 +1,6 @@
 import { type EditorElement, type EditorProject, type ProjectSummary } from "@/shared/api";
 import { normalizeStarMapConfig } from "@/shared/api/utils";
+import { resolveProjectLastSavedAt } from "@/shared/lib/project-last-saved-at";
 
 export type ProjectsListSortOption = "created-desc" | "name-asc" | "name-desc" | "updated-asc" | "updated-desc";
 
@@ -37,6 +38,8 @@ export function projectSummaryFromEditorState(editor: EditorProject): ProjectSum
     elementCount: editor.config.elements.length,
     createdAt: editor.createdAt ?? timestamp,
     updatedAt: editor.updatedAt ?? timestamp,
+    lastSavedAt: null,
+    thumbContentSignature: null,
     ...readStarMapSummaryFromElements(editor.config.elements),
   };
 }
@@ -53,6 +56,8 @@ export function projectSummaryFromEditorDuplicate(duplicated: EditorProject, sou
     elementCount: duplicated.config.elements.length,
     createdAt: duplicated.createdAt ?? timestamp,
     updatedAt: duplicated.updatedAt ?? timestamp,
+    lastSavedAt: null,
+    thumbContentSignature: null,
     starMapDate: source.starMapDate,
     starMapLat: source.starMapLat,
     starMapLon: source.starMapLon,
@@ -75,8 +80,8 @@ function compareByName(left: ProjectSummary, right: ProjectSummary): number {
   return left.name.localeCompare(right.name, undefined, { sensitivity: "base" });
 }
 
-function compareByUpdatedAt(left: ProjectSummary, right: ProjectSummary): number {
-  return new Date(left.updatedAt).getTime() - new Date(right.updatedAt).getTime();
+function compareByLastSavedAt(left: ProjectSummary, right: ProjectSummary): number {
+  return new Date(resolveProjectLastSavedAt(left)).getTime() - new Date(resolveProjectLastSavedAt(right)).getTime();
 }
 
 function compareByCreatedAt(left: ProjectSummary, right: ProjectSummary): number {
@@ -88,7 +93,7 @@ export function sortProjects(projects: ProjectSummary[], sort: ProjectsListSortO
 
   switch (sort) {
     case "updated-asc":
-      sorted.sort(compareByUpdatedAt);
+      sorted.sort(compareByLastSavedAt);
       break;
     case "name-asc":
       sorted.sort(compareByName);
@@ -101,7 +106,7 @@ export function sortProjects(projects: ProjectSummary[], sort: ProjectsListSortO
       break;
     case "updated-desc":
     default:
-      sorted.sort((left, right) => compareByUpdatedAt(right, left));
+      sorted.sort((left, right) => compareByLastSavedAt(right, left));
       break;
   }
 

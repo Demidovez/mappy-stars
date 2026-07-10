@@ -243,10 +243,14 @@ export interface ProjectSummary {
   elementCount: number;
   height: number;
   id: string;
+  /** Last editor autosave timestamp; falls back to {@link updatedAt} when null. */
+  lastSavedAt: null | string;
   name: string;
   starMapDate: null | string;
   starMapLat: null | number;
   starMapLon: null | number;
+  /** SHA-256 of render-relevant config; used to bust project-card preview cache. */
+  thumbContentSignature: null | string;
   updatedAt: string;
   width: number;
 }

@@ -6,6 +6,7 @@ import { useProjectsListCreate } from "./hooks/useProjectsListCreate";
 import { useProjectsListData } from "./hooks/useProjectsListData";
 import { useProjectsListDialogs } from "./hooks/useProjectsListDialogs";
 import { useProjectsListFilters } from "./hooks/useProjectsListFilters";
+import { useProjectsListPreviews } from "./hooks/useProjectsListPreviews";
 import { ProjectsListBody } from "./ProjectsListBody";
 import { ProjectsListDialogs } from "./ProjectsListDialogs";
 import { ProjectsListHeader } from "./ProjectsListHeader";
@@ -52,6 +53,8 @@ export const ProjectsListContent = () => {
     sortOptions,
     visibleProjects,
   } = useProjectsListFilters(projects);
+
+  const { previewById, previewLoadingIds } = useProjectsListPreviews({ projects: visibleProjects });
 
   const {
     deleteSaving,
@@ -107,6 +110,8 @@ export const ProjectsListContent = () => {
           onRetryLoad={handleRetryLoad}
           onSearchQueryChange={handleSearchQueryChange}
           onSortOptionChange={handleSortOptionChange}
+          previewById={previewById}
+          previewLoadingIds={previewLoadingIds}
           searchQuery={searchQuery}
           showSearchNoResults={showSearchNoResults}
           showToolbar={showProjectsToolbar}

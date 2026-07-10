@@ -266,8 +266,13 @@ export const InspectorSingleSelectionBlock = ({
 
   const canvasFrameSection =
     primaryElement.type === "canvas-frame" ? (
-      <InspectorSectionCard title="Layer settings">
-        <CanvasFrameFields element={primaryElement} onConfigChange={onConfigChange} user={user} />
+      <InspectorSectionCard
+        highlightRequestId={highlightRequestId}
+        onSectionRefChange={onSectionRefChange}
+        sectionId="layer-settings"
+        title="Layer settings"
+      >
+        <CanvasFrameFields element={primaryElement} onConfigChange={onConfigChange} />
       </InspectorSectionCard>
     ) : null;
 

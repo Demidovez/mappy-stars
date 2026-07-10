@@ -24,6 +24,7 @@ import {
 import { PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
 
 import { useExportCreditInspectorNavigation } from "./ExportCreditInspectorNavigationContext";
+import { CANVAS_FRAME_TYPE_LABEL_KEYS } from "./utils/canvas-frame-type-options";
 
 import type { ExportCreditInspectorFeature } from "./inspector-section-targets";
 
@@ -191,7 +192,9 @@ export const ExportCreditsBreakdownDialog = ({
 
           {breakdown.canvasFrameNineSliceAddon > 0 ? (
             <div className={BREAKDOWN_ROW_CLASS}>
-              <span>Ornate canvas frame</span>
+              <BreakdownFeatureLink feature="canvas-frame-nine-slice" navigation={navigation} onClose={handleClose}>
+                {CANVAS_FRAME_TYPE_LABEL_KEYS["nine-slice"]}
+              </BreakdownFeatureLink>
               <span className="tabular-nums">
                 {applyTemplate("+{{count}}", {
                   count: breakdown.canvasFrameNineSliceAddon.toLocaleString(),

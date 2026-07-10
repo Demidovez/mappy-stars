@@ -43,7 +43,9 @@ interface PosterBackground {
 ```
 
 `ProjectSummary` (project list) stays **flat**: `width`, `height`, `backgroundColor`, star-map
-fields, etc. are derived from `config` on the server.
+fields, `thumbContentSignature`, `lastSavedAt`, etc. are derived from `config` on the server. See
+`docs/08-project-thumbnails.md` for thumbnail storage and generation. `lastSavedAt` is set on
+editor autosave only; the projects list falls back to `updatedAt` when it is null.
 
 > `config.background` is the **poster canvas** background. `element.config.backgroundColor` on
 > a `star-map` is the star-map layer background — a separate field.

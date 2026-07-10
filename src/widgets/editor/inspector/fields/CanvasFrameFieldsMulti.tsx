@@ -24,17 +24,15 @@ import { CanvasFrameNineSlicePicker } from "./CanvasFrameNineSlicePicker";
 import { CanvasFramePatternFields } from "./CanvasFramePatternFields";
 
 import type { CanvasFrameElement } from "@/entities/project";
-import type { ApiUser } from "@/shared/api/types";
 import type { FrameNineSliceSource } from "@/shared/lib/frame-nine-slice/source";
 import type { KeyboardEvent } from "react";
 
 type CanvasFrameFieldsMultiProps = {
   elements: CanvasFrameElement[];
-  user: ApiUser | null;
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
 };
 
-export const CanvasFrameFieldsMulti = ({ elements, onConfigChange, user }: CanvasFrameFieldsMultiProps) => {
+export const CanvasFrameFieldsMulti = ({ elements, onConfigChange }: CanvasFrameFieldsMultiProps) => {
   const colorPickerSessionProps = useInspectorColorPickerSession();
 
   const patchAll = useCallback(
@@ -168,7 +166,7 @@ export const CanvasFrameFieldsMulti = ({ elements, onConfigChange, user }: Canva
       </Field>
 
       {isNineSlice && frameTypeU !== null ? (
-        <CanvasFrameNineSlicePicker nineSlice={nineSlice} onNineSliceChange={handleNineSliceChange} user={user} />
+        <CanvasFrameNineSlicePicker nineSlice={nineSlice} onNineSliceChange={handleNineSliceChange} />
       ) : frameTypeU !== null ? (
         <CanvasFramePatternFields frameType={frameType} onPatternChange={handlePatternChange} pattern={pattern} />
       ) : null}
@@ -177,23 +175,25 @@ export const CanvasFrameFieldsMulti = ({ elements, onConfigChange, user }: Canva
         <ColorInput {...colorPickerSessionProps} onChange={handleColorChange} value={mergedColorValue} />
       </Field>
 
-      <Field label={isNineSlice ? "Frame thickness (cm)" : "Stroke width (cm)"}>
-        <CmBackedPosterPxInput
-          mixedPlaceholder={strokeU === null ? "Various" : undefined}
-          onKeyDown={handleStrokeWidthKeyDown}
-          onPxChange={handleStrokeWidthPxChange}
-          px={strokeU}
-        />
-      </Field>
+      <div className="grid grid-cols-2 gap-4">
+        <Field label={isNineSlice ? "Thickness (cm)" : "Stroke width (cm)"}>
+          <CmBackedPosterPxInput
+            mixedPlaceholder={strokeU === null ? "Various" : undefined}
+            onKeyDown={handleStrokeWidthKeyDown}
+            onPxChange={handleStrokeWidthPxChange}
+            px={strokeU}
+          />
+        </Field>
 
-      <Field label="Inset from edge (cm)">
-        <CmBackedPosterPxInput
-          mixedPlaceholder={insetU === null ? "Various" : undefined}
-          onKeyDown={handleInsetKeyDown}
-          onPxChange={handleInsetPxChange}
-          px={insetU}
-        />
-      </Field>
+        <Field label="Inset (cm)">
+          <CmBackedPosterPxInput
+            mixedPlaceholder={insetU === null ? "Various" : undefined}
+            onKeyDown={handleInsetKeyDown}
+            onPxChange={handleInsetPxChange}
+            px={insetU}
+          />
+        </Field>
+      </div>
 
       {!isNineSlice ? (
         radiusU === null ? (

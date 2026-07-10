@@ -20,8 +20,11 @@ export interface ProjectRow {
   guestTokenExpiresAt: Date | null;
   guestTokenHash: null | string;
   id: string;
+  lastSavedAt: Date | null;
   name: string;
   ownerId: null | string;
+  thumbContentSignature: null | string;
+  thumbStorageFileId: null | string;
   updatedAt: Date;
 }
 

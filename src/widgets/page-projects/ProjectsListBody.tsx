@@ -17,6 +17,8 @@ type ProjectsListBodyProps = {
   isEmpty: boolean;
   isLoading: boolean;
   loadError: null | string;
+  previewById: Record<string, string>;
+  previewLoadingIds: Record<string, boolean>;
   searchQuery: string;
   showSearchNoResults: boolean;
   showToolbar: boolean;
@@ -100,6 +102,8 @@ export const ProjectsListBody = (props: ProjectsListBodyProps) => {
               onDelete={props.onCardDelete}
               onDuplicate={props.onCardDuplicate}
               onRename={props.onCardRename}
+              previewLoading={Boolean(props.previewLoadingIds[project.id])}
+              previewUrl={props.previewById[project.id]}
               priority={index < ABOVE_FOLD_PROJECT_CARD_COUNT}
               project={project}
               renameLabel="Rename"

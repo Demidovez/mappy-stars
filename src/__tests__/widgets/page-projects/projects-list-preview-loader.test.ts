@@ -1,0 +1,139 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+  clearProjectListPreviewCache,
+  setProjectListPreviewUrl,
+} from "@/widgets/page-projects/projects-list-preview-cache";
+import { loadProjectListPreviews } from "@/widgets/page-projects/projects-list-preview-loader";
+
+import type { ProjectSummary } from "@/shared/api";
+
+const { fetchProjectThumbBlob } = vi.hoisted(() => ({
+  fetchProjectThumbBlob: vi.fn<(projectId: string) => Promise<Blob>>(),
+}));
+
+vi.mock("@/shared/api", () => ({
+  fetchProjectThumbBlob,
+}));
+
+function makeProject(id: string, thumbContentSignature: null | string = null): ProjectSummary {
+  return {
+    backgroundColor: "#000000",
+    createdAt: "2026-01-01T00:00:00.000Z",
+    elementCount: 1,
+    height: 100,
+    id,
+    name: id,
+    starMapDate: null,
+    starMapLat: null,
+    starMapLon: null,
+    thumbContentSignature,
+    lastSavedAt: null,
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    width: 100,
+  };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  clearProjectListPreviewCache();
+  fetchProjectThumbBlob.mockResolvedValue(new Blob(["preview"], { type: "image/webp" }));
+});
+
+afterEach(() => {
+  clearProjectListPreviewCache();
+});
+
+describe("loadProjectListPreviews", () => {
+  it("fetches missing previews concurrently", async () => {
+    let inFlight = 0;
+    let maxInFlight = 0;
+
+    fetchProjectThumbBlob.mockImplementation(async () => {
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((resolve) => {
+        setTimeout(resolve, 5);
+      });
+      inFlight -= 1;
+
+      return new Blob(["preview"], { type: "image/webp" });
+    });
+
+    const onItemLoaded = vi.fn();
+
+    await loadProjectListPreviews({
+      existing: {},
+      projects: [makeProject("a"), makeProject("b"), makeProject("c")],
+      isCancelled: () => false,
+      onItemLoaded,
+      onItemLoading: vi.fn(),
+    });
+
+    expect(fetchProjectThumbBlob).toHaveBeenCalledTimes(3);
+    expect(maxInFlight).toBeGreaterThan(1);
+    expect(onItemLoaded).toHaveBeenCalledTimes(3);
+  });
+
+  it("clears loading state once per project when previews finish loading", async () => {
+    const onItemLoading = vi.fn();
+
+    await loadProjectListPreviews({
+      existing: {},
+      projects: [makeProject("a"), makeProject("b")],
+      isCancelled: () => false,
+      onItemLoading,
+      onItemLoaded: vi.fn(),
+    });
+
+    expect(onItemLoading.mock.calls.filter(([, loading]) => loading === false)).toEqual([
+      ["a", false],
+      ["b", false],
+    ]);
+  });
+
+  it("clears loading state when cancelled before workers process items", async () => {
+    let loadingMarkedCount = 0;
+
+    const loadingState: Record<string, boolean> = {};
+
+    const result = await loadProjectListPreviews({
+      existing: {},
+      projects: [makeProject("a"), makeProject("b")],
+      isCancelled: () => loadingMarkedCount >= 2,
+      onItemLoading: (projectId, loading) => {
+        if (loading) {
+          loadingMarkedCount += 1;
+          loadingState[projectId] = true;
+        } else {
+          delete loadingState[projectId];
+        }
+      },
+      onItemLoaded: vi.fn(),
+    });
+
+    expect(fetchProjectThumbBlob).not.toHaveBeenCalled();
+    expect(loadingState).toEqual({});
+    expect(result).toEqual({});
+  });
+
+  it("reuses cached preview urls keyed by thumbContentSignature", async () => {
+    setProjectListPreviewUrl("cached", "sig-1", new Blob(["cached"], { type: "image/webp" }));
+
+    const onItemLoaded = vi.fn();
+
+    const result = await loadProjectListPreviews({
+      existing: {},
+      projects: [makeProject("cached", "sig-1"), makeProject("fresh")],
+      isCancelled: () => false,
+      onItemLoaded,
+      onItemLoading: vi.fn(),
+    });
+
+    expect(fetchProjectThumbBlob).toHaveBeenCalledTimes(1);
+    expect(fetchProjectThumbBlob).toHaveBeenCalledWith("fresh");
+    expect(onItemLoaded).toHaveBeenCalledWith("cached", expect.any(String));
+    expect(result.cached).toBeTruthy();
+    expect(result.fresh).toBeTruthy();
+  });
+});

@@ -5,7 +5,7 @@ export const CANVAS_FRAME_TYPE_LABEL_KEYS: Record<CanvasFrameType, string> = {
   dashed: "Dashed line",
   dotted: "Dotted line",
   double: "Double line",
-  "nine-slice": "Ornate frame",
+  "nine-slice": "Custom frame",
 };
 
 export const CANVAS_FRAME_TYPE_OPTIONS = CANVAS_FRAME_TYPES.map((value) => ({

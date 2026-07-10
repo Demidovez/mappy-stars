@@ -1,4 +1,4 @@
-import * as projectsService from "@/server/modules/projects/projects-service";
+import { getStarMapSvgWithOverrides } from "@/server/modules/projects/star-map-service";
 
 import { escapeAttribute, starMapRingDashAttributes } from "../svg-helpers";
 
@@ -73,7 +73,7 @@ function renderStarMapRingOverlays(element: RenderableElement): string {
 }
 
 export async function renderStarMap(element: RenderableElement, project: ProjectRow): Promise<string> {
-  const svg = await projectsService.getStarMapSvgWithOverrides(project.id, "", element.config);
+  const svg = await getStarMapSvgWithOverrides(project.id, "", element.config);
   const base64 = Buffer.from(svg).toString("base64");
   const svgDataUrl = `data:image/svg+xml;base64,${base64}`;
 

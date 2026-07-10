@@ -52,6 +52,8 @@ export async function loadGalleryThumbPreviews(input: LoadGalleryThumbPreviewsIn
     input.onItemLoading(item.id, true);
   }
 
+  const pendingLoadingIds = new Set(toLoad.map((item) => item.id));
+
   try {
     let nextIndex = 0;
 
@@ -83,7 +85,9 @@ export async function loadGalleryThumbPreviews(input: LoadGalleryThumbPreviewsIn
         } catch {
           // No preview available — card keeps its placeholder icon.
         } finally {
-          input.onItemLoading(item.id, false);
+          if (pendingLoadingIds.delete(item.id)) {
+            input.onItemLoading(item.id, false);
+          }
         }
       }
     };
@@ -92,8 +96,8 @@ export async function loadGalleryThumbPreviews(input: LoadGalleryThumbPreviewsIn
 
     await Promise.all(Array.from({ length: workerCount }, () => worker()));
   } finally {
-    for (const item of toLoad) {
-      input.onItemLoading(item.id, false);
+    for (const imageId of pendingLoadingIds) {
+      input.onItemLoading(imageId, false);
     }
   }
 

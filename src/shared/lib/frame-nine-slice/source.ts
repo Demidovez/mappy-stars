@@ -1,3 +1,4 @@
+import { type FrameNineSliceTileMode } from "./build-nine-slice-markup";
 import { DEFAULT_FRAME_BUILTIN_SHAPE_ID, findFrameBuiltinShape, isFrameBuiltinShapeId } from "./catalog";
 import { coerceFrameSliceInsets, defaultUserFrameSliceInsets, type FrameSliceInsets } from "./slice-insets";
 
@@ -75,4 +76,12 @@ export function resolveFrameNineSliceSourceSize(source: FrameNineSliceSource): {
   const side = Math.max(slice.top, slice.right, slice.bottom, slice.left);
 
   return { height: side * 4, width: side * 4 };
+}
+
+export function resolveFrameNineSliceTileMode(source: FrameNineSliceSource): FrameNineSliceTileMode {
+  if (source.kind === "builtin") {
+    return findFrameBuiltinShape(source.builtinId)?.tileMode ?? "stretch";
+  }
+
+  return "stretch";
 }

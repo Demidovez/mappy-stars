@@ -23,6 +23,8 @@ function makeProject(overrides: Partial<ProjectSummary> & Pick<ProjectSummary, "
     starMapDate: null,
     starMapLat: null,
     starMapLon: null,
+    thumbContentSignature: null,
+    lastSavedAt: null,
     updatedAt: defaultIsoDate,
     ...overrides,
   };

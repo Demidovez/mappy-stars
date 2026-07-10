@@ -1,12 +1,34 @@
 import {
+  buildCornerAlignedDashedStrokePaths,
+  type CanvasFrameFilledPath,
+  type CanvasFrameStrokePath,
+} from "./canvas-frame-dashed-stroke";
+import { buildCornerAlignedDottedDots, type CanvasFrameDot } from "./canvas-frame-dotted-stroke";
+import {
+  canvasFrameDottedGapPercent,
   type CanvasFramePattern,
+  type CanvasFramePatternField,
   coerceCanvasFramePattern,
   DEFAULT_CANVAS_FRAME_PATTERN,
 } from "./canvas-frame-pattern";
 
+import type { CanvasFrameRectGeometry } from "./canvas-frame-geometry";
+
+export type { CanvasFrameFilledPath, CanvasFrameStrokePath } from "./canvas-frame-dashed-stroke";
+export type { CanvasFrameDot } from "./canvas-frame-dotted-stroke";
+export type { CanvasFrameRectGeometry } from "./canvas-frame-geometry";
+
 export const CANVAS_FRAME_TYPES = ["solid", "dashed", "dotted", "double", "nine-slice"] as const;
 
 export type CanvasFrameType = (typeof CANVAS_FRAME_TYPES)[number];
+
+export const CANVAS_FRAME_PATTERN_FIELDS_BY_TYPE: Record<CanvasFrameType, CanvasFramePatternField[]> = {
+  solid: [],
+  dashed: ["dashLength", "gap"],
+  dotted: ["gap"],
+  double: ["lineWeight", "lineGap"],
+  "nine-slice": [],
+};
 
 export type CanvasFrameStrokeRect = {
   height: number;
@@ -23,15 +45,9 @@ export type CanvasFrameStrokeRect = {
 export type CanvasFrameLineRenderSpec = {
   kind: "stroke-rects";
   rects: CanvasFrameStrokeRect[];
-};
-
-export type CanvasFrameRectGeometry = {
-  height: number;
-  rx: number;
-  ry: number;
-  width: number;
-  x: number;
-  y: number;
+  dots?: CanvasFrameDot[];
+  fills?: CanvasFrameFilledPath[];
+  paths?: CanvasFrameStrokePath[];
 };
 
 export function isCanvasFrameType(value: unknown): value is CanvasFrameType {
@@ -170,17 +186,27 @@ export function buildCanvasFrameLineSpec(
   if (frameType === "double") {
     const lineStroke = Math.max(1, strokeWidth * (pattern.lineWeight / 100));
     const gap = Math.max(1, strokeWidth * (pattern.lineGap / 100));
+    const centerlineOffset = lineStroke + gap;
     const outer = computeCanvasFrameRectGeometry(posterW, posterH, inset, lineStroke, borderRadius);
-    const innerInset = inset + lineStroke + gap;
-    const inner = computeCanvasFrameRectGeometry(posterW, posterH, innerInset, lineStroke, borderRadius);
+    const innerInset = inset + centerlineOffset;
+    const inner = computeCanvasFrameRectGeometry(posterW, posterH, innerInset, lineStroke, 0);
+    const innerRx = Math.max(0, outer.rx - centerlineOffset);
 
     return {
       kind: "stroke-rects",
       rects: [
         { ...outer, strokeWidth: lineStroke },
-        { ...inner, strokeWidth: lineStroke },
+        { ...inner, rx: innerRx, ry: innerRx, strokeWidth: lineStroke },
       ],
     };
+  }
+
+  if (frameType === "dashed") {
+    return buildDashedCanvasFrameLineSpec(geometry, strokeWidth, pattern);
+  }
+
+  if (frameType === "dotted") {
+    return buildDottedCanvasFrameLineSpec(geometry, strokeWidth, pattern);
   }
 
   return {
@@ -189,8 +215,82 @@ export function buildCanvasFrameLineSpec(
   };
 }
 
+function buildDashedCanvasFrameLineSpec(
+  geometry: CanvasFrameRectGeometry,
+  strokeWidth: number,
+  pattern: CanvasFramePattern,
+): CanvasFrameLineRenderSpec {
+  const avgDim = (geometry.width + geometry.height) / 2;
+  const dash = Math.max(3, avgDim * (pattern.dashLength / 100));
+  const gap = Math.max(2, dash * (pattern.gap / 100));
+  const dashedStroke = buildCornerAlignedDashedStrokePaths(geometry, strokeWidth, dash, gap);
+
+  return {
+    kind: "stroke-rects",
+    rects: [],
+    fills: dashedStroke.fills,
+    paths: dashedStroke.strokes,
+  };
+}
+
+function buildDottedCanvasFrameLineSpec(
+  geometry: CanvasFrameRectGeometry,
+  strokeWidth: number,
+  pattern: CanvasFramePattern,
+): CanvasFrameLineRenderSpec {
+  return {
+    kind: "stroke-rects",
+    rects: [],
+    dots: buildCornerAlignedDottedDots(geometry, strokeWidth, canvasFrameDottedGapPercent(pattern)),
+  };
+}
+
 export function canvasFrameLineSpecToSvg(spec: CanvasFrameLineRenderSpec, color: string, opacity: number): string {
-  return spec.rects
+  const dotMarkup = (spec.dots ?? [])
+    .map((dot) => {
+      return `
+        <circle
+          cx="${dot.cx}"
+          cy="${dot.cy}"
+          r="${dot.r}"
+          fill="${color}"
+          stroke="none"
+          opacity="${opacity}"
+        />
+      `.trim();
+    })
+    .join("\n");
+
+  const fillMarkup = (spec.fills ?? [])
+    .map((fill) => {
+      return `
+        <path
+          d="${fill.d}"
+          fill="${color}"
+          stroke="none"
+          opacity="${opacity}"
+        />
+      `.trim();
+    })
+    .join("\n");
+
+  const pathMarkup = (spec.paths ?? [])
+    .map((path) => {
+      return `
+        <path
+          d="${path.d}"
+          fill="none"
+          stroke="${color}"
+          stroke-width="${path.strokeWidth}"
+          stroke-dasharray="${path.strokeDasharray}"
+          stroke-linecap="${path.strokeLinecap}"
+          opacity="${opacity}"
+        />
+      `.trim();
+    })
+    .join("\n");
+
+  const rectMarkup = spec.rects
     .map((rect) => {
       const dash = rect.strokeDasharray ? ` stroke-dasharray="${rect.strokeDasharray}"` : "";
       const linecap = rect.strokeLinecap ? ` stroke-linecap="${rect.strokeLinecap}"` : "";
@@ -211,13 +311,20 @@ export function canvasFrameLineSpecToSvg(spec: CanvasFrameLineRenderSpec, color:
       `.trim();
     })
     .join("\n");
+
+  return [dotMarkup, fillMarkup, pathMarkup, rectMarkup].filter(Boolean).join("\n");
 }
 
 export type { CanvasFramePattern } from "./canvas-frame-pattern";
 export {
-  CANVAS_FRAME_PATTERN_FIELDS_BY_TYPE,
   CANVAS_FRAME_PATTERN_FIELD_LIMITS,
+  canvasFrameDottedGapPercent,
+  canvasFrameDottedGapSliderValue,
   coerceCanvasFramePattern,
   DEFAULT_CANVAS_FRAME_PATTERN,
+  DOTTED_GAP_SLIDER,
+  dottedGapPercentFromSlider,
+  migrateLegacyDottedGapPercent,
+  normalizeDottedCanvasFramePattern,
 } from "./canvas-frame-pattern";
 export type { CanvasFramePatternField } from "./canvas-frame-pattern";

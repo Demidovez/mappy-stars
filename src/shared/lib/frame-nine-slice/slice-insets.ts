@@ -13,6 +13,14 @@ export function defaultUserFrameSliceInsets(sourceSize: number): FrameSliceInset
   return { top: slice, right: slice, bottom: slice, left: slice };
 }
 
+/** Per-dimension default insets so a rectangular upload keeps sensible corner proportions on each axis. */
+export function defaultUserFrameSliceInsetsForSize(width: number, height: number): FrameSliceInsets {
+  const horizontal = Math.max(1, Math.round(width * DEFAULT_USER_FRAME_SLICE_RATIO));
+  const vertical = Math.max(1, Math.round(height * DEFAULT_USER_FRAME_SLICE_RATIO));
+
+  return { top: vertical, right: horizontal, bottom: vertical, left: horizontal };
+}
+
 export function coerceFrameSliceInsets(raw: unknown, fallback: FrameSliceInsets): FrameSliceInsets {
   if (!raw || typeof raw !== "object") {
     return fallback;

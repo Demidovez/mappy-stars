@@ -42,7 +42,7 @@ describe("export-credit-pricing", () => {
     );
   });
 
-  it("adds ornate canvas frame addon when project uses nine-slice", () => {
+  it("adds custom canvas frame addon when project uses nine-slice", () => {
     const elements = [{ type: "canvas-frame", config: { type: "nine-slice" } }];
 
     expect(projectUsesCanvasFrameNineSlice(elements)).toBe(true);

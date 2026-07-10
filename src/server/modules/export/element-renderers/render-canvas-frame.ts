@@ -11,6 +11,7 @@ import {
   coerceFrameNineSliceSource,
   resolveFrameNineSliceSlice,
   resolveFrameNineSliceSourceSize,
+  resolveFrameNineSliceTileMode,
 } from "@/shared/lib/frame-nine-slice/source";
 import { tintShapeSvg } from "@/shared/lib/shape-assets/tint-shape-svg";
 
@@ -80,6 +81,7 @@ export async function renderCanvasFrame(element: RenderableElement, project: Pro
       frameThickness: strokeWidth,
       slice: resolveFrameNineSliceSlice(nineSlice),
       sourceSize: resolveFrameNineSliceSourceSize(nineSlice),
+      tileMode: resolveFrameNineSliceTileMode(nineSlice),
     });
 
     return markup.replace(/<svg\b/, `<svg opacity="${opacity}"`);

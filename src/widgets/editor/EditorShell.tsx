@@ -31,7 +31,11 @@ import { useProjectSave } from "./hooks/useProjectSave";
 import { useStarMapRasterRefresh } from "./hooks/useStarMapRasterRefresh";
 import { ExportCreditInspectorNavigationProvider } from "./inspector/ExportCreditInspectorNavigationContext";
 import { ExportReuseProvider } from "./inspector/ExportReuseContext";
-import { findCustomShapeDividerElementId } from "./inspector/inspector-section-targets";
+import {
+  type ExportCreditInspectorFeature,
+  findCanvasFrameNineSliceElementId,
+  findCustomShapeDividerElementId,
+} from "./inspector/inspector-section-targets";
 import { InspectorDropdownSessionProvider } from "./inspector/ui/InspectorDropdownSessionProvider";
 import { type EditorLayoutSharedProps } from "./layout/editor-layout-types";
 import { EditorDesktopLayout } from "./layout/EditorDesktopLayout";
@@ -218,7 +222,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
   const hasUndoRedo = canUndo || canRedo;
 
   const navigateToExportCreditFeature = useCallback(
-    (feature: "divider-custom-shape" | "poster-size") => {
+    (feature: ExportCreditInspectorFeature) => {
       setMapRingFrameEditor(null);
 
       if (feature === "poster-size") {
@@ -228,15 +232,18 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
         return;
       }
 
-      const dividerElementId = findCustomShapeDividerElementId(state.project.config.elements);
+      const elementId =
+        feature === "canvas-frame-nine-slice"
+          ? findCanvasFrameNineSliceElementId(state.project.config.elements)
+          : findCustomShapeDividerElementId(state.project.config.elements);
 
-      if (dividerElementId === null) {
+      if (elementId === null) {
         return;
       }
 
-      selection.handleLayerSelect(dividerElementId, false);
+      selection.handleLayerSelect(elementId, false);
       selection.requestRevealInspectorSection({
-        elementId: dividerElementId,
+        elementId,
         sectionId: "layer-settings",
       });
     },

@@ -7,6 +7,7 @@ import {
   DEFAULT_CANVAS_FRAME_PATTERN,
   isCanvasFrameNineSliceType,
   normalizeCanvasFrameBorderRadiusPercent,
+  normalizeDottedCanvasFramePattern,
 } from "@/shared/lib/canvas-frame-type";
 import { coerceDividerCustomShape } from "@/shared/lib/divider-shapes/custom-shape";
 import { coerceDividerPattern, coerceDividerType } from "@/shared/lib/divider-type";
@@ -179,6 +180,8 @@ function normalizeCanvasFrameConfigFields(
       );
 
   const defaultColor = dividerStrokeColorForCanvas(posterBgHex);
+  const coercedPattern = coerceCanvasFramePattern(config.pattern ?? DEFAULT_CANVAS_FRAME_PATTERN);
+  const pattern = frameType === "dotted" ? normalizeDottedCanvasFramePattern(coercedPattern) : coercedPattern;
 
   const base = {
     color: normalizeColor(config.color, defaultColor),
@@ -188,7 +191,7 @@ function normalizeCanvasFrameConfigFields(
     ...(isCanvasFrameNineSliceType(frameType) ? {} : { borderRadiusUnit: "percent" as const }),
     type: frameType,
     opacity: clamp(numOr(config.opacity, 100), 0, 100),
-    pattern: coerceCanvasFramePattern(config.pattern ?? DEFAULT_CANVAS_FRAME_PATTERN),
+    pattern,
   };
 
   if (!isCanvasFrameNineSliceType(frameType)) {

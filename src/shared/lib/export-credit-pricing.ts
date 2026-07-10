@@ -11,7 +11,7 @@ export const EXPORT_BASE_CREDIT_COST = 200;
 
 export const DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON = 20;
 
-export const CANVAS_FRAME_NINE_SLICE_EXPORT_ADDON = 20;
+export const CANVAS_FRAME_NINE_SLICE_EXPORT_ADDON = 40;
 
 export const EXPORT_FORMAT_ADDONS: Record<ExportFormat, number> = {
   png: 0,
