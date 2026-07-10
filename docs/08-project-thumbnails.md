@@ -52,8 +52,8 @@ back to `updatedAt` in the list UI when null).
 
 ## Client
 
-`useProjectsListPreviews` loads thumbs in parallel (concurrency 6). `ProjectCard` falls
-back to `/examples/example-1.png` while loading or on fetch failure.
+`useProjectsListPreviews` loads thumbs in parallel (concurrency 6). `ProjectCard` shows an
+inline no-preview placeholder while loading or on fetch failure.
 
 ## Cleanup
 

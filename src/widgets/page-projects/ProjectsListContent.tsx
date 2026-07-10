@@ -54,7 +54,7 @@ export const ProjectsListContent = () => {
     visibleProjects,
   } = useProjectsListFilters(projects);
 
-  const { previewById, previewLoadingIds } = useProjectsListPreviews({ projects: visibleProjects });
+  const { previewById, previewFailedIds, previewLoadingIds } = useProjectsListPreviews({ projects: visibleProjects });
 
   const {
     deleteSaving,
@@ -111,6 +111,7 @@ export const ProjectsListContent = () => {
           onSearchQueryChange={handleSearchQueryChange}
           onSortOptionChange={handleSortOptionChange}
           previewById={previewById}
+          previewFailedIds={previewFailedIds}
           previewLoadingIds={previewLoadingIds}
           searchQuery={searchQuery}
           showSearchNoResults={showSearchNoResults}

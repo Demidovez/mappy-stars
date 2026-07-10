@@ -25,6 +25,7 @@ const baseProps = {
   sortOptions: [{ label: "Last saved (newest)", value: "updated-desc" as const }],
   visibleProjects: [] as ProjectSummary[],
   previewById: {},
+  previewFailedIds: {},
   previewLoadingIds: {},
 };
 

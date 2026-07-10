@@ -117,6 +117,24 @@ describe("loadProjectListPreviews", () => {
     expect(result).toEqual({});
   });
 
+  it("reports failed previews when thumb fetch fails", async () => {
+    fetchProjectThumbBlob.mockRejectedValueOnce(new Error("thumb failed"));
+
+    const onItemFailed = vi.fn();
+
+    const result = await loadProjectListPreviews({
+      existing: {},
+      projects: [makeProject("failed")],
+      isCancelled: () => false,
+      onItemFailed,
+      onItemLoading: vi.fn(),
+      onItemLoaded: vi.fn(),
+    });
+
+    expect(onItemFailed).toHaveBeenCalledWith("failed");
+    expect(result.failed).toBeUndefined();
+  });
+
   it("reuses cached preview urls keyed by thumbContentSignature", async () => {
     setProjectListPreviewUrl("cached", "sig-1", new Blob(["cached"], { type: "image/webp" }));
 

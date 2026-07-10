@@ -17,6 +17,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  Skeleton,
 } from "@/shared/ui";
 
 import {
@@ -26,11 +27,13 @@ import {
   ProjectCardContentLayout,
   ProjectCardTitle,
 } from "./project-card-layout";
-import { PROJECT_CARD_PREVIEW_FRAME_CLASS } from "./project-card-preview-frame";
+import { getProjectCardPreviewAspectRatio } from "./project-card-preview-frame";
+import { resolveProjectCardPreviewState } from "./project-card-preview-state";
 import { getProjectCardStarMapLine } from "./project-card-star-map-line";
 import { PROJECT_CARD_MENU_PANEL_CLASS, ProjectCardActionsMenu } from "./ProjectCardActionsMenu";
+import { ProjectCardPreviewFrame } from "./ProjectCardPreviewFrame";
+import { ProjectCardPreviewPlaceholder } from "./ProjectCardPreviewPlaceholder";
 
-const PROJECT_CARD_PREVIEW_PLACEHOLDER_SRC = "/examples/example-1.png";
 const PROJECT_CARD_MENU_COLLISION_PADDING = 16;
 
 const PROJECT_CARD_HOVER_INTERACTION_CLASS =
@@ -49,6 +52,7 @@ type ProjectCardProps = {
   project: ProjectSummary;
   renameLabel: string;
   className?: string;
+  previewFailed?: boolean;
   previewLoading?: boolean;
   previewUrl?: string;
   /** Preload preview when the card is likely above the fold (LCP). */
@@ -62,6 +66,7 @@ export const ProjectCard = ({
   className,
   project,
   priority = false,
+  previewFailed = false,
   previewLoading = false,
   previewUrl,
   duplicatingProjectId,
@@ -85,13 +90,10 @@ export const ProjectCard = ({
     [project],
   );
 
-  const previewAspectRatio = useMemo(() => {
-    if (project.width <= 0 || project.height <= 0) {
-      return "3 / 4";
-    }
-
-    return `${project.width} / ${project.height}`;
-  }, [project.height, project.width]);
+  const previewAspectRatio = useMemo(
+    () => getProjectCardPreviewAspectRatio(project.width, project.height),
+    [project.height, project.width],
+  );
 
   const handleDuplicate = useCallback(() => {
     onDuplicate(project);
@@ -115,8 +117,7 @@ export const ProjectCard = ({
 
   const projectHref = `/projects/${project.id}`;
   const isDuplicating = duplicatingProjectId === project.id;
-  const previewSrc = previewUrl ?? PROJECT_CARD_PREVIEW_PLACEHOLDER_SRC;
-  const usePriorityLoading = priority && !previewUrl;
+  const previewState = resolveProjectCardPreviewState({ previewUrl, previewLoading, previewFailed });
 
   const actionsMenuProps = {
     deleteLabel,
@@ -205,21 +206,27 @@ export const ProjectCard = ({
               </>
             }
             preview={
-              <div
-                className={cn(PROJECT_CARD_PREVIEW_FRAME_CLASS, previewLoading && "animate-pulse")}
-                style={{ aspectRatio: previewAspectRatio }}
+              <ProjectCardPreviewFrame
+                aspectRatio={previewAspectRatio}
+                variant={previewState === "skeleton" ? "skeleton" : "content"}
               >
-                <Image
-                  alt=""
-                  className="object-cover"
-                  fill
-                  loading={usePriorityLoading ? "eager" : "lazy"}
-                  priority={usePriorityLoading}
-                  sizes="(max-width: 640px) 50vw, (max-width: 1280px) 33vw, 25vw"
-                  src={previewSrc}
-                  unoptimized={Boolean(previewUrl)}
-                />
-              </div>
+                {previewState === "skeleton" ? (
+                  <Skeleton aria-hidden className="absolute inset-0 rounded-none" />
+                ) : previewState === "image" && previewUrl ? (
+                  <Image
+                    alt=""
+                    className="object-cover"
+                    fill
+                    loading={priority ? "eager" : "lazy"}
+                    priority={priority}
+                    sizes="(max-width: 640px) 50vw, (max-width: 1280px) 33vw, 25vw"
+                    src={previewUrl}
+                    unoptimized
+                  />
+                ) : (
+                  <ProjectCardPreviewPlaceholder />
+                )}
+              </ProjectCardPreviewFrame>
             }
             title={<ProjectCardTitle>{project.name}</ProjectCardTitle>}
           />

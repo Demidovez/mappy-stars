@@ -11,6 +11,7 @@ type LoadProjectListPreviewsInput = {
   projects: ProjectSummary[];
   isCancelled: () => boolean;
   onItemLoading: (projectId: string, loading: boolean) => void;
+  onItemFailed?: (projectId: string) => void;
   onItemLoaded?: (projectId: string, url: string) => void;
 };
 
@@ -85,7 +86,7 @@ export async function loadProjectListPreviews(input: LoadProjectListPreviewsInpu
           next[project.id] = url;
           input.onItemLoaded?.(project.id, url);
         } catch {
-          // Keep the static placeholder when thumb generation or fetch fails.
+          input.onItemFailed?.(project.id);
         } finally {
           if (pendingLoadingIds.delete(project.id)) {
             input.onItemLoading(project.id, false);

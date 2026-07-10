@@ -17,8 +17,6 @@ export const PROJECT_CARD_STAR_MAP_LINE_CLASS = "min-h-5 text-sm leading-snug fo
 
 export const PROJECT_CARD_LAST_SAVED_LINE_CLASS = "text-xs leading-4 text-muted-foreground";
 
-export const PROJECT_CARD_DEFAULT_PREVIEW_ASPECT_RATIO = "3 / 4";
-
 type ProjectCardTitleProps = {
   children: ReactNode;
 };

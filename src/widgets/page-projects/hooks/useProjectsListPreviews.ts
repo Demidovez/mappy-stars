@@ -18,6 +18,7 @@ type UseProjectsListPreviewsParams = {
 export function useProjectsListPreviews({ projects }: UseProjectsListPreviewsParams) {
   const [previewById, setPreviewById] = useState<Record<string, string>>({});
   const [previewLoadingIds, setPreviewLoadingIds] = useState<Record<string, boolean>>({});
+  const [previewFailedIds, setPreviewFailedIds] = useState<Record<string, boolean>>({});
   const previewRef = useRef<Record<string, string>>({});
   const isProjectsEmpty = projects.length === 0;
   const [wasProjectsEmpty, setWasProjectsEmpty] = useState(isProjectsEmpty);
@@ -28,6 +29,7 @@ export function useProjectsListPreviews({ projects }: UseProjectsListPreviewsPar
     if (isProjectsEmpty) {
       setPreviewById({});
       setPreviewLoadingIds({});
+      setPreviewFailedIds({});
     }
   }
 
@@ -68,17 +70,41 @@ export function useProjectsListPreviews({ projects }: UseProjectsListPreviewsPar
           previewRef.current = { ...previewRef.current, [projectId]: url };
           setPreviewById((current) => ({ ...current, [projectId]: url }));
         },
+        onItemFailed: (projectId) => {
+          if (cancelled) {
+            return;
+          }
+
+          setPreviewFailedIds((current) => ({ ...current, [projectId]: true }));
+        },
         onItemLoading: (projectId, loading) => {
-          setPreviewLoadingIds((current) => {
-            if (!loading) {
+          if (cancelled) {
+            return;
+          }
+
+          if (loading) {
+            setPreviewFailedIds((current) => {
+              if (!current[projectId]) {
+                return current;
+              }
+
               const updated = { ...current };
 
               delete updated[projectId];
 
               return updated;
-            }
+            });
+            setPreviewLoadingIds((current) => ({ ...current, [projectId]: true }));
 
-            return { ...current, [projectId]: true };
+            return;
+          }
+
+          setPreviewLoadingIds((current) => {
+            const updated = { ...current };
+
+            delete updated[projectId];
+
+            return updated;
           });
         },
       });
@@ -105,6 +131,7 @@ export function useProjectsListPreviews({ projects }: UseProjectsListPreviewsPar
 
   return {
     previewById,
+    previewFailedIds,
     previewLoadingIds,
   };
 }
