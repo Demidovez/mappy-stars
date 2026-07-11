@@ -2,9 +2,14 @@
 
 import { useCallback, useId } from "react";
 
-import { PrimaryButtonContent } from "@/shared/ui";
-import { inputLandingUnderlineClass, textareaLandingUnderlineClass } from "@/shared/ui/landing-form-classes";
-import { APP_DIALOG_CANCEL_BUTTON_CLASS, APP_DIALOG_PRIMARY_BUTTON_CLASS } from "@/widgets/header/app-dialog-styles";
+import { cn } from "@/shared/lib/utils";
+import { Input, Label, PrimaryButtonContent } from "@/shared/ui";
+import {
+  APP_DIALOG_CANCEL_BUTTON_CLASS,
+  APP_DIALOG_INPUT_CLASS,
+  APP_DIALOG_LABEL_CLASS,
+  APP_DIALOG_PRIMARY_BUTTON_CLASS,
+} from "@/widgets/header/app-dialog-styles";
 
 import { ContactHoneypotField } from "./ContactHoneypotField";
 import { useContactSubmit } from "./useContactSubmit";
@@ -13,6 +18,7 @@ import type { ContactFormOrigin } from "@/shared/lib/contact-form-origin";
 
 type ContactSupportFormProps = {
   defaultMessage?: string;
+  messagePlaceholder?: string;
   origin?: ContactFormOrigin;
   reportContext?: string;
   source?: string;
@@ -21,6 +27,7 @@ type ContactSupportFormProps = {
 
 export const ContactSupportForm = ({
   defaultMessage = "",
+  messagePlaceholder = "Your message",
   onOpenChange,
   origin,
   reportContext,
@@ -48,16 +55,16 @@ export const ContactSupportForm = ({
   }, [onOpenChange]);
 
   return (
-    <form className="mt-8 flex flex-col gap-6" onSubmit={submit}>
+    <form className="flex flex-col gap-6" onSubmit={submit}>
       <ContactHoneypotField onChange={handleCompanyChange} value={company} />
 
-      <div>
-        <label className="mb-2 block text-[17px] tracking-[0.5px] text-[#00373e]" htmlFor={`${fieldId}-contact`}>
+      <div className="grid gap-2">
+        <Label className={APP_DIALOG_LABEL_CLASS} htmlFor={`${fieldId}-contact`}>
           Your contact
-        </label>
-        <input
+        </Label>
+        <Input
           autoComplete="email"
-          className={inputLandingUnderlineClass}
+          className={APP_DIALOG_INPUT_CLASS}
           disabled={isSubmitting}
           id={`${fieldId}-contact`}
           maxLength={100}
@@ -69,22 +76,22 @@ export const ContactSupportForm = ({
         />
       </div>
 
-      <div>
-        <label className="mb-2 block text-[17px] tracking-[0.5px] text-[#00373e]" htmlFor={`${fieldId}-message`}>
+      <div className="grid gap-2">
+        <Label className={APP_DIALOG_LABEL_CLASS} htmlFor={`${fieldId}-message`}>
           Message
-        </label>
+        </Label>
         <textarea
-          className={textareaLandingUnderlineClass}
+          className={cn(APP_DIALOG_INPUT_CLASS, "min-h-[140px] resize-none py-3")}
           disabled={isSubmitting}
           id={`${fieldId}-message`}
           maxLength={3000}
           onChange={handleMessageChange}
-          placeholder="Your message"
+          placeholder={messagePlaceholder}
           required
           rows={4}
           value={message}
         />
-        <p className="mt-2 text-sm tracking-[0.5px] text-[#00373e]/60">Up to 3000 characters</p>
+        <p className="text-sm tracking-[0.5px] text-muted-foreground">Up to 3000 characters</p>
       </div>
 
       <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:justify-center">

@@ -4,6 +4,7 @@ import { type ReactNode, useCallback, useMemo } from "react";
 
 import {
   calculateExportCreditCost,
+  CANVAS_FRAME_NINE_SLICE_EXPORT_ADDON,
   DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON,
   EXPORT_BASE_CREDIT_COST,
   getExportFormatAddon,
@@ -23,12 +24,14 @@ import {
 import { PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
 
 import { useExportCreditInspectorNavigation } from "./ExportCreditInspectorNavigationContext";
+import { CANVAS_FRAME_TYPE_LABEL_KEYS } from "./utils/canvas-frame-type-options";
 
 import type { ExportCreditInspectorFeature } from "./inspector-section-targets";
 
 type ExportCreditsBreakdownDialogProps = {
   open: boolean;
   posterSizePresetId: PosterSizePresetId;
+  usesCanvasFrameNineSlice: boolean;
   usesDividerCustomShape: boolean;
   onOpenChange: (open: boolean) => void;
 };
@@ -99,6 +102,7 @@ export const ExportCreditsBreakdownDialog = ({
   open,
   onOpenChange,
   posterSizePresetId,
+  usesCanvasFrameNineSlice,
   usesDividerCustomShape,
 }: ExportCreditsBreakdownDialogProps) => {
   const navigation = useExportCreditInspectorNavigation();
@@ -108,15 +112,27 @@ export const ExportCreditsBreakdownDialog = ({
     const sizeAddon = getExportPosterSizeAddon(posterSizePresetId);
     const pdfAddon = getExportFormatAddon("pdf");
     const dividerCustomShapeAddon = usesDividerCustomShape ? DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON : 0;
+    const canvasFrameNineSliceAddon = usesCanvasFrameNineSlice ? CANVAS_FRAME_NINE_SLICE_EXPORT_ADDON : 0;
 
     return {
+      canvasFrameNineSliceAddon,
       dividerCustomShapeAddon,
       sizeAddon,
       pdfAddon,
-      pngTotal: calculateExportCreditCost({ format: "png", posterSizePresetId, usesDividerCustomShape }),
-      pdfTotal: calculateExportCreditCost({ format: "pdf", posterSizePresetId, usesDividerCustomShape }),
+      pngTotal: calculateExportCreditCost({
+        format: "png",
+        posterSizePresetId,
+        usesCanvasFrameNineSlice,
+        usesDividerCustomShape,
+      }),
+      pdfTotal: calculateExportCreditCost({
+        format: "pdf",
+        posterSizePresetId,
+        usesCanvasFrameNineSlice,
+        usesDividerCustomShape,
+      }),
     };
-  }, [posterSizePresetId, usesDividerCustomShape]);
+  }, [posterSizePresetId, usesCanvasFrameNineSlice, usesDividerCustomShape]);
 
   const handleClose = useCallback(() => {
     onOpenChange(false);
@@ -169,6 +185,19 @@ export const ExportCreditsBreakdownDialog = ({
               <span className="tabular-nums">
                 {applyTemplate("+{{count}}", {
                   count: breakdown.dividerCustomShapeAddon.toLocaleString(),
+                })}
+              </span>
+            </div>
+          ) : null}
+
+          {breakdown.canvasFrameNineSliceAddon > 0 ? (
+            <div className={BREAKDOWN_ROW_CLASS}>
+              <BreakdownFeatureLink feature="canvas-frame-nine-slice" navigation={navigation} onClose={handleClose}>
+                {CANVAS_FRAME_TYPE_LABEL_KEYS["nine-slice"]}
+              </BreakdownFeatureLink>
+              <span className="tabular-nums">
+                {applyTemplate("+{{count}}", {
+                  count: breakdown.canvasFrameNineSliceAddon.toLocaleString(),
                 })}
               </span>
             </div>

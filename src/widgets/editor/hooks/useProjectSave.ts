@@ -23,6 +23,7 @@ type ProjectSaveParams = {
   sessionRef: RefObject<unknown>;
   stateRef: RefObject<EditorState>;
   dispatchRaw: (action: EditorAction) => void;
+  onProjectSaved?: (project: EditorProject) => void;
 };
 
 /** Per-project save queue survives hook remounts (e.g. Fast Refresh during dev). */
@@ -74,7 +75,14 @@ function isSaveLoopMounted(mountedRef: { current: boolean }): boolean {
  * latest `flushSave` without a render-order dependency) and the shared
  * `pendingStarMapRasterRefreshRef` flag consumed here and set by the resize logic.
  */
-export function useProjectSave({ projectId, stateRef, sessionRef, dispatchRaw, save }: ProjectSaveParams) {
+export function useProjectSave({
+  projectId,
+  stateRef,
+  sessionRef,
+  dispatchRaw,
+  save,
+  onProjectSaved,
+}: ProjectSaveParams) {
   const saveRef = useRef(save);
   const saveErrorToastIdRef = useRef<null | number>(null);
   const saveErrorToastSeqRef = useRef(0);
@@ -198,11 +206,19 @@ export function useProjectSave({ projectId, stateRef, sessionRef, dispatchRaw, s
   );
 
   const flushSave = async (project: EditorProject, silent: boolean) => {
+    const shouldNotifyProjectSaved = stateRef.current.isDirty;
+
     saveInFlightCountRef.current += 1;
     saveInFlightRef.current = true;
 
     try {
-      return await enqueueProjectSaveTask(project.id, () => executeSaveLoop(project, silent));
+      const saved = await enqueueProjectSaveTask(project.id, () => executeSaveLoop(project, silent));
+
+      if (shouldNotifyProjectSaved) {
+        onProjectSaved?.(saved);
+      }
+
+      return saved;
     } catch (saveError) {
       // Optimistic-concurrency conflict: another tab/device saved a newer version.
       // Don't retry (it would re-send the same stale base and loop) — offer a reload,

@@ -13,6 +13,9 @@ function project(overrides: Partial<ProjectRow>): ProjectRow {
     guestTokenExpiresAt: null,
     createdAt: new Date("2026-01-01T00:00:00.000Z"),
     updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+    thumbStorageFileId: null,
+    thumbContentSignature: null,
+    lastSavedAt: null,
     config: { width: 100, height: 200, elements: [] } as unknown as ProjectRow["config"],
     ...overrides,
   };

@@ -24,6 +24,9 @@ const baseProps = {
   sortOption: "updated-desc" as const,
   sortOptions: [{ label: "Last saved (newest)", value: "updated-desc" as const }],
   visibleProjects: [] as ProjectSummary[],
+  previewById: {},
+  previewFailedIds: {},
+  previewLoadingIds: {},
 };
 
 describe("ProjectsListBody", () => {

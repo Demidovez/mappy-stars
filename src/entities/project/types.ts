@@ -1,6 +1,8 @@
+import type { CanvasFramePattern, CanvasFrameType } from "@/shared/lib/canvas-frame-type";
 import type { DividerCustomShapeSource } from "@/shared/lib/divider-shapes/custom-shape";
 import type { DividerPattern, DividerType } from "@/shared/lib/divider-type";
 import type { PosterSizePresetId } from "@/shared/lib/export-credit-pricing";
+import type { FrameShapeSource } from "@/shared/lib/frame-shape/source";
 import type { PosterBackgroundObjectFit, PosterBackgroundObjectPosition } from "@/shared/lib/poster-background";
 
 export type ElementType = "canvas-frame" | "coordinates" | "date" | "divider" | "image" | "star-map" | "text";
@@ -79,7 +81,14 @@ export interface DateConfig {
   verticalAlign?: TextVerticalAlign;
 }
 
-export type { DividerCustomShapeSource, DividerType, DividerPattern };
+export type {
+  CanvasFramePattern,
+  CanvasFrameType,
+  DividerCustomShapeSource,
+  DividerPattern,
+  DividerType,
+  FrameShapeSource,
+};
 
 export interface DividerConfig {
   color: string;
@@ -121,11 +130,19 @@ export interface CoordinatesConfig {
 
 /** Decorative frame along the poster inner edge; position is always full-canvas. */
 export interface CanvasFrameConfig {
+  /** Corner roundness 0–100 (% of max corner radius for the frame rect). */
   borderRadius: number;
   color: string;
   /** Distance from poster edge to the outer side of the stroke. */
   inset: number;
+  /** 0–100 */
+  opacity: number;
+  pattern: CanvasFramePattern;
   strokeWidth: number;
+  type: CanvasFrameType;
+  /** Present when `borderRadius` is stored as percent; legacy configs omit this and used poster px. */
+  borderRadiusUnit?: "percent";
+  nineSlice?: FrameShapeSource;
 }
 
 /** User gallery raster; `userImageId` is empty until the user picks an image in the inspector (canvas shows a built-in placeholder meanwhile). */
@@ -226,10 +243,14 @@ export interface ProjectSummary {
   elementCount: number;
   height: number;
   id: string;
+  /** Last editor autosave timestamp; falls back to {@link updatedAt} when null. */
+  lastSavedAt: null | string;
   name: string;
   starMapDate: null | string;
   starMapLat: null | number;
   starMapLon: null | number;
+  /** SHA-256 of render-relevant config; used to bust project-card preview cache. */
+  thumbContentSignature: null | string;
   updatedAt: string;
   width: number;
 }

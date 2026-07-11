@@ -113,9 +113,11 @@ function SelectItem({
   addon,
   className,
   children,
+  icon,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Item> & {
   addon?: React.ReactNode;
+  icon?: React.ReactNode;
 }) {
   return (
     <SelectPrimitive.Item
@@ -128,6 +130,7 @@ function SelectItem({
       )}
       {...props}
     >
+      {icon ? <span className="flex shrink-0 items-center">{icon}</span> : null}
       <SelectPrimitive.ItemText className="min-w-0 flex-1 truncate">{children}</SelectPrimitive.ItemText>
       <span className="ml-auto flex shrink-0 items-center gap-1.5">
         <span

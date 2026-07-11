@@ -111,6 +111,9 @@ export async function main() {
     await ensureDatetime(databaseId, tableId, "guestTokenExpiresAt", false);
     await ensureDatetime(databaseId, tableId, "createdAt", true);
     await ensureDatetime(databaseId, tableId, "updatedAt", true);
+    await ensureVarchar(databaseId, tableId, "thumbStorageFileId", 64, false);
+    await ensureVarchar(databaseId, tableId, "thumbContentSignature", 64, false);
+    await ensureDatetime(databaseId, tableId, "lastSavedAt", false);
     await ensureIndex(databaseId, tableId, "idx_ownerId", TablesDBIndexType.Key, ["ownerId"]);
   }
 

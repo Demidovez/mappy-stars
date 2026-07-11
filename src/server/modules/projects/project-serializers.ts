@@ -1,4 +1,7 @@
+import { computeProjectContentSignature } from "@/server/modules/export/content-signature";
 import { normalizeStarMapConfig } from "@/shared/api/utils";
+
+import { projectEditorRevision } from "./project-revision";
 
 import type { ProjectRow } from "./types";
 import type { EditorElement, EditorProject, ProjectSummary } from "@/entities/project/types";
@@ -39,6 +42,10 @@ export function toProjectSummary(project: ProjectRow): ProjectSummary {
     elementCount: elements.length,
     createdAt: project.createdAt.toISOString(),
     updatedAt: project.updatedAt.toISOString(),
+    lastSavedAt: project.lastSavedAt?.toISOString() ?? null,
+    // This is the cache key for the current project content, not a marker of the
+    // thumbnail that has already finished rendering in the background.
+    thumbContentSignature: computeProjectContentSignature(project),
     ...readStarMapSummaryFromElements(elements),
   };
 }
@@ -58,6 +65,8 @@ export function toEditorState(project: ProjectRow): EditorProject {
       })),
     },
     createdAt: project.createdAt.toISOString(),
-    updatedAt: project.updatedAt.toISOString(),
+    // The editor's optimistic-concurrency token: the last content save, not Appwrite's `$updatedAt`
+    // (which background thumbnail writes bump). See {@link projectEditorRevision}.
+    updatedAt: projectEditorRevision(project),
   };
 }

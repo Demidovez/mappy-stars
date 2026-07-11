@@ -1,8 +1,16 @@
-export const CONTACT_FORM_ORIGIN_VALUES = ["editor", "error_page", "home"] as const;
+export const CONTACT_FORM_ORIGIN_VALUES = [
+  "canvas_frame_shape_request",
+  "divider_shape_request",
+  "editor",
+  "error_page",
+  "home",
+] as const;
 
 export type ContactFormOrigin = (typeof CONTACT_FORM_ORIGIN_VALUES)[number];
 
 const ORIGIN_LABELS: Record<ContactFormOrigin, string> = {
+  canvas_frame_shape_request: "Canvas frame shape request",
+  divider_shape_request: "Divider shape request",
   editor: "Editor",
   error_page: "Error page",
   home: "Home page",

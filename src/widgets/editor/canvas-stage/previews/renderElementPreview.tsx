@@ -18,7 +18,7 @@ export function renderElementPreview(
   isAuthenticated: boolean,
   layoutZoom: number,
   guestToken: null | string = null,
-  onCanvasFrameStrokePointerDown?: (event: ReactPointerEvent<SVGRectElement>) => void,
+  onCanvasFrameStrokePointerDown?: (event: ReactPointerEvent<SVGElement>) => void,
 ) {
   switch (element.type) {
     case "star-map":

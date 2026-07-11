@@ -43,7 +43,9 @@ interface PosterBackground {
 ```
 
 `ProjectSummary` (project list) stays **flat**: `width`, `height`, `backgroundColor`, star-map
-fields, etc. are derived from `config` on the server.
+fields, `thumbContentSignature`, `lastSavedAt`, etc. are derived from `config` on the server. See
+`docs/08-project-thumbnails.md` for thumbnail storage and generation. `lastSavedAt` is set on
+editor autosave only; the projects list falls back to `updatedAt` when it is null.
 
 > `config.background` is the **poster canvas** background. `element.config.backgroundColor` on
 > a `star-map` is the star-map layer background — a separate field.
@@ -68,7 +70,7 @@ types and their `config`:
 | `text`         | `text`, `color`, `fontFamily`, `fontSize`, `align`                                                                                                                                                                                        |
 | `coordinates`  | `lat`, `lon`, `color`, `fontFamily`, `fontSize`, `align`                                                                                                                                                                                  |
 | `divider`      | `color`, `type` (`solid`/`dashed`/…), `opacity` (0–100), `pattern`                                                                                                                                                                        |
-| `canvas-frame` | `color`, `strokeWidth`, `inset`, `borderRadius` — always pinned to fill the poster                                                                                                                                                        |
+| `canvas-frame` | `color`, `opacity`, `type` (`solid` / `dashed` / `dotted` / `double` / `nine-slice`), `pattern`, `strokeWidth`, `inset`, `borderRadius` (0–100% corner roundness, line types only), optional `nineSlice` (builtin or user SVG) — always pinned to fill the poster |
 | `image`        | `userImageId`, `objectFit` (`cover`/`contain`/`fill`), `objectPosition` (9-point)                                                                                                                                                         |
 
 ## The editor reducer

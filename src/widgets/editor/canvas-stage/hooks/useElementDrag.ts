@@ -190,7 +190,7 @@ export function useElementDrag({
   );
 
   const handleLayerPointerDown = useCallback(
-    (element: EditorElement, event: ReactPointerEvent<HTMLDivElement | SVGRectElement>) => {
+    (element: EditorElement, event: ReactPointerEvent<HTMLDivElement | SVGElement>) => {
       if (spaceHeld || element.locked || !viewportRef.current) {
         return;
       }

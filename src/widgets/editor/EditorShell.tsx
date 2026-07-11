@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
@@ -14,7 +15,9 @@ import { useExportPoster, useSaveProject } from "@/features/save-project";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 import { usePlusCheckout } from "@/shared/hooks/usePlusCheckout";
 import { userHasPlusPlan } from "@/shared/lib/billing-tier";
+import { registerEditorNavigationSave } from "@/shared/lib/editor-navigation-save";
 import { type ExportFormat } from "@/shared/lib/export-credit-pricing";
+import { queryKeys } from "@/shared/lib/query-keys";
 import { cn } from "@/shared/lib/utils";
 import { ProjectsPlusUpgradeDialog } from "@/widgets/page-projects/ProjectsPlusUpgradeDialog";
 
@@ -31,7 +34,11 @@ import { useProjectSave } from "./hooks/useProjectSave";
 import { useStarMapRasterRefresh } from "./hooks/useStarMapRasterRefresh";
 import { ExportCreditInspectorNavigationProvider } from "./inspector/ExportCreditInspectorNavigationContext";
 import { ExportReuseProvider } from "./inspector/ExportReuseContext";
-import { findCustomShapeDividerElementId } from "./inspector/inspector-section-targets";
+import {
+  type ExportCreditInspectorFeature,
+  findCanvasFrameNineSliceElementId,
+  findCustomShapeDividerElementId,
+} from "./inspector/inspector-section-targets";
 import { InspectorDropdownSessionProvider } from "./inspector/ui/InspectorDropdownSessionProvider";
 import { type EditorLayoutSharedProps } from "./layout/editor-layout-types";
 import { EditorDesktopLayout } from "./layout/EditorDesktopLayout";
@@ -70,6 +77,7 @@ interface EditorShellProps {
 
 export const EditorShell = ({ initialProject, guestToken = null }: EditorShellProps) => {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { session, refreshProfile } = useAuth();
   const sessionRef = useRef(session);
   const hasPlusPlan = userHasPlusPlan(session?.user.subscriptionTier);
@@ -135,6 +143,27 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
   const stateRef = useRef(state);
   const loadedProjectIdRef = useRef(initialProject.id);
 
+  const handleProjectSaved = useCallback(
+    (savedProject: EditorProject) => {
+      const scopeKey = session?.user.id ?? `guest:${guestToken ?? ""}`;
+
+      queryClient.setQueryData(queryKeys.editorState(initialProject.id, scopeKey), savedProject);
+
+      if (guestToken) {
+        queryClient.setQueryData(queryKeys.guestProjectList(initialProject.id), savedProject);
+
+        return;
+      }
+
+      if (!session?.user.id) {
+        return;
+      }
+
+      void queryClient.invalidateQueries({ queryKey: queryKeys.projects(session.user.id) });
+    },
+    [guestToken, initialProject.id, queryClient, session?.user.id],
+  );
+
   // Apply the reducer once against stateRef and commit the computed snapshot to React.
   // Re-dispatching the action through useReducer would re-apply it to a stale React tree
   // after async saves (autosave / flushSave), which can resurrect isDirty and loop PUTs.
@@ -167,9 +196,18 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     sessionRef,
     dispatchRaw,
     save,
+    onProjectSaved: handleProjectSaved,
   });
 
   const autosave = useEditorAutosave({ state, stateRef, flushSaveHolderRef, saveInFlightRef });
+
+  useEffect(() => {
+    return registerEditorNavigationSave(async () => {
+      if (stateRef.current.isDirty) {
+        await flushSaveHolderRef.current.fn(stateRef.current.project, true);
+      }
+    });
+  }, [flushSaveHolderRef]);
 
   const rasterRefresh = useStarMapRasterRefresh({
     state,
@@ -218,7 +256,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
   const hasUndoRedo = canUndo || canRedo;
 
   const navigateToExportCreditFeature = useCallback(
-    (feature: "divider-custom-shape" | "poster-size") => {
+    (feature: ExportCreditInspectorFeature) => {
       setMapRingFrameEditor(null);
 
       if (feature === "poster-size") {
@@ -228,15 +266,18 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
         return;
       }
 
-      const dividerElementId = findCustomShapeDividerElementId(state.project.config.elements);
+      const elementId =
+        feature === "canvas-frame-nine-slice"
+          ? findCanvasFrameNineSliceElementId(state.project.config.elements)
+          : findCustomShapeDividerElementId(state.project.config.elements);
 
-      if (dividerElementId === null) {
+      if (elementId === null) {
         return;
       }
 
-      selection.handleLayerSelect(dividerElementId, false);
+      selection.handleLayerSelect(elementId, false);
       selection.requestRevealInspectorSection({
-        elementId: dividerElementId,
+        elementId,
         sectionId: "layer-settings",
       });
     },

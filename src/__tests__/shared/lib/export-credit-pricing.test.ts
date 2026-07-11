@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   calculateExportCreditCost,
+  CANVAS_FRAME_NINE_SLICE_EXPORT_ADDON,
   DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON,
   EXPORT_BASE_CREDIT_COST,
   getExportBaseCreditCost,
@@ -9,6 +10,7 @@ import {
   getExportPosterSizeAddon,
   isPosterSizePresetId,
   normalizePosterSizePresetId,
+  projectUsesCanvasFrameNineSlice,
   projectUsesDividerCustomShape,
 } from "@/shared/lib/export-credit-pricing";
 
@@ -37,6 +39,21 @@ describe("export-credit-pricing", () => {
     expect(projectUsesDividerCustomShape(elements)).toBe(true);
     expect(calculateExportCreditCost({ format: "png", posterSizePresetId: "a4", usesDividerCustomShape: true })).toBe(
       EXPORT_BASE_CREDIT_COST + DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON,
+    );
+  });
+
+  it("adds custom canvas frame addon when project uses nine-slice", () => {
+    const elements = [{ type: "canvas-frame", config: { type: "nine-slice" } }];
+
+    expect(projectUsesCanvasFrameNineSlice(elements)).toBe(true);
+    expect(calculateExportCreditCost({ format: "png", posterSizePresetId: "a4", usesCanvasFrameNineSlice: true })).toBe(
+      EXPORT_BASE_CREDIT_COST + CANVAS_FRAME_NINE_SLICE_EXPORT_ADDON,
+    );
+  });
+
+  it("stacks divider and canvas frame premium addons", () => {
+    expect(getExportBaseCreditCost("a4", true, true)).toBe(
+      EXPORT_BASE_CREDIT_COST + DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON + CANVAS_FRAME_NINE_SLICE_EXPORT_ADDON,
     );
   });
 

@@ -29,6 +29,9 @@ function projectRowFromConfig(config: ProjectConfig): ProjectRow {
     guestTokenHash: null,
     guestTokenExpiresAt: null,
     config,
+    thumbStorageFileId: null,
+    thumbContentSignature: null,
+    lastSavedAt: null,
     createdAt: now,
     updatedAt: now,
   };

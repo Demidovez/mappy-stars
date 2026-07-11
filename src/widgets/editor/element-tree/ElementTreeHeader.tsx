@@ -1,9 +1,10 @@
 "use client";
 
 import { ArrowLeftIcon, Copy, PencilLine, Settings2, Trash2 } from "lucide-react";
-import Link from "next/link";
-import { useCallback } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useRef } from "react";
 
+import { saveEditorBeforeNavigation } from "@/shared/lib/editor-navigation-save";
 import { markProjectsBackToEditor } from "@/shared/lib/projects-back-to-editor";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui";
@@ -34,10 +35,31 @@ export const ElementTreeHeader = ({
   onOpenRenameProjectSelect,
   onOpenDeleteProjectSelect,
 }: ElementTreeHeaderProps) => {
-  const handleNavProjects = useCallback(() => {
-    markProjectsBackToEditor(projectId);
-    trackUmamiEvent("nav_projects");
-  }, [projectId]);
+  const router = useRouter();
+  const navigationPendingRef = useRef(false);
+
+  const handleNavProjects = useCallback(async () => {
+    if (navigationPendingRef.current) {
+      return;
+    }
+
+    navigationPendingRef.current = true;
+
+    try {
+      await saveEditorBeforeNavigation();
+      markProjectsBackToEditor(projectId);
+      trackUmamiEvent("nav_projects");
+      router.push("/projects");
+    } catch {
+      // The editor save surfaces its own retry toast; keep the current page open.
+    } finally {
+      navigationPendingRef.current = false;
+    }
+  }, [projectId, router]);
+
+  const handleNavProjectsClick = useCallback(() => {
+    void handleNavProjects();
+  }, [handleNavProjects]);
 
   const handleDuplicateProject = useCallback(() => {
     trackUmamiEvent("project_duplicate", { source: "editor" });
@@ -58,14 +80,14 @@ export const ElementTreeHeader = ({
   return (
     <div className="flex min-w-0 items-center gap-1.5 py-1.5 pl-1.5 pr-3">
       <Button
-        asChild
+        aria-label="Back to projects"
         className="-ml-0.5 size-7 shrink-0 rounded-full bg-transparent text-[#00373e] hover:bg-[#00373e]/7 active:translate-y-0 active:bg-[#00373e]/10 focus-visible:border-transparent focus-visible:ring-0 dark:text-foreground dark:hover:bg-foreground/10 dark:active:bg-foreground/15"
+        onClick={handleNavProjectsClick}
         size="icon"
+        type="button"
         variant="ghost"
       >
-        <Link aria-label="Back to projects" href="/projects" onClick={handleNavProjects}>
-          <ArrowLeftIcon className="size-4" strokeWidth={2.5} />
-        </Link>
+        <ArrowLeftIcon className="size-4" strokeWidth={2.5} />
       </Button>
       <h1 className="min-w-0 flex-1 text-lg font-semibold leading-tight tracking-tight">
         <span className="block truncate select-none" title={projectName}>

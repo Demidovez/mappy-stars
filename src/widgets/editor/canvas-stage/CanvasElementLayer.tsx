@@ -23,7 +23,7 @@ interface CanvasElementLayerProps {
   spaceHeld: boolean;
   stackIndex: number;
   guestToken?: null | string;
-  onLayerPointerDown: (element: EditorElement, event: ReactPointerEvent<HTMLDivElement | SVGRectElement>) => void;
+  onLayerPointerDown: (element: EditorElement, event: ReactPointerEvent<HTMLDivElement | SVGElement>) => void;
   onSelect: (elementId: null | string, additive?: boolean) => void;
 }
 
@@ -76,7 +76,7 @@ export const CanvasElementLayer = ({
   );
 
   const handleCanvasFrameStrokePointerDown = useCallback(
-    (event: ReactPointerEvent<SVGRectElement>) => {
+    (event: ReactPointerEvent<SVGElement>) => {
       onLayerPointerDown(element, event);
     },
     [element, onLayerPointerDown],

@@ -15,12 +15,15 @@ import {
 } from "@/server/http/errors";
 import { withKeyedLock } from "@/server/lib/keyed-lock";
 import { createDefaultProjectConfig, mergeProjectConfig } from "@/server/modules/editor/project-config";
+import { computeProjectContentSignature } from "@/server/modules/export/content-signature";
 import * as usersService from "@/server/modules/users/users-service";
 import { API_ERROR } from "@/shared/lib/error-codes";
 
 import { buildEditorStatePayload } from "./editor-state-payload";
 import { assertGuestProject, getOwnedProject } from "./project-access";
+import { projectEditorRevision } from "./project-revision";
 import { toEditorState, toProjectSummary } from "./project-serializers";
+import { scheduleProjectThumbRefresh } from "./project-thumb-scheduler";
 import { canOwnMoreProjects, FREE_MAX_PROJECTS } from "./projects-limits";
 
 import type { CreateProjectInput, UpdateProjectInput } from "./schemas";
@@ -91,7 +94,12 @@ export async function createForUser(userId: string, dto: CreateProjectInput) {
       config: createDefaultProjectConfig(),
       guestTokenHash: null,
       guestTokenExpiresAt: null,
+      thumbStorageFileId: null,
+      thumbContentSignature: null,
+      lastSavedAt: null,
     });
+
+    scheduleProjectThumbRefresh(created.id, computeProjectContentSignature(created));
 
     return toEditorState(await getOwnedProject(created.id, userId));
   });
@@ -110,6 +118,9 @@ export async function createGuestProject(dto: CreateProjectInput) {
     guestTokenExpiresAt: expiresAt,
     name: dto.name?.trim() || "Untitled poster",
     config: createDefaultProjectConfig(),
+    thumbStorageFileId: null,
+    thumbContentSignature: null,
+    lastSavedAt: null,
   });
 
   const loaded = await projectsRepo.findById(created.id);
@@ -199,7 +210,11 @@ export async function claimGuestProject(projectId: string, guestToken: string, u
       guestTokenExpiresAt: null,
     });
 
-    return toEditorState(await getOwnedProject(projectId, userId));
+    const claimed = await getOwnedProject(projectId, userId);
+
+    scheduleProjectThumbRefresh(claimed.id, computeProjectContentSignature(claimed));
+
+    return toEditorState(claimed);
   });
 }
 
@@ -208,9 +223,11 @@ async function updateEditorStateOnEntity(
   dto: UpdateEditorStateInput,
   options: { includeReusableFormats?: boolean } = {},
 ) {
-  // Optimistic concurrency: reject a save whose base revision no longer matches the
-  // stored one (another tab/device saved in between) instead of silently clobbering it.
-  if (dto.baseUpdatedAt && project.updatedAt.toISOString() !== dto.baseUpdatedAt) {
+  // Optimistic concurrency: reject a save whose base revision no longer matches the stored one
+  // (another tab/device saved in between) instead of silently clobbering it. Keyed off the content-save
+  // revision, not Appwrite's `$updatedAt`, so a background thumbnail write between two of our own
+  // single-tab autosaves doesn't spuriously 409 — see {@link projectEditorRevision}.
+  if (dto.baseUpdatedAt && projectEditorRevision(project) !== dto.baseUpdatedAt) {
     throw new ConflictError(API_ERROR.EDITOR_STATE_CONFLICT);
   }
 
@@ -220,13 +237,23 @@ async function updateEditorStateOnEntity(
   await assertOwnedUserImage(project.ownerId, nextImageId);
 
   const name = dto.name?.trim() || project.name;
+  const savedAt = new Date();
 
   await projectsRepo.update(project.id, {
     name,
     config: merged,
+    lastSavedAt: savedAt,
   });
 
   const reloaded = await projectsRepo.findById(project.id);
+
+  if (reloaded?.ownerId) {
+    const nextSignature = computeProjectContentSignature(reloaded);
+
+    if (nextSignature !== reloaded.thumbContentSignature) {
+      scheduleProjectThumbRefresh(reloaded.id, nextSignature);
+    }
+  }
 
   return buildEditorStatePayload(reloaded!, {
     includeReusableFormats: options.includeReusableFormats ?? true,
@@ -257,7 +284,14 @@ export async function updateProjectMetadata(projectId: string, userId: string, d
       config: merged,
     });
 
-    return toProjectSummary(await getOwnedProject(projectId, userId));
+    const reloaded = await getOwnedProject(projectId, userId);
+    const nextSignature = computeProjectContentSignature(reloaded);
+
+    if (nextSignature !== reloaded.thumbContentSignature) {
+      scheduleProjectThumbRefresh(reloaded.id, nextSignature);
+    }
+
+    return toProjectSummary(reloaded);
   });
 }
 

@@ -1,7 +1,7 @@
 import { ID, Query } from "node-appwrite";
 
-import { getServerTablesDb } from "@/server/appwrite/client";
-import { getAppwriteDatabaseId } from "@/server/appwrite/config";
+import { getServerStorage, getServerTablesDb } from "@/server/appwrite/client";
+import { getAppwriteDatabaseId, getAppwriteStorageBucket } from "@/server/appwrite/config";
 import { isAppwriteNotFound } from "@/server/db/appwrite-error";
 import { listAllRows } from "@/server/db/pagination";
 import * as exportJobsRepo from "@/server/db/repositories/export-jobs";
@@ -9,11 +9,26 @@ import { type AppwriteRow, mapRow, rowParsers, toRowData } from "@/server/db/row
 import { TableId } from "@/server/db/tables";
 import { parseProjectConfig, serializeProjectConfig } from "@/server/modules/editor/project-config";
 
+import {
+  isProjectLastSavedAtColumnSupported,
+  isProjectThumbColumnSupported,
+  markProjectLastSavedAtColumnUnsupported,
+  markProjectThumbColumnUnsupported,
+} from "./projects-thumb-column";
+
 import type { ProjectConfig } from "@/entities/project/types";
 import type { ProjectRow } from "@/server/db/types";
 
 function databaseId(): string {
   return getAppwriteDatabaseId();
+}
+
+function parseNullableVarchar(value: unknown): null | string {
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
+
+  return String(value);
 }
 
 function parseProject(row: AppwriteRow): ProjectRow {
@@ -25,18 +40,31 @@ function parseProject(row: AppwriteRow): ProjectRow {
     ownerId: (row.ownerId as null | string | undefined) ?? null,
     guestTokenHash: (row.guestTokenHash as null | string | undefined) ?? null,
     guestTokenExpiresAt: rowParsers.parseNullableDate(row.guestTokenExpiresAt),
+    thumbStorageFileId: parseNullableVarchar(row.thumbStorageFileId),
+    thumbContentSignature: parseNullableVarchar(row.thumbContentSignature),
+    lastSavedAt: rowParsers.parseNullableDate(row.lastSavedAt),
     createdAt: rowParsers.parseDate(row.$createdAt),
     updatedAt: rowParsers.parseDate(row.$updatedAt),
   };
 }
 
 function projectRowData(data: Omit<ProjectRow, "createdAt" | "id" | "updatedAt"> & { config: ProjectConfig }) {
+  const includeThumbColumns = isProjectThumbColumnSupported();
+  const includeLastSavedAt = isProjectLastSavedAtColumnSupported();
+
   return toRowData({
     name: data.name,
     ownerId: data.ownerId,
     guestTokenHash: data.guestTokenHash,
     guestTokenExpiresAt: data.guestTokenExpiresAt,
     config: serializeProjectConfig(data.config),
+    ...(includeThumbColumns
+      ? {
+          thumbStorageFileId: data.thumbStorageFileId ?? null,
+          thumbContentSignature: data.thumbContentSignature ?? null,
+        }
+      : {}),
+    ...(includeLastSavedAt ? { lastSavedAt: data.lastSavedAt ?? null } : {}),
   });
 }
 
@@ -160,14 +188,73 @@ export async function update(
     data.config = serializeProjectConfig(patch.config);
   }
 
-  const row = await getServerTablesDb().updateRow({
-    databaseId: databaseId(),
-    tableId: TableId.projects,
-    rowId: projectId,
-    data: toRowData(data),
-  });
+  if (patch.thumbStorageFileId !== undefined) {
+    data.thumbStorageFileId = patch.thumbStorageFileId;
+  }
 
-  return parseProject(row);
+  if (patch.thumbContentSignature !== undefined) {
+    data.thumbContentSignature = patch.thumbContentSignature;
+  }
+
+  if (patch.lastSavedAt !== undefined && isProjectLastSavedAtColumnSupported()) {
+    data.lastSavedAt = patch.lastSavedAt;
+  }
+
+  try {
+    const row = await getServerTablesDb().updateRow({
+      databaseId: databaseId(),
+      tableId: TableId.projects,
+      rowId: projectId,
+      data: toRowData(data),
+    });
+
+    return parseProject(row);
+  } catch (error) {
+    if (patch.lastSavedAt !== undefined && markProjectLastSavedAtColumnUnsupported(error)) {
+      delete data.lastSavedAt;
+
+      const row = await getServerTablesDb().updateRow({
+        databaseId: databaseId(),
+        tableId: TableId.projects,
+        rowId: projectId,
+        data: toRowData(data),
+      });
+
+      return parseProject(row);
+    }
+
+    throw error;
+  }
+}
+
+export async function updateThumb(
+  projectId: string,
+  input: { thumbContentSignature: string; thumbStorageFileId: string },
+): Promise<ProjectRow> {
+  if (!isProjectThumbColumnSupported()) {
+    throw new Error("project thumb columns are not available");
+  }
+
+  try {
+    const row = await getServerTablesDb().updateRow({
+      databaseId: databaseId(),
+      tableId: TableId.projects,
+      rowId: projectId,
+      data: toRowData({
+        thumbStorageFileId: input.thumbStorageFileId,
+        thumbContentSignature: input.thumbContentSignature,
+        updatedAt: new Date(),
+      }),
+    });
+
+    return parseProject(row);
+  } catch (error) {
+    if (markProjectThumbColumnUnsupported(error)) {
+      throw new Error("project thumb columns are not available");
+    }
+
+    throw error;
+  }
 }
 
 export async function clearImageReferencesForOwner(userId: string, imageId: string): Promise<void> {
@@ -207,6 +294,18 @@ export async function clearImageReferencesForOwner(userId: string, imageId: stri
 }
 
 export async function remove(projectId: string): Promise<void> {
+  const project = await findById(projectId);
+
+  if (project?.thumbStorageFileId) {
+    await getServerStorage()
+      .deleteFile({ bucketId: getAppwriteStorageBucket(), fileId: project.thumbStorageFileId })
+      .catch((error: unknown) => {
+        const message = error instanceof Error ? error.message : String(error);
+
+        console.warn(`[projects] Failed to delete thumb storage file ${project.thumbStorageFileId}: ${message}`);
+      });
+  }
+
   const exportJobs = await listAllRows({
     databaseId: databaseId(),
     tableId: TableId.exportJobs,

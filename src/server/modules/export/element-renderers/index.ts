@@ -34,7 +34,7 @@ export async function renderElement(
     case ProjectElementType.Coordinates:
       return wrapRotation(el, renderCoordinates(el, fonts));
     case ProjectElementType.CanvasFrame:
-      return renderCanvasFrame(el);
+      return wrapRotation(el, await renderCanvasFrame(el));
     case ProjectElementType.Image:
       return wrapRotation(el, await renderUserImage(el, project));
     default:

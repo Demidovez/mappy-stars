@@ -13,6 +13,7 @@ import { ColorInput } from "@/shared/ui";
 import { Field } from "../ui/Field";
 import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
 import { SelectField } from "../ui/SelectField";
+import { DividerTypeIcon } from "../ui/stroke-style-type-icon";
 import { dividerInspectorColorValue, dividerInspectorParseColorChange } from "../utils/divider-color";
 import { DIVIDER_TYPE_OPTIONS } from "../utils/divider-type-options";
 
@@ -106,6 +107,7 @@ export const DividerFields = ({ element, onConfigChange, onElementChange, user }
           onChange={handleTypeChange}
           options={DIVIDER_TYPE_OPTIONS.map((option) => ({
             creditAddon: option.value === "custom-shape" ? DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON : undefined,
+            icon: <DividerTypeIcon type={option.value} />,
             label: option.labelKey,
             value: option.value,
           }))}

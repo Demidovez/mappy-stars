@@ -545,3 +545,20 @@ export async function fetchUserImagePreviewBlob(imageId: string): Promise<Blob> 
     return fetchUserImageBlob(imageId);
   }
 }
+
+export async function fetchProjectThumbBlob(projectId: string, contentSignature?: null | string): Promise<Blob> {
+  const cacheKey = contentSignature ? `?v=${encodeURIComponent(contentSignature)}` : "";
+
+  const response = await authorizedFetch(`${API_BASE_URL}/projects/${projectId}/thumb${cacheKey}`, {
+    method: "GET",
+    cache: "default",
+  });
+
+  if (!response.ok) {
+    const text = await response.text();
+
+    throw new Error(text || response.statusText || "Failed to load project thumbnail");
+  }
+
+  return response.blob();
+}
