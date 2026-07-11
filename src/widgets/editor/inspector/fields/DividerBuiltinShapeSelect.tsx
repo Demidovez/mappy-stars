@@ -99,7 +99,9 @@ const DividerBuiltinShapeOption = ({
       aria-pressed={isSelected}
       className={cn(
         "flex w-full flex-col gap-1.5 rounded-xl border bg-muted/20 p-1.5 text-left transition-colors",
-        isSelected ? "border-2 border-[#00373e] dark:border-white" : "border-border hover:border-primary/40",
+        isSelected
+          ? "border-2 border-[#00373e] dark:border-white"
+          : "border-border hover:border-primary/40 hover:bg-[#edf1f1] dark:hover:bg-[#2e2e2e]",
       )}
       onClick={handleSelect}
       ref={buttonRef}
@@ -269,16 +271,15 @@ export const DividerBuiltinShapeSelect = ({
               ) : (
                 <p className="px-1 py-2 text-center text-xs text-muted-foreground">No shapes found</p>
               )}
+              <button
+                className="w-full cursor-pointer rounded-lg border border-[#00373e] px-1.5 py-2 text-center text-xs font-medium text-primary transition-colors hover:bg-[#edf1f1] dark:border-[#666666] dark:hover:bg-[#2e2e2e]"
+                onClick={handleNeedMoreClick}
+                type="button"
+              >
+                Need more?
+              </button>
             </div>
           </EditorSimpleBarScroll>
-
-          <button
-            className="w-full rounded-lg px-1.5 py-2 text-center text-xs font-medium text-primary transition-colors hover:bg-accent"
-            onClick={handleNeedMoreClick}
-            type="button"
-          >
-            Need more?
-          </button>
         </DropdownMenuContent>
       </DropdownMenu>
 

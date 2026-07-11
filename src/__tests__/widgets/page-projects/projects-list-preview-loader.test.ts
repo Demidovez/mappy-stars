@@ -9,7 +9,7 @@ import { loadProjectListPreviews } from "@/widgets/page-projects/projects-list-p
 import type { ProjectSummary } from "@/shared/api";
 
 const { fetchProjectThumbBlob } = vi.hoisted(() => ({
-  fetchProjectThumbBlob: vi.fn<(projectId: string) => Promise<Blob>>(),
+  fetchProjectThumbBlob: vi.fn<(projectId: string, contentSignature?: null | string) => Promise<Blob>>(),
 }));
 
 vi.mock("@/shared/api", () => ({
@@ -149,9 +149,23 @@ describe("loadProjectListPreviews", () => {
     });
 
     expect(fetchProjectThumbBlob).toHaveBeenCalledTimes(1);
-    expect(fetchProjectThumbBlob).toHaveBeenCalledWith("fresh");
+    expect(fetchProjectThumbBlob).toHaveBeenCalledWith("fresh", null);
     expect(onItemLoaded).toHaveBeenCalledWith("cached", expect.any(String));
     expect(result.cached).toBeTruthy();
     expect(result.fresh).toBeTruthy();
+  });
+
+  it("replaces an existing preview when the project content signature changes", async () => {
+    const staleUrl = setProjectListPreviewUrl("project", "old-signature", new Blob(["stale"]));
+
+    const result = await loadProjectListPreviews({
+      existing: { project: staleUrl },
+      projects: [makeProject("project", "new-signature")],
+      isCancelled: () => false,
+      onItemLoading: vi.fn(),
+    });
+
+    expect(fetchProjectThumbBlob).toHaveBeenCalledWith("project", "new-signature");
+    expect(result.project).not.toBe(staleUrl);
   });
 });

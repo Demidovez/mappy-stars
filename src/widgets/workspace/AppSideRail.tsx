@@ -3,10 +3,11 @@
 import { Images, LayoutGrid, LogIn } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { type ComponentProps, type ReactNode, useCallback, useMemo, useState } from "react";
+import { type ComponentProps, type MouseEvent, type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 
 import { useAuth } from "@/entities/user";
 import { UserImageGalleryDialog } from "@/features/user-image-gallery";
+import { saveEditorBeforeNavigation } from "@/shared/lib/editor-navigation-save";
 import { clearProjectsBackToEditorProjectId, markProjectsBackToEditor } from "@/shared/lib/projects-back-to-editor";
 import { useSyncProjectsBackToEditorNavigation } from "@/shared/lib/projects-back-to-editor.hooks";
 import { trackUmamiEvent } from "@/shared/lib/umami";
@@ -72,6 +73,7 @@ export const AppSideRail = () => {
   const expectsAuthenticatedUser = authHint === "authenticated";
   const galleryDisabled = authLoading || !session?.user;
   const showAccountSkeleton = !isAuthHintReady || (authLoading && expectsAuthenticatedUser);
+  const navigationPendingRef = useRef(false);
 
   const handleOpenGallery = useCallback(() => {
     trackUmamiEvent("gallery_open", { source: "side_rail" });
@@ -82,15 +84,38 @@ export const AppSideRail = () => {
     openAuthModal();
   }, [openAuthModal]);
 
-  const handleHomeNavClick = useCallback(() => {
-    clearProjectsBackToEditorProjectId();
-  }, []);
+  const handleHomeNavClick = useCallback(
+    async (event: MouseEvent<HTMLAnchorElement>) => {
+      if (event.defaultPrevented || event.button !== 0) {
+        return;
+      }
 
-  const handleProjectsNavClick = useCallback(() => {
-    if (editorProjectIdFromPath) {
-      markProjectsBackToEditor(editorProjectIdFromPath);
-      router.push("/projects");
+      if (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey) {
+        return;
+      }
 
+      if (navigationPendingRef.current) {
+        return;
+      }
+
+      event.preventDefault();
+      navigationPendingRef.current = true;
+
+      try {
+        await saveEditorBeforeNavigation();
+        clearProjectsBackToEditorProjectId();
+        router.push("/");
+      } catch {
+        // The editor save surfaces its own retry toast; keep the current page open.
+      } finally {
+        navigationPendingRef.current = false;
+      }
+    },
+    [router],
+  );
+
+  const handleProjectsNavClick = useCallback(async () => {
+    if (navigationPendingRef.current) {
       return;
     }
 
@@ -98,8 +123,23 @@ export const AppSideRail = () => {
       return;
     }
 
-    clearProjectsBackToEditorProjectId();
-    router.push("/projects");
+    navigationPendingRef.current = true;
+
+    try {
+      await saveEditorBeforeNavigation();
+
+      if (editorProjectIdFromPath) {
+        markProjectsBackToEditor(editorProjectIdFromPath);
+      } else {
+        clearProjectsBackToEditorProjectId();
+      }
+
+      router.push("/projects");
+    } catch {
+      // The editor save surfaces its own retry toast; keep the current page open.
+    } finally {
+      navigationPendingRef.current = false;
+    }
   }, [editorProjectIdFromPath, projectsActive, router]);
 
   const railIconGlyphClass = "size-5 shrink-0";

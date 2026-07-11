@@ -117,6 +117,17 @@ describe("useProjectSave — optimistic-concurrency base across save-loop retrie
     expect(stateRef.current.isDirty).toBe(false);
   });
 
+  it("notifies listeners after persisting dirty project state", async () => {
+    const save = vi.fn((project: EditorProject) => Promise.resolve({ ...project }));
+    const onProjectSaved = vi.fn();
+    const { result } = renderHook(() => useProjectSave({ ...hookParams(), save, onProjectSaved }));
+
+    await result.current.flushSaveHolderRef.current.fn(stateRef.current.project, true);
+
+    expect(onProjectSaved).toHaveBeenCalledOnce();
+    expect(onProjectSaved).toHaveBeenCalledWith(expect.objectContaining({ id: "p1" }));
+  });
+
   it("releases the per-project save queue after unmount", async () => {
     const save = vi.fn((project: EditorProject) => Promise.resolve({ ...project }));
     const { result, unmount } = renderHook(() => useProjectSave({ ...hookParams(), save }));

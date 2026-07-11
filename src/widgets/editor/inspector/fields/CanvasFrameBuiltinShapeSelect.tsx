@@ -18,7 +18,7 @@ const FRAME_SHAPE_PREVIEW_COLOR = "#000000";
 const TRIGGER_CLASS =
   "flex w-full flex-col gap-1.5 rounded-xl border border-input bg-transparent p-2 text-sm transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:hover:bg-input/50";
 
-const SELECTED_TRIGGER_HEIGHT_CLASS = "h-[88px] overflow-hidden";
+const SELECTED_TRIGGER_HEIGHT_CLASS = "overflow-hidden";
 
 type CanvasFrameBuiltinShapePreviewFrameProps = {
   fileName: string;
@@ -42,15 +42,15 @@ const CanvasFrameBuiltinShapePreviewFrame = ({
   return (
     <span
       className={cn(
-        "block overflow-hidden rounded-lg bg-muted/20",
-        layout === "card" ? "aspect-square w-full" : "size-12 min-w-0 shrink-0",
+        "block overflow-hidden bg-muted/20",
+        layout === "card" ? "aspect-3/1 w-full" : "aspect-3/1 w-full shrink-0",
         className,
       )}
     >
       {previewMarkup ? (
         <span
           aria-hidden
-          className="block size-full [&_svg]:block [&_svg]:size-full dark:[&_svg]:invert"
+          className={cn("block size-full dark:[&_svg]:invert", "[&_svg]:block [&_svg]:h-auto [&_svg]:w-full")}
           dangerouslySetInnerHTML={{ __html: previewMarkup }}
         />
       ) : (
@@ -86,8 +86,10 @@ const CanvasFrameBuiltinShapeOption = ({
   return (
     <button
       className={cn(
-        "flex w-full flex-col gap-1.5 rounded-lg p-1.5 text-left transition-colors hover:bg-accent",
-        isSelected && "bg-accent",
+        "flex w-full flex-col gap-1.5 rounded-xl border bg-muted/20 p-1.5 text-left transition-colors",
+        isSelected
+          ? "border-2 border-[#00373e] dark:border-white"
+          : "border-border hover:border-primary/40 hover:bg-[#edf1f1] dark:hover:bg-[#2e2e2e]",
       )}
       onClick={handleSelect}
       ref={buttonRef}
@@ -188,7 +190,7 @@ export const CanvasFrameBuiltinShapeSelect = ({
           >
             {selectedShape ? (
               <CanvasFrameBuiltinShapePreviewFrame
-                className="h-12 w-full shrink-0"
+                className="w-full shrink-0"
                 fileName={selectedShape.fileName}
                 layout="inline"
               />
@@ -241,16 +243,15 @@ export const CanvasFrameBuiltinShapeSelect = ({
               ) : (
                 <p className="px-1 py-2 text-center text-xs text-muted-foreground">No shapes found</p>
               )}
+              <button
+                className="w-full cursor-pointer rounded-lg border border-[#00373e] px-1.5 py-2 text-center text-xs font-medium text-primary transition-colors hover:bg-[#edf1f1] dark:border-[#666666] dark:hover:bg-[#2e2e2e]"
+                onClick={handleNeedMoreClick}
+                type="button"
+              >
+                Need more?
+              </button>
             </div>
           </EditorSimpleBarScroll>
-
-          <button
-            className="w-full rounded-lg px-1.5 py-2 text-center text-xs font-medium text-primary transition-colors hover:bg-accent"
-            onClick={handleNeedMoreClick}
-            type="button"
-          >
-            Need more?
-          </button>
         </DropdownMenuContent>
       </DropdownMenu>
 

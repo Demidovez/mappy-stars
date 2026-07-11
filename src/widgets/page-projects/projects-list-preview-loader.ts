@@ -22,7 +22,7 @@ async function loadProjectListPreview(project: ProjectSummary): Promise<string> 
     return cachedUrl;
   }
 
-  const blob = await fetchProjectThumbBlob(project.id);
+  const blob = await fetchProjectThumbBlob(project.id, project.thumbContentSignature);
 
   return setProjectListPreviewUrl(project.id, project.thumbContentSignature, blob);
 }
@@ -32,11 +32,13 @@ export async function loadProjectListPreviews(input: LoadProjectListPreviewsInpu
   const toLoad: ProjectSummary[] = [];
 
   for (const project of input.projects) {
-    if (next[project.id]) {
+    const cachedUrl = getProjectListPreviewUrl(project.id, project.thumbContentSignature);
+
+    if (next[project.id] === cachedUrl && cachedUrl) {
       continue;
     }
 
-    const cachedUrl = getProjectListPreviewUrl(project.id, project.thumbContentSignature);
+    delete next[project.id];
 
     if (cachedUrl) {
       next[project.id] = cachedUrl;

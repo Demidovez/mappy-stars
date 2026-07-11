@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { projectEditorRevision } from "@/server/modules/projects/project-revision";
 import { updateEditorState } from "@/server/modules/projects/projects-service";
 
 const mocks = vi.hoisted(() => ({
@@ -41,6 +42,7 @@ function storedProject() {
     id: "p1",
     ownerId: "u1",
     name: "Poster",
+    lastSavedAt: null,
     updatedAt: new Date(STORED_UPDATED_AT),
     config: { background: { imageId: null }, elements: [] },
   };
@@ -62,7 +64,9 @@ describe("updateEditorState optimistic concurrency", () => {
   });
 
   it("writes when baseUpdatedAt matches the stored revision", async () => {
-    await updateEditorState("p1", "u1", { baseUpdatedAt: STORED_UPDATED_AT, name: "Renamed" });
+    const project = storedProject();
+
+    await updateEditorState("p1", "u1", { baseUpdatedAt: projectEditorRevision(project), name: "Renamed" });
 
     expect(mocks.update).toHaveBeenCalledTimes(1);
   });
@@ -73,16 +77,18 @@ describe("updateEditorState optimistic concurrency", () => {
     expect(mocks.update).toHaveBeenCalledTimes(1);
   });
 
-  it("does not conflict when only $updatedAt advanced (background thumb write) but lastSavedAt held", async () => {
-    // A thumb refresh after the last save bumped Appwrite's $updatedAt past lastSavedAt. The client's
-    // base is lastSavedAt (the content-save revision), so this must still be accepted, not 409'd.
+  it("does not conflict when only $updatedAt advanced after a background thumb write", async () => {
+    // Without the optional lastSavedAt column, a thumb refresh still bumps Appwrite's $updatedAt.
+    // The state fingerprint remains unchanged, so this must be accepted rather than 409'd.
     mocks.getOwnedProject.mockResolvedValue({
       ...storedProject(),
-      lastSavedAt: new Date(STORED_UPDATED_AT),
       updatedAt: new Date("2026-01-01T00:05:00.000Z"),
     });
 
-    await updateEditorState("p1", "u1", { baseUpdatedAt: STORED_UPDATED_AT, name: "Renamed" });
+    await updateEditorState("p1", "u1", {
+      baseUpdatedAt: projectEditorRevision(storedProject()),
+      name: "Renamed",
+    });
 
     expect(mocks.update).toHaveBeenCalledTimes(1);
   });
@@ -94,7 +100,7 @@ describe("updateEditorState optimistic concurrency", () => {
     });
 
     await expect(
-      updateEditorState("p1", "u1", { baseUpdatedAt: STORED_UPDATED_AT, name: "Renamed" }),
+      updateEditorState("p1", "u1", { baseUpdatedAt: projectEditorRevision(storedProject()), name: "Renamed" }),
     ).rejects.toMatchObject({ status: 409 });
     expect(mocks.update).not.toHaveBeenCalled();
   });

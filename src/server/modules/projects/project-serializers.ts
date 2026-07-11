@@ -1,3 +1,4 @@
+import { computeProjectContentSignature } from "@/server/modules/export/content-signature";
 import { normalizeStarMapConfig } from "@/shared/api/utils";
 
 import { projectEditorRevision } from "./project-revision";
@@ -42,7 +43,9 @@ export function toProjectSummary(project: ProjectRow): ProjectSummary {
     createdAt: project.createdAt.toISOString(),
     updatedAt: project.updatedAt.toISOString(),
     lastSavedAt: project.lastSavedAt?.toISOString() ?? null,
-    thumbContentSignature: project.thumbContentSignature,
+    // This is the cache key for the current project content, not a marker of the
+    // thumbnail that has already finished rendering in the background.
+    thumbContentSignature: computeProjectContentSignature(project),
     ...readStarMapSummaryFromElements(elements),
   };
 }

@@ -1,4 +1,11 @@
-import type { ProjectRow } from "./types";
+import { createHash } from "node:crypto";
+
+type ProjectEditorRevisionSource = {
+  config: unknown;
+  lastSavedAt: Date | null;
+  name: string;
+  updatedAt: Date;
+};
 
 /**
  * Optimistic-concurrency token for editor-state saves — the last **content** save time, not Appwrite's
@@ -10,8 +17,16 @@ import type { ProjectRow } from "./types";
  * "Project changed elsewhere". `lastSavedAt` is written only by real editor/metadata saves and is left
  * untouched by the thumb write, so it is a stable base across background thumb refreshes.
  *
- * Falls back to `updatedAt` for rows that predate the `lastSavedAt` column (behaviour unchanged there).
+ * Older Appwrite tables can lack `lastSavedAt`. Their revision must also be independent from
+ * `$updatedAt`, so use a stable fingerprint of the editor state instead. This preserves conflict detection
+ * for simultaneous tabs while ensuring a thumbnail write cannot invalidate an autosave.
  */
-export function projectEditorRevision(project: ProjectRow): string {
-  return (project.lastSavedAt ?? project.updatedAt).toISOString();
+export function projectEditorRevision(project: ProjectEditorRevisionSource): string {
+  if (project.lastSavedAt) {
+    return project.lastSavedAt.toISOString();
+  }
+
+  const editorState = JSON.stringify({ config: project.config, name: project.name });
+
+  return `state:${createHash("sha256").update(editorState).digest("hex")}`;
 }

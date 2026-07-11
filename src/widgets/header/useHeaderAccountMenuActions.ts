@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { createProject } from "@/shared/api";
 import { resolveApiErrorDescription, resolveApiErrorMessage } from "@/shared/lib/api-errors";
+import { saveEditorBeforeNavigation } from "@/shared/lib/editor-navigation-save";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
 import { isProjectQuotaExceededError } from "@/shared/lib/projects-limits";
 import { trackUmamiEvent } from "@/shared/lib/umami";
@@ -45,9 +46,18 @@ export function useHeaderAccountMenuActions({
 }: UseHeaderAccountMenuActionsOptions) {
   const router = useRouter();
 
-  const handleOpenProjects = useCallback(() => {
-    router.push("/projects");
+  const handleOpenProjects = useCallback(async () => {
+    try {
+      await saveEditorBeforeNavigation();
+      router.push("/projects");
+    } catch {
+      // The editor save surfaces its own retry toast; keep the current page open.
+    }
   }, [router]);
+
+  const handleOpenProjectsSelect = useCallback(() => {
+    void handleOpenProjects();
+  }, [handleOpenProjects]);
 
   const handleCreateProject = useCallback(async () => {
     if (createPending) {
@@ -166,7 +176,7 @@ export function useHeaderAccountMenuActions({
     handleCreateProjectSelect,
     handleOpenBuyCredits,
     handleOpenLogout,
-    handleOpenProjects,
+    handleOpenProjects: handleOpenProjectsSelect,
     handleOpenSettings,
   };
 }

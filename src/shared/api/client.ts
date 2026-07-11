@@ -546,8 +546,10 @@ export async function fetchUserImagePreviewBlob(imageId: string): Promise<Blob> 
   }
 }
 
-export async function fetchProjectThumbBlob(projectId: string): Promise<Blob> {
-  const response = await authorizedFetch(`${API_BASE_URL}/projects/${projectId}/thumb`, {
+export async function fetchProjectThumbBlob(projectId: string, contentSignature?: null | string): Promise<Blob> {
+  const cacheKey = contentSignature ? `?v=${encodeURIComponent(contentSignature)}` : "";
+
+  const response = await authorizedFetch(`${API_BASE_URL}/projects/${projectId}/thumb${cacheKey}`, {
     method: "GET",
     cache: "default",
   });

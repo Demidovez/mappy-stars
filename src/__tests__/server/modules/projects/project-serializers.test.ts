@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createDefaultProjectConfig } from "@/server/modules/editor/project-config";
+import { computeProjectContentSignature } from "@/server/modules/export/content-signature";
 import { toProjectSummary } from "@/server/modules/projects/project-serializers";
 
 import type { ProjectRow } from "@/server/db/types";
@@ -25,10 +26,11 @@ function makeProjectRow(overrides: Partial<ProjectRow> = {}): ProjectRow {
 }
 
 describe("toProjectSummary", () => {
-  it("includes thumbContentSignature for project list preview cache busting", () => {
-    const summary = toProjectSummary(makeProjectRow({ thumbContentSignature: "deadbeef" }));
+  it("uses the current config signature for project list preview cache busting", () => {
+    const project = makeProjectRow({ thumbContentSignature: "stale-thumb-signature" });
+    const summary = toProjectSummary(project);
 
-    expect(summary.thumbContentSignature).toBe("deadbeef");
+    expect(summary.thumbContentSignature).toBe(computeProjectContentSignature(project));
   });
 
   it("includes lastSavedAt from the project row", () => {
@@ -44,9 +46,10 @@ describe("toProjectSummary", () => {
     expect(summary.lastSavedAt).toBeNull();
   });
 
-  it("returns null thumbContentSignature when the project has no stored thumb", () => {
-    const summary = toProjectSummary(makeProjectRow({ thumbContentSignature: null, thumbStorageFileId: null }));
+  it("provides a cache-busting signature before the first thumbnail is rendered", () => {
+    const project = makeProjectRow({ thumbContentSignature: null, thumbStorageFileId: null });
+    const summary = toProjectSummary(project);
 
-    expect(summary.thumbContentSignature).toBeNull();
+    expect(summary.thumbContentSignature).toBe(computeProjectContentSignature(project));
   });
 });
