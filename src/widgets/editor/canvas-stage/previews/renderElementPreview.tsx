@@ -34,7 +34,7 @@ export function renderElementPreview(
         />
       );
     case "date":
-      return <DatePreview element={element} layoutZoom={layoutZoom} />;
+      return <DatePreview element={element} elements={project.config.elements} layoutZoom={layoutZoom} />;
     case "divider":
       return <DividerPreview element={element} isAuthenticated={isAuthenticated} />;
     case CANVAS_FRAME:
@@ -49,7 +49,7 @@ export function renderElementPreview(
     case "text":
       return <TextPreview element={element} layoutZoom={layoutZoom} />;
     case "coordinates":
-      return <CoordinatesPreview element={element} layoutZoom={layoutZoom} />;
+      return <CoordinatesPreview element={element} elements={project.config.elements} layoutZoom={layoutZoom} />;
     case "image":
       return <ImagePreview element={element} isAuthenticated={isAuthenticated} />;
   }

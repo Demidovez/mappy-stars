@@ -106,6 +106,100 @@ describe("normalizeConfig divider", () => {
   });
 });
 
+describe("normalizeConfig Star map source", () => {
+  it("keeps a selected Star map ID and defaults empty values to automatic selection", () => {
+    const selected = normalizeConfig(
+      ProjectElementType.Date,
+      {
+        starMapSourceElementId: "star-map-1",
+      },
+      1000,
+      1000,
+    );
+
+    const automatic = normalizeConfig(
+      ProjectElementType.Coordinates,
+      {
+        starMapSourceElementId: "  ",
+      },
+      1000,
+      1000,
+    );
+
+    expect(selected.starMapSourceElementId).toBe("star-map-1");
+    expect(automatic.starMapSourceElementId).toBeNull();
+  });
+
+  it("shows both Date and Time by default while preserving explicit choices", () => {
+    const defaults = normalizeConfig(ProjectElementType.Date, {}, 1000, 1000);
+
+    const hiddenDate = normalizeConfig(
+      ProjectElementType.Date,
+      {
+        dateTimeSeparator: "pipe",
+        showDate: false,
+        showTime: true,
+      },
+      1000,
+      1000,
+    );
+
+    expect(defaults.showDate).toBe(true);
+    expect(defaults.showTime).toBe(true);
+    expect(defaults.dateTimeSeparator).toBe("space");
+    expect(hiddenDate.showDate).toBe(false);
+    expect(hiddenDate.showTime).toBe(true);
+    expect(hiddenDate.dateTimeSeparator).toBe("pipe");
+  });
+});
+
+describe("normalizeConfig coordinates", () => {
+  it("trims the location description and limits it to 100 characters", () => {
+    const result = normalizeConfig(
+      ProjectElementType.Coordinates,
+      {
+        locationDescription: `  ${"x".repeat(101)}  `,
+      },
+      1000,
+      1000,
+    );
+
+    expect(result.locationDescription).toBe("x".repeat(100));
+  });
+
+  it("keeps supported coordinate formats and defaults unknown values", () => {
+    const dms = normalizeConfig(ProjectElementType.Coordinates, { format: "dms" }, 1000, 1000);
+    const unsupported = normalizeConfig(ProjectElementType.Coordinates, { format: "degrees" }, 1000, 1000);
+
+    expect(dms.format).toBe("dms");
+    expect(unsupported.format).toBe("decimal");
+  });
+
+  it("keeps supported location separators and defaults unknown values", () => {
+    const bullet = normalizeConfig(ProjectElementType.Coordinates, { locationSeparator: "bullet" }, 1000, 1000);
+    const unsupported = normalizeConfig(ProjectElementType.Coordinates, { locationSeparator: "slash" }, 1000, 1000);
+
+    expect(bullet.locationSeparator).toBe("bullet");
+    expect(unsupported.locationSeparator).toBe("newline");
+  });
+
+  it("shows location and coordinates by default while preserving explicit choices", () => {
+    const defaults = normalizeConfig(ProjectElementType.Coordinates, {}, 1000, 1000);
+
+    const hidden = normalizeConfig(
+      ProjectElementType.Coordinates,
+      { showLocation: false, showCoordinates: false },
+      1000,
+      1000,
+    );
+
+    expect(defaults.showLocation).toBe(true);
+    expect(defaults.showCoordinates).toBe(true);
+    expect(hidden.showLocation).toBe(false);
+    expect(hidden.showCoordinates).toBe(false);
+  });
+});
+
 describe("coerceDividerElement", () => {
   it("drops unknown config keys on the client", () => {
     const element = coerceDividerElement(

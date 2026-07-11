@@ -30,28 +30,25 @@ function createId() {
   return crypto.randomUUID();
 }
 
-export function dividerAutoStrokeColorForPosterBackground(posterBackground?: string): string {
+/**
+ * Uses white only on a black poster. All other poster colors receive black
+ * foreground elements.
+ */
+export function defaultElementColorForPosterBackground(posterBackground?: string): string {
   const parsed = parseHexColor(posterBackground ?? "#ffffff");
 
-  if (!parsed) {
-    return "#000000";
-  }
-
-  const l = (0.299 * parsed.r + 0.587 * parsed.g + 0.114 * parsed.b) / 255;
-
-  return l < 0.2 ? "#ffffff" : "#000000";
+  return parsed?.r === 0 && parsed.g === 0 && parsed.b === 0 ? "#ffffff" : "#000000";
 }
 
 /**
- * Star map fill vs poster (same luminance rule as {@link dividerAutoStrokeColorForPosterBackground}),
- * then star / label / object color contrasting the map interior.
+ * Star map fill vs poster, then star / label / object color contrasting the map interior.
  */
 export function starMapDefaultColorsFromPosterBackground(posterBackground?: string): {
   mapBackground: string;
   starColor: string;
 } {
-  const mapBackground = dividerAutoStrokeColorForPosterBackground(posterBackground);
-  const starColor = dividerAutoStrokeColorForPosterBackground(mapBackground);
+  const mapBackground = defaultElementColorForPosterBackground(posterBackground);
+  const starColor = defaultElementColorForPosterBackground(mapBackground);
 
   return { mapBackground, starColor };
 }
@@ -185,6 +182,24 @@ function defaultNewLayerName(type: ElementType): string {
   return labels[type];
 }
 
+const DEFAULT_TEXT_BOX_PADDING_PX = 16;
+const DEFAULT_TEXT_LINE_HEIGHT = 1.2;
+
+function defaultTextElementSize(
+  posterWidth: number,
+  fontSize: number,
+  characterCount: number,
+  lineCount = 1,
+): { height: number; width: number } {
+  const contentWidth = Math.ceil(fontSize * characterCount * 0.6);
+  const maxWidth = Math.max(1, posterWidth - DEFAULT_TEXT_BOX_PADDING_PX * 2);
+
+  return {
+    height: Math.ceil(fontSize * DEFAULT_TEXT_LINE_HEIGHT * lineCount) + DEFAULT_TEXT_BOX_PADDING_PX,
+    width: Math.min(maxWidth, contentWidth + DEFAULT_TEXT_BOX_PADDING_PX),
+  };
+}
+
 /**
  * When poster width/height change: canvas-frame fills the new poster; every other
  * layer keeps the same offset from the poster center (layout stays “center-locked”).
@@ -244,6 +259,11 @@ export function createElement(
 ): EditorElement {
   const today = new Date().toISOString().slice(0, 10);
   const name = defaultNewLayerName(type);
+  const defaultPosterWidth = posterWidth ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterWidth;
+  const defaultTextFontSize = Math.round((posterHeight ?? DEFAULT_NEW_PROJECT_POSTER_PX.posterHeight) * 0.03);
+  const defaultDateElementSize = defaultTextElementSize(defaultPosterWidth, defaultTextFontSize, 24);
+  const defaultCoordinatesElementSize = defaultTextElementSize(defaultPosterWidth, defaultTextFontSize, 11, 2);
+  const defaultTextDimensions = defaultTextElementSize(defaultPosterWidth, defaultTextFontSize, 25);
 
   switch (type) {
     case "star-map": {
@@ -288,17 +308,21 @@ export function createElement(
         layerOrder,
         x: 220,
         y: 650,
-        width: 460,
-        height: 60,
+        width: defaultDateElementSize.width,
+        height: defaultDateElementSize.height,
         rotation: 0,
         locked: false,
         visible: true,
         config: {
           date: today,
           format: "long",
-          color: "#f8fafc",
+          dateTimeSeparator: "space",
+          showDate: true,
+          showTime: true,
+          starMapSourceElementId: null,
+          color: defaultElementColorForPosterBackground(posterBackgroundColor),
           fontFamily: "Georgia",
-          fontSize: 34,
+          fontSize: defaultTextFontSize,
           fontWeight: 600,
           align: "center",
           letterSpacing: 0,
@@ -328,7 +352,7 @@ export function createElement(
         locked: false,
         visible: true,
         config: {
-          color: dividerAutoStrokeColorForPosterBackground(posterBackgroundColor),
+          color: defaultElementColorForPosterBackground(posterBackgroundColor),
           type: "solid",
           opacity: 100,
           pattern: { ...DEFAULT_DIVIDER_PATTERN },
@@ -357,7 +381,7 @@ export function createElement(
         locked: false,
         visible: true,
         config: {
-          color: dividerAutoStrokeColorForPosterBackground(posterBackgroundColor),
+          color: defaultElementColorForPosterBackground(posterBackgroundColor),
           strokeWidth,
           inset,
           borderRadius: 0,
@@ -377,17 +401,23 @@ export function createElement(
         layerOrder,
         x: 200,
         y: 720,
-        width: 480,
-        height: 72,
+        width: defaultCoordinatesElementSize.width,
+        height: defaultCoordinatesElementSize.height,
         rotation: 0,
         locked: false,
         visible: true,
         config: {
           lat: 55.7558,
           lon: 37.6173,
-          color: "#e2e8f0",
+          format: "decimal",
+          locationDescription: "",
+          locationSeparator: "newline",
+          showCoordinates: true,
+          showLocation: true,
+          starMapSourceElementId: null,
+          color: defaultElementColorForPosterBackground(posterBackgroundColor),
           fontFamily: "Inter",
-          fontSize: 28,
+          fontSize: defaultTextFontSize,
           fontWeight: 400,
           align: "center",
           letterSpacing: 0,
@@ -403,16 +433,16 @@ export function createElement(
         layerOrder,
         x: 160,
         y: 795,
-        width: 580,
-        height: 120,
+        width: defaultTextDimensions.width,
+        height: defaultTextDimensions.height,
         rotation: 0,
         locked: false,
         visible: true,
         config: {
           text: "A day written in the stars",
-          color: "#e2e8f0",
+          color: defaultElementColorForPosterBackground(posterBackgroundColor),
           fontFamily: "Inter",
-          fontSize: 32,
+          fontSize: defaultTextFontSize,
           fontWeight: 400,
           align: "center",
           verticalAlign: "top",

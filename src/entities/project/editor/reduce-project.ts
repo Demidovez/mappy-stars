@@ -15,7 +15,7 @@ export function reduceSyncProjectFromServer(
     isDirty: false,
     lastSavedAt: new Date().toISOString(),
     project,
-    selectedElementIds: filterSelectedIdsToProjectElements(project, action.selectedElementIds),
+    selectedElementIds: filterSelectedIdsToProjectElements(project, action.selectedElementIds).slice(0, 1),
   };
 }
 
@@ -29,7 +29,7 @@ export function reduceRestoreSnapshot(
     ...state,
     isDirty: true,
     project,
-    selectedElementIds: filterSelectedIdsToProjectElements(project, action.selectedElementIds),
+    selectedElementIds: filterSelectedIdsToProjectElements(project, action.selectedElementIds).slice(0, 1),
   };
 }
 

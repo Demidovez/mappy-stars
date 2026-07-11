@@ -74,30 +74,15 @@ export function useEditorSelection({ stateRef, dispatchWithHistory }: EditorSele
   }, []);
 
   const handleLayerSelect = useCallback(
-    (elementId: string, additive: boolean) => {
-      if (!additive) {
-        applySelection([elementId], null);
-        requestRevealCanvasSelection(elementId);
-
-        return;
-      }
-
-      const cur = stateRef.current.selectedElementIds;
-      const next = new Set(cur);
-
-      if (next.has(elementId)) {
-        next.delete(elementId);
-      } else {
-        next.add(elementId);
-      }
-
-      applySelection([...next], null);
+    (elementId: string) => {
+      applySelection([elementId], null);
+      requestRevealCanvasSelection(elementId);
     },
-    [applySelection, requestRevealCanvasSelection, stateRef],
+    [applySelection, requestRevealCanvasSelection],
   );
 
   const handleCanvasSelect = useCallback(
-    (elementId: null | string, additive = false) => {
+    (elementId: null | string) => {
       if (elementId === null) {
         const prev = stateRef.current.selectedElementIds;
 
@@ -110,46 +95,18 @@ export function useEditorSelection({ stateRef, dispatchWithHistory }: EditorSele
         return;
       }
 
-      if (!additive) {
-        applySelection([elementId], elementId);
-
-        return;
-      }
-
-      const cur = stateRef.current.selectedElementIds;
-      const next = new Set(cur);
-
-      if (next.has(elementId)) {
-        next.delete(elementId);
-      } else {
-        next.add(elementId);
-      }
-
-      applySelection([...next], null);
+      applySelection([elementId], elementId);
     },
     [applySelection, dispatchWithHistory, stateRef],
   );
 
   const handleMarqueeSelect = useCallback(
-    (elementIds: readonly string[], additive: boolean, additiveMergeBase?: null | readonly string[]) => {
-      const ids = [...elementIds];
+    (elementIds: readonly string[]) => {
+      const elementId = elementIds[0] ?? null;
 
-      if (additive) {
-        const base = additiveMergeBase ?? stateRef.current.selectedElementIds;
-        const next = new Set(base);
-
-        for (const id of ids) {
-          next.add(id);
-        }
-
-        applySelection([...next], null);
-
-        return;
-      }
-
-      applySelection(ids, ids[0] ?? null);
+      applySelection(elementId === null ? [] : [elementId], elementId);
     },
-    [applySelection, stateRef],
+    [applySelection],
   );
 
   const handleRevealCanvasSelectionRequestHandled = useCallback(() => {

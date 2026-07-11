@@ -1,5 +1,7 @@
 import { normalizeTextFontWeight } from "@/shared/lib/font-weight";
+import { formatCoordinatesDisplayLines } from "@/shared/lib/format-coordinates";
 import { snapGoogleFontWeight } from "@/shared/lib/google-fonts/font-weights";
+import { resolveCoordinatesSource } from "@/shared/lib/star-map-data-source";
 import { resolveTextLetterSpacingPx, textLineHeightPx } from "@/shared/lib/text-typography";
 
 import { type ExportFontRegistry, getExportFontFace } from "../export-font-registry";
@@ -8,19 +10,24 @@ import { resolveRenderableTextInitialBaselineY } from "../resolve-renderable-tex
 import { escapeAttribute, escapeText, getTextAnchor, stringifyConfigField } from "../svg-helpers";
 
 import type { RenderableElement } from "./types";
+import type { CoordinatesElement, EditorElement } from "@/entities/project";
 
-function coordinatesLines(element: RenderableElement): string[] {
-  const lat = Number(element.config.lat ?? 0);
-  const lon = Number(element.config.lon ?? 0);
+function coordinatesLines(element: RenderableElement, elements: readonly EditorElement[]): string[] {
+  const coordinatesElement = element as unknown as CoordinatesElement;
+  const source = resolveCoordinatesSource(coordinatesElement, elements);
 
-  return [
-    `${Math.abs(lat).toFixed(4)}° ${lat >= 0 ? "N" : "S"}`,
-    `${Math.abs(lon).toFixed(4)}° ${lon >= 0 ? "E" : "W"}`,
-  ];
+  return formatCoordinatesDisplayLines(
+    source.lat,
+    source.lon,
+    coordinatesElement.config.format ?? "decimal",
+    coordinatesElement.config.locationDescription,
+    coordinatesElement.config.locationSeparator,
+    coordinatesElement.config.showLocation,
+    coordinatesElement.config.showCoordinates,
+  );
 }
 
-function renderCoordinatesFallback(element: RenderableElement): string {
-  const lines = coordinatesLines(element);
+function renderCoordinatesFallback(element: RenderableElement, lines: string[]): string {
   const color = escapeAttribute(stringifyConfigField(element.config.color, "#e2e8f0"));
   const fontFamily = escapeAttribute(stringifyConfigField(element.config.fontFamily, "Inter"));
   const fontSize = Number(element.config.fontSize ?? 28);
@@ -50,8 +57,12 @@ function renderCoordinatesFallback(element: RenderableElement): string {
   `.trim();
 }
 
-export function renderCoordinates(element: RenderableElement, fonts: ExportFontRegistry): string {
-  const lines = coordinatesLines(element);
+export function renderCoordinates(
+  element: RenderableElement,
+  fonts: ExportFontRegistry,
+  elements: readonly EditorElement[] = [],
+): string {
+  const lines = coordinatesLines(element, elements);
   const color = stringifyConfigField(element.config.color, "#e2e8f0");
   const fontFamily = stringifyConfigField(element.config.fontFamily, "Inter");
   const fontSize = Number(element.config.fontSize ?? 28);
@@ -64,7 +75,7 @@ export function renderCoordinates(element: RenderableElement, fonts: ExportFontR
   const initialY = resolveRenderableTextInitialBaselineY(element, lines.length, fontSize, lineHeight);
 
   if (!font) {
-    return renderCoordinatesFallback(element);
+    return renderCoordinatesFallback(element, lines);
   }
 
   return renderOutlinedText({

@@ -2,6 +2,7 @@ import type { CanvasFramePattern, CanvasFrameType } from "@/shared/lib/canvas-fr
 import type { DividerCustomShapeSource } from "@/shared/lib/divider-shapes/custom-shape";
 import type { DividerPattern, DividerType } from "@/shared/lib/divider-type";
 import type { PosterSizePresetId } from "@/shared/lib/export-credit-pricing";
+import type { CoordinateFormat, LocationDescriptionSeparator } from "@/shared/lib/format-coordinates";
 import type { FrameShapeSource } from "@/shared/lib/frame-shape/source";
 import type { PosterBackgroundObjectFit, PosterBackgroundObjectPosition } from "@/shared/lib/poster-background";
 
@@ -74,10 +75,23 @@ export interface DateConfig {
   fontFamily: string;
   fontSize: number;
   fontWeight: number;
-  format: "long" | "numeric" | "short";
+  format:
+    | "day-month-dotted"
+    | "day-month-long"
+    | "day-month-numeric"
+    | "day-month-short"
+    | "iso"
+    | "long"
+    | "numeric"
+    | "short";
   align?: TextAlign;
+  dateTimeSeparator?: "newline" | "pipe" | "space" | "time-parentheses";
   letterSpacing?: number;
   lineHeight?: number;
+  showDate?: boolean;
+  showTime?: boolean;
+  /** `null` selects the first Star map; an ID selects that specific map. */
+  starMapSourceElementId?: null | string;
   verticalAlign?: TextVerticalAlign;
 }
 
@@ -123,8 +137,18 @@ export interface CoordinatesConfig {
   lat: number;
   lon: number;
   fontWeight?: number;
+  /** Default is decimal degrees in two lines. */
+  format?: CoordinateFormat;
   letterSpacing?: number;
   lineHeight?: number;
+  /** Optional location label shown above the coordinates (up to 100 characters). */
+  locationDescription?: string;
+  /** Default is a new line between the location and coordinates. */
+  locationSeparator?: LocationDescriptionSeparator;
+  showCoordinates?: boolean;
+  showLocation?: boolean;
+  /** `null` selects the first Star map; an ID selects that specific map. */
+  starMapSourceElementId?: null | string;
   verticalAlign?: TextVerticalAlign;
 }
 

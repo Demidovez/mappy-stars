@@ -30,7 +30,7 @@ import { RotationSliderField } from "./RotationSliderField";
 import { Field } from "./ui/Field";
 
 import type { InspectorSectionId } from "./inspector-section-targets";
-import type { EditorElement } from "@/entities/project";
+import type { EditorElement, StarMapElement } from "@/entities/project";
 import type { ApiUser } from "@/shared/api";
 
 const INSPECTOR_LAYER_SETTINGS_TYPES: ReadonlySet<EditorElement["type"]> = new Set([
@@ -42,6 +42,7 @@ const INSPECTOR_LAYER_SETTINGS_TYPES: ReadonlySet<EditorElement["type"]> = new S
 ]);
 
 type InspectorSingleSelectionBlockProps = {
+  elements: EditorElement[];
   mapRingFrameEditor: null | { elementId: string; frameId: string };
   posterHeight: number;
   posterWidth: number;
@@ -61,6 +62,7 @@ type InspectorSingleSelectionBlockProps = {
 };
 
 export const InspectorSingleSelectionBlock = ({
+  elements,
   hideHeader = false,
   highlightRequestId = null,
   primaryElement,
@@ -78,6 +80,8 @@ export const InspectorSingleSelectionBlock = ({
   onOpenLayerRename,
   onSectionRefChange,
 }: InspectorSingleSelectionBlockProps) => {
+  const starMapElements = elements.filter((element): element is StarMapElement => element.type === "star-map");
+
   const ringDetailFrame =
     primaryElement.type === "star-map" && mapRingFrameEditor?.elementId === primaryElement.id
       ? normalizeStarMapConfig(primaryElement.config).mapRingFrames.find((f) => f.id === mapRingFrameEditor.frameId)
@@ -334,7 +338,9 @@ export const InspectorSingleSelectionBlock = ({
           {primaryElement.type === "star-map" && (
             <StarMapFields element={primaryElement} onConfigChange={onConfigChange} />
           )}
-          {primaryElement.type === "date" && <DateFields element={primaryElement} onConfigChange={onConfigChange} />}
+          {primaryElement.type === "date" && (
+            <DateFields element={primaryElement} onConfigChange={onConfigChange} starMapElements={starMapElements} />
+          )}
           {primaryElement.type === "divider" && (
             <DividerFields
               element={primaryElement}
@@ -345,7 +351,11 @@ export const InspectorSingleSelectionBlock = ({
           )}
           {primaryElement.type === "text" && <TextFields element={primaryElement} onConfigChange={onConfigChange} />}
           {primaryElement.type === "coordinates" && (
-            <CoordinatesFields element={primaryElement} onConfigChange={onConfigChange} />
+            <CoordinatesFields
+              element={primaryElement}
+              onConfigChange={onConfigChange}
+              starMapElements={starMapElements}
+            />
           )}
         </InspectorSectionCard>
       ) : null}

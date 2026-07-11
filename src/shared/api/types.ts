@@ -1,6 +1,7 @@
 import type { PosterBackgroundObjectFit, PosterBackgroundObjectPosition } from "../lib/poster-background";
 import type { CanvasFramePattern, CanvasFrameType } from "@/shared/lib/canvas-frame-type";
 import type { DividerPattern, DividerType } from "@/shared/lib/divider-type";
+import type { CoordinateFormat, LocationDescriptionSeparator } from "@/shared/lib/format-coordinates";
 import type { FrameShapeSource } from "@/shared/lib/frame-shape/source";
 
 export type ElementType = "canvas-frame" | "coordinates" | "date" | "divider" | "image" | "star-map" | "text";
@@ -74,10 +75,23 @@ export interface DateConfig {
   fontFamily: string;
   fontSize: number;
   fontWeight: number;
-  format: "long" | "numeric" | "short";
+  format:
+    | "day-month-dotted"
+    | "day-month-long"
+    | "day-month-numeric"
+    | "day-month-short"
+    | "iso"
+    | "long"
+    | "numeric"
+    | "short";
   align?: TextAlign;
+  dateTimeSeparator?: "newline" | "pipe" | "space" | "time-parentheses";
   letterSpacing?: number;
   lineHeight?: number;
+  showDate?: boolean;
+  showTime?: boolean;
+  /** `null` selects the first Star map; an ID selects that specific map. */
+  starMapSourceElementId?: null | string;
   verticalAlign?: TextVerticalAlign;
 }
 
@@ -111,8 +125,15 @@ export interface CoordinatesConfig {
   lat: number;
   lon: number;
   fontWeight?: number;
+  format?: CoordinateFormat;
   letterSpacing?: number;
   lineHeight?: number;
+  locationDescription?: string;
+  locationSeparator?: LocationDescriptionSeparator;
+  showCoordinates?: boolean;
+  showLocation?: boolean;
+  /** `null` selects the first Star map; an ID selects that specific map. */
+  starMapSourceElementId?: null | string;
   verticalAlign?: TextVerticalAlign;
 }
 

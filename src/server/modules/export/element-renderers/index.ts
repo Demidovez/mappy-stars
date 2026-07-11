@@ -26,13 +26,13 @@ export async function renderElement(
     case ProjectElementType.StarMap:
       return wrapRotation(el, await renderStarMap(el, project));
     case ProjectElementType.Date:
-      return wrapRotation(el, renderDate(el, fonts));
+      return wrapRotation(el, renderDate(el, fonts, project.config.elements));
     case ProjectElementType.Divider:
       return wrapRotation(el, await renderDivider(el, project));
     case ProjectElementType.Text:
       return wrapRotation(el, renderText(el, fonts));
     case ProjectElementType.Coordinates:
-      return wrapRotation(el, renderCoordinates(el, fonts));
+      return wrapRotation(el, renderCoordinates(el, fonts, project.config.elements));
     case ProjectElementType.CanvasFrame:
       return wrapRotation(el, await renderCanvasFrame(el));
     case ProjectElementType.Image:

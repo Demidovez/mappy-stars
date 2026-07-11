@@ -161,7 +161,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
 
       void queryClient.invalidateQueries({ queryKey: queryKeys.projects(session.user.id) });
     },
-    [guestToken, initialProject.id, queryClient, session?.user.id],
+    [guestToken, initialProject.id, queryClient, session],
   );
 
   // Apply the reducer once against stateRef and commit the computed snapshot to React.
@@ -275,7 +275,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
         return;
       }
 
-      selection.handleLayerSelect(elementId, false);
+      selection.handleLayerSelect(elementId);
       selection.requestRevealInspectorSection({
         elementId,
         sectionId: "layer-settings",

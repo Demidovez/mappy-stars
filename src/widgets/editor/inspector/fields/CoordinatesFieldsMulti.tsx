@@ -6,21 +6,23 @@ import {
   resolveTextLineHeight,
   resolveTextVerticalAlign,
 } from "@/shared/lib/text-typography";
-import { Input as ShadcnInput } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
+import { SelectFieldMixed } from "../ui/SelectFieldMixed";
 import { pickUniform } from "../utils/pick-uniform";
 
+import { NO_STAR_MAP_VALUE, starMapSourceOptions } from "./star-map-source-options";
 import { TextTypographyFields } from "./TextTypographyFields";
 
-import type { CoordinatesElement } from "@/entities/project";
+import type { CoordinatesElement, StarMapElement } from "@/entities/project";
 
 type CoordinatesFieldsMultiProps = {
   elements: CoordinatesElement[];
+  starMapElements: StarMapElement[];
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
 };
 
-export const CoordinatesFieldsMulti = ({ elements, onConfigChange }: CoordinatesFieldsMultiProps) => {
+export const CoordinatesFieldsMulti = ({ elements, onConfigChange, starMapElements }: CoordinatesFieldsMultiProps) => {
   const patchAll = useCallback(
     (patch: Record<string, unknown>) => {
       for (const element of elements) {
@@ -30,8 +32,13 @@ export const CoordinatesFieldsMulti = ({ elements, onConfigChange }: Coordinates
     [onConfigChange, elements],
   );
 
-  const latU = pickUniform(elements, (e) => e.config.lat);
-  const lonU = pickUniform(elements, (e) => e.config.lon);
+  const sourceValues = new Set(elements.map((element) => element.config.starMapSourceElementId));
+
+  const sourceValue =
+    sourceValues.size === 1
+      ? (elements[0]?.config.starMapSourceElementId ?? starMapElements[0]?.id ?? NO_STAR_MAP_VALUE)
+      : null;
+
   const colorU = pickUniform(elements, (e) => e.config.color);
   const fontU = pickUniform(elements, (e) => e.config.fontFamily);
   const sizeU = pickUniform(elements, (e) => e.config.fontSize);
@@ -41,13 +48,11 @@ export const CoordinatesFieldsMulti = ({ elements, onConfigChange }: Coordinates
   const alignU = pickUniform(elements, (e) => e.config.align);
   const verticalAlignU = pickUniform(elements, (e) => resolveTextVerticalAlign(e.config.verticalAlign));
 
-  const handleLatChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => patchAll({ lat: Number(event.target.value) }),
-    [patchAll],
-  );
-
-  const handleLonChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => patchAll({ lon: Number(event.target.value) }),
+  const handleSourceChange = useCallback(
+    (value: string) =>
+      patchAll({
+        starMapSourceElementId: value === NO_STAR_MAP_VALUE ? null : value,
+      }),
     [patchAll],
   );
 
@@ -58,23 +63,12 @@ export const CoordinatesFieldsMulti = ({ elements, onConfigChange }: Coordinates
 
   return (
     <div className="flex flex-col gap-3">
-      <Field label="Latitude">
-        <ShadcnInput
-          onChange={handleLatChange}
-          placeholder={latU === null ? "Various" : undefined}
-          step="any"
-          type="number"
-          value={latU ?? ""}
-        />
-      </Field>
-
-      <Field label="Longitude">
-        <ShadcnInput
-          onChange={handleLonChange}
-          placeholder={lonU === null ? "Various" : undefined}
-          step="any"
-          type="number"
-          value={lonU ?? ""}
+      <Field label="Source">
+        <SelectFieldMixed
+          mixedLabel="Various"
+          onChange={handleSourceChange}
+          options={starMapSourceOptions(starMapElements)}
+          value={sourceValue}
         />
       </Field>
 

@@ -126,6 +126,26 @@ describe("editorReducer", () => {
 
       expect(next.selectedElementIds).toEqual(["elem-1"]);
     });
+
+    it("keeps only the first element when multiple IDs are provided", () => {
+      const state = createInitialEditorState(mockProject());
+      const next = editorReducer(state, { type: "setSelection", elementIds: ["elem-1", "elem-2"] });
+
+      expect(next.selectedElementIds).toEqual(["elem-1"]);
+    });
+
+    it("keeps a single selection when restoring an older snapshot", () => {
+      const project = withElements([mockElement({ id: "elem-1" }), mockElement({ id: "elem-2" })]);
+      const state = createInitialEditorState(project);
+
+      const next = editorReducer(state, {
+        type: "restoreSnapshot",
+        project,
+        selectedElementIds: ["elem-1", "elem-2"],
+      });
+
+      expect(next.selectedElementIds).toEqual(["elem-1"]);
+    });
   });
 
   describe("setBackgroundField action", () => {

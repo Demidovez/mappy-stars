@@ -226,6 +226,7 @@ const InspectorPanelView = ({
                   />
                 ) : multiCount === 1 && primaryElement !== null ? (
                   <InspectorSingleSelectionBlock
+                    elements={project.config.elements}
                     hideHeader
                     highlightRequestId={layerSettingsHighlightRequestId}
                     mapRingFrameEditor={mapRingFrameEditor}
@@ -252,6 +253,7 @@ const InspectorPanelView = ({
                     onElementChange={onElementChange}
                     posterHeight={project.config.height}
                     posterWidth={project.config.width}
+                    projectElements={project.config.elements}
                     user={user}
                   />
                 )}

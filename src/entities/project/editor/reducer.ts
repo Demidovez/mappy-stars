@@ -48,7 +48,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     case "setSelection":
       return {
         ...state,
-        selectedElementIds: [...action.elementIds],
+        selectedElementIds: action.elementIds.slice(0, 1),
       };
 
     case "setBackgroundField":

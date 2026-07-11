@@ -104,6 +104,9 @@ export function buildStarterElementInputs(canvas: StarterCanvas): ProjectElement
       config: {
         date: today,
         format: "long",
+        dateTimeSeparator: "space",
+        showDate: true,
+        showTime: true,
         color: "#000000",
         fontFamily: "Georgia",
         fontSize: scaleFont(136, canvas),

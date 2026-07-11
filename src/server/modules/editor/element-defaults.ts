@@ -22,6 +22,9 @@ export function getElementDefaults(type: ProjectElementType): {
         config: {
           date: new Date().toISOString().slice(0, 10),
           format: "long",
+          dateTimeSeparator: "space",
+          showDate: true,
+          showTime: true,
           color: "#f8fafc",
           fontFamily: "Georgia",
           fontSize: 34,
@@ -58,6 +61,11 @@ export function getElementDefaults(type: ProjectElementType): {
         config: {
           lat: 55.7558,
           lon: 37.6173,
+          format: "decimal",
+          locationDescription: "",
+          locationSeparator: "newline",
+          showCoordinates: true,
+          showLocation: true,
           color: "#e2e8f0",
           fontFamily: "Inter",
           fontSize: 28,
