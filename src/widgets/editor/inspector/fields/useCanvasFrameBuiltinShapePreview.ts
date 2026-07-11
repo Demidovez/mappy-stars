@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { frameBuiltinShapePublicPath } from "@/shared/lib/frame-nine-slice/catalog";
+import { frameShapePublicPath } from "@/shared/lib/frame-shape/catalog";
 import { tintShapeSvg } from "@/shared/lib/shape-assets/tint-shape-svg";
 
 type UseCanvasFrameBuiltinShapePreviewParams = {
@@ -21,7 +21,7 @@ export function useCanvasFrameBuiltinShapePreview({
   useEffect(() => {
     let cancelled = false;
 
-    void fetch(frameBuiltinShapePublicPath(fileName))
+    void fetch(frameShapePublicPath(fileName))
       .then((response) => response.text())
       .then((svg) => {
         if (cancelled) {

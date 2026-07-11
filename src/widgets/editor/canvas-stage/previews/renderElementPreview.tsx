@@ -41,7 +41,6 @@ export function renderElementPreview(
       return (
         <CanvasFramePreview
           element={element}
-          isAuthenticated={isAuthenticated}
           onStrokePointerDown={onCanvasFrameStrokePointerDown}
           posterHeight={project.config.height}
           posterWidth={project.config.width}

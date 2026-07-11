@@ -14,11 +14,9 @@ export const CanvasFramePreview = ({
   element,
   posterWidth,
   posterHeight,
-  isAuthenticated,
   onStrokePointerDown,
 }: {
   element: CanvasFrameElement;
-  isAuthenticated: boolean;
   posterHeight: number;
   posterWidth: number;
   onStrokePointerDown?: (event: ReactPointerEvent<SVGElement>) => void;
@@ -33,14 +31,7 @@ export const CanvasFramePreview = ({
   );
 
   if (isCanvasFrameNineSliceType(frameType)) {
-    return (
-      <CanvasFrameNineSlicePreview
-        element={element}
-        isAuthenticated={isAuthenticated}
-        posterHeight={posterHeight}
-        posterWidth={posterWidth}
-      />
-    );
+    return <CanvasFrameNineSlicePreview element={element} posterHeight={posterHeight} posterWidth={posterWidth} />;
   }
 
   const { color, strokeWidth, inset, borderRadius, opacity } = element.config;

@@ -12,7 +12,7 @@ import {
 import { coerceDividerCustomShape } from "@/shared/lib/divider-shapes/custom-shape";
 import { coerceDividerPattern, coerceDividerType } from "@/shared/lib/divider-type";
 import { normalizeTextFontWeight } from "@/shared/lib/font-weight";
-import { coerceFrameNineSliceSource } from "@/shared/lib/frame-nine-slice/source";
+import { coerceFrameShapeSource } from "@/shared/lib/frame-shape/source";
 import { snapGoogleFontWeight } from "@/shared/lib/google-fonts/font-weights";
 import { coerceStarMapShape, STAR_MAP_DEFAULTS } from "@/shared/lib/star-map-config";
 import { DEFAULT_TEXT_VERTICAL_ALIGN } from "@/shared/lib/text-typography";
@@ -200,7 +200,7 @@ function normalizeCanvasFrameConfigFields(
 
   return {
     ...base,
-    nineSlice: coerceFrameNineSliceSource(config.nineSlice),
+    nineSlice: coerceFrameShapeSource(config.nineSlice),
   };
 }
 

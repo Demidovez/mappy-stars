@@ -1,4 +1,3 @@
-import * as userImagesService from "@/server/modules/user-images/user-images-service";
 import {
   buildCanvasFrameLineSpec,
   canvasFrameLineSpecToSvg,
@@ -6,44 +5,29 @@ import {
   coerceCanvasFrameType,
   isCanvasFrameNineSliceType,
 } from "@/shared/lib/canvas-frame-type";
-import { buildNineSliceFrameSvg } from "@/shared/lib/frame-engine";
-import {
-  coerceFrameNineSliceSource,
-  resolveFrameNineSliceSlice,
-  resolveFrameNineSliceSourceSize,
-  resolveFrameNineSliceTileMode,
-} from "@/shared/lib/frame-nine-slice/source";
+import { buildFrameShapeSvg } from "@/shared/lib/frame-shape/build-frame-shape-svg";
+import { findFrameShape, FRAME_SHAPES } from "@/shared/lib/frame-shape/catalog";
+import { coerceFrameShapeSource } from "@/shared/lib/frame-shape/source";
 
-import { readBuiltinFrameShapeSvg } from "../frame-shape-assets";
+import { readFrameShapeSvgFile } from "../frame-shape-assets";
 import { clampOpacity, escapeAttribute, stringifyConfigField } from "../svg-helpers";
 
-import type { ProjectRow } from "../types";
 import type { RenderableElement } from "./types";
 
-async function loadNineSliceShapeSvg(element: RenderableElement, project: ProjectRow): Promise<null | string> {
-  const nineSlice = coerceFrameNineSliceSource(element.config.nineSlice);
-
-  if (nineSlice.kind === "builtin") {
-    return readBuiltinFrameShapeSvg(nineSlice.builtinId);
-  }
-
-  const ownerId = project.ownerId;
-  const userImageId = nineSlice.userImageId.trim();
-
-  if (!ownerId || !userImageId) {
-    return null;
-  }
-
-  const loaded = await userImagesService.readFileBufferForOwner(ownerId, userImageId);
-
-  if (loaded?.mimeType !== "image/svg+xml") {
-    return null;
-  }
-
-  return loaded.buffer.toString("utf8");
+function renderMissingFramePlaceholder(posterWidth: number, posterHeight: number): string {
+  return `
+    <rect
+      x="0"
+      y="0"
+      width="${posterWidth}"
+      height="${posterHeight}"
+      fill="#1e293b"
+      opacity="0.35"
+    />
+  `.trim();
 }
 
-export async function renderCanvasFrame(element: RenderableElement, project: ProjectRow): Promise<string> {
+export async function renderCanvasFrame(element: RenderableElement): Promise<string> {
   const pw = element.width;
   const ph = element.height;
   const strokeWidth = Number(element.config.strokeWidth ?? 4);
@@ -55,32 +39,25 @@ export async function renderCanvasFrame(element: RenderableElement, project: Pro
   const frameType = coerceCanvasFrameType(element.config.type);
 
   if (isCanvasFrameNineSliceType(frameType)) {
-    const rawSvg = await loadNineSliceShapeSvg(element, project);
+    const source = coerceFrameShapeSource(element.config.nineSlice);
+    const shape = findFrameShape(source.builtinId) ?? FRAME_SHAPES[0];
 
-    if (!rawSvg) {
-      return `
-        <rect
-          x="0"
-          y="0"
-          width="${pw}"
-          height="${ph}"
-          fill="#1e293b"
-          opacity="0.35"
-        />
-      `.trim();
+    if (!shape) {
+      return renderMissingFramePlaceholder(pw, ph);
     }
 
-    const nineSlice = coerceFrameNineSliceSource(element.config.nineSlice);
+    const rawSvg = await readFrameShapeSvgFile(shape.fileName);
 
-    return buildNineSliceFrameSvg({
+    if (!rawSvg) {
+      return renderMissingFramePlaceholder(pw, ph);
+    }
+
+    return buildFrameShapeSvg({
       rawSvg,
-      posterW: pw,
-      posterH: ph,
+      slice: shape.slice,
+      posterWidth: pw,
+      posterHeight: ph,
       inset,
-      frameThickness: strokeWidth,
-      slice: resolveFrameNineSliceSlice(nineSlice),
-      sourceSize: resolveFrameNineSliceSourceSize(nineSlice),
-      tileMode: resolveFrameNineSliceTileMode(nineSlice),
       color,
       opacityPercent,
     });

@@ -1,29 +1,14 @@
 // @vitest-environment node
 import { Resvg } from "@resvg/resvg-js";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { renderCanvasFrame } from "@/server/modules/export/element-renderers/render-canvas-frame";
 
 import type { RenderableElement } from "@/server/modules/export/element-renderers/types";
-import type { ProjectRow } from "@/server/modules/export/types";
 
-// The builtin catalog is empty, so exercise the server glue through the user-uploaded-SVG path instead.
-// The SVG is inlined in the factory because `vi.mock` is hoisted above top-level declarations.
-vi.mock("@/server/modules/user-images/user-images-service", () => ({
-  readFileBufferForOwner: vi.fn().mockResolvedValue({
-    mimeType: "image/svg+xml",
-    buffer: Buffer.from(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect x="20" y="20" width="360" height="360" fill="none" stroke="#000000" stroke-width="24"/></svg>`,
-      "utf8",
-    ),
-  }),
-}));
-
-const project = { ownerId: "owner-1" } as ProjectRow;
-
-function nineSliceFrameElement(): RenderableElement {
+function nineSliceFrameElement(width: number, height: number): RenderableElement {
   return {
-    id: "frame-1",
+    id: "frame-element-1",
     type: "canvas-frame",
     name: "frame",
     layerOrder: 0,
@@ -32,15 +17,11 @@ function nineSliceFrameElement(): RenderableElement {
     visible: true,
     x: 0,
     y: 0,
-    width: 400,
-    height: 600,
+    width,
+    height,
     config: {
       type: "nine-slice",
-      nineSlice: {
-        kind: "user",
-        userImageId: "userframe1",
-        slice: { top: 100, right: 100, bottom: 100, left: 100 },
-      },
+      nineSlice: { builtinId: "frame-1" },
       color: "#cbd5e1",
       strokeWidth: 60,
       inset: 20,
@@ -49,17 +30,32 @@ function nineSliceFrameElement(): RenderableElement {
   };
 }
 
-describe("renderCanvasFrame — nine-slice through the frame engine", () => {
-  it("loads the user sheet and renders a valid, non-blank frame SVG", async () => {
-    const svg = await renderCanvasFrame(nineSliceFrameElement(), project);
+describe("renderCanvasFrame — builtin frame shape, 9-slice", () => {
+  it("renders a valid, non-blank frame SVG for an A4-portrait-sized poster", async () => {
+    const svg = await renderCanvasFrame(nineSliceFrameElement(400, 600));
 
-    // Engine output: single root, shared def, use references, poster viewBox.
-    expect(svg).toContain('viewBox="0 0 400 600"');
     expect(svg).toContain("<defs>");
     expect(svg).toContain("<use ");
-    expect(svg).toContain("#cbd5e1");
 
-    // The whole element rasterizes to a non-trivial PNG (the frame is actually drawn).
+    const png = new Resvg(svg, { fitTo: { mode: "width", value: 400 } }).render().asPng();
+
+    expect(png.length).toBeGreaterThan(1000);
+  });
+
+  it("renders for a square custom poster size", async () => {
+    const svg = await renderCanvasFrame(nineSliceFrameElement(500, 500));
+    const png = new Resvg(svg, { fitTo: { mode: "width", value: 500 } }).render().asPng();
+
+    expect(png.length).toBeGreaterThan(1000);
+  });
+
+  it("falls back to a placeholder when the builtin id is invalid", async () => {
+    const element = nineSliceFrameElement(400, 600);
+
+    element.config.nineSlice = { builtinId: "does-not-exist" };
+
+    const svg = await renderCanvasFrame(element);
+    // coerceFrameShapeSource falls back to the default frame, so this still renders real artwork.
     const png = new Resvg(svg, { fitTo: { mode: "width", value: 400 } }).render().asPng();
 
     expect(png.length).toBeGreaterThan(1000);

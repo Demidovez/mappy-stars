@@ -8,7 +8,7 @@ import {
   isCanvasFrameNineSliceType,
 } from "@/shared/lib/canvas-frame-type";
 import { CANVAS_FRAME_NINE_SLICE_EXPORT_ADDON } from "@/shared/lib/export-credit-pricing";
-import { defaultFrameNineSliceSource } from "@/shared/lib/frame-nine-slice/source";
+import { defaultFrameShapeSource } from "@/shared/lib/frame-shape/source";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
 import { CmBackedPosterPxInput, ColorInput, SliderField } from "@/shared/ui";
 
@@ -24,7 +24,7 @@ import { CanvasFrameNineSlicePicker } from "./CanvasFrameNineSlicePicker";
 import { CanvasFramePatternFields } from "./CanvasFramePatternFields";
 
 import type { CanvasFrameElement } from "@/entities/project";
-import type { FrameNineSliceSource } from "@/shared/lib/frame-nine-slice/source";
+import type { FrameShapeSource } from "@/shared/lib/frame-shape/source";
 import type { KeyboardEvent } from "react";
 
 type CanvasFrameFieldsMultiProps = {
@@ -53,7 +53,7 @@ export const CanvasFrameFieldsMulti = ({ elements, onConfigChange }: CanvasFrame
   const first = elements[0];
   const frameType = coerceCanvasFrameType(first?.config.type);
   const pattern = coerceCanvasFramePattern(first?.config.pattern);
-  const nineSlice = first?.config.nineSlice ?? defaultFrameNineSliceSource();
+  const nineSlice = first?.config.nineSlice ?? defaultFrameShapeSource();
   const isNineSlice = isCanvasFrameNineSliceType(frameType);
 
   const mergedColorValue = dividerInspectorColorValue(
@@ -68,7 +68,7 @@ export const CanvasFrameFieldsMulti = ({ elements, onConfigChange }: CanvasFrame
       if (isCanvasFrameNineSliceType(nextType)) {
         patchAll({
           type: nextType,
-          nineSlice: defaultFrameNineSliceSource(),
+          nineSlice: defaultFrameShapeSource(),
           borderRadius: 0,
         });
 
@@ -90,7 +90,7 @@ export const CanvasFrameFieldsMulti = ({ elements, onConfigChange }: CanvasFrame
   );
 
   const handleNineSliceChange = useCallback(
-    (nextNineSlice: FrameNineSliceSource) => {
+    (nextNineSlice: FrameShapeSource) => {
       patchAll({
         type: "nine-slice",
         nineSlice: nextNineSlice,
@@ -149,6 +149,17 @@ export const CanvasFrameFieldsMulti = ({ elements, onConfigChange }: CanvasFrame
     [patchAll, radiusU],
   );
 
+  const insetField = (
+    <Field label="Inset (cm)">
+      <CmBackedPosterPxInput
+        mixedPlaceholder={insetU === null ? "Various" : undefined}
+        onKeyDown={handleInsetKeyDown}
+        onPxChange={handleInsetPxChange}
+        px={insetU}
+      />
+    </Field>
+  );
+
   return (
     <div className="flex flex-col gap-3">
       <Field label="Type">
@@ -175,25 +186,22 @@ export const CanvasFrameFieldsMulti = ({ elements, onConfigChange }: CanvasFrame
         <ColorInput {...colorPickerSessionProps} onChange={handleColorChange} value={mergedColorValue} />
       </Field>
 
-      <div className="grid grid-cols-2 gap-4">
-        <Field label={isNineSlice ? "Thickness (cm)" : "Stroke width (cm)"}>
-          <CmBackedPosterPxInput
-            mixedPlaceholder={strokeU === null ? "Various" : undefined}
-            onKeyDown={handleStrokeWidthKeyDown}
-            onPxChange={handleStrokeWidthPxChange}
-            px={strokeU}
-          />
-        </Field>
+      {isNineSlice ? (
+        insetField
+      ) : (
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Stroke width (cm)">
+            <CmBackedPosterPxInput
+              mixedPlaceholder={strokeU === null ? "Various" : undefined}
+              onKeyDown={handleStrokeWidthKeyDown}
+              onPxChange={handleStrokeWidthPxChange}
+              px={strokeU}
+            />
+          </Field>
 
-        <Field label="Inset (cm)">
-          <CmBackedPosterPxInput
-            mixedPlaceholder={insetU === null ? "Various" : undefined}
-            onKeyDown={handleInsetKeyDown}
-            onPxChange={handleInsetPxChange}
-            px={insetU}
-          />
-        </Field>
-      </div>
+          {insetField}
+        </div>
+      )}
 
       {!isNineSlice ? (
         radiusU === null ? (

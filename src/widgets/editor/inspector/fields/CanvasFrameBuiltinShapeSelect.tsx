@@ -3,12 +3,7 @@
 import { ChevronDownIcon, SearchIcon } from "lucide-react";
 import { type ChangeEvent, type RefObject, useCallback, useId, useMemo, useRef, useState } from "react";
 
-import {
-  findFrameBuiltinShape,
-  FRAME_BUILTIN_SHAPES,
-  type FrameBuiltinShapeId,
-} from "@/shared/lib/frame-nine-slice/catalog";
-import { FRAME_BUILTIN_SHAPE_LABEL_BY_ID } from "@/shared/lib/frame-nine-slice/frame-builtin-shape-labels";
+import { findFrameShape, FRAME_SHAPES, type FrameShapeId } from "@/shared/lib/frame-shape/catalog";
 import { cn } from "@/shared/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Input } from "@/shared/ui";
 import { ContactSupportDialog } from "@/widgets/contact-support";
@@ -68,12 +63,12 @@ const CanvasFrameBuiltinShapePreviewFrame = ({
 };
 
 type CanvasFrameBuiltinShapeOptionProps = {
-  builtinId: FrameBuiltinShapeId;
+  builtinId: FrameShapeId;
   fileName: string;
   isSelected: boolean;
   label: string;
   buttonRef?: RefObject<HTMLButtonElement | null>;
-  onSelect: (builtinId: FrameBuiltinShapeId) => void;
+  onSelect: (builtinId: FrameShapeId) => void;
 };
 
 const CanvasFrameBuiltinShapeOption = ({
@@ -105,8 +100,8 @@ const CanvasFrameBuiltinShapeOption = ({
 };
 
 type CanvasFrameBuiltinShapeSelectProps = {
-  selectedBuiltinId: FrameBuiltinShapeId | null;
-  onSelect: (builtinId: FrameBuiltinShapeId) => void;
+  selectedBuiltinId: FrameShapeId | null;
+  onSelect: (builtinId: FrameShapeId) => void;
   onBlur?: () => void;
 };
 
@@ -121,19 +116,17 @@ export const CanvasFrameBuiltinShapeSelect = ({
   const [query, setQuery] = useState("");
   const [shapeRequestOpen, setShapeRequestOpen] = useState(false);
   const { onOpenChange, open } = useInspectorDropdownSession(dropdownId);
-  const selectedShape = selectedBuiltinId ? findFrameBuiltinShape(selectedBuiltinId) : null;
-  const triggerLabel = selectedBuiltinId ? FRAME_BUILTIN_SHAPE_LABEL_BY_ID[selectedBuiltinId] : "Shape";
+  const selectedShape = selectedBuiltinId ? findFrameShape(selectedBuiltinId) : null;
+  const triggerLabel = selectedShape?.label ?? "Shape";
 
   const filteredShapes = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
 
     if (!normalizedQuery) {
-      return [...FRAME_BUILTIN_SHAPES];
+      return [...FRAME_SHAPES];
     }
 
-    return FRAME_BUILTIN_SHAPES.filter((shape) =>
-      (FRAME_BUILTIN_SHAPE_LABEL_BY_ID[shape.id] ?? shape.id).toLowerCase().includes(normalizedQuery),
-    );
+    return FRAME_SHAPES.filter((shape) => shape.label.toLowerCase().includes(normalizedQuery));
   }, [query]);
 
   const handleOpenChange = useCallback(
@@ -161,7 +154,7 @@ export const CanvasFrameBuiltinShapeSelect = ({
   );
 
   const handleSelect = useCallback(
-    (builtinId: FrameBuiltinShapeId) => {
+    (builtinId: FrameShapeId) => {
       onSelect(builtinId);
       onOpenChange(false);
     },
@@ -241,7 +234,7 @@ export const CanvasFrameBuiltinShapeSelect = ({
                     fileName={shape.fileName}
                     isSelected={selectedBuiltinId === shape.id}
                     key={shape.id}
-                    label={FRAME_BUILTIN_SHAPE_LABEL_BY_ID[shape.id] ?? shape.id}
+                    label={shape.label}
                     onSelect={handleSelect}
                   />
                 ))

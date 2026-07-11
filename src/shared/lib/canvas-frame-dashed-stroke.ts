@@ -65,7 +65,7 @@ function quarterAnnulusFill(
     case "br":
       return `M ${centerX + outerRadius} ${centerY} A ${outerRadius} ${outerRadius} 0 0 1 ${centerX} ${centerY + outerRadius} L ${centerX} ${centerY + innerRadius} A ${innerRadius} ${innerRadius} 0 0 0 ${centerX + innerRadius} ${centerY} Z`;
     case "bl":
-      return `M ${centerX} ${centerY + outerRadius} A ${outerRadius} ${outerRadius} 0 0 1 ${centerX - outerRadius} ${centerY} L ${centerX - innerRadius} ${centerY} A ${innerRadius} ${innerRadius} 0 0 0 ${centerX} ${centerY - innerRadius} Z`;
+      return `M ${centerX} ${centerY + outerRadius} A ${outerRadius} ${outerRadius} 0 0 1 ${centerX - outerRadius} ${centerY} L ${centerX - innerRadius} ${centerY} A ${innerRadius} ${innerRadius} 0 0 0 ${centerX} ${centerY + innerRadius} Z`;
     case "tl":
       return `M ${centerX - outerRadius} ${centerY} A ${outerRadius} ${outerRadius} 0 0 1 ${centerX} ${centerY - outerRadius} L ${centerX} ${centerY - innerRadius} A ${innerRadius} ${innerRadius} 0 0 0 ${centerX - innerRadius} ${centerY} Z`;
   }

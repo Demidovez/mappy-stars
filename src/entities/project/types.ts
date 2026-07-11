@@ -2,7 +2,7 @@ import type { CanvasFramePattern, CanvasFrameType } from "@/shared/lib/canvas-fr
 import type { DividerCustomShapeSource } from "@/shared/lib/divider-shapes/custom-shape";
 import type { DividerPattern, DividerType } from "@/shared/lib/divider-type";
 import type { PosterSizePresetId } from "@/shared/lib/export-credit-pricing";
-import type { FrameNineSliceSource } from "@/shared/lib/frame-nine-slice/source";
+import type { FrameShapeSource } from "@/shared/lib/frame-shape/source";
 import type { PosterBackgroundObjectFit, PosterBackgroundObjectPosition } from "@/shared/lib/poster-background";
 
 export type ElementType = "canvas-frame" | "coordinates" | "date" | "divider" | "image" | "star-map" | "text";
@@ -87,7 +87,7 @@ export type {
   DividerCustomShapeSource,
   DividerPattern,
   DividerType,
-  FrameNineSliceSource,
+  FrameShapeSource,
 };
 
 export interface DividerConfig {
@@ -142,7 +142,7 @@ export interface CanvasFrameConfig {
   type: CanvasFrameType;
   /** Present when `borderRadius` is stored as percent; legacy configs omit this and used poster px. */
   borderRadiusUnit?: "percent";
-  nineSlice?: FrameNineSliceSource;
+  nineSlice?: FrameShapeSource;
 }
 
 /** User gallery raster; `userImageId` is empty until the user picks an image in the inspector (canvas shows a built-in placeholder meanwhile). */

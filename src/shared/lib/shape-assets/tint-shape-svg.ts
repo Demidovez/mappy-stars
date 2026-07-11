@@ -110,7 +110,9 @@ export function shapeSvgAspectRatio(svg: string): number {
   return aspectRatioFromViewBox(parseShapeSvgViewBox(svg)) ?? 1;
 }
 
-function parseRenderableViewBoxRect(parts: number[]): null | { height: number; width: number; x: number; y: number } {
+export function parseRenderableViewBoxRect(
+  parts: number[],
+): null | { height: number; width: number; x: number; y: number } {
   if (parts.length !== 4) {
     return null;
   }
@@ -163,6 +165,8 @@ export function stripShapeSvgRoot(svg: string): string {
 }
 
 type ScaleTintedShapeSvgOptions = {
+  /** Defaults to `"xMidYMid meet"` (preserve aspect ratio, letterbox). Pass `"none"` to stretch and fill the box exactly. */
+  preserveAspectRatio?: "none" | "xMidYMid meet";
   useRelativeSize?: boolean;
 };
 
@@ -177,6 +181,7 @@ export function scaleTintedShapeSvg(
   const viewBox = renderViewBoxForShape(tintedSvg);
   const inner = stripShapeSvgRoot(tintedSvg);
   const sizeAttrs = options?.useRelativeSize ? 'width="100%" height="100%"' : `width="${width}" height="${height}"`;
+  const preserveAspectRatio = options?.preserveAspectRatio ?? "xMidYMid meet";
 
   return `
     <svg
@@ -185,7 +190,7 @@ export function scaleTintedShapeSvg(
       y="${offsetY}"
       ${sizeAttrs}
       viewBox="${viewBox}"
-      preserveAspectRatio="xMidYMid meet"
+      preserveAspectRatio="${preserveAspectRatio}"
       overflow="visible"
     >
       ${inner}

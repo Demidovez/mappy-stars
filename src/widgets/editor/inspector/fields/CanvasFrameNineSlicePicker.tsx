@@ -2,16 +2,16 @@
 
 import { useCallback } from "react";
 
-import { type FrameBuiltinShapeId, isFrameBuiltinShapeId } from "@/shared/lib/frame-nine-slice/catalog";
-import { coerceFrameNineSliceSource, type FrameNineSliceSource } from "@/shared/lib/frame-nine-slice/source";
+import { type FrameShapeId } from "@/shared/lib/frame-shape/catalog";
+import { coerceFrameShapeSource, type FrameShapeSource } from "@/shared/lib/frame-shape/source";
 
 import { Field } from "../ui/Field";
 
 import { CanvasFrameBuiltinShapeSelect } from "./CanvasFrameBuiltinShapeSelect";
 
 type CanvasFrameNineSlicePickerProps = {
-  nineSlice: FrameNineSliceSource;
-  onNineSliceChange: (nineSlice: FrameNineSliceSource) => void;
+  nineSlice: FrameShapeSource;
+  onNineSliceChange: (nineSlice: FrameShapeSource) => void;
   onBlur?: () => void;
 };
 
@@ -20,20 +20,17 @@ export const CanvasFrameNineSlicePicker = ({
   onBlur,
   onNineSliceChange,
 }: CanvasFrameNineSlicePickerProps) => {
-  const resolvedNineSlice = coerceFrameNineSliceSource(nineSlice);
+  const resolvedNineSlice = coerceFrameShapeSource(nineSlice);
 
   const handleSelectBuiltin = useCallback(
-    (builtinId: FrameBuiltinShapeId) => {
-      onNineSliceChange({ kind: "builtin", builtinId });
+    (builtinId: FrameShapeId) => {
+      onNineSliceChange({ builtinId });
       onBlur?.();
     },
     [onBlur, onNineSliceChange],
   );
 
-  const selectedBuiltinId =
-    resolvedNineSlice.kind === "builtin" && isFrameBuiltinShapeId(resolvedNineSlice.builtinId)
-      ? resolvedNineSlice.builtinId
-      : null;
+  const selectedBuiltinId = resolvedNineSlice.builtinId;
 
   return (
     <Field label="Shape">

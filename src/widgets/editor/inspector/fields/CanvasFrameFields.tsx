@@ -8,7 +8,7 @@ import {
   isCanvasFrameNineSliceType,
 } from "@/shared/lib/canvas-frame-type";
 import { CANVAS_FRAME_NINE_SLICE_EXPORT_ADDON } from "@/shared/lib/export-credit-pricing";
-import { defaultFrameNineSliceSource } from "@/shared/lib/frame-nine-slice/source";
+import { defaultFrameShapeSource } from "@/shared/lib/frame-shape/source";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { CmBackedPosterPxInput, ColorInput, SliderField } from "@/shared/ui";
@@ -24,7 +24,7 @@ import { CanvasFrameNineSlicePicker } from "./CanvasFrameNineSlicePicker";
 import { CanvasFramePatternFields } from "./CanvasFramePatternFields";
 
 import type { CanvasFrameElement } from "@/entities/project";
-import type { FrameNineSliceSource } from "@/shared/lib/frame-nine-slice/source";
+import type { FrameShapeSource } from "@/shared/lib/frame-shape/source";
 import type { KeyboardEvent } from "react";
 
 type CanvasFrameFieldsProps = {
@@ -36,7 +36,7 @@ export const CanvasFrameFields = ({ element, onConfigChange }: CanvasFrameFields
   const colorPickerSessionProps = useInspectorColorPickerSession();
   const frameType = coerceCanvasFrameType(element.config.type);
   const pattern = coerceCanvasFramePattern(element.config.pattern);
-  const nineSlice = element.config.nineSlice ?? defaultFrameNineSliceSource();
+  const nineSlice = element.config.nineSlice ?? defaultFrameShapeSource();
   const isNineSlice = isCanvasFrameNineSliceType(frameType);
 
   const handleBlur = useCallback(() => {
@@ -50,7 +50,7 @@ export const CanvasFrameFields = ({ element, onConfigChange }: CanvasFrameFields
       if (isCanvasFrameNineSliceType(nextType)) {
         onConfigChange(element.id, {
           type: nextType,
-          nineSlice: defaultFrameNineSliceSource(),
+          nineSlice: defaultFrameShapeSource(),
           borderRadius: 0,
         });
 
@@ -74,7 +74,7 @@ export const CanvasFrameFields = ({ element, onConfigChange }: CanvasFrameFields
   );
 
   const handleNineSliceChange = useCallback(
-    (nextNineSlice: FrameNineSliceSource) => {
+    (nextNineSlice: FrameShapeSource) => {
       onConfigChange(element.id, {
         type: "nine-slice",
         nineSlice: nextNineSlice,
@@ -140,6 +140,16 @@ export const CanvasFrameFields = ({ element, onConfigChange }: CanvasFrameFields
 
   const borderRadiusPercent = coerceCanvasFrameBorderRadiusPercent(element.config.borderRadius);
 
+  const insetField = (
+    <Field label="Inset (cm)">
+      <CmBackedPosterPxInput
+        onKeyDown={handleInsetKeyDown}
+        onPxChange={handleInsetPxChange}
+        px={element.config.inset}
+      />
+    </Field>
+  );
+
   return (
     <div className="flex flex-col gap-3">
       <Field label="Type">
@@ -181,23 +191,21 @@ export const CanvasFrameFields = ({ element, onConfigChange }: CanvasFrameFields
         />
       </Field>
 
-      <div className="grid grid-cols-2 gap-4">
-        <Field label={isNineSlice ? "Thickness (cm)" : "Stroke width (cm)"}>
-          <CmBackedPosterPxInput
-            onKeyDown={handleStrokeWidthKeyDown}
-            onPxChange={handleStrokeWidthPxChange}
-            px={element.config.strokeWidth}
-          />
-        </Field>
+      {isNineSlice ? (
+        insetField
+      ) : (
+        <div className="grid grid-cols-2 gap-4">
+          <Field label="Stroke width (cm)">
+            <CmBackedPosterPxInput
+              onKeyDown={handleStrokeWidthKeyDown}
+              onPxChange={handleStrokeWidthPxChange}
+              px={element.config.strokeWidth}
+            />
+          </Field>
 
-        <Field label="Inset (cm)">
-          <CmBackedPosterPxInput
-            onKeyDown={handleInsetKeyDown}
-            onPxChange={handleInsetPxChange}
-            px={element.config.inset}
-          />
-        </Field>
-      </div>
+          {insetField}
+        </div>
+      )}
 
       {!isNineSlice ? (
         <SliderField

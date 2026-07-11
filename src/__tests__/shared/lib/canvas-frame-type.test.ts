@@ -7,7 +7,7 @@ import {
   canvasFrameCornerRadiusPxFromPercent,
   DEFAULT_CANVAS_FRAME_PATTERN,
 } from "@/shared/lib/canvas-frame-type";
-import { defaultFrameNineSliceSource } from "@/shared/lib/frame-nine-slice/source";
+import { defaultFrameShapeSource } from "@/shared/lib/frame-shape/source";
 
 describe("normalizeConfig canvas-frame", () => {
   it("defaults legacy configs to solid line frame and migrates px border radius to percent", () => {
@@ -58,7 +58,7 @@ describe("normalizeConfig canvas-frame", () => {
   });
 
   it("keeps nine-slice config and clears border radius", () => {
-    const nineSlice = defaultFrameNineSliceSource();
+    const nineSlice = defaultFrameShapeSource();
 
     const result = normalizeConfig(
       ProjectElementType.CanvasFrame,

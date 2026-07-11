@@ -1,98 +1,66 @@
-# SVG Frame Engine
+# Frame shapes
 
-Universal engine for decorative `canvas-frame` borders. One pure pipeline adapts any frame to any
-rectangular poster size and aspect ratio without distortion. It replaces the former `frame-nine-slice`
-string builder — the 9-slice frames are now one *preset* of this engine.
+Decorative `canvas-frame` borders (`type: "nine-slice"`) are rendered with true 9-slice scaling:
+the four corners of a single SVG asset render at a uniform scale derived from the poster's smaller
+dimension, the four edges tile an integer number of ornament repeats between the corners, and the
+center stays empty. Tile boundaries are computed from one shared formula so adjacent tiles abut
+with no seams — the only distortion is a bounded stretch along each edge's own axis, vanishing as
+tile count grows.
 
-Location: [`src/shared/lib/frame-engine/`](../src/shared/lib/frame-engine). Isomorphic (server export via
-resvg-js **and** client preview), pure string output, no DOM.
+Location: [`src/shared/lib/frame-shape/`](../src/shared/lib/frame-shape).
 
-## Pipeline
+## Assets
 
-```
-FrameDefinition   authoring model (corners / edges / layers)      types.ts
-      │  normalizeFrame()                                          normalize.ts
-      ▼
-FramePlan         IR: layers of two primitives                    types.ts
-      │  layoutFramePlan(rect)                                     layout.ts + distribution.ts
-      ▼
-LayoutResult      pure geometry: Placement[]                      types.ts
-      │  renderFrameSvg(parts)                                     render-svg.ts
-      ▼
-SVG string        <defs><g> once + <use> ×N (resvg-safe)
-```
+Each builtin frame in [`catalog.ts`](../src/shared/lib/frame-shape/catalog.ts) ships **one** SVG
+file in `public/frame-shapes/`, plus a `slice` (9-slice cut lines, in the asset's own viewBox
+units): a `corner` size (also the edge band's cross-thickness) and one `edgeX`/`edgeY` ornament
+repeat window.
 
-The four layers are deliberately separate: normalization compiles every frame *type* down to a **two-primitive
-vocabulary** the layout engine understands, so new types never touch the core; the geometry `LayoutResult` is
-decoupled from serialization so it is unit-testable as numbers and could feed a non-SVG renderer later.
+Paint must be a `fill="#000000"` (or similar) **attribute**, not inline `style="fill:...`, so the
+shared tinting utility (`tintShapeSvg` in
+[`shape-assets/tint-shape-svg.ts`](../src/shared/lib/shape-assets/tint-shape-svg.ts)) can recolor
+it.
 
-## The two primitives
+To add a new frame, run these scripts in order (see the JSDoc on `FrameShapeSlice` in
+[`catalog.ts`](../src/shared/lib/frame-shape/catalog.ts) for the authoritative steps):
 
-Every frame reduces to these (in [types.ts](../src/shared/lib/frame-engine/types.ts)):
+1. `scripts/normalize-frame-shape.mjs` — fixes viewBox, converts style→attributes.
+2. `scripts/crop-frame-shape-margin.mjs` — trims any whitespace margin baked into the source art
+   (otherwise it shows as a gap between the poster edge and the frame at `inset = 0`).
+3. `scripts/measure-frame-slice.mjs` — starting slice values, computed **after** cropping.
+4. `scripts/strip-frame-shape-cruft.mjs` — removes dead editor ids left by Illustrator/Inkscape.
 
-- **`AnchoredPart`** — one part pinned to a frame anchor (4 corners, edge-midpoints, center, or normalized
-  `{nx,ny}`), with size / rotation / offset / flip / enable. → corners, medallions, ornaments.
-- **`EdgeTrack`** — a part distributed along one side's segment (net of corner keep-out), governed by a
-  `DistributionStrategy`. → edges, repeating patterns.
+Then add a `FRAME_SHAPES` entry and verify visually on a few poster sizes.
 
-Consequences: corner-only frame = anchors, no tracks. Repeating pattern = tracks, no anchors. Independent
-corners+edges = both. Multiple decor layers = multiple `PlanLayer`s. Arbitrary SVG = any part whose source is
-`{kind:"user"|"inline"}`.
+## Render
 
-## Distribution strategies (edge modes)
+[`build-frame-shape-svg.ts`](../src/shared/lib/frame-shape/build-frame-shape-svg.ts) —
+`buildFrameShapeSvg()` tints the asset, computes the corner scale and per-edge tile count from the
+poster size, `inset`, and the catalog `slice`, and emits one nested `<svg><use>` window per corner
+and per edge tile, all referencing a single `<defs>` copy of the artwork. Tile count per edge is
+capped (`MAX_TILES_PER_EDGE`) so an extreme poster aspect ratio can't blow up the output into
+thousands of windows. Output is a standalone `<svg viewBox="0 0 posterWidth posterHeight">` — valid
+on its own (tests can hand it straight to resvg-js) and valid as a child when embedded inside the
+poster's outer `<svg>`, matching every other element renderer in
+[`element-renderers/`](../src/server/modules/export/element-renderers).
 
-Registry in [distribution.ts](../src/shared/lib/frame-engine/distribution.ts). 1-D math (offset/length/flip +
-optional crop); layout maps it to 2-D per side. Built-in kinds:
+Called from both:
 
-`stretch` · `repeat` (`scale`|`clip`|`gap`) · `mirror` · `flip` · `center` · `space-between` ·
-`space-around` · `space-evenly` · `auto-fit`.
+- server export: [`render-canvas-frame.ts`](../src/server/modules/export/element-renderers/render-canvas-frame.ts)
+- client preview: [`CanvasFrameNineSlicePreview.tsx`](../src/widgets/editor/canvas-stage/previews/CanvasFrameNineSlicePreview.tsx)
 
-Global rules: a degenerate track emits nothing; a strategy that can't place anything falls back to one
-stretched tile; tile count is capped at `MAX_TILES` (512).
+## Data model
 
-## Renderer
+`CanvasFrameConfig.nineSlice` is `FrameShapeSource = { builtinId: string }`
+([`source.ts`](../src/shared/lib/frame-shape/source.ts)). `coerceFrameShapeSource` falls back to
+the default frame (the first `FRAME_SHAPES` entry) for anything it can't recognize — including a
+builtin id that was later removed from the catalog.
 
-[render-svg.ts](../src/shared/lib/frame-engine/render-svg.ts): each distinct part body is emitted once as a
-`<g>` in `<defs>` (deduped by content), and every placement is a `<use>` of it inside a nested
-`<svg viewBox=source>` viewport that windows + scales the source into the destination box. Flip/rotate are
-`<g transform>` about the dest centre. Tint is `currentColor` (a single ancestor `color`) for new assets;
-legacy black-attribute sheets are tinted once via `tintShapeSvg`. **All primitives used
-(`<use>`/`<g>`-def/nested-`<svg viewBox>`/`currentColor`) are validated on resvg-js**, so server export and
-browser preview render identically.
-
-## 9-slice preset (the replaced path)
-
-- [nine-slice-preset.ts](../src/shared/lib/frame-engine/nine-slice-preset.ts) — `nineSliceFrameDefinition()`
-  expresses a legacy shape as 4 corner + 4 edge parts, each a window into the shared sheet, reproducing the
-  old `cornerW × cornerH` geometry exactly.
-- Asset authoring contract (how to draw a new frame sheet + how to pick `slice`/`tileMode`):
-  [docs/frame-shapes.md](./frame-shapes.md). The SVGs live in `public/frame-shapes/` (fetched by URL at
-  runtime); the contract doc is kept here in `docs/`, **not** in the served `public/` folder.
-- [nine-slice-frame.ts](../src/shared/lib/frame-engine/nine-slice-frame.ts) — `buildNineSliceFrameSvg()` is the
-  single isomorphic entry point (tint → preset → layout → render). Called by:
-  - server export: [render-canvas-frame.ts](../src/server/modules/export/element-renderers/render-canvas-frame.ts)
-  - client preview: [CanvasFrameNineSlicePreview.tsx](../src/widgets/editor/canvas-stage/previews/CanvasFrameNineSlicePreview.tsx)
-
-The `frame-nine-slice/` folder still holds the **data/loader** layer (catalog, `FrameNineSliceSource`
-resolvers, SVG loaders, slice insets) — only the render builder was removed. Stored `CanvasFrameConfig.nineSlice`
-projects render unchanged.
-
-## Extending (no edits to existing code)
-
-- **New frame type** → a preset function returning a `FrameDefinition`.
-- **New edge mode** → `registerStrategy(kind, impl)` in distribution.ts.
-- **New render target** → a new consumer of `LayoutResult`.
+`CanvasFrameConfig.strokeWidth` ("Thickness" in the inspector) only applies to the other
+(dashed/dotted/solid) `canvas-frame` types, where it's the actual border line width. Nine-slice
+frames render exactly as authored in the SVG asset; there is no bold-outline option for them.
 
 ## Tests
 
-- Unit (numbers): [distribution](../src/__tests__/shared/lib/frame-engine/distribution.test.ts) ·
-  [normalize](../src/__tests__/shared/lib/frame-engine/normalize.test.ts) ·
-  [layout](../src/__tests__/shared/lib/frame-engine/layout.test.ts) ·
-  [render](../src/__tests__/shared/lib/frame-engine/render-svg.test.ts).
-- End-to-end through resvg: [nine-slice-render](../src/__tests__/shared/lib/frame-engine/nine-slice-render.test.ts)
-  (all 17 catalog shapes × 3 aspect ratios) and server glue
-  [render-canvas-frame](../src/__tests__/server/modules/export/render-canvas-frame.test.ts).
-
-> Cutover was gated on a resvg pixel-diff parity harness (new engine vs the old builder over all 17 shapes ×
-> square/portrait/landscape): worst case < 0.1% of pixels (sub-pixel AA only). The harness was retired with the
-> old builder; its regression role is now the `nine-slice-render` end-to-end test.
+- [`build-frame-shape-svg.test.ts`](../src/__tests__/shared/lib/frame-shape/build-frame-shape-svg.test.ts) — geometry/transform string assertions, tile cap, degenerate poster size.
+- [`render-e2e.test.ts`](../src/__tests__/shared/lib/frame-shape/render-e2e.test.ts) — every catalog frame × several poster aspect ratios, rendered through resvg-js.

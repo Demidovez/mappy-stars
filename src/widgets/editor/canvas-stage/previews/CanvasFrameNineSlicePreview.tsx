@@ -3,82 +3,70 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { type CanvasFrameElement } from "@/entities/project";
-import { buildNineSliceFrameSvg } from "@/shared/lib/frame-engine";
-import { loadFrameShapeSvg } from "@/shared/lib/frame-nine-slice/load-frame-shape-svg";
-import {
-  coerceFrameNineSliceSource,
-  frameNineSliceSourceKey,
-  resolveFrameNineSliceSlice,
-  resolveFrameNineSliceSourceSize,
-  resolveFrameNineSliceTileMode,
-} from "@/shared/lib/frame-nine-slice/source";
-
-import { useUserImageObjectUrl } from "../hooks/useUserImageObjectUrl";
+import { buildFrameShapeSvg } from "@/shared/lib/frame-shape/build-frame-shape-svg";
+import { findFrameShape, FRAME_SHAPES } from "@/shared/lib/frame-shape/catalog";
+import { loadFrameShapeSvg } from "@/shared/lib/frame-shape/load-frame-shape-svg";
+import { coerceFrameShapeSource } from "@/shared/lib/frame-shape/source";
 
 type CanvasFrameNineSlicePreviewProps = {
   element: CanvasFrameElement;
-  isAuthenticated: boolean;
   posterHeight: number;
   posterWidth: number;
 };
 
 export const CanvasFrameNineSlicePreview = ({
   element,
-  isAuthenticated,
   posterHeight,
   posterWidth,
 }: CanvasFrameNineSlicePreviewProps) => {
-  const { color, inset, opacity, strokeWidth } = element.config;
-  const nineSlice = useMemo(() => coerceFrameNineSliceSource(element.config.nineSlice), [element.config.nineSlice]);
-  const userImageId = nineSlice.kind === "user" ? nineSlice.userImageId : "";
-  const userImageUrl = useUserImageObjectUrl(userImageId, isAuthenticated);
-  const sourceKey = frameNineSliceSourceKey(nineSlice);
-  const isAwaitingUserImage = nineSlice.kind === "user" && !userImageUrl;
-  const [loadedSvg, setLoadedSvg] = useState<null | { sourceKey: string; svg: null | string }>(null);
-  const rawSvg = !isAwaitingUserImage && loadedSvg?.sourceKey === sourceKey ? loadedSvg.svg : null;
+  const { color, inset, opacity } = element.config;
+  const source = useMemo(() => coerceFrameShapeSource(element.config.nineSlice), [element.config.nineSlice]);
+  const shape = findFrameShape(source.builtinId) ?? FRAME_SHAPES[0];
+  const fileName = shape?.fileName ?? null;
+  const [loadedSvg, setLoadedSvg] = useState<null | { fileName: string; svg: null | string }>(null);
+  const rawSvg = loadedSvg?.fileName === fileName ? loadedSvg.svg : null;
 
   useEffect(() => {
-    if (isAwaitingUserImage) {
+    if (!fileName) {
       return;
     }
 
     let cancelled = false;
 
-    void loadFrameShapeSvg(nineSlice, userImageUrl)
+    void loadFrameShapeSvg(fileName)
       .then((svg) => {
         if (!cancelled) {
-          setLoadedSvg({ sourceKey, svg });
+          setLoadedSvg({ fileName, svg });
         }
       })
       .catch(() => {
         if (!cancelled) {
-          setLoadedSvg({ sourceKey, svg: null });
+          setLoadedSvg({ fileName, svg: null });
         }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [isAwaitingUserImage, nineSlice, sourceKey, userImageUrl]);
+  }, [fileName]);
+
+  const slice = shape?.slice ?? null;
 
   const markup = useMemo(() => {
-    if (!rawSvg) {
+    if (!rawSvg || !slice) {
       return null;
     }
 
-    return buildNineSliceFrameSvg({
+    return buildFrameShapeSvg({
       rawSvg,
-      posterW: posterWidth,
-      posterH: posterHeight,
+      slice,
+      posterWidth,
+      posterHeight,
       inset,
-      frameThickness: strokeWidth,
-      slice: resolveFrameNineSliceSlice(nineSlice),
-      sourceSize: resolveFrameNineSliceSourceSize(nineSlice),
-      tileMode: resolveFrameNineSliceTileMode(nineSlice),
       color,
       opacityPercent: opacity,
     });
-  }, [color, inset, nineSlice, opacity, posterHeight, posterWidth, rawSvg, strokeWidth]);
+  }, [color, inset, opacity, slice, posterHeight, posterWidth, rawSvg]);
 
   if (!markup) {
     return <div aria-label={element.name} className="size-full bg-muted/20" role="img" />;

@@ -8,7 +8,7 @@ import {
 import { parseHexColor } from "@/shared/lib/color";
 import { coerceDividerCustomShape, dividerHeightForCustomShapeWidth } from "@/shared/lib/divider-shapes/custom-shape";
 import { coerceDividerPattern, coerceDividerType, DEFAULT_DIVIDER_PATTERN } from "@/shared/lib/divider-type";
-import { coerceFrameNineSliceSource } from "@/shared/lib/frame-nine-slice/source";
+import { coerceFrameShapeSource } from "@/shared/lib/frame-shape/source";
 import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
 import {
   defaultImageRasterConfig,
@@ -138,7 +138,7 @@ export function coerceCanvasFrameElement(element: CanvasFrameElement): CanvasFra
   };
 
   if (isCanvasFrameNineSliceType(frameType)) {
-    config.nineSlice = coerceFrameNineSliceSource(raw.nineSlice);
+    config.nineSlice = coerceFrameShapeSource(raw.nineSlice);
   }
 
   return {
