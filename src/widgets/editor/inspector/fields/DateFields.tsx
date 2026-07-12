@@ -76,8 +76,6 @@ export const DateFields = ({ element, onConfigChange, starMapElements }: DateFie
             value: format,
             label: formatStarMapDateTime(dateSource.date, format, dateSource.time, {
               dateTimeSeparator: element.config.dateTimeSeparator,
-              showDate: element.config.showDate,
-              showTime: element.config.showTime,
             }),
           }))}
           value={element.config.format}
