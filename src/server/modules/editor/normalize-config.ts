@@ -9,6 +9,7 @@ import {
   normalizeCanvasFrameBorderRadiusPercent,
   normalizeDottedCanvasFramePattern,
 } from "@/shared/lib/canvas-frame-type";
+import { coerceCoordinateInputFormat } from "@/shared/lib/coordinate-input-format";
 import { coerceDividerCustomShape } from "@/shared/lib/divider-shapes/custom-shape";
 import { coerceDividerPattern, coerceDividerType } from "@/shared/lib/divider-type";
 import { normalizeTextFontWeight } from "@/shared/lib/font-weight";
@@ -53,8 +54,9 @@ function normalizeStarMapConfigFields(
     time: strOr(config.time, STAR_MAP_DEFAULTS.time),
     lat: numOr(config.lat, STAR_MAP_DEFAULTS.lat),
     lon: numOr(config.lon, STAR_MAP_DEFAULTS.lon),
-    lang: strOr(config.lang, STAR_MAP_DEFAULTS.lang),
+    lang: STAR_MAP_DEFAULTS.lang,
     locationLabel: strOr(config.locationLabel, "").trim().slice(0, 100),
+    coordinateInputFormat: coerceCoordinateInputFormat(config.coordinateInputFormat),
     showEquatorialLine: boolOr(config.showEquatorialLine, STAR_MAP_DEFAULTS.showEquatorialLine),
     showGalacticPlane: STAR_MAP_DEFAULTS.showGalacticPlane,
     showEclipticLine: STAR_MAP_DEFAULTS.showEclipticLine,

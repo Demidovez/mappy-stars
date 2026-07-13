@@ -6,7 +6,7 @@ import {
   LOCATION_DESCRIPTION_SEPARATOR_OPTIONS,
 } from "@/shared/lib/format-coordinates";
 import { snapGoogleFontWeight } from "@/shared/lib/google-fonts/font-weights";
-import { resolveCoordinatesLocationDescription, resolveCoordinatesSource } from "@/shared/lib/star-map-data-source";
+import { resolveCoordinatesSource } from "@/shared/lib/star-map-data-source";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Input } from "@/shared/ui";
 
@@ -35,18 +35,17 @@ const LOCATION_SEPARATOR_LABELS = {
 
 export const CoordinatesFields = ({ element, onConfigChange, starMapElements }: CoordinatesFieldsProps) => {
   const source = resolveCoordinatesSource(element, starMapElements);
-  const useStarMapLocationLabel = element.config.useStarMapLocationLabel === true;
-  const resolvedLocationDescription = resolveCoordinatesLocationDescription(element, starMapElements);
+  const showCoordinates = element.config.showCoordinates !== false;
 
   const coordinateFormatOptions = COORDINATE_FORMAT_OPTIONS.map(({ value }) => {
     const lines = formatCoordinatesDisplayLines(
       source.lat,
       source.lon,
       value,
-      resolvedLocationDescription,
-      element.config.locationSeparator,
-      element.config.showLocation,
-      element.config.showCoordinates,
+      undefined,
+      element.config.locationSeparator ?? "newline",
+      false,
+      showCoordinates,
     );
 
     return {
@@ -54,6 +53,8 @@ export const CoordinatesFields = ({ element, onConfigChange, starMapElements }: 
       label: lines.join(" · "),
     };
   });
+
+  const useStarMapLocationLabel = element.config.useStarMapLocationLabel === true;
 
   const locationSeparatorOptions = LOCATION_DESCRIPTION_SEPARATOR_OPTIONS.map(({ value }) => ({
     value,
@@ -121,6 +122,7 @@ export const CoordinatesFields = ({ element, onConfigChange, starMapElements }: 
       <Field label="Location description" labelEnd={<span className="text-xs text-muted-foreground">100 max</span>}>
         <div className="flex flex-col gap-2">
           <Input
+            disabled={useStarMapLocationLabel}
             maxLength={100}
             onBlur={handleBlur}
             onChange={handleLocationDescriptionChange}
@@ -130,7 +132,7 @@ export const CoordinatesFields = ({ element, onConfigChange, starMapElements }: 
 
           <StarMapBoolCheckbox
             checked={useStarMapLocationLabel}
-            label="From star map search"
+            label="From star map"
             onCheckedChange={handleUseStarMapLocationLabelChange}
           />
         </div>

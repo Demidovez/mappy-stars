@@ -14,7 +14,9 @@ type PlaceAutocompleteProps = {
   biasLon?: number;
   className?: string;
   placeholder?: string;
+  value?: string;
   onSelect: (place: PlaceSuggestion) => void;
+  onValueChange?: (value: string) => void;
 };
 
 export const PlaceAutocomplete = ({
@@ -22,22 +24,26 @@ export const PlaceAutocomplete = ({
   biasLon,
   className,
   onSelect,
+  onValueChange,
   placeholder = "Search city or place…",
+  value = "",
 }: PlaceAutocompleteProps) => {
   const listboxId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(value);
+  const [isFocused, setIsFocused] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const inputValue = isFocused ? query : value;
 
   const { error, isLoading, suggestions } = usePlaceSuggestions({
     biasLat,
     biasLon,
     enabled: isOpen,
-    query,
+    query: inputValue,
   });
 
-  const showDropdown = isOpen && query.trim().length >= 3;
+  const showDropdown = isOpen && inputValue.trim().length >= 3;
 
   const closeDropdown = useCallback(() => {
     setIsOpen(false);
@@ -59,16 +65,24 @@ export const PlaceAutocomplete = ({
     setActiveIndex(-1);
   }, []);
 
+  const handleInputBlur = useCallback(() => {
+    setIsFocused(false);
+    onValueChange?.(query.trim().slice(0, 100));
+  }, [onValueChange, query]);
+
   const handleInputFocus = useCallback(() => {
-    if (query.trim().length >= 3) {
+    setQuery(value);
+    setIsFocused(true);
+
+    if (value.trim().length >= 3) {
       setIsOpen(true);
     }
-  }, [query]);
+  }, [value]);
 
   const handleInputKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLInputElement>) => {
       if (!showDropdown) {
-        if (event.key === "ArrowDown" && query.trim().length >= 3) {
+        if (event.key === "ArrowDown" && inputValue.trim().length >= 3) {
           setIsOpen(true);
         }
 
@@ -110,7 +124,7 @@ export const PlaceAutocomplete = ({
         }
       }
     },
-    [activeIndex, closeDropdown, handleSelect, query, showDropdown, suggestions],
+    [activeIndex, closeDropdown, handleSelect, inputValue, showDropdown, suggestions],
   );
 
   const handleSuggestionMouseDown = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
@@ -159,13 +173,14 @@ export const PlaceAutocomplete = ({
         aria-controls={showDropdown ? listboxId : undefined}
         aria-expanded={showDropdown}
         autoComplete="off"
+        onBlur={handleInputBlur}
         onChange={handleInputChange}
         onFocus={handleInputFocus}
         onKeyDown={handleInputKeyDown}
         placeholder={placeholder}
         role="combobox"
         spellCheck={false}
-        value={query}
+        value={inputValue}
       />
 
       {showDropdown ? (

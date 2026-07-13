@@ -1,5 +1,6 @@
 import type { PosterBackgroundObjectFit, PosterBackgroundObjectPosition } from "../lib/poster-background";
 import type { CanvasFramePattern, CanvasFrameType } from "@/shared/lib/canvas-frame-type";
+import type { CoordinateInputFormat } from "@/shared/lib/coordinate-input-format";
 import type { DividerPattern, DividerType } from "@/shared/lib/divider-type";
 import type { CoordinateFormat, LocationDescriptionSeparator } from "@/shared/lib/format-coordinates";
 import type { FrameShapeSource } from "@/shared/lib/frame-shape/source";
@@ -37,6 +38,7 @@ export interface MapTheme {
 
 export interface StarMapConfig {
   backgroundColor: string;
+  coordinateInputFormat: CoordinateInputFormat;
   date: string;
   lang: string;
   lat: number;

@@ -127,14 +127,14 @@ describe("editorReducer", () => {
       expect(next.selectedElementIds).toEqual(["elem-1"]);
     });
 
-    it("keeps only the first element when multiple IDs are provided", () => {
+    it("keeps every selected element when multiple IDs are provided", () => {
       const state = createInitialEditorState(mockProject());
       const next = editorReducer(state, { type: "setSelection", elementIds: ["elem-1", "elem-2"] });
 
-      expect(next.selectedElementIds).toEqual(["elem-1"]);
+      expect(next.selectedElementIds).toEqual(["elem-1", "elem-2"]);
     });
 
-    it("keeps a single selection when restoring an older snapshot", () => {
+    it("restores multi-selection from an older snapshot", () => {
       const project = withElements([mockElement({ id: "elem-1" }), mockElement({ id: "elem-2" })]);
       const state = createInitialEditorState(project);
 
@@ -144,7 +144,7 @@ describe("editorReducer", () => {
         selectedElementIds: ["elem-1", "elem-2"],
       });
 
-      expect(next.selectedElementIds).toEqual(["elem-1"]);
+      expect(next.selectedElementIds).toEqual(["elem-1", "elem-2"]);
     });
   });
 

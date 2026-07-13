@@ -1,4 +1,5 @@
 import type { CanvasFramePattern, CanvasFrameType } from "@/shared/lib/canvas-frame-type";
+import type { CoordinateInputFormat } from "@/shared/lib/coordinate-input-format";
 import type { DividerCustomShapeSource } from "@/shared/lib/divider-shapes/custom-shape";
 import type { DividerPattern, DividerType } from "@/shared/lib/divider-type";
 import type { PosterSizePresetId } from "@/shared/lib/export-credit-pricing";
@@ -37,6 +38,8 @@ export interface MapTheme {
 
 export interface StarMapConfig {
   backgroundColor: string;
+  /** How coordinates are entered in the inspector. */
+  coordinateInputFormat: CoordinateInputFormat;
   date: string;
   lang: string;
   lat: number;

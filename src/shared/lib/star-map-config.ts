@@ -12,6 +12,7 @@ export const STAR_MAP_DEFAULTS = {
   time: "21:00:00",
   lat: 55.7558,
   lon: 37.6173,
+  coordinateInputFormat: "decimal",
   lang: "en",
   timezone: 3,
   width: 600,

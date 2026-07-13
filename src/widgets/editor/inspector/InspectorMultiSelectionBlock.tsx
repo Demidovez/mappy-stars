@@ -10,10 +10,12 @@ import { DividerFieldsMulti } from "./fields/DividerFieldsMulti";
 import { ImageFieldsMulti } from "./fields/ImageFieldsMulti";
 import { StarMapFieldsMulti } from "./fields/StarMapFieldsMulti";
 import { TextFieldsMulti } from "./fields/TextFieldsMulti";
+import { TextLikeTypographyFieldsMulti } from "./fields/TextLikeTypographyFieldsMulti";
 import { INSPECTOR_SELECTION_BACK_BUTTON_CLASS } from "./inspector-panel-header-styles";
 import { useInspectorMultiLayoutFieldGroups } from "./InspectorMultiLayoutFields";
 import { InspectorPanelHeaderCard } from "./InspectorPanelHeaderCard";
 import { InspectorSectionCard } from "./InspectorSectionCard";
+import { isTextLikeSelection } from "./utils/text-like-elements";
 
 import type {
   CanvasFrameElement,
@@ -60,6 +62,10 @@ const InspectorMultiNonImageFields = ({
   onElementChange: (elementId: string, patch: Partial<EditorElement>) => void;
 }) => {
   if (!sameType) {
+    if (isTextLikeSelection(elements)) {
+      return <TextLikeTypographyFieldsMulti elements={elements} onConfigChange={onConfigChange} />;
+    }
+
     return <p className="text-sm text-muted-foreground">{mixedHint}</p>;
   }
 

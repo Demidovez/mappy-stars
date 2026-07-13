@@ -275,7 +275,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
         return;
       }
 
-      selection.handleLayerSelect(elementId);
+      selection.handleLayerSelect(elementId, false);
       selection.requestRevealInspectorSection({
         elementId,
         sectionId: "layer-settings",

@@ -1,7 +1,9 @@
 import { useCallback } from "react";
 
+import { CoordinateFields } from "@/features/coordinate-input";
 import { PlaceAutocomplete, type PlaceSuggestion } from "@/features/location-search";
 import { normalizeStarMapConfig } from "@/shared/api";
+import { COORDINATE_INPUT_FORMAT_OPTIONS } from "@/shared/lib/coordinate-input-format";
 import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
 import { trackUmamiEvent, trackUmamiEventOnce } from "@/shared/lib/umami";
@@ -11,6 +13,8 @@ import { Field } from "../ui/Field";
 import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
 import { SelectField } from "../ui/SelectField";
 import { StarMapBoolCheckbox } from "../ui/StarMapBoolCheckbox";
+
+import { TimezoneOffsetInput } from "./TimezoneOffsetInput";
 
 import type { StarMapElement } from "@/entities/project";
 
@@ -55,9 +59,7 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
   );
 
   const handleLatChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => {
-      const lat = Number(event.target.value);
-
+    (lat: number) => {
       onConfigChange(element.id, { lat });
       trackConfiguredMilestone(normalizeStarMapConfig({ ...element.config, lat }));
     },
@@ -65,11 +67,23 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
   );
 
   const handleLonChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => {
-      const lon = Number(event.target.value);
-
+    (lon: number) => {
       onConfigChange(element.id, { lon });
       trackConfiguredMilestone(normalizeStarMapConfig({ ...element.config, lon }));
+    },
+    [onConfigChange, element.id, element.config, trackConfiguredMilestone],
+  );
+
+  const handleCoordinateInputFormatChange = useCallback(
+    (value: string) => onConfigChange(element.id, { coordinateInputFormat: value }),
+    [onConfigChange, element.id],
+  );
+
+  const handleLocationLabelChange = useCallback(
+    (locationLabel: string) => {
+      onConfigChange(element.id, { locationLabel });
+      trackUmamiEvent("star_map_location_set");
+      trackConfiguredMilestone(normalizeStarMapConfig({ ...element.config, locationLabel }));
     },
     [onConfigChange, element.id, element.config, trackConfiguredMilestone],
   );
@@ -102,16 +116,8 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
     [onConfigChange, element.id, element.config, trackConfiguredMilestone],
   );
 
-  const handleLangChange = useCallback(
-    (value: string) => onConfigChange(element.id, { lang: value }),
-    [onConfigChange, element.id],
-  );
-
   const handleTimezoneChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) =>
-      onConfigChange(element.id, {
-        timezone: Number(event.target.value),
-      }),
+    (timezone: number) => onConfigChange(element.id, { timezone }),
     [onConfigChange, element.id],
   );
 
@@ -340,56 +346,47 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
         <ShadcnInput onBlur={handleDateTimeBlur} onChange={handleDateChange} type="date" value={c.date} />
       </Field>
 
-      <Field label="Time">
-        <ShadcnInput
-          onBlur={handleDateTimeBlur}
-          onChange={handleTimeChange}
-          step="1"
-          type="time"
-          value={c.time.slice(0, 8)}
+      <div className="grid grid-cols-2 gap-2">
+        <Field label="Time">
+          <ShadcnInput
+            onBlur={handleDateTimeBlur}
+            onChange={handleTimeChange}
+            step="1"
+            type="time"
+            value={c.time.slice(0, 8)}
+          />
+        </Field>
+        <Field label="Timezone">
+          <TimezoneOffsetInput onChange={handleTimezoneChange} value={c.timezone} />
+        </Field>
+      </div>
+
+      <Field label="Location">
+        <PlaceAutocomplete
+          biasLat={c.lat}
+          biasLon={c.lon}
+          onSelect={handlePlaceSelect}
+          onValueChange={handleLocationLabelChange}
+          value={c.locationLabel}
         />
       </Field>
 
-      <Field label="Location">
-        <PlaceAutocomplete biasLat={c.lat} biasLon={c.lon} onSelect={handlePlaceSelect} />
+      <Field label="Coordinate format">
+        <SelectField
+          onChange={handleCoordinateInputFormatChange}
+          options={COORDINATE_INPUT_FORMAT_OPTIONS.map(({ value, label }) => ({ value, label }))}
+          value={c.coordinateInputFormat}
+        />
       </Field>
 
-      <div className="grid grid-cols-2 gap-2">
-        <Field label="Latitude">
-          <ShadcnInput
-            onBlur={handleLocationBlur}
-            onChange={handleLatChange}
-            step="0.0001"
-            type="number"
-            value={c.lat}
-          />
-        </Field>
-        <Field label="Longitude">
-          <ShadcnInput
-            onBlur={handleLocationBlur}
-            onChange={handleLonChange}
-            step="0.0001"
-            type="number"
-            value={c.lon}
-          />
-        </Field>
-      </div>
-
-      <div className="grid grid-cols-2 gap-2">
-        <Field label="Language">
-          <SelectField
-            onChange={handleLangChange}
-            options={[
-              { value: "en", label: "English" },
-              { value: "ru", label: "Russian" },
-            ]}
-            value={c.lang}
-          />
-        </Field>
-        <Field label="Timezone (UTC offset)">
-          <ShadcnInput onChange={handleTimezoneChange} type="number" value={c.timezone} />
-        </Field>
-      </div>
+      <CoordinateFields
+        coordinateInputFormat={c.coordinateInputFormat}
+        lat={c.lat}
+        lon={c.lon}
+        onBlur={handleLocationBlur}
+        onLatChange={handleLatChange}
+        onLonChange={handleLonChange}
+      />
 
       <Field label="Shape">
         <SelectField
