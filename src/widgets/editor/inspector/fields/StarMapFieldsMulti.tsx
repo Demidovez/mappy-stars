@@ -1,6 +1,9 @@
 import { useCallback } from "react";
 
+import { CoordinateFields } from "@/features/coordinate-input";
+import { PlaceAutocomplete, type PlaceSuggestion } from "@/features/location-search";
 import { normalizeStarMapConfig } from "@/shared/api";
+import { COORDINATE_INPUT_FORMAT_OPTIONS } from "@/shared/lib/coordinate-input-format";
 import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
 import { ColorInput, Input as ShadcnInput } from "@/shared/ui";
 
@@ -9,6 +12,8 @@ import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessio
 import { SelectFieldMixed } from "../ui/SelectFieldMixed";
 import { StarMapBoolCheckbox } from "../ui/StarMapBoolCheckbox";
 import { pickUniform } from "../utils/pick-uniform";
+
+import { TimezoneOffsetInput } from "./TimezoneOffsetInput";
 
 import type { StarMapElement } from "@/entities/project";
 
@@ -34,7 +39,8 @@ export const StarMapFieldsMulti = ({ elements, onConfigChange }: StarMapFieldsMu
   const timeU = pickUniform(configs, (c) => c.time.slice(0, 8));
   const latU = pickUniform(configs, (c) => c.lat);
   const lonU = pickUniform(configs, (c) => c.lon);
-  const langU = pickUniform(configs, (c) => c.lang);
+  const locationLabelU = pickUniform(configs, (c) => c.locationLabel);
+  const coordinateInputFormatU = pickUniform(configs, (c) => c.coordinateInputFormat);
   const tzU = pickUniform(configs, (c) => c.timezone);
   const shapeU = pickUniform(configs, (c) => c.shape);
   const backgroundColorU = pickUniform(configs, (c) => c.backgroundColor);
@@ -50,22 +56,34 @@ export const StarMapFieldsMulti = ({ elements, onConfigChange }: StarMapFieldsMu
     [patchAll],
   );
 
-  const handleLatChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => patchAll({ lat: Number(event.target.value) }),
+  const handleLatChange = useCallback((lat: number) => patchAll({ lat }), [patchAll]);
+  const handleLonChange = useCallback((lon: number) => patchAll({ lon }), [patchAll]);
+
+  const handleCoordinateInputFormatChange = useCallback(
+    (value: string) => patchAll({ coordinateInputFormat: value }),
     [patchAll],
   );
 
-  const handleLonChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => patchAll({ lon: Number(event.target.value) }),
+  const handleLocationLabelChange = useCallback((locationLabel: string) => patchAll({ locationLabel }), [patchAll]);
+
+  const handlePlaceSelect = useCallback(
+    (place: PlaceSuggestion) => {
+      const patch: Record<string, unknown> = {
+        lat: place.lat,
+        locationLabel: place.label.slice(0, 100),
+        lon: place.lon,
+      };
+
+      if (place.timezone !== undefined) {
+        patch.timezone = place.timezone;
+      }
+
+      patchAll(patch);
+    },
     [patchAll],
   );
 
-  const handleLangChange = useCallback((value: string) => patchAll({ lang: value }), [patchAll]);
-
-  const handleTimezoneChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => patchAll({ timezone: Number(event.target.value) }),
-    [patchAll],
-  );
+  const handleTimezoneChange = useCallback((timezone: number) => patchAll({ timezone }), [patchAll]);
 
   const handleShapeChange = useCallback(
     (value: string) =>
@@ -154,58 +172,52 @@ export const StarMapFieldsMulti = ({ elements, onConfigChange }: StarMapFieldsMu
         />
       </Field>
 
-      <Field label="Time">
-        <ShadcnInput
-          onChange={handleTimeChange}
-          placeholder={timeU === null ? "Various" : undefined}
-          step="1"
-          type="time"
-          value={timeU ?? ""}
+      <div className="grid grid-cols-2 gap-2">
+        <Field label="Time">
+          <ShadcnInput
+            onChange={handleTimeChange}
+            placeholder={timeU === null ? "Various" : undefined}
+            step="1"
+            type="time"
+            value={timeU ?? ""}
+          />
+        </Field>
+        <Field label="Timezone">
+          <TimezoneOffsetInput
+            onChange={handleTimezoneChange}
+            placeholder={tzU === null ? "Various" : undefined}
+            value={tzU}
+          />
+        </Field>
+      </div>
+
+      <Field label="Location">
+        <PlaceAutocomplete
+          biasLat={latU ?? undefined}
+          biasLon={lonU ?? undefined}
+          onSelect={handlePlaceSelect}
+          onValueChange={handleLocationLabelChange}
+          placeholder={locationLabelU === null ? "Various" : undefined}
+          value={locationLabelU ?? ""}
         />
       </Field>
 
-      <div className="grid grid-cols-2 gap-2">
-        <Field label="Latitude">
-          <ShadcnInput
-            onChange={handleLatChange}
-            placeholder={latU === null ? "Various" : undefined}
-            step="0.0001"
-            type="number"
-            value={latU ?? ""}
-          />
-        </Field>
-        <Field label="Longitude">
-          <ShadcnInput
-            onChange={handleLonChange}
-            placeholder={lonU === null ? "Various" : undefined}
-            step="0.0001"
-            type="number"
-            value={lonU ?? ""}
-          />
-        </Field>
-      </div>
+      <Field label="Coordinate format">
+        <SelectFieldMixed
+          mixedLabel="Various"
+          onChange={handleCoordinateInputFormatChange}
+          options={COORDINATE_INPUT_FORMAT_OPTIONS.map(({ value, label }) => ({ value, label }))}
+          value={coordinateInputFormatU}
+        />
+      </Field>
 
-      <div className="grid grid-cols-2 gap-2">
-        <Field label="Language">
-          <SelectFieldMixed
-            mixedLabel="Various"
-            onChange={handleLangChange}
-            options={[
-              { value: "en", label: "English" },
-              { value: "ru", label: "Russian" },
-            ]}
-            value={langU}
-          />
-        </Field>
-        <Field label="Timezone (UTC offset)">
-          <ShadcnInput
-            onChange={handleTimezoneChange}
-            placeholder={tzU === null ? "Various" : undefined}
-            type="number"
-            value={tzU ?? ""}
-          />
-        </Field>
-      </div>
+      <CoordinateFields
+        coordinateInputFormat={coordinateInputFormatU ?? "decimal"}
+        lat={latU}
+        lon={lonU}
+        onLatChange={handleLatChange}
+        onLonChange={handleLonChange}
+      />
 
       <Field label="Shape">
         <SelectFieldMixed

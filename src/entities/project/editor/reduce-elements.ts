@@ -17,12 +17,25 @@ export function reduceAddElement(
   action: Extract<EditorAction, { type: "addElement" }>,
 ): EditorState {
   const { config } = state.project;
+  const sameTypeCount = config.elements.filter((element) => element.type === action.elementType).length;
 
-  const nextElements = normalizeElementsOrder([
-    ...config.elements,
-    createElement(action.elementType, config.elements.length, config.background.color, config.width, config.height),
-  ]);
+  const element = createElement(
+    action.elementType,
+    config.elements.length,
+    config.background.color,
+    config.width,
+    config.height,
+  );
 
+  const namedElement =
+    sameTypeCount === 0
+      ? element
+      : {
+          ...element,
+          name: `${element.name} (${sameTypeCount + 1})`,
+        };
+
+  const nextElements = normalizeElementsOrder([...config.elements, namedElement]);
   const newId = nextElements.at(-1)?.id;
   const selectedElementIds = newId !== undefined ? [newId] : state.selectedElementIds;
 

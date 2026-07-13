@@ -9,12 +9,15 @@ import {
   normalizeCanvasFrameBorderRadiusPercent,
   normalizeDottedCanvasFramePattern,
 } from "@/shared/lib/canvas-frame-type";
+import { coerceCoordinateInputFormat } from "@/shared/lib/coordinate-input-format";
 import { coerceDividerCustomShape } from "@/shared/lib/divider-shapes/custom-shape";
 import { coerceDividerPattern, coerceDividerType } from "@/shared/lib/divider-type";
 import { normalizeTextFontWeight } from "@/shared/lib/font-weight";
+import { coerceCoordinateFormat, coerceLocationDescriptionSeparator } from "@/shared/lib/format-coordinates";
 import { coerceFrameShapeSource } from "@/shared/lib/frame-shape/source";
 import { snapGoogleFontWeight } from "@/shared/lib/google-fonts/font-weights";
 import { coerceStarMapShape, STAR_MAP_DEFAULTS } from "@/shared/lib/star-map-config";
+import { coerceDateTimeSeparator } from "@/shared/lib/star-map-data-source";
 import { DEFAULT_TEXT_VERTICAL_ALIGN } from "@/shared/lib/text-typography";
 
 import { dividerStrokeColorForCanvas, starMapContrastColorsFromPosterBackground } from "./contrast-colors";
@@ -51,7 +54,9 @@ function normalizeStarMapConfigFields(
     time: strOr(config.time, STAR_MAP_DEFAULTS.time),
     lat: numOr(config.lat, STAR_MAP_DEFAULTS.lat),
     lon: numOr(config.lon, STAR_MAP_DEFAULTS.lon),
-    lang: strOr(config.lang, STAR_MAP_DEFAULTS.lang),
+    lang: STAR_MAP_DEFAULTS.lang,
+    locationLabel: strOr(config.locationLabel, "").trim().slice(0, 100),
+    coordinateInputFormat: coerceCoordinateInputFormat(config.coordinateInputFormat),
     showEquatorialLine: boolOr(config.showEquatorialLine, STAR_MAP_DEFAULTS.showEquatorialLine),
     showGalacticPlane: STAR_MAP_DEFAULTS.showGalacticPlane,
     showEclipticLine: STAR_MAP_DEFAULTS.showEclipticLine,
@@ -89,6 +94,10 @@ function normalizeTextVerticalAlign(verticalAlign: unknown): "bottom" | "middle"
   return verticalAlign === "middle" || verticalAlign === "bottom" ? verticalAlign : DEFAULT_TEXT_VERTICAL_ALIGN;
 }
 
+function normalizeStarMapSourceElementId(value: unknown): null | string {
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
 function normalizeSharedTypographyFields(
   config: Record<string, unknown>,
   options: {
@@ -123,6 +132,10 @@ function normalizeDateConfigFields(config: Record<string, unknown>): Record<stri
   return {
     date: normalizeDate(config.date),
     format: strOr(config.format, "long"),
+    dateTimeSeparator: coerceDateTimeSeparator(config.dateTimeSeparator),
+    showDate: boolOr(config.showDate, true),
+    showTime: boolOr(config.showTime, true),
+    starMapSourceElementId: normalizeStarMapSourceElementId(config.starMapSourceElementId),
     ...normalizeSharedTypographyFields(config, {
       defaultColor: "#f8fafc",
       defaultFontFamily: "Georgia",
@@ -207,10 +220,18 @@ function normalizeCanvasFrameConfigFields(
 function normalizeCoordinatesConfigFields(config: Record<string, unknown>): Record<string, unknown> {
   const lat = numOr(config.lat, 55.7558);
   const lon = numOr(config.lon, 37.6173);
+  const locationDescription = strOr(config.locationDescription, "").trim().slice(0, 100);
 
   return {
     lat: Number.isFinite(lat) ? lat : 55.7558,
     lon: Number.isFinite(lon) ? lon : 37.6173,
+    format: coerceCoordinateFormat(config.format),
+    locationDescription,
+    locationSeparator: coerceLocationDescriptionSeparator(config.locationSeparator),
+    showCoordinates: boolOr(config.showCoordinates, true),
+    showLocation: boolOr(config.showLocation, true),
+    useStarMapLocationLabel: boolOr(config.useStarMapLocationLabel, false),
+    starMapSourceElementId: normalizeStarMapSourceElementId(config.starMapSourceElementId),
     ...normalizeSharedTypographyFields(config, {
       defaultColor: "#e2e8f0",
       defaultFontFamily: "Inter",

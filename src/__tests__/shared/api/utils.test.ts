@@ -30,6 +30,7 @@ const baseElement: StarMapElement = {
     lang: "en",
     lat: 55.7558,
     lon: 37.6173,
+    coordinateInputFormat: "decimal",
     mapRingFrames: [],
     mapTheme: { layers: {} },
     shape: "circle",

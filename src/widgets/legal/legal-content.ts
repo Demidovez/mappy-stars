@@ -11,7 +11,7 @@ export type LegalDocumentContent = {
 export const LEGAL_DOCUMENTS: Record<"privacy" | "terms", LegalDocumentContent> = {
   privacy: {
     pageTitle: "Privacy policy",
-    lastUpdated: "Effective as of April 23, 2026.",
+    lastUpdated: "Effective as of July 13, 2026.",
     sections: [
       [
         "1. Who we are and what this covers",
@@ -35,7 +35,7 @@ export const LEGAL_DOCUMENTS: Record<"privacy" | "terms", LegalDocumentContent> 
       ],
       [
         "6. Sharing and processors",
-        "We do not sell your personal information. We may share data with infrastructure and tooling providers (for example hosting, email delivery, or error monitoring) who process it on our instructions under appropriate agreements. We may disclose information if required by law or to protect rights, safety, and integrity of users and the Service.",
+        "We do not sell your personal information. We may share data with infrastructure and tooling providers (for example hosting, email delivery, error monitoring, or location search) who process it on our instructions under appropriate agreements. We may disclose information if required by law or to protect rights, safety, and integrity of users and the Service.\n\nWhen you use location search in the poster editor, your search text and approximate map coordinates may be sent to Geoapify (https://www.geoapify.com/) to suggest places and coordinates. Location search is powered by Geoapify. Geocoding data © OpenStreetMap contributors (https://www.openstreetmap.org/copyright).",
       ],
       [
         "7. Your rights and choices",
