@@ -1,6 +1,6 @@
 import { type CoordinatesElement, type EditorElement } from "@/entities/project";
 import { formatCoordinatesDisplayLines } from "@/shared/lib/format-coordinates";
-import { resolveCoordinatesSource } from "@/shared/lib/star-map-data-source";
+import { resolveCoordinatesLocationDescription, resolveCoordinatesSource } from "@/shared/lib/star-map-data-source";
 
 import { TypographyTextPreview } from "./TypographyTextPreview";
 
@@ -19,7 +19,7 @@ export const CoordinatesPreview = ({
     source.lat,
     source.lon,
     element.config.format ?? "decimal",
-    element.config.locationDescription,
+    resolveCoordinatesLocationDescription(element, elements),
     element.config.locationSeparator,
     element.config.showLocation,
     element.config.showCoordinates,

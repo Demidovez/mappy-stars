@@ -87,6 +87,27 @@ describe("renderCoordinates", () => {
     expect(svg).toContain("Moscow, Russia");
   });
 
+  it("renders the linked star map search label when sync is enabled", () => {
+    const starMap = createElement("star-map", 0);
+
+    if (starMap.type !== "star-map") {
+      throw new Error("Expected a Star map element.");
+    }
+
+    starMap.config.locationLabel = "Bega Valley Shire Council, Australia";
+
+    const element = coordinatesElement("Buda");
+
+    element.config.locationDescription = "Moskow";
+    element.config.useStarMapLocationLabel = true;
+    element.config.starMapSourceElementId = starMap.id;
+
+    const svg = renderCoordinates(element, new Map(), [starMap]);
+
+    expect(svg).toContain("Bega Valley Shire Council, Australia");
+    expect(svg).not.toContain("Moskow");
+  });
+
   it("renders the selected location separator", () => {
     const element = coordinatesElement("Buda");
 

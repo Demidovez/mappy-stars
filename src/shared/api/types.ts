@@ -64,6 +64,7 @@ export interface StarMapConfig {
   timezone: number;
   useSpectralColors: boolean;
   width: number;
+  locationLabel?: string;
 }
 
 export type TextAlign = "center" | "justify" | "left" | "right";
@@ -134,6 +135,7 @@ export interface CoordinatesConfig {
   showLocation?: boolean;
   /** `null` selects the first Star map; an ID selects that specific map. */
   starMapSourceElementId?: null | string;
+  useStarMapLocationLabel?: boolean;
   verticalAlign?: TextVerticalAlign;
 }
 

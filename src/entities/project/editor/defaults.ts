@@ -411,6 +411,7 @@ export function createElement(
           lon: 37.6173,
           format: "decimal",
           locationDescription: "",
+          useStarMapLocationLabel: false,
           locationSeparator: "newline",
           showCoordinates: true,
           showLocation: true,

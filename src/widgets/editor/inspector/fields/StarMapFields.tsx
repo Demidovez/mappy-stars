@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 
+import { PlaceAutocomplete, type PlaceSuggestion } from "@/features/location-search";
 import { normalizeStarMapConfig } from "@/shared/api";
 import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
@@ -69,6 +70,34 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
 
       onConfigChange(element.id, { lon });
       trackConfiguredMilestone(normalizeStarMapConfig({ ...element.config, lon }));
+    },
+    [onConfigChange, element.id, element.config, trackConfiguredMilestone],
+  );
+
+  const handlePlaceSelect = useCallback(
+    (place: PlaceSuggestion) => {
+      const patch: Record<string, unknown> = {
+        lat: place.lat,
+        locationLabel: place.label.slice(0, 100),
+        lon: place.lon,
+      };
+
+      if (place.timezone !== undefined) {
+        patch.timezone = place.timezone;
+      }
+
+      onConfigChange(element.id, patch);
+      trackUmamiEvent("star_map_location_autocomplete");
+      trackUmamiEvent("star_map_location_set");
+      trackConfiguredMilestone(
+        normalizeStarMapConfig({
+          ...element.config,
+          lat: place.lat,
+          locationLabel: place.label.slice(0, 100),
+          lon: place.lon,
+          ...(place.timezone !== undefined ? { timezone: place.timezone } : {}),
+        }),
+      );
     },
     [onConfigChange, element.id, element.config, trackConfiguredMilestone],
   );
@@ -319,6 +348,10 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
           type="time"
           value={c.time.slice(0, 8)}
         />
+      </Field>
+
+      <Field label="Location">
+        <PlaceAutocomplete biasLat={c.lat} biasLon={c.lon} onSelect={handlePlaceSelect} />
       </Field>
 
       <div className="grid grid-cols-2 gap-2">

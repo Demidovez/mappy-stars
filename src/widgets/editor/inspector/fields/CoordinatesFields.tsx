@@ -6,7 +6,7 @@ import {
   LOCATION_DESCRIPTION_SEPARATOR_OPTIONS,
 } from "@/shared/lib/format-coordinates";
 import { snapGoogleFontWeight } from "@/shared/lib/google-fonts/font-weights";
-import { resolveCoordinatesSource } from "@/shared/lib/star-map-data-source";
+import { resolveCoordinatesLocationDescription, resolveCoordinatesSource } from "@/shared/lib/star-map-data-source";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Input } from "@/shared/ui";
 
@@ -35,14 +35,15 @@ const LOCATION_SEPARATOR_LABELS = {
 
 export const CoordinatesFields = ({ element, onConfigChange, starMapElements }: CoordinatesFieldsProps) => {
   const source = resolveCoordinatesSource(element, starMapElements);
-  const locationDescription = element.config.locationDescription?.trim();
+  const useStarMapLocationLabel = element.config.useStarMapLocationLabel === true;
+  const resolvedLocationDescription = resolveCoordinatesLocationDescription(element, starMapElements);
 
   const coordinateFormatOptions = COORDINATE_FORMAT_OPTIONS.map(({ value }) => {
     const lines = formatCoordinatesDisplayLines(
       source.lat,
       source.lon,
       value,
-      locationDescription,
+      resolvedLocationDescription,
       element.config.locationSeparator,
       element.config.showLocation,
       element.config.showCoordinates,
@@ -73,6 +74,11 @@ export const CoordinatesFields = ({ element, onConfigChange, starMapElements }: 
       handlePatch({
         starMapSourceElementId: value === NO_STAR_MAP_VALUE ? null : value,
       }),
+    [handlePatch],
+  );
+
+  const handleUseStarMapLocationLabelChange = useCallback(
+    (useStarMapLocationLabel: boolean) => handlePatch({ useStarMapLocationLabel }),
     [handlePatch],
   );
 
@@ -113,13 +119,21 @@ export const CoordinatesFields = ({ element, onConfigChange, starMapElements }: 
       </Field>
 
       <Field label="Location description" labelEnd={<span className="text-xs text-muted-foreground">100 max</span>}>
-        <Input
-          maxLength={100}
-          onBlur={handleBlur}
-          onChange={handleLocationDescriptionChange}
-          placeholder="e.g. Moscow, Russia"
-          value={element.config.locationDescription ?? ""}
-        />
+        <div className="flex flex-col gap-2">
+          <Input
+            maxLength={100}
+            onBlur={handleBlur}
+            onChange={handleLocationDescriptionChange}
+            placeholder="e.g. Moscow, Russia"
+            value={element.config.locationDescription ?? ""}
+          />
+
+          <StarMapBoolCheckbox
+            checked={useStarMapLocationLabel}
+            label="From star map search"
+            onCheckedChange={handleUseStarMapLocationLabelChange}
+          />
+        </div>
       </Field>
 
       <Field label="Display">

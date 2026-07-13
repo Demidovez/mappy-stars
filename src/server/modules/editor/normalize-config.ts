@@ -54,6 +54,7 @@ function normalizeStarMapConfigFields(
     lat: numOr(config.lat, STAR_MAP_DEFAULTS.lat),
     lon: numOr(config.lon, STAR_MAP_DEFAULTS.lon),
     lang: strOr(config.lang, STAR_MAP_DEFAULTS.lang),
+    locationLabel: strOr(config.locationLabel, "").trim().slice(0, 100),
     showEquatorialLine: boolOr(config.showEquatorialLine, STAR_MAP_DEFAULTS.showEquatorialLine),
     showGalacticPlane: STAR_MAP_DEFAULTS.showGalacticPlane,
     showEclipticLine: STAR_MAP_DEFAULTS.showEclipticLine,
@@ -227,6 +228,7 @@ function normalizeCoordinatesConfigFields(config: Record<string, unknown>): Reco
     locationSeparator: coerceLocationDescriptionSeparator(config.locationSeparator),
     showCoordinates: boolOr(config.showCoordinates, true),
     showLocation: boolOr(config.showLocation, true),
+    useStarMapLocationLabel: boolOr(config.useStarMapLocationLabel, false),
     starMapSourceElementId: normalizeStarMapSourceElementId(config.starMapSourceElementId),
     ...normalizeSharedTypographyFields(config, {
       defaultColor: "#e2e8f0",

@@ -64,6 +64,8 @@ export interface StarMapConfig {
   timezone: number;
   useSpectralColors: boolean;
   width: number;
+  /** Label from the location search autocomplete (Geoapify). */
+  locationLabel?: string;
 }
 
 export type TextAlign = "center" | "justify" | "left" | "right";
@@ -141,7 +143,6 @@ export interface CoordinatesConfig {
   format?: CoordinateFormat;
   letterSpacing?: number;
   lineHeight?: number;
-  /** Optional location label shown above the coordinates (up to 100 characters). */
   locationDescription?: string;
   /** Default is a new line between the location and coordinates. */
   locationSeparator?: LocationDescriptionSeparator;
@@ -149,6 +150,8 @@ export interface CoordinatesConfig {
   showLocation?: boolean;
   /** `null` selects the first Star map; an ID selects that specific map. */
   starMapSourceElementId?: null | string;
+  /** When true, location text comes from the linked star map search label. */
+  useStarMapLocationLabel?: boolean;
   verticalAlign?: TextVerticalAlign;
 }
 

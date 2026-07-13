@@ -15,6 +15,39 @@ type LegalParagraph = {
   text: string;
 };
 
+const EXTERNAL_LINK_CLASS = "underline decoration-[#00373e]/30 underline-offset-2 hover:decoration-[#00373e]";
+
+function linkifyLegalText(text: string): React.ReactNode[] {
+  const urlPattern = /https?:\/\/[^\s)]+/g;
+  const nodes: React.ReactNode[] = [];
+
+  let lastIndex = 0;
+
+  for (const match of text.matchAll(urlPattern)) {
+    const index = match.index;
+
+    if (index > lastIndex) {
+      nodes.push(text.slice(lastIndex, index));
+    }
+
+    const href = match[0];
+
+    nodes.push(
+      <a className={EXTERNAL_LINK_CLASS} href={href} key={`${index}-${href}`} rel="noopener noreferrer" target="_blank">
+        {href}
+      </a>,
+    );
+
+    lastIndex = index + href.length;
+  }
+
+  if (lastIndex < text.length) {
+    nodes.push(text.slice(lastIndex));
+  }
+
+  return nodes.length > 0 ? nodes : [text];
+}
+
 function splitLegalParagraphs(body: string, bodyKey: string): LegalParagraph[] {
   return body
     .split(/\n\n+/)
@@ -30,7 +63,9 @@ function splitLegalParagraphs(body: string, bodyKey: string): LegalParagraph[] {
 }
 
 function renderParagraphs(body: string, bodyKey: string) {
-  return splitLegalParagraphs(body, bodyKey).map((paragraph) => <p key={paragraph.id}>{paragraph.text}</p>);
+  return splitLegalParagraphs(body, bodyKey).map((paragraph) => (
+    <p key={paragraph.id}>{linkifyLegalText(paragraph.text)}</p>
+  ));
 }
 
 export const LegalDocumentPage = ({ kind }: LegalDocumentPageProps) => {

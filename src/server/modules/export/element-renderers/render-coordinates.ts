@@ -1,7 +1,7 @@
 import { normalizeTextFontWeight } from "@/shared/lib/font-weight";
 import { formatCoordinatesDisplayLines } from "@/shared/lib/format-coordinates";
 import { snapGoogleFontWeight } from "@/shared/lib/google-fonts/font-weights";
-import { resolveCoordinatesSource } from "@/shared/lib/star-map-data-source";
+import { resolveCoordinatesLocationDescription, resolveCoordinatesSource } from "@/shared/lib/star-map-data-source";
 import { resolveTextLetterSpacingPx, textLineHeightPx } from "@/shared/lib/text-typography";
 
 import { type ExportFontRegistry, getExportFontFace } from "../export-font-registry";
@@ -20,7 +20,7 @@ function coordinatesLines(element: RenderableElement, elements: readonly EditorE
     source.lat,
     source.lon,
     coordinatesElement.config.format ?? "decimal",
-    coordinatesElement.config.locationDescription,
+    resolveCoordinatesLocationDescription(coordinatesElement, elements),
     coordinatesElement.config.locationSeparator,
     coordinatesElement.config.showLocation,
     coordinatesElement.config.showCoordinates,

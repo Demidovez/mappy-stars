@@ -1,5 +1,6 @@
 import { useCallback } from "react";
 
+import { PlaceAutocomplete, type PlaceSuggestion } from "@/features/location-search";
 import { normalizeStarMapConfig } from "@/shared/api";
 import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
 import { ColorInput, Input as ShadcnInput } from "@/shared/ui";
@@ -57,6 +58,23 @@ export const StarMapFieldsMulti = ({ elements, onConfigChange }: StarMapFieldsMu
 
   const handleLonChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => patchAll({ lon: Number(event.target.value) }),
+    [patchAll],
+  );
+
+  const handlePlaceSelect = useCallback(
+    (place: PlaceSuggestion) => {
+      const patch: Record<string, unknown> = {
+        lat: place.lat,
+        locationLabel: place.label.slice(0, 100),
+        lon: place.lon,
+      };
+
+      if (place.timezone !== undefined) {
+        patch.timezone = place.timezone;
+      }
+
+      patchAll(patch);
+    },
     [patchAll],
   );
 
@@ -162,6 +180,10 @@ export const StarMapFieldsMulti = ({ elements, onConfigChange }: StarMapFieldsMu
           type="time"
           value={timeU ?? ""}
         />
+      </Field>
+
+      <Field label="Location">
+        <PlaceAutocomplete biasLat={latU ?? undefined} biasLon={lonU ?? undefined} onSelect={handlePlaceSelect} />
       </Field>
 
       <div className="grid grid-cols-2 gap-2">

@@ -149,3 +149,28 @@ export function resolveCoordinatesSource(
       }
     : FALLBACK_COORDINATES;
 }
+
+export function resolveStarMapLocationLabel(
+  starMapSourceElementId: null | string | undefined,
+  elements: readonly EditorElement[],
+): string {
+  const source = findStarMapSource(elements, starMapSourceElementId ?? null);
+  const label = source?.config.locationLabel?.trim();
+
+  return label ?? "";
+}
+
+export function resolveCoordinatesLocationDescription(
+  element: CoordinatesElement,
+  elements: readonly EditorElement[],
+): string {
+  const manualDescription = element.config.locationDescription?.trim() ?? "";
+
+  if (element.config.useStarMapLocationLabel) {
+    const searchLabel = resolveStarMapLocationLabel(element.config.starMapSourceElementId, elements);
+
+    return searchLabel || manualDescription;
+  }
+
+  return manualDescription;
+}

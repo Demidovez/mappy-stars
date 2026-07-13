@@ -53,6 +53,7 @@ export function normalizeStarMapConfig(config: Record<string, unknown> | StarMap
   const lat = finiteNumberOr(raw.lat, STAR_MAP_DEFAULTS.lat);
   const lon = finiteNumberOr(raw.lon, STAR_MAP_DEFAULTS.lon);
   const lang = typeof raw.lang === "string" ? raw.lang : STAR_MAP_DEFAULTS.lang;
+  const locationLabel = typeof raw.locationLabel === "string" ? raw.locationLabel.trim().slice(0, 100) : "";
   const timezone = finiteNumberOr(raw.timezone, STAR_MAP_DEFAULTS.timezone);
   const shape = coerceStarMapShape(raw.shape);
   const backgroundColorRaw = typeof raw.backgroundColor === "string" ? raw.backgroundColor : "#000000";
@@ -82,6 +83,7 @@ export function normalizeStarMapConfig(config: Record<string, unknown> | StarMap
     lat,
     lon,
     lang,
+    locationLabel,
     showEquatorialLine: bool("showEquatorialLine", STAR_MAP_DEFAULTS.showEquatorialLine),
     showGalacticPlane: STAR_MAP_DEFAULTS.showGalacticPlane,
     showEclipticLine: STAR_MAP_DEFAULTS.showEclipticLine,

@@ -4,11 +4,14 @@ import { createElement } from "@/entities/project";
 import {
   FALLBACK_COORDINATES,
   formatStarMapDateTime,
+  resolveCoordinatesLocationDescription,
   resolveCoordinatesSource,
   resolveDateSource,
+  resolveStarMapLocationLabel,
 } from "@/shared/lib/star-map-data-source";
 
 const SAMPLE_ISO_DATE = "2026-07-11";
+const EXPECTED_ELEMENT_TYPES_ERROR = "Expected test elements to have their requested types.";
 
 describe("Star map data source", () => {
   it("uses the selected Star map for Date and Coordinates", () => {
@@ -23,7 +26,7 @@ describe("Star map data source", () => {
       date.type !== "date" ||
       coordinates.type !== "coordinates"
     ) {
-      throw new Error("Expected test elements to have their requested types.");
+      throw new Error(EXPECTED_ELEMENT_TYPES_ERROR);
     }
 
     selectedMap.config.date = "2026-12-31";
@@ -44,7 +47,7 @@ describe("Star map data source", () => {
     const date = createElement("date", 1);
 
     if (firstMap.type !== "star-map" || date.type !== "date") {
-      throw new Error("Expected test elements to have their requested types.");
+      throw new Error(EXPECTED_ELEMENT_TYPES_ERROR);
     }
 
     firstMap.config.date = SAMPLE_ISO_DATE;
@@ -59,7 +62,7 @@ describe("Star map data source", () => {
     const coordinates = createElement("coordinates", 1);
 
     if (date.type !== "date" || coordinates.type !== "coordinates") {
-      throw new Error("Expected test elements to have their requested types.");
+      throw new Error(EXPECTED_ELEMENT_TYPES_ERROR);
     }
 
     const result = resolveDateSource(date, [date, coordinates]);
@@ -90,5 +93,57 @@ describe("Star map data source", () => {
     expect(formatStarMapDateTime(SAMPLE_ISO_DATE, "long", "21:00:00", { dateTimeSeparator: "time-parentheses" })).toBe(
       "July 11, 2026 (21:00)",
     );
+  });
+
+  it("reads the star map search label for coordinates when enabled", () => {
+    const starMap = createElement("star-map", 0);
+    const coordinates = createElement("coordinates", 1);
+
+    if (starMap.type !== "star-map" || coordinates.type !== "coordinates") {
+      throw new Error(EXPECTED_ELEMENT_TYPES_ERROR);
+    }
+
+    starMap.config.locationLabel = "Bega Valley Shire Council, Australia";
+    coordinates.config.locationDescription = "Moskow";
+    coordinates.config.useStarMapLocationLabel = true;
+    coordinates.config.starMapSourceElementId = starMap.id;
+
+    const elements = [starMap, coordinates];
+
+    expect(resolveStarMapLocationLabel(coordinates.config.starMapSourceElementId, elements)).toBe(
+      "Bega Valley Shire Council, Australia",
+    );
+    expect(resolveCoordinatesLocationDescription(coordinates, elements)).toBe("Bega Valley Shire Council, Australia");
+  });
+
+  it("keeps the manual location description when star map search sync is disabled", () => {
+    const starMap = createElement("star-map", 0);
+    const coordinates = createElement("coordinates", 1);
+
+    if (starMap.type !== "star-map" || coordinates.type !== "coordinates") {
+      throw new Error(EXPECTED_ELEMENT_TYPES_ERROR);
+    }
+
+    starMap.config.locationLabel = "Bega Valley Shire Council, Australia";
+    coordinates.config.locationDescription = "Moskow";
+    coordinates.config.useStarMapLocationLabel = false;
+    coordinates.config.starMapSourceElementId = starMap.id;
+
+    expect(resolveCoordinatesLocationDescription(coordinates, [starMap, coordinates])).toBe("Moskow");
+  });
+
+  it("falls back to the manual location description when sync is enabled but the star map has no search label", () => {
+    const starMap = createElement("star-map", 0);
+    const coordinates = createElement("coordinates", 1);
+
+    if (starMap.type !== "star-map" || coordinates.type !== "coordinates") {
+      throw new Error(EXPECTED_ELEMENT_TYPES_ERROR);
+    }
+
+    coordinates.config.locationDescription = "Moskow";
+    coordinates.config.useStarMapLocationLabel = true;
+    coordinates.config.starMapSourceElementId = starMap.id;
+
+    expect(resolveCoordinatesLocationDescription(coordinates, [starMap, coordinates])).toBe("Moskow");
   });
 });
