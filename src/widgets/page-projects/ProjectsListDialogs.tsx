@@ -38,6 +38,7 @@ type ProjectsListDialogsProps = {
   onRenameSave: () => void;
   onTemplateCancel: () => void;
   onTemplateDelete: () => void;
+  onTemplateDeleteConfirmDismiss: () => void;
   onTemplateDescriptionChange: (event: React.ChangeEvent<HTMLTextAreaElement>) => void;
   onTemplateDialogOpenChange: (open: boolean) => void;
   onTemplateDisabledChange: (checked: boolean) => void;
@@ -62,6 +63,7 @@ export const ProjectsListDialogs = ({
   onCreateFromTemplate,
   onTemplateCancel,
   onTemplateDelete,
+  onTemplateDeleteConfirmDismiss,
   onTemplateDescriptionChange,
   onTemplateDialogOpenChange,
   onTemplateDisabledChange,
@@ -121,6 +123,7 @@ export const ProjectsListDialogs = ({
         name={templateName}
         onCancel={onTemplateCancel}
         onDelete={onTemplateDelete}
+        onDeleteConfirmDismiss={onTemplateDeleteConfirmDismiss}
         onDescriptionChange={onTemplateDescriptionChange}
         onDisabledChange={onTemplateDisabledChange}
         onNameChange={onTemplateNameChange}

@@ -15,9 +15,11 @@ import { useIsAdmin } from "@/shared/lib/is-admin";
 import { queryKeys } from "@/shared/lib/query-keys";
 import { restoreBodyPointerEventsIfStuck } from "@/shared/lib/restore-body-pointer-events";
 
+type TemplateSourceProject = Pick<ProjectSummary, "id" | "name">;
+
 type TemplateDialogState =
-  | { mode: "set"; project: ProjectSummary }
-  | { mode: "update"; project: ProjectSummary; template: AdminProjectTemplate };
+  | { mode: "set"; project: TemplateSourceProject }
+  | { mode: "update"; project: TemplateSourceProject; template: AdminProjectTemplate };
 
 export function useProjectsListTemplateActions() {
   const isAdmin = useIsAdmin();
@@ -69,7 +71,7 @@ export function useProjectsListTemplateActions() {
   );
 
   const handleCardTemplate = useCallback(
-    (project: ProjectSummary) => {
+    (project: TemplateSourceProject) => {
       const existing = templateBySourceProjectId.get(project.id);
 
       if (existing) {
@@ -169,6 +171,10 @@ export function useProjectsListTemplateActions() {
     }
   }, [closeDialog, dialogState, invalidateTemplateQueries]);
 
+  const handleTemplateDeleteConfirmDismiss = useCallback(() => {
+    setError(null);
+  }, []);
+
   const resolveTemplateLabel = useCallback(
     (projectId: string) => {
       return templateBySourceProjectId.has(projectId) ? "Update Template" : "Set as Template";
@@ -188,6 +194,7 @@ export function useProjectsListTemplateActions() {
     handleCardTemplate,
     handleTemplateCancel: handleCancel,
     handleTemplateDelete: handleDelete,
+    handleTemplateDeleteConfirmDismiss,
     handleTemplateDescriptionChange: handleDescriptionChange,
     handleTemplateDialogOpenChange,
     handleTemplateDisabledChange: handleDisabledChange,

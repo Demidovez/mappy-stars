@@ -177,7 +177,12 @@ export async function listProjects(signal?: AbortSignal) {
   });
 }
 
-export async function createProject(payload?: { name?: string }) {
+export type CreateProjectPayload = {
+  name?: string;
+  variant?: "base" | "blank";
+};
+
+export async function createProject(payload?: CreateProjectPayload) {
   return authorizedJsonRequest<EditorProject>("/projects", {
     method: "POST",
     body: JSON.stringify(payload ?? {}),
@@ -186,7 +191,7 @@ export async function createProject(payload?: { name?: string }) {
 
 export type CreateGuestProjectResponse = EditorProject & { guestToken: string };
 
-export async function createGuestProject(payload?: { name?: string }) {
+export async function createGuestProject(payload?: CreateProjectPayload) {
   return publicJsonRequest<CreateGuestProjectResponse>("/projects/guest", {
     method: "POST",
     body: JSON.stringify(payload ?? {}),
@@ -224,6 +229,7 @@ export async function duplicateEditorProject(source: EditorProject, duplicateNam
 
   const created = await createProject({
     name: trimmedName,
+    variant: "blank",
   });
 
   const duplicated: EditorProject = {

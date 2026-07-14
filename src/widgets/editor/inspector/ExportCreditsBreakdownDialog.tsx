@@ -144,7 +144,6 @@ export const ExportCreditsBreakdownDialog = ({
         className={cn(APP_DIALOG_SHELL_CLASS, "gap-6 ring-0")}
         data-app-dialog
         persistentBackdrop
-        showCloseButton={false}
         showOverlay={false}
       >
         <DialogHeader className="gap-4 text-center sm:text-left">

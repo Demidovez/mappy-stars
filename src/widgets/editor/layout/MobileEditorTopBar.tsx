@@ -4,10 +4,12 @@ import { type EditorProject } from "@/entities/project";
 import { useAuth } from "@/entities/user";
 import { cn } from "@/shared/lib/utils";
 import { Card } from "@/shared/ui";
+import { ProjectTemplateDialog } from "@/widgets/page-projects/ProjectTemplateDialog";
 
 import { DeleteProjectDialog } from "../element-tree/dialogs/DeleteProjectDialog";
 import { ProjectRenameDialog } from "../element-tree/dialogs/ProjectRenameDialog";
 import { ElementTreeHeader } from "../element-tree/ElementTreeHeader";
+import { useEditorProjectTemplateMenu } from "../element-tree/hooks/useEditorProjectTemplateMenu";
 import { useProjectMetaActions } from "../element-tree/hooks/useProjectMetaActions";
 import { InspectorExportHeader } from "../inspector/InspectorExportHeader";
 import { InspectorSaveIndicator } from "../inspector/InspectorSaveIndicator";
@@ -45,6 +47,11 @@ export const MobileEditorTopBar = ({
     onDuplicateProject,
   });
 
+  const { templateHeaderProps, templateDialogProps } = useEditorProjectTemplateMenu({
+    projectId: project.id,
+    projectName: project.name,
+  });
+
   return (
     <>
       <Card
@@ -65,6 +72,7 @@ export const MobileEditorTopBar = ({
               onOpenRenameProjectSelect={projectMeta.handleOpenRenameProjectSelect}
               projectId={project.id}
               projectName={project.name}
+              {...templateHeaderProps}
             />
           </div>
           <InspectorSaveIndicator saveFooterPending={saveFooterPending} />
@@ -97,6 +105,8 @@ export const MobileEditorTopBar = ({
         open={projectMeta.deleteProjectDialogOpen}
         saving={projectMeta.deleteProjectSaving}
       />
+
+      <ProjectTemplateDialog {...templateDialogProps} />
     </>
   );
 };

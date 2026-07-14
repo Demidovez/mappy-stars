@@ -113,11 +113,17 @@ export async function listAll(): Promise<ProjectTemplateRow[]> {
 export async function insert(
   data: Omit<ProjectTemplateRow, "createdAt" | "id" | "updatedAt"> & { config: ProjectConfig },
 ): Promise<ProjectTemplateRow> {
+  const now = new Date().toISOString();
+
   const row = await getServerTablesDb().createRow({
     databaseId: databaseId(),
     tableId: TableId.projectTemplates,
     rowId: ID.unique(),
-    data: templateRowData(data),
+    data: toRowData({
+      ...templateRowData(data),
+      createdAt: now,
+      updatedAt: now,
+    }),
   });
 
   return parseTemplate(row);
@@ -127,7 +133,9 @@ export async function update(
   templateId: string,
   data: Partial<Omit<ProjectTemplateRow, "createdAt" | "id" | "updatedAt">> & { config?: ProjectConfig },
 ): Promise<ProjectTemplateRow> {
-  const payload: Record<string, unknown> = {};
+  const payload: Record<string, unknown> = {
+    updatedAt: new Date(),
+  };
 
   if (data.sourceProjectId !== undefined) {
     payload.sourceProjectId = data.sourceProjectId;
@@ -161,7 +169,7 @@ export async function update(
     databaseId: databaseId(),
     tableId: TableId.projectTemplates,
     rowId: templateId,
-    data: payload,
+    data: toRowData(payload),
   });
 
   return parseTemplate(row);

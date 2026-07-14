@@ -96,7 +96,6 @@ export const ProjectsPlusUpgradeDialog = ({
         onEscapeKeyDown={handleEscapeKeyDown}
         onInteractOutside={handleInteractOutside}
         persistentBackdrop
-        showCloseButton={false}
         showOverlay={false}
       >
         <DialogHeader className="gap-4 text-center sm:text-left">

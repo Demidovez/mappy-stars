@@ -91,7 +91,6 @@ export const HomeMobileNav = () => {
             "data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-right-4 data-closed:zoom-out-100",
           )}
           id="home-mobile-nav-panel"
-          showCloseButton
         >
           <DialogTitle className="sr-only">Site navigation</DialogTitle>
           <div className="flex h-full max-h-dvh flex-col pt-[max(3.5rem,env(safe-area-inset-top))] pr-2 pb-[max(1rem,env(safe-area-inset-bottom))] pl-6">

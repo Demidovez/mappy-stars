@@ -5,6 +5,7 @@ import { projectConfigInputSchema } from "@/server/modules/editor/schemas";
 export const createProjectSchema = z
   .object({
     name: z.string().max(120).optional(),
+    variant: z.enum(["blank", "base"]).optional(),
   })
   .strict();
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftIcon, Copy, PencilLine, Settings2, Trash2 } from "lucide-react";
+import { ArrowLeftIcon, Copy, LayoutTemplate, PencilLine, Settings2, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useRef } from "react";
 
@@ -20,9 +20,12 @@ type ElementTreeHeaderProps = {
   duplicateProjectPending: boolean;
   projectId: string;
   projectName: string;
+  showTemplateAction?: boolean;
+  templateLabel?: string;
   onDuplicateProjectSelect: () => void;
   onOpenDeleteProjectSelect: () => void;
   onOpenRenameProjectSelect: () => void;
+  onTemplateSelect?: () => void;
 };
 
 export const ElementTreeHeader = ({
@@ -34,6 +37,9 @@ export const ElementTreeHeader = ({
   onDuplicateProjectSelect,
   onOpenRenameProjectSelect,
   onOpenDeleteProjectSelect,
+  showTemplateAction = false,
+  templateLabel = "Set as Template",
+  onTemplateSelect,
 }: ElementTreeHeaderProps) => {
   const router = useRouter();
   const navigationPendingRef = useRef(false);
@@ -74,6 +80,10 @@ export const ElementTreeHeader = ({
   const handleOpenRenameProject = useCallback(() => {
     onOpenRenameProjectSelect();
   }, [onOpenRenameProjectSelect]);
+
+  const handleTemplateSelect = useCallback(() => {
+    onTemplateSelect?.();
+  }, [onTemplateSelect]);
 
   const isDuplicateProjectDisabled = !canDuplicateProject || duplicateProjectPending || deleteProjectSaving;
 
@@ -123,6 +133,16 @@ export const ElementTreeHeader = ({
             <PencilLine aria-hidden className="size-4" />
             Rename
           </DropdownMenuItem>
+          {showTemplateAction && onTemplateSelect ? (
+            <DropdownMenuItem
+              className={APP_DROPDOWN_MENU_ITEM_CLASS}
+              disabled={deleteProjectSaving}
+              onSelect={handleTemplateSelect}
+            >
+              <LayoutTemplate aria-hidden className="size-4" />
+              {templateLabel}
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuItem
             className={APP_DROPDOWN_DESTRUCTIVE_MENU_ITEM_CLASS}
             disabled={deleteProjectSaving}

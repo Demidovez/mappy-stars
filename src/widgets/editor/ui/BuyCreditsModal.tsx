@@ -45,7 +45,6 @@ export const BuyCreditsModal = ({ open, onOpenChange, insufficient = false }: Bu
         onEscapeKeyDown={handleEscapeKeyDown}
         onInteractOutside={handleInteractOutside}
         persistentBackdrop
-        showCloseButton={false}
         showOverlay={false}
       >
         <DialogHeader className="gap-4 text-center sm:text-left">

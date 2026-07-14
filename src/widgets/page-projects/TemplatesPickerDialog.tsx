@@ -14,6 +14,42 @@ type TemplatesPickerDialogProps = {
   onOpenChange: (open: boolean) => void;
 };
 
+type TemplatePickerCardProps = {
+  createPending: boolean;
+  template: ProjectTemplateSummary;
+  onTemplateClick: (templateId: string) => void;
+};
+
+const TemplatePickerCard = ({ template, createPending, onTemplateClick }: TemplatePickerCardProps) => {
+  const handleClick = useCallback(() => {
+    onTemplateClick(template.id);
+  }, [onTemplateClick, template.id]);
+
+  return (
+    <button
+      className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-left transition hover:border-foreground/20 hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
+      disabled={createPending}
+      onClick={handleClick}
+      type="button"
+    >
+      <div className="relative aspect-3/4 w-full bg-muted">
+        <Image
+          alt=""
+          className="object-cover"
+          fill
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          src={template.thumbUrl}
+          unoptimized
+        />
+      </div>
+      <div className="flex flex-1 flex-col gap-2 p-4">
+        <h3 className="text-base font-semibold text-foreground">{template.name}</h3>
+        <p className="line-clamp-3 text-sm text-muted-foreground">{template.description}</p>
+      </div>
+    </button>
+  );
+};
+
 export const TemplatesPickerDialog = ({
   open,
   isLoading,
@@ -35,9 +71,13 @@ export const TemplatesPickerDialog = ({
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className={`${APP_DIALOG_SHELL_CLASS} max-w-4xl`} data-app-dialog showCloseButton>
+      <DialogContent
+        className={`${APP_DIALOG_SHELL_CLASS} max-w-4xl`}
+        closeButtonClassName="top-5 right-8"
+        data-app-dialog
+      >
         <DialogHeader className="gap-4 text-center sm:text-left">
-          <DialogTitle className={APP_DIALOG_TITLE_CLASS}>New from Template</DialogTitle>
+          <DialogTitle className={APP_DIALOG_TITLE_CLASS}>New from template</DialogTitle>
         </DialogHeader>
 
         {isLoading ? (
@@ -51,28 +91,12 @@ export const TemplatesPickerDialog = ({
         ) : (
           <div className="grid max-h-[min(70vh,640px)] gap-4 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
             {templates.map((template) => (
-              <button
-                className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card text-left transition hover:border-foreground/20 hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
-                disabled={createPending}
+              <TemplatePickerCard
+                createPending={createPending}
                 key={template.id}
-                onClick={() => handleTemplateClick(template.id)}
-                type="button"
-              >
-                <div className="relative aspect-[3/4] w-full bg-muted">
-                  <Image
-                    alt=""
-                    className="object-cover"
-                    fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    src={template.thumbUrl}
-                    unoptimized
-                  />
-                </div>
-                <div className="flex flex-1 flex-col gap-2 p-4">
-                  <h3 className="text-base font-semibold text-foreground">{template.name}</h3>
-                  <p className="line-clamp-3 text-sm text-muted-foreground">{template.description}</p>
-                </div>
-              </button>
+                onTemplateClick={handleTemplateClick}
+                template={template}
+              />
             ))}
           </div>
         )}

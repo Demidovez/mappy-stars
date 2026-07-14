@@ -36,6 +36,19 @@ function normalizePosterSizePresetFromRecord(
   return inferPosterSizePresetId(width, height);
 }
 
+export function createBlankProjectConfig(): ProjectConfig {
+  const dimensions = normalizeDimensions({});
+  const background = normalizeBackground(DEFAULT_STARTER_POSTER_BACKGROUND);
+
+  return {
+    version: PROJECT_CONFIG_VERSION,
+    ...dimensions,
+    posterSizePresetId: "a3",
+    background,
+    elements: [],
+  };
+}
+
 export function createDefaultProjectConfig(): ProjectConfig {
   const dimensions = normalizeDimensions({});
   const background = normalizeBackground(DEFAULT_STARTER_POSTER_BACKGROUND);

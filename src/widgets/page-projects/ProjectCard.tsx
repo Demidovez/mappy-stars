@@ -12,12 +12,10 @@ import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
-  ContextMenuSeparator,
   ContextMenuTrigger,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
   Skeleton,
 } from "@/shared/ui";
@@ -195,11 +193,7 @@ export const ProjectCard = ({
                   collisionPadding={PROJECT_CARD_MENU_COLLISION_PADDING}
                   sideOffset={8}
                 >
-                  <ProjectCardActionsMenu
-                    {...actionsMenuProps}
-                    MenuItem={DropdownMenuItem}
-                    MenuSeparator={DropdownMenuSeparator}
-                  />
+                  <ProjectCardActionsMenu {...actionsMenuProps} MenuItem={DropdownMenuItem} />
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
@@ -256,7 +250,7 @@ export const ProjectCard = ({
         className={PROJECT_CARD_MENU_PANEL_CLASS}
         collisionPadding={PROJECT_CARD_MENU_COLLISION_PADDING}
       >
-        <ProjectCardActionsMenu {...actionsMenuProps} MenuItem={ContextMenuItem} MenuSeparator={ContextMenuSeparator} />
+        <ProjectCardActionsMenu {...actionsMenuProps} MenuItem={ContextMenuItem} />
       </ContextMenuContent>
     </ContextMenu>
   );

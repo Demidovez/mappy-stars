@@ -14,7 +14,11 @@ import {
   ServiceUnavailableError,
 } from "@/server/http/errors";
 import { withKeyedLock } from "@/server/lib/keyed-lock";
-import { createDefaultProjectConfig, mergeProjectConfig } from "@/server/modules/editor/project-config";
+import {
+  createBlankProjectConfig,
+  createDefaultProjectConfig,
+  mergeProjectConfig,
+} from "@/server/modules/editor/project-config";
 import { computeProjectContentSignature } from "@/server/modules/export/content-signature";
 import { deleteTemplateBySourceProjectId } from "@/server/modules/project-templates/project-templates-service";
 import * as usersService from "@/server/modules/users/users-service";
@@ -47,6 +51,10 @@ function isForceSaveFailure(): boolean {
   const v = getEnv("FORCE_EDITOR_SAVE_FAILURE");
 
   return v === "true" || v === "1";
+}
+
+function resolveInitialProjectConfig(dto: CreateProjectInput) {
+  return dto.variant === "blank" ? createBlankProjectConfig() : createDefaultProjectConfig();
 }
 
 async function assertOwnedUserImage(userId: null | string, imageId: null | string): Promise<void> {
@@ -92,7 +100,7 @@ export async function createForUser(userId: string, dto: CreateProjectInput) {
     const created = await projectsRepo.insert({
       ownerId: userId,
       name: dto.name?.trim() || "Untitled poster",
-      config: createDefaultProjectConfig(),
+      config: resolveInitialProjectConfig(dto),
       guestTokenHash: null,
       guestTokenExpiresAt: null,
       thumbStorageFileId: null,
@@ -118,7 +126,7 @@ export async function createGuestProject(dto: CreateProjectInput) {
     guestTokenHash: tokenHash,
     guestTokenExpiresAt: expiresAt,
     name: dto.name?.trim() || "Untitled poster",
-    config: createDefaultProjectConfig(),
+    config: resolveInitialProjectConfig(dto),
     thumbStorageFileId: null,
     thumbContentSignature: null,
     lastSavedAt: null,

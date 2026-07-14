@@ -8,6 +8,8 @@ import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id"
 import { canCreateMoreProjects, isProjectQuotaExceededError } from "@/shared/lib/projects-limits";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
+type CreateProjectVariant = "base" | "blank";
+
 type UseProjectsListCreateParams = {
   backToEditorProjectId: null | string;
   hasPlusPlan: boolean;
@@ -32,50 +34,57 @@ export function useProjectsListCreate({
     setPlusUpgradeRequested(true);
   }, [setPlusUpgradeRequested]);
 
-  const handleCreateProject = useCallback(async () => {
-    if (createPending) {
-      return;
-    }
-
-    if (!canCreateMoreProjects(subscriptionTier, projectsLength)) {
-      showProjectsPlusUpgrade();
-
-      return;
-    }
-
-    trackUmamiEvent("create_project_click", { source: "projects_list_header" });
-    setCreatePending(true);
-
-    try {
-      const project = await createProject();
-
-      try {
-        window.sessionStorage.setItem(LAST_EDITOR_PROJECT_ID_KEY, project.id);
-      } catch {
-        // ignore quota / private mode
+  const handleCreateProject = useCallback(
+    async (variant: CreateProjectVariant) => {
+      if (createPending) {
+        return;
       }
 
-      trackUmamiEvent("project_created", { mode: "auth" });
-      router.push(`/projects/${project.id}`);
-    } catch (err) {
-      trackUmamiEvent("project_create_failed", { mode: "auth" });
-
-      if (!hasPlusPlan && isProjectQuotaExceededError(err)) {
+      if (!canCreateMoreProjects(subscriptionTier, projectsLength)) {
         showProjectsPlusUpgrade();
 
         return;
       }
 
-      toast.error(resolveApiErrorMessage(err, "Could not create the project"), {
-        description: resolveApiErrorDescription(err, "Could not create the project"),
-      });
-    } finally {
-      setCreatePending(false);
-    }
-  }, [createPending, hasPlusPlan, projectsLength, router, setCreatePending, showProjectsPlusUpgrade, subscriptionTier]);
+      trackUmamiEvent("create_project_click", { source: "projects_list_header", variant });
+      setCreatePending(true);
 
-  const handleCreateProjectHeaderClick = useCallback(() => {
-    runWithAuth(() => void handleCreateProject());
+      try {
+        const project = await createProject({ variant });
+
+        try {
+          window.sessionStorage.setItem(LAST_EDITOR_PROJECT_ID_KEY, project.id);
+        } catch {
+          // ignore quota / private mode
+        }
+
+        trackUmamiEvent("project_created", { mode: "auth", variant });
+        router.push(`/projects/${project.id}`);
+      } catch (err) {
+        trackUmamiEvent("project_create_failed", { mode: "auth", variant });
+
+        if (!hasPlusPlan && isProjectQuotaExceededError(err)) {
+          showProjectsPlusUpgrade();
+
+          return;
+        }
+
+        toast.error(resolveApiErrorMessage(err, "Could not create the project"), {
+          description: resolveApiErrorDescription(err, "Could not create the project"),
+        });
+      } finally {
+        setCreatePending(false);
+      }
+    },
+    [createPending, hasPlusPlan, projectsLength, router, setCreatePending, showProjectsPlusUpgrade, subscriptionTier],
+  );
+
+  const handleCreateBlankHeaderClick = useCallback(() => {
+    runWithAuth(() => void handleCreateProject("blank"));
+  }, [handleCreateProject, runWithAuth]);
+
+  const handleCreateBaseHeaderClick = useCallback(() => {
+    runWithAuth(() => void handleCreateProject("base"));
   }, [handleCreateProject, runWithAuth]);
 
   const handleBackToEditor = useCallback(() => {
@@ -90,7 +99,8 @@ export function useProjectsListCreate({
   return {
     createPending,
     handleBackToEditor,
-    handleCreateProjectHeaderClick,
+    handleCreateBaseHeaderClick,
+    handleCreateBlankHeaderClick,
     plusUpgradeOpen,
     setPlusUpgradeRequested,
     showProjectsPlusUpgrade,

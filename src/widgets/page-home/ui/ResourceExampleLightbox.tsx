@@ -22,8 +22,9 @@ export const ResourceExampleLightbox = ({ src, onClose, closeLabel }: ResourceEx
     // Move focus into the dialog and restore it on close, and trap Tab so keyboard users
     // don't wander onto the inert page behind this hand-rolled (non-Radix) modal.
     const previouslyFocused = document.activeElement as HTMLElement | null;
+    const focusTarget = window.matchMedia("(max-width: 767px)").matches ? closeButtonRef.current : containerRef.current;
 
-    closeButtonRef.current?.focus();
+    focusTarget?.focus();
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -71,7 +72,7 @@ export const ResourceExampleLightbox = ({ src, onClose, closeLabel }: ResourceEx
   }
 
   return (
-    <div aria-modal="true" className="fixed inset-0 z-100" ref={containerRef} role="dialog">
+    <div aria-modal="true" className="fixed inset-0 z-100 outline-none" ref={containerRef} role="dialog" tabIndex={-1}>
       <button
         aria-label={closeLabel}
         className="resource-lightbox-backdrop-in absolute inset-0 bg-black/70"
@@ -88,7 +89,7 @@ export const ResourceExampleLightbox = ({ src, onClose, closeLabel }: ResourceEx
       </div>
       <button
         aria-label={closeLabel}
-        className="resource-lightbox-close-in absolute right-3 top-3 z-1 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:right-5 sm:top-5"
+        className="resource-lightbox-close-in absolute right-3 top-3 z-1 hidden h-11 w-11 max-md:flex cursor-pointer items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:right-5 sm:top-5"
         onClick={onClose}
         ref={closeButtonRef}
         type="button"

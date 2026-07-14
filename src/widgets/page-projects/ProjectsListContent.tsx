@@ -38,7 +38,8 @@ export const ProjectsListContent = () => {
   const {
     createPending,
     handleBackToEditor,
-    handleCreateProjectHeaderClick,
+    handleCreateBaseHeaderClick,
+    handleCreateBlankHeaderClick,
     plusUpgradeOpen,
     setPlusUpgradeRequested,
     showProjectsPlusUpgrade,
@@ -119,6 +120,7 @@ export const ProjectsListContent = () => {
     handleCardTemplate,
     handleTemplateCancel,
     handleTemplateDelete,
+    handleTemplateDeleteConfirmDismiss,
     handleTemplateDescriptionChange,
     handleTemplateDialogOpenChange,
     handleTemplateDisabledChange,
@@ -141,10 +143,11 @@ export const ProjectsListContent = () => {
           createDisabled={isLoadingProjects}
           createPending={createPending}
           onBackToEditor={handleBackToEditor}
-          onCreateClick={handleCreateProjectHeaderClick}
+          onCreateBaseClick={handleCreateBaseHeaderClick}
+          onCreateBlankClick={handleCreateBlankHeaderClick}
           onTemplatePickerClick={handleOpenTemplatePickerClick}
           showBackToEditor={showBackToEditor}
-          templatePickerDisabled={isLoadingProjects || createFromTemplatePending}
+          templatePickerDisabled={createFromTemplatePending}
         />
 
         <ProjectsListBody
@@ -189,6 +192,7 @@ export const ProjectsListContent = () => {
           onRenameSave={handleRenameSaveClick}
           onTemplateCancel={handleTemplateCancel}
           onTemplateDelete={handleTemplateDelete}
+          onTemplateDeleteConfirmDismiss={handleTemplateDeleteConfirmDismiss}
           onTemplateDescriptionChange={handleTemplateDescriptionChange}
           onTemplateDialogOpenChange={handleTemplateDialogOpenChange}
           onTemplateDisabledChange={handleTemplateDisabledChange}

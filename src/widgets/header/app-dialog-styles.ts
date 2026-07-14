@@ -1,5 +1,5 @@
 export const APP_DIALOG_SHELL_CLASS =
-  "max-w-[480px] gap-8 rounded-[36px] border-0 bg-popover px-6 py-10 text-popover-foreground shadow-lg ring-0 sm:rounded-[50px] sm:px-8 sm:py-12";
+  "max-w-[480px] gap-8 rounded-[36px] border-0 bg-popover px-6 py-10 text-popover-foreground shadow-none ring-0 sm:rounded-[50px] sm:px-8 sm:py-12";
 
 /** Marks portaled dialogs that use `APP_DIALOG_SHELL_CLASS` / `bg-popover` (not forced-light shells). */
 export const APP_DIALOG_CONTENT_ATTR = "data-app-dialog" as const;
@@ -9,7 +9,7 @@ export const APP_DIALOG_PRIMARY_ON_DARK_SURFACE_CLASS =
   "app-dialog-dark:bg-white app-dialog-dark:text-[#00373e] app-dialog-dark:hover:bg-[#f4f4f2]";
 
 export const APP_DIALOG_GALLERY_SHELL_CLASS =
-  "flex h-[min(85vh,92dvh)] max-h-[min(85vh,92dvh)] max-w-3xl flex-col gap-0 overflow-hidden rounded-[36px] border-0 bg-popover p-0 text-popover-foreground shadow-lg ring-0 sm:max-w-3xl sm:rounded-[50px]";
+  "flex h-[min(85vh,92dvh)] max-h-[min(85vh,92dvh)] max-w-3xl flex-col gap-0 overflow-hidden rounded-[36px] border-0 bg-popover p-0 text-popover-foreground shadow-none ring-0 sm:max-w-3xl sm:rounded-[50px]";
 
 export const APP_DIALOG_TITLE_CLASS =
   "text-balance text-3xl font-bold leading-tight tracking-[0.5px] text-foreground sm:text-4xl";

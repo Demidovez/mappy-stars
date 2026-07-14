@@ -6,6 +6,7 @@ import { type EditorElement, type ElementType } from "@/entities/project";
 import { type ApiUser } from "@/shared/api";
 import { cn } from "@/shared/lib/utils";
 import { Card } from "@/shared/ui";
+import { ProjectTemplateDialog } from "@/widgets/page-projects/ProjectTemplateDialog";
 
 import { InspectorFooter } from "../inspector/InspectorFooter";
 import { EDITOR_PANEL_CARD_CLASS } from "../panel-card-styles";
@@ -14,6 +15,7 @@ import { DeleteProjectDialog } from "./dialogs/DeleteProjectDialog";
 import { ProjectRenameDialog } from "./dialogs/ProjectRenameDialog";
 import { ElementTreeHeader } from "./ElementTreeHeader";
 import { ElementTreePanelBody } from "./ElementTreePanelBody";
+import { useEditorProjectTemplateMenu } from "./hooks/useEditorProjectTemplateMenu";
 import { useProjectMetaActions } from "./hooks/useProjectMetaActions";
 
 interface ElementTreePanelProps {
@@ -83,6 +85,11 @@ const ElementTreePanelView = ({
     onDuplicateProject,
   });
 
+  const { templateHeaderProps, templateDialogProps } = useEditorProjectTemplateMenu({
+    projectId,
+    projectName,
+  });
+
   return (
     <div className={cn("pointer-events-none flex h-full min-h-0 flex-col gap-4 bg-transparent text-card-foreground")}>
       <Card className={cn("pointer-events-auto shrink-0", EDITOR_PANEL_CARD_CLASS)} size="sm">
@@ -95,6 +102,7 @@ const ElementTreePanelView = ({
           onOpenRenameProjectSelect={projectMeta.handleOpenRenameProjectSelect}
           projectId={projectId}
           projectName={projectName}
+          {...templateHeaderProps}
         />
       </Card>
 
@@ -158,6 +166,8 @@ const ElementTreePanelView = ({
         open={projectMeta.deleteProjectDialogOpen}
         saving={projectMeta.deleteProjectSaving}
       />
+
+      <ProjectTemplateDialog {...templateDialogProps} />
     </div>
   );
 };
