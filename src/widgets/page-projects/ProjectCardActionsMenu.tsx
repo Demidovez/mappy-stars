@@ -1,4 +1,4 @@
-import { Copy, PencilLine, Trash2 } from "lucide-react";
+import { Copy, LayoutTemplate, PencilLine, Trash2 } from "lucide-react";
 
 import { cn } from "@/shared/lib/utils";
 import {
@@ -30,6 +30,10 @@ type MenuItemProps = {
   onSelect?: (event: Event) => void;
 };
 
+type MenuSeparatorProps = {
+  className?: string;
+};
+
 type ProjectCardActionsMenuProps = {
   deleteLabel: string;
   deleteSaving: boolean;
@@ -37,21 +41,29 @@ type ProjectCardActionsMenuProps = {
   duplicatingProjectId: null | string;
   MenuItem: ComponentType<MenuItemProps>;
   renameLabel: string;
+  MenuSeparator?: ComponentType<MenuSeparatorProps>;
+  showTemplateAction?: boolean;
+  templateLabel?: string;
   onDelete: () => void;
   onDuplicate: () => void;
   onRename: () => void;
+  onTemplate?: () => void;
 };
 
 export const ProjectCardActionsMenu = ({
   MenuItem,
+  MenuSeparator,
   duplicateLabel,
   renameLabel,
   deleteLabel,
   duplicatingProjectId,
   deleteSaving,
+  showTemplateAction = false,
+  templateLabel = "Set as Template",
   onDuplicate,
   onRename,
   onDelete,
+  onTemplate,
 }: ProjectCardActionsMenuProps) => {
   const duplicateDisabled = duplicatingProjectId !== null || deleteSaving;
 
@@ -65,6 +77,15 @@ export const ProjectCardActionsMenu = ({
         <PencilLine aria-hidden className="size-4" />
         {renameLabel}
       </MenuItem>
+      {showTemplateAction && onTemplate ? (
+        <>
+          {MenuSeparator ? <MenuSeparator className="my-1" /> : null}
+          <MenuItem className={PROJECT_CARD_MENU_ITEM_CLASS} disabled={deleteSaving} onSelect={onTemplate}>
+            <LayoutTemplate aria-hidden className="size-4" />
+            {templateLabel}
+          </MenuItem>
+        </>
+      ) : null}
       <MenuItem
         className={PROJECT_CARD_MENU_ITEM_DESTRUCTIVE_CLASS}
         disabled={duplicateDisabled}

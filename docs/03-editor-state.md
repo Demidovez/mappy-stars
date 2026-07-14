@@ -44,7 +44,7 @@ interface PosterBackground {
 
 `ProjectSummary` (project list) stays **flat**: `width`, `height`, `backgroundColor`, star-map
 fields, `thumbContentSignature`, `lastSavedAt`, etc. are derived from `config` on the server. See
-`docs/08-project-thumbnails.md` for thumbnail storage and generation. `lastSavedAt` is set on
+`docs/09-project-thumbnails.md` for thumbnail storage and generation. `lastSavedAt` is set on
 editor autosave only; the projects list falls back to `updatedAt` when it is null.
 
 > `config.background` is the **poster canvas** background. `element.config.backgroundColor` on
@@ -97,6 +97,10 @@ History (undo/redo) is managed in `EditorShell.tsx` via `useEditorHistory` (past
 `updateElement` edits coalesce within ~450ms.
 
 ## Defaults for a new project
+
+Blank `POST /api/projects` and guest create seed elements via `starter-project-template.ts`
+(sensible placement relative to poster size; star-map/divider colors contrast the background).
+For **curated** starters cloned from admin-published snapshots, see `17-project-templates.md`.
 
 - Poster: `DEFAULT_NEW_PROJECT_POSTER_PX = mmToPosterPxPair(297, 420)` → **3508×4961 px**
   (ISO A3 portrait at 300 px/inch). `POSTER_PX_PER_CM = 300 / 2.54`. Min/max edge: 1 /

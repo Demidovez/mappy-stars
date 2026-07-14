@@ -41,6 +41,9 @@ Or run `npm run appwrite -- bootstrap`.
 
 Guest projects (`ownerId === null`) skip thumb generation until claimed.
 
+Template thumbs (`project_templates.thumbStorageFileId`) use the same renderer and bucket;
+see `17-project-templates.md`.
+
 ## Endpoint
 
 | Method / route | Notes |

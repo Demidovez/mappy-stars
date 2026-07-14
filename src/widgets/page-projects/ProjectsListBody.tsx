@@ -26,12 +26,15 @@ type ProjectsListBodyProps = {
   sortOption: ProjectsListSortOption;
   sortOptions: Array<{ label: string; value: ProjectsListSortOption }>;
   visibleProjects: ProjectSummary[];
+  showTemplateAction?: boolean;
   onCardDelete: (project: ProjectSummary) => void;
   onCardDuplicate: (project: ProjectSummary) => void;
   onCardRename: (project: ProjectSummary) => void;
   onRetryLoad: () => void;
   onSearchQueryChange: (query: string) => void;
   onSortOptionChange: (sort: ProjectsListSortOption) => void;
+  onCardTemplate?: (project: ProjectSummary) => void;
+  resolveTemplateLabel?: (projectId: string) => string;
 };
 
 /**
@@ -103,12 +106,15 @@ export const ProjectsListBody = (props: ProjectsListBodyProps) => {
               onDelete={props.onCardDelete}
               onDuplicate={props.onCardDuplicate}
               onRename={props.onCardRename}
+              onTemplate={props.onCardTemplate}
               previewFailed={Boolean(props.previewFailedIds[project.id])}
               previewLoading={Boolean(props.previewLoadingIds[project.id])}
               previewUrl={props.previewById[project.id]}
               priority={index < ABOVE_FOLD_PROJECT_CARD_COUNT}
               project={project}
               renameLabel="Rename"
+              showTemplateAction={props.showTemplateAction}
+              templateLabel={props.resolveTemplateLabel?.(project.id)}
             />
           ))}
         </div>

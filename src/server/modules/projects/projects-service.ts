@@ -16,6 +16,7 @@ import {
 import { withKeyedLock } from "@/server/lib/keyed-lock";
 import { createDefaultProjectConfig, mergeProjectConfig } from "@/server/modules/editor/project-config";
 import { computeProjectContentSignature } from "@/server/modules/export/content-signature";
+import { deleteTemplateBySourceProjectId } from "@/server/modules/project-templates/project-templates-service";
 import * as usersService from "@/server/modules/users/users-service";
 import { API_ERROR } from "@/shared/lib/error-codes";
 
@@ -311,5 +312,6 @@ export async function updateEditorState(projectId: string, userId: string, dto: 
 
 export async function removeProject(projectId: string, userId: string): Promise<void> {
   await getOwnedProject(projectId, userId);
+  await deleteTemplateBySourceProjectId(projectId);
   await projectsRepo.remove(projectId);
 }

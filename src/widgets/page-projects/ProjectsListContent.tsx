@@ -1,12 +1,19 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
+
+import { listProjectTemplates } from "@/shared/api";
+import { queryKeys } from "@/shared/lib/query-keys";
+
 import { useProjectsListAuth } from "./hooks/useProjectsListAuth";
 import { useProjectsListCardActions } from "./hooks/useProjectsListCardActions";
 import { useProjectsListCreate } from "./hooks/useProjectsListCreate";
+import { useProjectsListCreateFromTemplate } from "./hooks/useProjectsListCreateFromTemplate";
 import { useProjectsListData } from "./hooks/useProjectsListData";
 import { useProjectsListDialogs } from "./hooks/useProjectsListDialogs";
 import { useProjectsListFilters } from "./hooks/useProjectsListFilters";
 import { useProjectsListPreviews } from "./hooks/useProjectsListPreviews";
+import { useProjectsListTemplateActions } from "./hooks/useProjectsListTemplateActions";
 import { ProjectsListBody } from "./ProjectsListBody";
 import { ProjectsListDialogs } from "./ProjectsListDialogs";
 import { ProjectsListHeader } from "./ProjectsListHeader";
@@ -41,6 +48,26 @@ export const ProjectsListContent = () => {
     projectsLength: projects.length,
     runWithAuth,
     subscriptionTier,
+  });
+
+  const {
+    createFromTemplatePending,
+    handleCreateFromTemplate,
+    handleOpenTemplatePickerClick,
+    handleTemplatePickerOpenChange,
+    templatePickerOpen,
+  } = useProjectsListCreateFromTemplate({
+    hasPlusPlan,
+    projectsLength: projects.length,
+    runWithAuth,
+    showProjectsPlusUpgrade,
+    subscriptionTier,
+  });
+
+  const projectTemplatesQuery = useQuery({
+    queryKey: queryKeys.projectTemplates,
+    queryFn: listProjectTemplates,
+    staleTime: 60_000,
   });
 
   const {
@@ -87,6 +114,26 @@ export const ProjectsListContent = () => {
     updateProjectsCache,
   });
 
+  const {
+    isAdmin,
+    handleCardTemplate,
+    handleTemplateCancel,
+    handleTemplateDelete,
+    handleTemplateDescriptionChange,
+    handleTemplateDialogOpenChange,
+    handleTemplateDisabledChange,
+    handleTemplateNameChange,
+    handleTemplateSave,
+    resolveTemplateLabel,
+    templateDescription,
+    templateDialogError,
+    templateDialogMode,
+    templateDialogOpen,
+    templateDisabled,
+    templateName,
+    templateSaving,
+  } = useProjectsListTemplateActions();
+
   return (
     <div className="h-full min-h-0 flex-1 overflow-y-auto scrollbar-thin">
       <div className="mx-auto max-w-6xl space-y-6 p-6">
@@ -95,7 +142,9 @@ export const ProjectsListContent = () => {
           createPending={createPending}
           onBackToEditor={handleBackToEditor}
           onCreateClick={handleCreateProjectHeaderClick}
+          onTemplatePickerClick={handleOpenTemplatePickerClick}
           showBackToEditor={showBackToEditor}
+          templatePickerDisabled={isLoadingProjects || createFromTemplatePending}
         />
 
         <ProjectsListBody
@@ -107,14 +156,17 @@ export const ProjectsListContent = () => {
           onCardDelete={handleCardDelete}
           onCardDuplicate={handleCardDuplicate}
           onCardRename={handleCardRename}
+          onCardTemplate={isAdmin ? handleCardTemplate : undefined}
           onRetryLoad={handleRetryLoad}
           onSearchQueryChange={handleSearchQueryChange}
           onSortOptionChange={handleSortOptionChange}
           previewById={previewById}
           previewFailedIds={previewFailedIds}
           previewLoadingIds={previewLoadingIds}
+          resolveTemplateLabel={resolveTemplateLabel}
           searchQuery={searchQuery}
           showSearchNoResults={showSearchNoResults}
+          showTemplateAction={isAdmin}
           showToolbar={showProjectsToolbar}
           sortOption={sortOption}
           sortOptions={sortOptions}
@@ -122,9 +174,11 @@ export const ProjectsListContent = () => {
         />
 
         <ProjectsListDialogs
+          createFromTemplatePending={createFromTemplatePending}
           deleteOpen={deleteTarget !== null}
           deleteProjectName={deleteTarget?.name}
           deleteSaving={deleteSaving}
+          onCreateFromTemplate={handleCreateFromTemplate}
           onDeleteCancel={handleDeleteCancelClick}
           onDeleteConfirm={handleDeleteConfirmClick}
           onDeleteOpenChange={handleDeleteDialogOpenChange}
@@ -133,12 +187,30 @@ export const ProjectsListContent = () => {
           onRenameNameChange={handleRenameNameChange}
           onRenameOpenChange={handleRenameDialogOpenChange}
           onRenameSave={handleRenameSaveClick}
+          onTemplateCancel={handleTemplateCancel}
+          onTemplateDelete={handleTemplateDelete}
+          onTemplateDescriptionChange={handleTemplateDescriptionChange}
+          onTemplateDialogOpenChange={handleTemplateDialogOpenChange}
+          onTemplateDisabledChange={handleTemplateDisabledChange}
+          onTemplateNameChange={handleTemplateNameChange}
+          onTemplatePickerOpenChange={handleTemplatePickerOpenChange}
+          onTemplateSave={handleTemplateSave}
           plusUpgradeOpen={plusUpgradeOpen}
           renameError={projectDialogError}
           renameName={renameName}
           renameOpen={renameTarget !== null}
           renameSaving={renameSaving}
           soleProjectId={projects.length === 1 ? (projects[0]?.id ?? null) : null}
+          templateDescription={templateDescription}
+          templateDialogError={templateDialogError}
+          templateDialogMode={templateDialogMode}
+          templateDialogOpen={templateDialogOpen}
+          templateDisabled={templateDisabled}
+          templateName={templateName}
+          templatePickerOpen={templatePickerOpen}
+          templatePickerTemplates={projectTemplatesQuery.data ?? []}
+          templatePickerTemplatesLoading={projectTemplatesQuery.isLoading}
+          templateSaving={templateSaving}
         />
       </div>
     </div>

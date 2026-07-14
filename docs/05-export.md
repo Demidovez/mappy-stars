@@ -29,7 +29,7 @@ Route config: `runtime = "nodejs"`, `dynamic = "force-dynamic"`.
 
 1. **User exists** (else `404`).
 2. **Project ownership** (else `404`).
-3. **Reusable export** — if a completed job for the same project state (`updatedAt`) and format still has its storage file, returns it immediately (**free re-download**).
+3. **Reusable export** — if a completed job for the same `contentSignature` (SHA-256 of render-relevant `config`) and format still has its storage file, returns it immediately (**free re-download**). Legacy jobs with `contentSignature = null` fall back to the pre-signature rule: job `createdAt` ≥ project `updatedAt`.
 4. **Lost artifact recovery** — if a paid export row exists but the storage file is gone, re-renders **without charging** again.
 5. Otherwise **paid export**:
    - Validates poster dimensions (`EXPORT_MAX_WIDTH` / `EXPORT_MAX_HEIGHT` / `EXPORT_MAX_AREA_PX`).

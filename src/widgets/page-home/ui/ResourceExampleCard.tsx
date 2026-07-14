@@ -8,18 +8,30 @@ export type ResourceExampleCardData = {
   desc: string;
   img: string;
   preLine: boolean;
+  templateId: string;
   title: string;
 };
 
 type ResourceExampleCardProps = {
   card: ResourceExampleCardData;
   className?: string;
+  createPending?: boolean;
   style?: React.CSSProperties;
+  onCreateFromTemplate: (templateId: string) => void;
   onOpenExample: (src: string) => void;
 };
 
-export const ResourceExampleCard = ({ card, className = "", onOpenExample, style }: ResourceExampleCardProps) => {
-  const handleNoOp = useCallback(() => {}, []);
+export const ResourceExampleCard = ({
+  card,
+  className = "",
+  createPending = false,
+  onCreateFromTemplate,
+  onOpenExample,
+  style,
+}: ResourceExampleCardProps) => {
+  const handleCreate = useCallback(() => {
+    onCreateFromTemplate(card.templateId);
+  }, [card.templateId, onCreateFromTemplate]);
 
   return (
     <article
@@ -36,7 +48,7 @@ export const ResourceExampleCard = ({ card, className = "", onOpenExample, style
       </p>
       <ResourceExampleThumb onOpen={onOpenExample} openLabel="View full size" src={card.img} />
       <div className="mt-8 flex justify-center">
-        <AccentButton bg="#efc01d" onClick={handleNoOp}>
+        <AccentButton bg="#efc01d" disabled={createPending} onClick={handleCreate}>
           <Plus aria-hidden className="size-5 shrink-0" strokeWidth={2.25} />
           Create
         </AccentButton>

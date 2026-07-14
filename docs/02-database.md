@@ -46,12 +46,13 @@ Enum values are stored as Appwrite enum columns or varchar fields. TS constants 
 
 ## Tables
 
-Seven tables exist in each database:
+Eight tables exist in each database:
 
 | Table                 | Purpose                                            |
 | --------------------- | -------------------------------------------------- |
 | `users`               | App profile, credits, subscription tier            |
 | `projects`            | Poster metadata, guest token fields, `config` JSON |
+| `project_templates`   | Curated starter posters (admin-published snapshots) — see `17-project-templates.md` |
 | `user_images`         | Gallery metadata (`storageFileId` → Storage)       |
 | `export_jobs`         | PNG/PDF export job state and payload               |
 | `subscriptions`       | Subscription history                               |
@@ -109,6 +110,21 @@ Poster dimensions default to A3 portrait @ 300dpi (`3508` × `4961`) in applicat
 Parse/serialize helpers: `parseProjectConfig`, `serializeProjectConfig`, `mergeProjectConfig`
 in `src/server/modules/editor/project-config.ts`.
 
+### `project_templates`
+
+| Column (camelCase)        | Type     | Notes                            |
+| ------------------------- | -------- | -------------------------------- |
+| `sourceProjectId`         | string   | unique — one template per source project |
+| `name`                    | string   | public title                     |
+| `description`             | longtext | card / carousel copy             |
+| `config`                  | longtext | frozen `ProjectConfig` JSON      |
+| `disabled`                | boolean  | hidden from public list when true |
+| `thumbStorageFileId`      | string   | WebP preview in Storage          |
+| `sortOrder`               | integer  | public list order (ascending)    |
+| `createdAt` / `updatedAt` | datetime |                                  |
+
+Indexes: unique on `sourceProjectId`; key on `(disabled, sortOrder)`.
+
 ### `user_images`
 
 `storageFileId` references a file in the environment-specific Storage bucket
@@ -125,6 +141,7 @@ in `src/server/modules/editor/project-config.ts`.
 | `fileName`                | string   | set when completed                      |
 | `mimeType`                | string   | set when completed                      |
 | `storageFileId`           | string   | Appwrite Storage file id when completed |
+| `contentSignature`        | string   | SHA-256 of render-relevant `config`; drives export reuse (see `05-export.md`) |
 | `errorMessage`            | string   | set when failed                         |
 | `createdAt` / `updatedAt` | datetime |                                         |
 

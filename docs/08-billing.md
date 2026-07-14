@@ -7,7 +7,7 @@ Key files:
 - `src/server/modules/billing/{billing-service,credits-config,payment-provider,freemius-provider,freemius-webhook,freemius-fulfillment,freemius-pricing}.ts`
 - `src/server/modules/credits/credits-service.ts`
 - Routes: `src/app/api/billing/{me,pricing,checkout,sync,webhooks/freemius}/route.ts`
-- Manual Freemius setup: [`14-freemius-setup.md`](14-freemius-setup.md)
+- Manual Freemius setup: [`15-freemius-setup.md`](15-freemius-setup.md)
 
 ## Tiers
 

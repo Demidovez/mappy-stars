@@ -20,7 +20,7 @@ This is one of the "projects" (standalone projects) inside the [shoomit](../../R
 - **User image gallery** — upload your own images (stored in a private Appwrite Storage bucket).
 - **Export** of the finished poster to PNG (via `@resvg/resvg-js`) and PDF (via `pdf-lib`) as background jobs with polling and download; gated by **credits** (see [`docs/08-billing.md`](docs/08-billing.md)).
 - **Authentication** via passwordless Email OTP and Google OAuth (server-side Appwrite Account); the browser uses `/api/auth/*` only.
-- **Billing**: credit balance for exports; **Plus** one-time upgrade and top-ups via **Freemius** (or `mock` provider in dev). See [`docs/08-billing.md`](docs/08-billing.md) and [`docs/14-freemius-setup.md`](docs/14-freemius-setup.md).
+- **Billing**: credit balance for exports; **Plus** one-time upgrade and top-ups via **Freemius** (or `mock` provider in dev). See [`docs/08-billing.md`](docs/08-billing.md) and [`docs/15-freemius-setup.md`](docs/15-freemius-setup.md).
 - **Light and dark themes** (`next-themes`).
 - **Contact form** and notifications (Telegram + Resend).
 
