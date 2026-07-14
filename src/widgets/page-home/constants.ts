@@ -22,18 +22,8 @@ export const ASSETS = {
   aroundLine: "/pencil-line.svg",
 } as const;
 
-/** Poster previews in the Resources section (`public/examples/`). */
-export const RESOURCE_EXAMPLE_IMAGES = [
-  "/examples/example-1.png",
-  "/examples/example-2.png",
-  "/examples/example-3.png",
-  "/examples/example-4.png",
-  "/examples/example-5.png",
-  "/examples/example-6.png",
-  "/examples/example-7.png",
-  "/examples/example-8.png",
-  "/examples/example-9.png",
-] as const;
+/** Hero poster preview (`public/examples/example-1.png`). */
+export const HERO_EXAMPLE_IMAGE = "/examples/example-1.png";
 
 export const CREAM = "#f7f6f4";
 export const FORM_BG = "#fdf7f1";

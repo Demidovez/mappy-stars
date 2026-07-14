@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import {
   HERO_CONSTELLATION_1_MASK,
   HERO_CONSTELLATION_2_MASK,
-  RESOURCE_EXAMPLE_IMAGES,
+  HERO_EXAMPLE_IMAGE,
   SCROLL_REVEAL_OBSERVER_INIT_EARLY,
 } from "../constants";
 import { HeroHandUnderline } from "../ui/HeroHandUnderline";
@@ -87,7 +87,7 @@ export const HeroSection = ({ createPending, onCreateProject }: HeroSectionProps
             className={`block h-auto w-full max-w-[280px] object-contain sm:max-w-[320px] lg:max-w-[min(420px,100%)] ${heroDecorVisible ? "hero-poster-pop" : "hero-poster-pop-pending"}`}
             decoding="async"
             height={594}
-            src={RESOURCE_EXAMPLE_IMAGES[0]}
+            src={HERO_EXAMPLE_IMAGE}
             width={420}
           />
         </div>

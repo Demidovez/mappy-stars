@@ -20,7 +20,9 @@ export const APP_DIALOG_DESCRIPTION_CLASS =
 export const APP_DIALOG_LABEL_CLASS = "text-[15px] font-medium tracking-[0.2px] text-foreground";
 
 export const APP_DIALOG_INPUT_CLASS =
-  "h-[52px] rounded-[20px] border-border bg-background px-4 text-[17px] font-normal tracking-[0.3px] text-foreground shadow-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 md:text-[17px] dark:bg-input/30";
+  "h-[52px] min-w-0 max-w-full rounded-[20px] border-border bg-background px-4 text-[17px] font-normal tracking-[0.3px] text-foreground shadow-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 md:text-[17px] dark:bg-input/30";
+
+export const APP_DIALOG_TEXTAREA_CLASS = `${APP_DIALOG_INPUT_CLASS} field-sizing-fixed h-auto min-h-[120px] resize-y py-3`;
 
 export const APP_DIALOG_CANCEL_BUTTON_CLASS =
   "inline-flex h-[54px] w-full min-w-0 cursor-pointer items-center justify-center rounded-[100px] bg-[#00373e]/8 px-8 text-[17px] font-semibold tracking-[0.5px] text-[#00373e] transition-colors duration-200 ease-out hover:bg-[#00373e]/12 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40 dark:bg-foreground/10 dark:text-foreground dark:hover:bg-foreground/15";

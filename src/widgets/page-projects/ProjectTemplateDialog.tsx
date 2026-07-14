@@ -22,6 +22,7 @@ import {
   APP_DIALOG_LABEL_CLASS,
   APP_DIALOG_PRIMARY_BUTTON_CLASS,
   APP_DIALOG_SHELL_CLASS,
+  APP_DIALOG_TEXTAREA_CLASS,
   APP_DIALOG_TITLE_CLASS,
 } from "@/widgets/header/app-dialog-styles";
 
@@ -126,8 +127,8 @@ export const ProjectTemplateDialog = ({
             <DialogTitle className={APP_DIALOG_TITLE_CLASS}>{title}</DialogTitle>
           </DialogHeader>
 
-          <div className="flex flex-col gap-4 text-left">
-            <div className="flex flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-4 text-left">
+            <div className="flex min-w-0 flex-col gap-2">
               <label className={APP_DIALOG_LABEL_CLASS} htmlFor="project-template-name-input">
                 Template name
               </label>
@@ -141,12 +142,12 @@ export const ProjectTemplateDialog = ({
               />
             </div>
 
-            <div className="flex flex-col gap-2">
+            <div className="flex min-w-0 flex-col gap-2">
               <label className={APP_DIALOG_LABEL_CLASS} htmlFor="project-template-description-input">
                 Description
               </label>
               <Textarea
-                className={APP_DIALOG_INPUT_CLASS}
+                className={APP_DIALOG_TEXTAREA_CLASS}
                 disabled={saving}
                 id="project-template-description-input"
                 maxLength={2000}
