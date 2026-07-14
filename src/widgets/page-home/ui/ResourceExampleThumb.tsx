@@ -2,14 +2,15 @@ import { useCallback } from "react";
 
 type ResourceExampleThumbProps = {
   openLabel: string;
+  previewSrc: string;
   src: string;
   onOpen: (src: string) => void;
 };
 
-export const ResourceExampleThumb = ({ src, onOpen, openLabel }: ResourceExampleThumbProps) => {
+export const ResourceExampleThumb = ({ src, previewSrc, onOpen, openLabel }: ResourceExampleThumbProps) => {
   const handleClick = useCallback(() => {
-    onOpen(src);
-  }, [onOpen, src]);
+    onOpen(previewSrc);
+  }, [onOpen, previewSrc]);
 
   return (
     <button

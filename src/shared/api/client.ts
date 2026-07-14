@@ -5,11 +5,13 @@ import { authorizedFetch } from "./auth-bridge";
 import { readGalleryPreviewBrowserCache, resolveGalleryPreviewThumbResponse } from "./gallery-preview-browser-cache";
 import { ApiRequestError, toErrorMessage } from "./http-error";
 import {
+  type AdminProjectTemplate,
   type ApiUser,
   type AuthResponse,
   type ExportJob,
   type OtpSendResponse,
   type ProjectSummary,
+  type ProjectTemplateSummary,
   type UserImageSummary,
 } from "./types";
 
@@ -22,7 +24,9 @@ async function parseJsonBody(response: Response): Promise<unknown> {
   const contentType = response.headers.get("content-type") ?? "";
 
   if (contentType.includes("application/json") && response.status !== 204) {
-    return response.json();
+    const json: unknown = await response.json();
+
+    return json;
   }
 
   return null;
@@ -173,7 +177,12 @@ export async function listProjects(signal?: AbortSignal) {
   });
 }
 
-export async function createProject(payload?: { name?: string }) {
+export type CreateProjectPayload = {
+  name?: string;
+  variant?: "base" | "blank";
+};
+
+export async function createProject(payload?: CreateProjectPayload) {
   return authorizedJsonRequest<EditorProject>("/projects", {
     method: "POST",
     body: JSON.stringify(payload ?? {}),
@@ -182,7 +191,7 @@ export async function createProject(payload?: { name?: string }) {
 
 export type CreateGuestProjectResponse = EditorProject & { guestToken: string };
 
-export async function createGuestProject(payload?: { name?: string }) {
+export async function createGuestProject(payload?: CreateProjectPayload) {
   return publicJsonRequest<CreateGuestProjectResponse>("/projects/guest", {
     method: "POST",
     body: JSON.stringify(payload ?? {}),
@@ -220,6 +229,7 @@ export async function duplicateEditorProject(source: EditorProject, duplicateNam
 
   const created = await createProject({
     name: trimmedName,
+    variant: "blank",
   });
 
   const duplicated: EditorProject = {
@@ -236,6 +246,48 @@ export async function duplicateEditorProject(source: EditorProject, duplicateNam
 
 export async function deleteProject(projectId: string) {
   return authorizedJsonRequest<{ success: boolean }>(`/projects/${projectId}`, {
+    method: "DELETE",
+  });
+}
+
+export async function listProjectTemplates() {
+  return publicJsonRequest<ProjectTemplateSummary[]>("/project-templates", { method: "GET" });
+}
+
+export async function createProjectFromTemplate(templateId: string) {
+  return authorizedJsonRequest<EditorProject>(`/project-templates/${templateId}/projects`, {
+    method: "POST",
+    body: JSON.stringify({}),
+  });
+}
+
+export async function listAdminProjectTemplates() {
+  return authorizedJsonRequest<AdminProjectTemplate[]>("/admin/project-templates", { method: "GET" });
+}
+
+export async function createAdminProjectTemplate(payload: {
+  description: string;
+  name: string;
+  sourceProjectId: string;
+}): Promise<AdminProjectTemplate> {
+  return authorizedJsonRequest<AdminProjectTemplate>("/admin/project-templates", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateAdminProjectTemplate(
+  templateId: string,
+  payload: { description: string; disabled: boolean; name: string },
+): Promise<AdminProjectTemplate> {
+  return authorizedJsonRequest<AdminProjectTemplate>(`/admin/project-templates/${templateId}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteAdminProjectTemplate(templateId: string) {
+  return authorizedJsonRequest<{ success: boolean }>(`/admin/project-templates/${templateId}`, {
     method: "DELETE",
   });
 }

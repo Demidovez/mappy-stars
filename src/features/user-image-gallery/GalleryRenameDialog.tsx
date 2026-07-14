@@ -79,7 +79,7 @@ export const GalleryRenameDialog = ({
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className={APP_DIALOG_SHELL_CLASS} data-app-dialog showCloseButton>
+      <DialogContent className={APP_DIALOG_SHELL_CLASS} data-app-dialog>
         <DialogHeader className="gap-4 text-center sm:text-left">
           <DialogTitle className={APP_DIALOG_TITLE_CLASS}>Rename image</DialogTitle>
         </DialogHeader>

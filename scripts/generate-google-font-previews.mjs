@@ -7,6 +7,7 @@ import opentype from "opentype.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, "..");
 const FAMILIES_JSON_PATH = path.join(ROOT_DIR, "src/shared/data/google-font-families.json");
+const PREVIEW_SAMPLE_TEXT_PATH = path.join(ROOT_DIR, "src/shared/data/google-font-preview-sample-text.json");
 const OUTPUT_DIR = path.join(ROOT_DIR, "public/google-font-previews");
 const GOOGLE_FONTS_CSS_ORIGIN = "https://fonts.googleapis.com/css2";
 const GSTATIC_FONT_URL_PATTERN = /url\((https:\/\/fonts\.gstatic\.com[^)]+)\)/;
@@ -30,6 +31,7 @@ function parseArgs(argv) {
     limit: null,
     manifestOnly: false,
     missingOnly: false,
+    only: null,
   };
 
   for (const arg of argv) {
@@ -55,6 +57,15 @@ function parseArgs(argv) {
 
     if (arg.startsWith("--concurrency=")) {
       options.concurrency = Number(arg.slice("--concurrency=".length));
+      continue;
+    }
+
+    if (arg.startsWith("--only=")) {
+      options.only = arg
+        .slice("--only=".length)
+        .split(",")
+        .map((value) => value.trim())
+        .filter(Boolean);
     }
   }
 
@@ -79,9 +90,15 @@ function getGoogleFontPreviewFamilyParam(family) {
   return PREVIEW_FAMILY_PARAMS[family.trim()] ?? encodeGoogleFontFamilyParam(family);
 }
 
-function buildPreviewCssQuery(family) {
+function getGoogleFontPreviewSampleText(family, previewSampleText) {
+  const trimmed = family.trim();
+
+  return previewSampleText[trimmed] ?? trimmed;
+}
+
+function buildPreviewCssQuery(family, previewSampleText) {
   const familyParam = getGoogleFontPreviewFamilyParam(family);
-  const textParam = encodeURIComponent(family.trim());
+  const textParam = encodeURIComponent(getGoogleFontPreviewSampleText(family, previewSampleText));
 
   return `family=${familyParam}&text=${textParam}&display=swap`;
 }
@@ -92,8 +109,8 @@ function extractFontFileUrl(css) {
   return match?.[1]?.replace(/['"]/g, "") ?? null;
 }
 
-async function fetchPreviewStylesheet(family) {
-  const query = buildPreviewCssQuery(family);
+async function fetchPreviewStylesheet(family, previewSampleText) {
+  const query = buildPreviewCssQuery(family, previewSampleText);
   const response = await fetch(`${GOOGLE_FONTS_CSS_ORIGIN}?${query}`, {
     headers: { "User-Agent": USER_AGENT },
   });
@@ -123,8 +140,8 @@ async function downloadFontBuffer(fontUrl) {
   return Buffer.from(await response.arrayBuffer());
 }
 
-function familyNameHasRenderableGlyphs(font, family) {
-  for (const char of family.trim()) {
+function previewTextHasRenderableGlyphs(font, text) {
+  for (const char of text) {
     if (font.charToGlyph(char).index === 0) {
       return false;
     }
@@ -204,8 +221,9 @@ function buildOutlinedPreviewSvg(path) {
 `;
 }
 
-async function generatePreviewSvg(family) {
-  const css = await fetchPreviewStylesheet(family);
+async function generatePreviewSvg(family, previewSampleText) {
+  const previewText = getGoogleFontPreviewSampleText(family, previewSampleText);
+  const css = await fetchPreviewStylesheet(family, previewSampleText);
 
   if (!css) {
     throw new Error("stylesheet unavailable");
@@ -227,11 +245,11 @@ async function generatePreviewSvg(family) {
     fontBuffer.buffer.slice(fontBuffer.byteOffset, fontBuffer.byteOffset + fontBuffer.byteLength),
   );
 
-  if (!familyNameHasRenderableGlyphs(font, family)) {
-    throw new Error("font has no glyphs for family name");
+  if (!previewTextHasRenderableGlyphs(font, previewText)) {
+    throw new Error("font has no glyphs for preview text");
   }
 
-  const glyphPath = font.getPath(family.trim(), 0, PREVIEW_FONT_SIZE_PX, PREVIEW_FONT_SIZE_PX);
+  const glyphPath = font.getPath(previewText, 0, PREVIEW_FONT_SIZE_PX, PREVIEW_FONT_SIZE_PX);
 
   return buildOutlinedPreviewSvg(glyphPath);
 }
@@ -265,7 +283,13 @@ async function main() {
   }
 
   const familiesJson = JSON.parse(await fs.readFile(FAMILIES_JSON_PATH, "utf8"));
+  const previewSampleText = JSON.parse(await fs.readFile(PREVIEW_SAMPLE_TEXT_PATH, "utf8"));
   let families = familiesJson.fonts;
+
+  if (options.only?.length) {
+    const onlySet = new Set(options.only);
+    families = families.filter((family) => onlySet.has(family));
+  }
 
   if (options.limit !== null && Number.isFinite(options.limit)) {
     families = families.slice(0, options.limit);
@@ -304,7 +328,7 @@ async function main() {
 
   await mapWithConcurrency(targets, options.concurrency, async ({ family, outputPath }) => {
     try {
-      const svg = await generatePreviewSvg(family);
+      const svg = await generatePreviewSvg(family, previewSampleText);
       await fs.writeFile(outputPath, svg, "utf8");
       succeeded += 1;
       console.log(`✓ ${family}`);

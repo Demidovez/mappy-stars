@@ -27,10 +27,7 @@ export const PlusPlanAlreadyActiveDialog = ({ open, onOpenChange, onBuyCredits }
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent
-        className="max-w-[480px] gap-8 rounded-[36px] border-0 bg-white px-6 py-10 text-[#00373e] shadow-[0_24px_60px_-28px_rgba(0,55,62,0.18)] ring-0 sm:rounded-[50px] sm:px-8 sm:py-12"
-        showCloseButton={false}
-      >
+      <DialogContent className="max-w-[480px] gap-8 rounded-[36px] border-0 bg-white px-6 py-10 text-[#00373e] shadow-none ring-0 sm:rounded-[50px] sm:px-8 sm:py-12">
         <DialogHeader className="gap-4 text-center sm:text-left">
           <DialogTitle className="text-balance text-3xl font-bold leading-tight tracking-[0.5px] text-[#00373e] sm:text-4xl">
             You already have Plus Plan

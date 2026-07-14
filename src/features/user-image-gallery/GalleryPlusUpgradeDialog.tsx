@@ -44,7 +44,6 @@ export const GalleryPlusUpgradeDialog = ({ open, onOpenChange }: GalleryPlusUpgr
         onEscapeKeyDown={handleEscapeKeyDown}
         onInteractOutside={handleInteractOutside}
         persistentBackdrop
-        showCloseButton={false}
         showOverlay={false}
       >
         <DialogHeader className="gap-4 text-center sm:text-left">

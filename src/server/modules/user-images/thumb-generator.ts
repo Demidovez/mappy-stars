@@ -1,8 +1,10 @@
 export const THUMB_MAX_EDGE_PX = 256;
 export const THUMB_SVG_MAX_EDGE_PX = 512;
 export const THUMB_WEBP_QUALITY = 80;
-export const PROJECT_THUMB_RASTER_MAX_EDGE_PX = 512;
-export const PROJECT_THUMB_WEBP_MAX_EDGE_PX = 400;
+export const PROJECT_THUMB_RASTER_MAX_EDGE_PX = 600;
+export const PROJECT_THUMB_WEBP_MAX_EDGE_PX = 600;
+export const TEMPLATE_THUMB_MAX_EDGE_PX = PROJECT_THUMB_WEBP_MAX_EDGE_PX;
+export const TEMPLATE_PREVIEW_MAX_EDGE_PX = 1600;
 
 type GenerateThumbOptions = {
   maxEdgePx?: number;

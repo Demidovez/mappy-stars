@@ -9,6 +9,8 @@ import { cn } from "@/shared/lib/utils";
 import { shouldPreventDialogOutsideDismiss } from "@/shared/ui/dialog-outside-interaction";
 import { Button } from "@/shared/ui/shadcn/button";
 
+const DIALOG_CLOSE_BUTTON_WRAPPER_CLASS = "absolute top-4 right-6 md:hidden";
+
 const DIALOG_CLOSE_BUTTON_CLASS =
   "rounded-lg bg-transparent text-[#00373e] transition-colors duration-150 ease-out hover:bg-[#00373e]/7 active:translate-y-0 active:bg-[#00373e]/10 focus-visible:border-transparent focus-visible:ring-0 dark:text-foreground dark:hover:bg-foreground/10 dark:active:bg-foreground/15";
 
@@ -52,6 +54,7 @@ function DialogContent({
   onPointerDownOutside,
   overlayClassName,
   persistentBackdrop = false,
+  /** Renders the top-right dismiss control on viewports below `md` only. */
   showCloseButton = true,
   showOverlay = true,
   ...props
@@ -85,7 +88,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 rounded-xl bg-popover p-6 text-sm text-popover-foreground shadow-lg duration-100 outline-none sm:max-w-md data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-6 rounded-xl bg-popover p-6 text-sm text-popover-foreground shadow-none duration-100 outline-none sm:max-w-md data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
           className,
         )}
         onEscapeKeyDown={(event) => {
@@ -109,16 +112,14 @@ function DialogContent({
       >
         <DismissableLayerBranch className="contents">{children}</DismissableLayerBranch>
         {showCloseButton && (
-          <DialogPrimitive.Close data-slot="dialog-close" asChild>
-            <Button
-              variant="ghost"
-              className={cn("absolute top-4 right-6", DIALOG_CLOSE_BUTTON_CLASS, closeButtonClassName)}
-              size="icon-sm"
-            >
-              <XIcon />
-              <span className="sr-only">Close</span>
-            </Button>
-          </DialogPrimitive.Close>
+          <div className={cn(DIALOG_CLOSE_BUTTON_WRAPPER_CLASS, closeButtonClassName)} data-slot="dialog-close-wrapper">
+            <DialogPrimitive.Close data-slot="dialog-close" asChild>
+              <Button variant="ghost" className={DIALOG_CLOSE_BUTTON_CLASS} size="icon-sm">
+                <XIcon />
+                <span className="sr-only">Close</span>
+              </Button>
+            </DialogPrimitive.Close>
+          </div>
         )}
       </DialogPrimitive.Content>
     </DialogPortal>

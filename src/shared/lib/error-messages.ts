@@ -45,6 +45,8 @@ export const API_ERROR_MESSAGES: Record<string, string> = {
   apiErrorProjectForbidden: "You do not have access to this project",
   apiErrorProjectNotFound: "Project not found",
   apiErrorProjectQuotaExceeded: "Free plan allows only {{maxCount}} project. Upgrade to Plus for unlimited projects.",
+  apiErrorProjectTemplateAlreadyExists: "This project is already published as a template",
+  apiErrorProjectTemplateNotFound: "Template not found",
   apiErrorRequestFailed: "Request failed",
   apiErrorServiceUnavailable: "Service temporarily unavailable. Please try again later.",
   apiErrorTooManyRequests: "Too many requests. Please wait a moment and try again.",

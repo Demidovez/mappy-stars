@@ -34,12 +34,15 @@ Or run `npm run appwrite -- bootstrap`.
 1. `PUT /api/projects/:id/editor-state` persists config and returns immediately.
 2. If `computeProjectContentSignature(config)` differs from stored `thumbContentSignature`,
    `scheduleProjectThumbRefresh` runs fire-and-forget.
-3. Service renders `renderProjectSvg` → Resvg (`fitTo` max edge 512px) → sharp WebP
-   (max edge 400px) → upload → update DB.
+3. Service renders `renderProjectSvg` → Resvg (`fitTo` max edge 600px) → sharp WebP
+   (max edge 600px) → upload → update DB.
 4. Concurrency: `PROJECT_THUMB_MAX_CONCURRENCY` (default 2). Per-project keyed lock
    prevents duplicate renders; stale results are discarded when a newer save lands first.
 
 Guest projects (`ownerId === null`) skip thumb generation until claimed.
+
+Template thumbs (`project_templates.thumbStorageFileId`) use the same renderer and bucket;
+see `17-project-templates.md`.
 
 ## Endpoint
 

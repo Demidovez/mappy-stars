@@ -21,10 +21,14 @@ Key files:
 | `GET /api/projects`         | `listForUser`           | Array of `ProjectSummary` (incl. `elementCount`), newest first.                                                                                                    |
 | `GET /api/projects/[id]`    | `getProjectSummary`     | Ownership-checked (`404` otherwise).                                                                                                                               |
 | `PATCH /api/projects/[id]`  | `updateProjectMetadata` | Name/poster fields; normalized; can replace the element set.                                                                                                       |
-| `DELETE /api/projects/[id]` | `removeProject`         | Cascades to elements. Returns `{ success: true }`.                                                                                                                 |
+| `DELETE /api/projects/[id]` | `removeProject`         | Deletes linked `project_templates` row (if any), thumb/export artifacts, then the project row. Returns `{ success: true }`.                                        |
 
 The full poster document (with elements) is read/written through the editor-state endpoints
 documented in `03-editor-state.md`.
+
+**Create from template:** `POST /api/project-templates/[templateId]/projects` clones a curated
+snapshot into a new owned project (fresh element ids, gallery refs stripped). See
+`17-project-templates.md`.
 
 **Client list cache:** `projects-list-cache.ts` mirrors the last fetched project list in `sessionStorage` per user id so `/projects` can paint immediately on return navigation.
 

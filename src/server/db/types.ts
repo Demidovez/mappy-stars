@@ -28,6 +28,20 @@ export interface ProjectRow {
   updatedAt: Date;
 }
 
+export interface ProjectTemplateRow {
+  config: ProjectConfig;
+  createdAt: Date;
+  description: string;
+  disabled: boolean;
+  id: string;
+  name: string;
+  previewStorageFileId: null | string;
+  sortOrder: number;
+  sourceProjectId: string;
+  thumbStorageFileId: null | string;
+  updatedAt: Date;
+}
+
 export interface UserImageRow {
   createdAt: Date;
   displayName: string;

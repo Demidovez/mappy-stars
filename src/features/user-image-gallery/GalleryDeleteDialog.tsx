@@ -44,7 +44,7 @@ export const GalleryDeleteDialog = ({
 
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className={APP_DIALOG_SHELL_CLASS} data-app-dialog showCloseButton={false}>
+      <DialogContent className={APP_DIALOG_SHELL_CLASS} data-app-dialog>
         <DialogHeader className="gap-4 text-center sm:text-left">
           <DialogTitle className={APP_DIALOG_TITLE_CLASS}>Delete image?</DialogTitle>
           <DialogDescription className={APP_DIALOG_DESCRIPTION_CLASS}>

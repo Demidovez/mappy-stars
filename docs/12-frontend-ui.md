@@ -4,14 +4,14 @@ The UI source is laid out across `app`, `widgets`, `features`, `entities` and `s
 directories. The heart of it is the **editor**, a three-pane workspace built around the editor
 reducer (see `03-editor-state.md`).
 
-> **Localization:** the UI is currently **English-only**. Legal copy lives in `src/widgets/legal/legal-content.ts`. There is no runtime locale switcher — see `12-i18n-theming.md`.
+> **Localization:** the UI is currently **English-only**. Legal copy lives in `src/widgets/legal/legal-content.ts`. There is no runtime locale switcher — see `13-i18n-theming.md`.
 
 ## Pages (App Router)
 
 | Route                   | File                                    | Purpose                                                                              |
 | ----------------------- | --------------------------------------- | ------------------------------------------------------------------------------------ |
-| `/`                     | `src/app/page.tsx`                      | Marketing landing: hero, feature showcase, steps, examples gallery, contact form     |
-| `/projects`             | `src/app/projects/page.tsx`             | Project list — create, rename, duplicate, delete, search/sort, sessionStorage cache  |
+| `/`                     | `src/app/page.tsx`                      | Marketing landing: hero, features, template examples carousel (`#examples`), contact |
+| `/projects`             | `src/app/projects/(list)/page.tsx`      | Project list — create, **new from template**, rename, duplicate, delete, search/sort, sessionStorage cache |
 | `/projects/[projectId]` | `src/app/projects/[projectId]/page.tsx` | Editor entry — resolves guest token / auth, loads the project, renders `EditorShell` |
 | `/privacy`, `/terms`    | `src/app/{privacy,terms}/page.tsx`      | Legal pages from `widgets/legal/LegalDocumentPage` + `legal-content.ts`              |
 
@@ -57,7 +57,9 @@ autosave (`useEditorAutosave`), export (`useExportPoster`), and layout mode (`us
 `src/widgets/workspace` provides the surrounding shell: `ProjectsWorkspaceLayout` and
 `AppSideRail` (icon nav with theme toggle, gallery toggle, account menu).
 
-`src/widgets/page-projects` implements the projects grid (`ProjectCard`, search/sort toolbar, Plus upgrade dialog) with `projects-list-cache.ts` for instant re-paint.
+`src/widgets/page-projects` implements the projects grid (`ProjectCard`, search/sort toolbar, Plus upgrade dialog, **`TemplatesPickerDialog`**, admin **`ProjectTemplateDialog`**) with `projects-list-cache.ts` for instant re-paint. Template list data uses React Query (`queryKeys.projectTemplates` / `adminProjectTemplates`).
+
+`src/widgets/page-home/sections/ResourcesSection.tsx` loads public templates for the landing-page examples carousel; clicking a card creates a project from that template (after auth when needed).
 
 ## Data-flow patterns
 

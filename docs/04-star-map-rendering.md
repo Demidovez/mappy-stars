@@ -33,7 +33,7 @@ Key files:
 
 `canvas` (the native node module) is pulled in because jsdom needs a 2D context for the
 engine even on the SVG path — hence its inclusion in the Next.js output tracing
-(see `13-configuration-deployment.md`).
+(see `14-configuration-deployment.md`).
 
 ## The skeleton contract (`contract.ts`)
 

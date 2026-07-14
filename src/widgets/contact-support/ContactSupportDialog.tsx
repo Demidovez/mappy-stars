@@ -39,11 +39,7 @@ export const ContactSupportDialog = ({
 }: ContactSupportDialogProps) => {
   return (
     <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent
-        className={cn(APP_DIALOG_SHELL_CLASS, "max-h-[90dvh] overflow-y-auto")}
-        data-app-dialog
-        showCloseButton={false}
-      >
+      <DialogContent className={cn(APP_DIALOG_SHELL_CLASS, "max-h-[90dvh] overflow-y-auto")} data-app-dialog>
         <DialogHeader className="gap-4 text-center sm:text-left">
           <DialogTitle className={APP_DIALOG_TITLE_CLASS}>{title}</DialogTitle>
           {showDescription ? (

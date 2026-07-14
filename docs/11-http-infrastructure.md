@@ -68,7 +68,7 @@ Sentry events are tunneled through `/monitoring` (configured in `next.config.ts`
 Base URL from `NEXT_PUBLIC_API_URL` (empty → same-origin `/api`). Three request flavors, all
 `credentials: "include"`:
 
-- `publicJsonRequest` — no auth (OTP send/verify, refresh, logout, guest project create, contact, `GET /billing/pricing`).
+- `publicJsonRequest` — no auth (OTP send/verify, refresh, logout, guest project create, contact, `GET /billing/pricing`, `GET /project-templates`, template thumb streams).
 - `guestJsonRequest` — adds `X-Guest-Token`.
 - `authorizedJsonRequest` — goes through `authorizedFetch` (Bearer token + single-flight 401
   refresh; see `01-authentication.md`).
@@ -76,9 +76,13 @@ Base URL from `NEXT_PUBLIC_API_URL` (empty → same-origin `/api`). Three reques
 Non-2xx responses throw **`ApiRequestError`** (`{ status, body, code? }`). `toErrorMessage(body,
 fallback)` extracts a user-facing string from `message`/`error`/fallback.
 
-`shared/api/types.ts` holds the shared DTOs (`EditorProject`, `ProjectSummary`, `ApiUser`,
+`shared/api/types.ts` holds the shared DTOs (`EditorProject`, `ProjectSummary`, `ProjectTemplateSummary`, `AdminProjectTemplate`, `ApiUser`,
 `AuthResponse`, `ExportJob`, `CreditsPricing`, the element configs, etc.) used by both the
 client and the typed responses.
+
+Template helpers: `listProjectTemplates`, `createProjectFromTemplate` (authorized),
+`listAdminProjectTemplates` / `createAdminProjectTemplate` / `updateAdminProjectTemplate` /
+`deleteAdminProjectTemplate` (admin only — see `17-project-templates.md`).
 
 ## Marketing cache (`src/proxy.ts`)
 

@@ -6,7 +6,7 @@ import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/entities/user";
-import { createGuestProject, createProject } from "@/shared/api";
+import { createGuestProject, createProject, createProjectFromTemplate } from "@/shared/api";
 import { usePlusCheckout } from "@/shared/hooks/usePlusCheckout";
 import { resolveApiErrorDescription, resolveApiErrorMessage } from "@/shared/lib/api-errors";
 import { userHasPlusPlan } from "@/shared/lib/billing-tier";
@@ -173,6 +173,58 @@ export const HomePageClient = () => {
   const onCreateFromFooter = useCallback(() => handleCreateProjectClick("footer"), [handleCreateProjectClick]);
   const onCreateFromPrintReady = useCallback(() => handleCreateProjectClick("print_ready"), [handleCreateProjectClick]);
 
+  const handleCreateFromTemplate = useCallback(
+    async (templateId: string) => {
+      const runCreate = async () => {
+        setIsHeroCreatePending(true);
+
+        try {
+          const project = await createProjectFromTemplate(templateId);
+
+          try {
+            window.sessionStorage.setItem(LAST_EDITOR_PROJECT_ID_KEY, project.id);
+          } catch {
+            // ignore quota / private mode
+          }
+
+          trackUmamiEvent("project_created", { mode: "auth", source: "home_template" });
+          router.push(`/projects/${project.id}`);
+        } catch (err) {
+          trackUmamiEvent("project_create_failed", { mode: "auth", source: "home_template" });
+
+          if (!hasPlusPlan && isProjectQuotaExceededError(err)) {
+            setProjectsPlusUpgradeOpen(true);
+
+            return;
+          }
+
+          toast.error(resolveApiErrorMessage(err, "Could not create the project"), {
+            description: resolveApiErrorDescription(err, "Could not create the project"),
+          });
+        } finally {
+          setIsHeroCreatePending(false);
+        }
+      };
+
+      if (session) {
+        await runCreate();
+
+        return;
+      }
+
+      openAuthModal({ onSuccess: () => void runCreate() });
+    },
+    [hasPlusPlan, openAuthModal, router, session],
+  );
+
+  const onCreateFromTemplateClick = useCallback(
+    (templateId: string) => {
+      trackUmamiEvent("create_project_click", { source: "home_template" });
+      void handleCreateFromTemplate(templateId);
+    },
+    [handleCreateFromTemplate],
+  );
+
   return (
     <div
       className={cn(
@@ -201,6 +253,7 @@ export const HomePageClient = () => {
         <SectionViewTracker section="resources">
           <ResourcesSection
             createPending={isHeroCreatePending}
+            onCreateFromTemplate={onCreateFromTemplateClick}
             onCreateProject={onCreateFromResources}
             onOpenExample={openResourceLightbox}
           />

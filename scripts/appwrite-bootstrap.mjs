@@ -100,6 +100,24 @@ export async function main() {
     await ensureIndex(databaseId, tableId, "idx_email", TablesDBIndexType.Key, ["email"]);
   }
 
+  async function bootstrapProjectTemplates(databaseId) {
+    const tableId = "project_templates";
+
+    await ensureTable(databaseId, tableId, "Project Templates");
+    await ensureVarchar(databaseId, tableId, "sourceProjectId", 64, true);
+    await ensureVarchar(databaseId, tableId, "name", 120, true);
+    await ensureLongtext(databaseId, tableId, "description", true);
+    await ensureLongtext(databaseId, tableId, "config", true);
+    await ensureBoolean(databaseId, tableId, "disabled", true);
+    await ensureVarchar(databaseId, tableId, "thumbStorageFileId", 64, false);
+    await ensureVarchar(databaseId, tableId, "previewStorageFileId", 64, false);
+    await ensureInteger(databaseId, tableId, "sortOrder", true);
+    await ensureDatetime(databaseId, tableId, "createdAt", true);
+    await ensureDatetime(databaseId, tableId, "updatedAt", true);
+    await ensureIndex(databaseId, tableId, "idx_sourceProjectId", TablesDBIndexType.Unique, ["sourceProjectId"]);
+    await ensureIndex(databaseId, tableId, "idx_disabled_sortOrder", TablesDBIndexType.Key, ["disabled", "sortOrder"]);
+  }
+
   async function bootstrapProjects(databaseId) {
     const tableId = "projects";
 
@@ -228,6 +246,7 @@ export async function main() {
     await ensureDatabase(databaseId, label);
     await bootstrapUsers(databaseId);
     await bootstrapProjects(databaseId);
+    await bootstrapProjectTemplates(databaseId);
     await bootstrapUserImages(databaseId);
     await bootstrapExportJobs(databaseId);
     await bootstrapSubscriptions(databaseId);

@@ -9,6 +9,8 @@ import { ResourceExampleCard, type ResourceExampleCardData } from "./ResourceExa
 
 type ResourceExamplesCarouselProps = {
   cards: readonly ResourceExampleCardData[];
+  createPending?: boolean;
+  onCreateFromTemplate: (templateId: string) => void;
   onOpenExample: (src: string) => void;
 };
 
@@ -38,7 +40,12 @@ const CarouselNavButton = ({ direction, label, onClick }: CarouselNavButtonProps
   );
 };
 
-const ResourceExamplesCarouselLoaded = ({ cards, onOpenExample }: ResourceExamplesCarouselProps) => {
+const ResourceExamplesCarouselLoaded = ({
+  cards,
+  createPending,
+  onCreateFromTemplate,
+  onOpenExample,
+}: ResourceExamplesCarouselProps) => {
   const {
     animate,
     containerRef,
@@ -92,7 +99,9 @@ const ResourceExamplesCarouselLoaded = ({ cards, onOpenExample }: ResourceExampl
               return (
                 <ResourceExampleCard
                   card={card}
-                  key={`${card.img}-track-${String(trackIndex)}`}
+                  createPending={createPending}
+                  key={`${card.templateId}-track-${String(trackIndex)}`}
+                  onCreateFromTemplate={onCreateFromTemplate}
                   onOpenExample={onOpenExample}
                   style={{ width: slideWidthCss }}
                 />

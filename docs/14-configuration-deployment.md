@@ -20,6 +20,8 @@ Key files: `.env.example`, `next.config.ts`, `Dockerfile`, `docker-compose.yml`,
 | `APPWRITE_STORAGE_BUCKET`                                 | private user image bucket                                                          |
 | `OAUTH_STATE_SECRET`                                      | HMAC key for OAuth state cookie (required in production)                           |
 | `SITE_URL`                                                | canonical URL for OG, sitemap, OAuth redirects                                     |
+| `ADMIN_USER_ID`                                           | Appwrite Account `$id` allowed to manage project templates (server `assertAdmin`)  |
+| `NEXT_PUBLIC_ADMIN_USER_ID`                               | Same id on the client — gates admin template UI (`useIsAdmin`)                     |
 | `NEXT_PUBLIC_API_URL`                                     | Client API base; empty → same-origin `/api`                                        |
 | `NEXT_PUBLIC_EDITOR_AUTOSAVE_DEBOUNCE_SECONDS`            | Persist delay after the quiet period (default 2)                                   |
 | `TRUSTED_PROXY_COUNT`                                     | Reverse-proxy hops for rate-limit client IP (default 1)                            |
@@ -31,10 +33,10 @@ Key files: `.env.example`, `next.config.ts`, `Dockerfile`, `docker-compose.yml`,
 | `GUEST_PROJECT_PURGE_INTERVAL_MS`                         | Purge expired guest projects (default 21600000)                                    |
 | `STAR_MAP_ASSETS_DIR`                                     | Override the vendored asset path (default `<cwd>/star-map-assets`)                 |
 | `PAYMENT_PROVIDER`                                        | `mock` (dev) or `freemius`                                                         |
-| `FREEMIUS_*`                                              | Freemius credentials when `PAYMENT_PROVIDER=freemius` — see `14-freemius-setup.md` |
+| `FREEMIUS_*`                                              | Freemius credentials when `PAYMENT_PROVIDER=freemius` — see `15-freemius-setup.md` |
 | `NEXT_PUBLIC_UMAMI_HOST` / `NEXT_PUBLIC_UMAMI_WEBSITE_ID` | Umami analytics                                                                    |
 | `NEXT_PUBLIC_SENTRY_DSN` / `SENTRY_DSN`                   | Bugsink/Sentry error tracking (production)                                         |
-| `TELEGRAM_*`, `RESEND_*`, `CONTACT_EMAIL_TO`              | Contact form delivery — see `09-contact-notifications.md`                          |
+| `TELEGRAM_*`, `RESEND_*`, `CONTACT_EMAIL_TO`              | Contact form delivery — see `10-contact-notifications.md`                          |
 | `FORCE_EDITOR_SAVE_FAILURE`                               | Test hook: editor-state PUT returns 503                                            |
 
 ## Appwrite bootstrap

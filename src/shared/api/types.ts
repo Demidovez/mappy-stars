@@ -229,6 +229,19 @@ export interface ExportJob {
   reused?: boolean;
 }
 
+export interface ProjectTemplateSummary {
+  description: string;
+  id: string;
+  name: string;
+  previewUrl: string;
+  thumbUrl: string;
+}
+
+export interface AdminProjectTemplate extends ProjectTemplateSummary {
+  disabled: boolean;
+  sourceProjectId: string;
+}
+
 export interface ApiUser {
   avatarColor: null | string;
   avatarUrl: null | string;

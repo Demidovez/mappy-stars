@@ -57,9 +57,12 @@ type ProjectCardProps = {
   previewUrl?: string;
   /** Preload preview when the card is likely above the fold (LCP). */
   priority?: boolean;
+  showTemplateAction?: boolean;
+  templateLabel?: string;
   onDelete: (project: ProjectSummary) => void;
   onDuplicate: (project: ProjectSummary) => void;
   onRename: (project: ProjectSummary) => void;
+  onTemplate?: (project: ProjectSummary) => void;
 };
 
 export const ProjectCard = ({
@@ -74,6 +77,9 @@ export const ProjectCard = ({
   onDuplicate,
   onRename,
   onDelete,
+  onTemplate,
+  showTemplateAction = false,
+  templateLabel,
   lastSavedLabel,
   duplicateLabel,
   renameLabel,
@@ -107,6 +113,10 @@ export const ProjectCard = ({
     onDelete(project);
   }, [onDelete, project]);
 
+  const handleTemplate = useCallback(() => {
+    onTemplate?.(project);
+  }, [onTemplate, project]);
+
   const handleOpenEditor = useCallback(() => {
     trackUmamiEvent("project_open", { project_id: project.id });
   }, [project.id]);
@@ -125,9 +135,12 @@ export const ProjectCard = ({
     duplicateLabel,
     duplicatingProjectId,
     renameLabel,
+    showTemplateAction,
+    templateLabel,
     onDelete: handleDelete,
     onDuplicate: handleDuplicate,
     onRename: handleRename,
+    onTemplate: onTemplate ? handleTemplate : undefined,
   };
 
   return (
