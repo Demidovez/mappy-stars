@@ -27,12 +27,12 @@ const thumbRenderSemaphore = createSemaphore(PROJECT_THUMB_RENDER_CONCURRENCY);
 
 type ResvgFitTo = { mode: "height"; value: number } | { mode: "width"; value: number };
 
-function resolveProjectThumbFitTo(width: number, height: number): ResvgFitTo {
+function resolveProjectRasterFitTo(width: number, height: number, maxEdgePx: number): ResvgFitTo {
   if (width >= height) {
-    return { mode: "width", value: PROJECT_THUMB_RASTER_MAX_EDGE_PX };
+    return { mode: "width", value: maxEdgePx };
   }
 
-  return { mode: "height", value: PROJECT_THUMB_RASTER_MAX_EDGE_PX };
+  return { mode: "height", value: maxEdgePx };
 }
 
 async function deleteStorageFile(storageFileId: string): Promise<void> {
@@ -66,12 +66,16 @@ async function downloadBuffer(storageFileId: string): Promise<Buffer> {
   return Buffer.from(arrayBuffer);
 }
 
-export async function renderProjectThumbPng(project: ProjectRow): Promise<Buffer> {
+export async function renderProjectRasterPng(project: ProjectRow, maxEdgePx: number): Promise<Buffer> {
   const svg = await renderProjectSvg(project);
   const { width, height } = project.config;
-  const fitTo = resolveProjectThumbFitTo(width, height);
+  const fitTo = resolveProjectRasterFitTo(width, height, maxEdgePx);
 
   return Buffer.from(new Resvg(svg, { fitTo }).render().asPng());
+}
+
+export async function renderProjectThumbPng(project: ProjectRow): Promise<Buffer> {
+  return renderProjectRasterPng(project, PROJECT_THUMB_RASTER_MAX_EDGE_PX);
 }
 
 async function generateAndStoreThumb(project: ProjectRow, contentSignature: string): Promise<ProjectRow> {

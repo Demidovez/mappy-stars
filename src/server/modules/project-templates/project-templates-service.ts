@@ -13,7 +13,7 @@ import { API_ERROR } from "@/shared/lib/error-codes";
 
 import { toAdminProjectTemplate, toProjectTemplateSummary } from "./serializers";
 import { buildProjectConfigFromTemplate, snapshotProjectConfig } from "./template-config";
-import { generateTemplateThumbStorageFileId, replaceTemplateThumb } from "./template-thumb-service";
+import { generateTemplateImageStorageFileIds, replaceTemplateImages } from "./template-thumb-service";
 
 import type { CreateProjectTemplateInput, UpdateProjectTemplateInput } from "./schemas";
 import type { ProjectTemplateRow } from "@/server/db/types";
@@ -28,10 +28,10 @@ async function resolveNextSortOrder(): Promise<number> {
   return Math.max(...templates.map((template) => template.sortOrder)) + 1;
 }
 
-async function storeTemplateThumb(template: ProjectTemplateRow, ownerId: string): Promise<ProjectTemplateRow> {
-  const thumbStorageFileId = await generateTemplateThumbStorageFileId(template, ownerId);
+async function storeTemplateImages(template: ProjectTemplateRow, ownerId: string): Promise<ProjectTemplateRow> {
+  const { thumbStorageFileId, previewStorageFileId } = await generateTemplateImageStorageFileIds(template, ownerId);
 
-  return projectTemplatesRepo.update(template.id, { thumbStorageFileId });
+  return projectTemplatesRepo.update(template.id, { thumbStorageFileId, previewStorageFileId });
 }
 
 export async function listPublicTemplates() {
@@ -66,11 +66,12 @@ export async function createTemplate(adminUserId: string, dto: CreateProjectTemp
     description: dto.description,
     config: configSnapshot,
     disabled: false,
+    previewStorageFileId: null,
     thumbStorageFileId: null,
     sortOrder: await resolveNextSortOrder(),
   });
 
-  return toAdminProjectTemplate(await storeTemplateThumb(created, adminUserId));
+  return toAdminProjectTemplate(await storeTemplateImages(created, adminUserId));
 }
 
 export async function updateTemplate(adminUserId: string, templateId: string, dto: UpdateProjectTemplateInput) {
@@ -92,9 +93,11 @@ export async function updateTemplate(adminUserId: string, templateId: string, dt
     config: configSnapshot,
   });
 
-  const thumbStorageFileId = await replaceTemplateThumb(updated, adminUserId);
+  const { thumbStorageFileId, previewStorageFileId } = await replaceTemplateImages(updated, adminUserId);
 
-  return toAdminProjectTemplate(await projectTemplatesRepo.update(templateId, { thumbStorageFileId }));
+  return toAdminProjectTemplate(
+    await projectTemplatesRepo.update(templateId, { thumbStorageFileId, previewStorageFileId }),
+  );
 }
 
 export async function deleteTemplate(adminUserId: string, templateId: string): Promise<void> {

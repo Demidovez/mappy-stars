@@ -44,7 +44,6 @@ import { type EditorLayoutSharedProps } from "./layout/editor-layout-types";
 import { EditorDesktopLayout } from "./layout/EditorDesktopLayout";
 import { EditorMobileLayout } from "./layout/EditorMobileLayout";
 import { BuyCreditsModal } from "./ui/BuyCreditsModal";
-import "./ui/editor-simplebar.css";
 
 function projectExportContentKey(project: EditorProject): string | undefined {
   return project.exportContentSignature ?? project.updatedAt;

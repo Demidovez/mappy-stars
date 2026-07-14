@@ -1,5 +1,5 @@
 import { LockIcon, LockOpenIcon, TriangleAlertIcon } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { getExportPosterSizeAddon } from "@/shared/lib/export-credit-pricing";
 import {
@@ -29,6 +29,7 @@ import {
 import { Field } from "./ui/Field";
 import { INSPECTOR_DROPDOWN_IDS, useInspectorDropdownSession } from "./ui/InspectorDropdownSessionProvider";
 import { StarMapBoolCheckbox } from "./ui/StarMapBoolCheckbox";
+import { resolveDisplayCustomHeightLocked } from "./utils/display-custom-height-lock";
 import { formatPosterEdgeCmFromMm } from "./utils/poster-labels";
 
 import type { EditorProject } from "@/entities/project";
@@ -91,6 +92,7 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
   const [customWidthCm, setCustomWidthCm] = useState("");
   const [customHeightCm, setCustomHeightCm] = useState("");
   const [customHeightLocked, setCustomHeightLocked] = useState(true);
+  const [heightLockUserTouched, setHeightLockUserTouched] = useState(false);
   const [customError, setCustomError] = useState<null | string>(null);
   // Display: infer from current dimensions so the selector matches the poster size readout.
   // Pricing still uses posterSizePresetId (explicit Custom stays Custom even when dims match A4).
@@ -121,23 +123,23 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
     posterCmStr: posterHeightCmStr,
   });
 
-  useEffect(() => {
-    if (!showCustomFields || customEditorOpen) {
-      return;
-    }
-
-    if (posterWidthCmStr !== posterHeightCmStr) {
-      setCustomHeightLocked(false);
-    }
-  }, [customEditorOpen, posterHeightCmStr, posterWidthCmStr, showCustomFields]);
+  const displayCustomHeightLocked = resolveDisplayCustomHeightLocked({
+    showCustomFields,
+    customEditorOpen,
+    posterWidthCmStr,
+    posterHeightCmStr,
+    heightLockUserTouched,
+    customHeightLocked,
+  });
 
   const handleFormatSelectChange = useCallback(
     (id: string) => {
       setCustomError(null);
+      setHeightLockUserTouched(false);
 
       if (id === POSTER_PRESET_CUSTOM_ID) {
         setCustomEditorOpen(true);
-        setCustomHeightLocked(true);
+        setCustomHeightLocked(posterWidthCmStr === posterHeightCmStr);
         setCustomWidthCm(posterWidthCmStr);
         setCustomHeightCm(posterWidthCmStr);
         onPosterCanvasSizeChange(project.config.width, project.config.height, POSTER_PRESET_CUSTOM_ID);
@@ -162,7 +164,14 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
 
       onPosterCanvasSizeChange(posterWidth, posterHeight, spec.id);
     },
-    [formatMatch, onPosterCanvasSizeChange, posterWidthCmStr, project.config.height, project.config.width],
+    [
+      formatMatch,
+      onPosterCanvasSizeChange,
+      posterHeightCmStr,
+      posterWidthCmStr,
+      project.config.height,
+      project.config.width,
+    ],
   );
 
   const handlePortraitChange = useCallback(
@@ -187,11 +196,11 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
       setCustomWidthCm(nextWidth);
       setCustomError(null);
 
-      if (customHeightLocked) {
+      if (displayCustomHeightLocked) {
         setCustomHeightCm(nextWidth);
       }
     },
-    [customHeightLocked],
+    [displayCustomHeightLocked],
   );
 
   const handleCustomHeightChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -201,6 +210,7 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
   }, []);
 
   const handleToggleCustomHeightLock = useCallback(() => {
+    setHeightLockUserTouched(true);
     setCustomHeightLocked((locked) => {
       if (locked) {
         return false;
@@ -222,7 +232,7 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
 
   const handleApplyCustomSize = useCallback(() => {
     const wSrc = customEditorOpen ? customWidthCm : posterWidthCmStr;
-    const hSrc = customHeightLocked ? wSrc : customEditorOpen ? customHeightCm : posterHeightCmStr;
+    const hSrc = displayCustomHeightLocked ? wSrc : customEditorOpen ? customHeightCm : posterHeightCmStr;
     const w = Number.parseFloat(wSrc.replace(",", "."));
     const h = Number.parseFloat(hSrc.replace(",", "."));
 
@@ -234,6 +244,8 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
 
     setCustomError(null);
     setCustomEditorOpen(false);
+    setHeightLockUserTouched(false);
+    setCustomHeightLocked(w === h);
 
     const { posterWidth, posterHeight } = cmToPosterPxPair(w, h);
 
@@ -241,7 +253,7 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
   }, [
     customEditorOpen,
     customHeightCm,
-    customHeightLocked,
+    displayCustomHeightLocked,
     customWidthCm,
     onPosterCanvasSizeChange,
     posterHeightCmStr,
@@ -305,14 +317,14 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
               label="Height (cm)"
               labelEnd={
                 <Button
-                  aria-label={customHeightLocked ? "Unlock height" : "Lock height to match width"}
+                  aria-label={displayCustomHeightLocked ? "Unlock height" : "Lock height to match width"}
                   className="size-6 shrink-0 text-muted-foreground"
                   onClick={handleToggleCustomHeightLock}
                   size="icon"
                   type="button"
                   variant="ghost"
                 >
-                  {customHeightLocked ? (
+                  {displayCustomHeightLocked ? (
                     <LockIcon aria-hidden className="size-3.5" />
                   ) : (
                     <LockOpenIcon aria-hidden className="size-3.5" />
@@ -321,7 +333,7 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
               }
             >
               <ShadcnInput
-                disabled={customHeightLocked}
+                disabled={displayCustomHeightLocked}
                 inputMode="decimal"
                 min={0}
                 onChange={handleCustomHeightChange}
@@ -335,7 +347,7 @@ export const InspectorPosterSizeFields = ({ project, onPosterCanvasSizeChange }:
             <Button className="self-start" onClick={handleApplyCustomSize} size="sm" type="button" variant="secondary">
               Apply size
             </Button>
-            {!customHeightLocked ? (
+            {!displayCustomHeightLocked ? (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span

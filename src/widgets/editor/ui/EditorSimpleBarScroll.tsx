@@ -1,10 +1,10 @@
 "use client";
 
-import SimpleBar from "simplebar-react";
-
 import { cn } from "@/shared/lib/utils";
+import { SimpleBarScroll } from "@/shared/ui/SimpleBarScroll";
 
 import type { ComponentProps, ReactNode } from "react";
+import type SimpleBar from "simplebar-react";
 
 type EditorSimpleBarScrollProps = {
   children: ReactNode;
@@ -24,16 +24,12 @@ export const EditorSimpleBarScroll = ({
   scrollableNodeProps,
 }: EditorSimpleBarScrollProps) => {
   return (
-    <SimpleBar
+    <SimpleBarScroll
       autoHide={fill === "flex-fill"}
-      className={cn(
-        "editor-simplebar min-h-0 min-w-0",
-        fill === "constrained" ? "h-full max-h-full" : "h-0 flex-1",
-        className,
-      )}
+      className={cn(fill === "constrained" ? "h-full max-h-full" : "h-0 flex-1", className)}
       scrollableNodeProps={scrollableNodeProps}
     >
       {children}
-    </SimpleBar>
+    </SimpleBarScroll>
   );
 };

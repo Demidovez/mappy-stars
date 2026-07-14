@@ -4,6 +4,7 @@ export type ProjectTemplateSummaryDto = {
   description: string;
   id: string;
   name: string;
+  previewUrl: string;
   thumbUrl: string;
 };
 
@@ -16,12 +17,17 @@ export function buildTemplateThumbUrl(templateId: string): string {
   return `/api/project-templates/${templateId}/thumb`;
 }
 
+export function buildTemplatePreviewUrl(templateId: string): string {
+  return `/api/project-templates/${templateId}/preview`;
+}
+
 export function toProjectTemplateSummary(template: ProjectTemplateRow): ProjectTemplateSummaryDto {
   return {
     id: template.id,
     name: template.name,
     description: template.description,
     thumbUrl: buildTemplateThumbUrl(template.id),
+    previewUrl: buildTemplatePreviewUrl(template.id),
   };
 }
 

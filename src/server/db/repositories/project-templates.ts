@@ -32,6 +32,7 @@ function parseTemplate(row: AppwriteRow): ProjectTemplateRow {
     disabled: Boolean(row.disabled),
     sortOrder: Number(row.sortOrder ?? 0),
     sourceProjectId: String(row.sourceProjectId),
+    previewStorageFileId: parseNullableVarchar(row.previewStorageFileId),
     thumbStorageFileId: parseNullableVarchar(row.thumbStorageFileId),
     createdAt: rowParsers.parseDate(row.$createdAt),
     updatedAt: rowParsers.parseDate(row.$updatedAt),
@@ -45,18 +46,19 @@ function templateRowData(data: Omit<ProjectTemplateRow, "createdAt" | "id" | "up
     description: data.description,
     config: serializeProjectConfig(data.config),
     disabled: data.disabled,
+    previewStorageFileId: data.previewStorageFileId ?? null,
     thumbStorageFileId: data.thumbStorageFileId ?? null,
     sortOrder: data.sortOrder,
   });
 }
 
-async function deleteThumbStorageFile(storageFileId: string): Promise<void> {
+async function deleteTemplateStorageFile(storageFileId: string): Promise<void> {
   await getServerStorage()
     .deleteFile({ bucketId: getAppwriteStorageBucket(), fileId: storageFileId })
     .catch((error: unknown) => {
       const message = error instanceof Error ? error.message : String(error);
 
-      console.warn(`[project-templates] Failed to delete thumb storage file ${storageFileId}: ${message}`);
+      console.warn(`[project-templates] Failed to delete template storage file ${storageFileId}: ${message}`);
     });
 }
 
@@ -157,6 +159,10 @@ export async function update(
     payload.disabled = data.disabled;
   }
 
+  if (data.previewStorageFileId !== undefined) {
+    payload.previewStorageFileId = data.previewStorageFileId ?? null;
+  }
+
   if (data.thumbStorageFileId !== undefined) {
     payload.thumbStorageFileId = data.thumbStorageFileId ?? null;
   }
@@ -182,8 +188,12 @@ export async function remove(templateId: string): Promise<void> {
     return;
   }
 
+  if (template.previewStorageFileId) {
+    await deleteTemplateStorageFile(template.previewStorageFileId);
+  }
+
   if (template.thumbStorageFileId) {
-    await deleteThumbStorageFile(template.thumbStorageFileId);
+    await deleteTemplateStorageFile(template.thumbStorageFileId);
   }
 
   await getServerTablesDb().deleteRow({

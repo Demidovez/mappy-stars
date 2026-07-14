@@ -30,6 +30,7 @@ function toResourceCards(templates: Awaited<ReturnType<typeof listProjectTemplat
     desc: template.description,
     preLine: template.description.includes("\n"),
     img: template.thumbUrl,
+    previewImg: template.previewUrl,
   }));
 }
 

@@ -1,5 +1,14 @@
-export const APP_DIALOG_SHELL_CLASS =
-  "max-w-[480px] gap-8 rounded-[36px] border-0 bg-popover px-6 py-10 text-popover-foreground shadow-none ring-0 sm:rounded-[50px] sm:px-8 sm:py-12";
+export const APP_DIALOG_SHELL_VISUAL_CLASS =
+  "gap-8 rounded-[36px] border-0 bg-popover px-6 py-10 text-popover-foreground shadow-none ring-0 sm:rounded-[50px] sm:px-8 sm:py-12";
+
+export const APP_DIALOG_SHELL_CLASS = `max-w-[480px] ${APP_DIALOG_SHELL_VISUAL_CLASS}`;
+
+/** Wide picker/list dialogs — overrides `DialogContent` `sm:max-w-md` and narrow app shell width. */
+export const APP_DIALOG_WIDE_SHELL_CLASS = `w-full max-w-[calc(100%-2rem)] sm:max-w-7xl ${APP_DIALOG_SHELL_VISUAL_CLASS}`;
+
+/** Template picker — resets `DialogContent` `p-6` (twMerge keeps both otherwise) and adds side breathing room. */
+export const APP_DIALOG_TEMPLATE_PICKER_SHELL_CLASS =
+  "flex w-[90%] max-h-[85vh] max-w-[calc(100%-2rem)] flex-col overflow-hidden sm:max-w-7xl gap-8 rounded-[36px] border-0 bg-popover p-0 px-10 py-10 text-popover-foreground shadow-none ring-0 sm:rounded-[50px] sm:px-10 sm:py-12";
 
 /** Marks portaled dialogs that use `APP_DIALOG_SHELL_CLASS` / `bg-popover` (not forced-light shells). */
 export const APP_DIALOG_CONTENT_ATTR = "data-app-dialog" as const;

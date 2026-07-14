@@ -35,6 +35,7 @@ export interface ProjectTemplateRow {
   disabled: boolean;
   id: string;
   name: string;
+  previewStorageFileId: null | string;
   sortOrder: number;
   sourceProjectId: string;
   thumbStorageFileId: null | string;

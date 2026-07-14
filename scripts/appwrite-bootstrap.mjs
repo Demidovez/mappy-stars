@@ -110,6 +110,7 @@ export async function main() {
     await ensureLongtext(databaseId, tableId, "config", true);
     await ensureBoolean(databaseId, tableId, "disabled", true);
     await ensureVarchar(databaseId, tableId, "thumbStorageFileId", 64, false);
+    await ensureVarchar(databaseId, tableId, "previewStorageFileId", 64, false);
     await ensureInteger(databaseId, tableId, "sortOrder", true);
     await ensureDatetime(databaseId, tableId, "createdAt", true);
     await ensureDatetime(databaseId, tableId, "updatedAt", true);

@@ -44,6 +44,17 @@
   right: calc(2px - var(--editor-simplebar-popover-offset));
 }
 
+/* Template picker dialog: nudge scrollbar into dialog side padding. */
+.editor-simplebar.editor-simplebar--template-picker {
+  --editor-simplebar-template-picker-offset: 20px;
+  margin-right: calc(-1 * var(--editor-simplebar-template-picker-offset));
+  overflow: visible;
+}
+
+.editor-simplebar.editor-simplebar--template-picker .simplebar-track.simplebar-vertical {
+  right: calc(2px - var(--editor-simplebar-template-picker-offset));
+}
+
 .editor-simplebar .simplebar-scrollbar::before {
   background: #00373e;
   border-radius: 9999px;

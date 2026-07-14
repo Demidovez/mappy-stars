@@ -233,6 +233,7 @@ export interface ProjectTemplateSummary {
   description: string;
   id: string;
   name: string;
+  previewUrl: string;
   thumbUrl: string;
 }
 
