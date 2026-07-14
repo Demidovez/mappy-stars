@@ -22,8 +22,8 @@ export const ASSETS = {
   aroundLine: "/pencil-line.svg",
 } as const;
 
-/** Hero poster preview (`public/examples/example-1.png`). */
-export const HERO_EXAMPLE_IMAGE = "/examples/example-1.png";
+/** Hero poster preview (`public/mappy-stars-poster.png`). */
+export const HERO_EXAMPLE_IMAGE = "/mappy-stars-poster.png";
 
 export const CREAM = "#f7f6f4";
 export const FORM_BG = "#fdf7f1";

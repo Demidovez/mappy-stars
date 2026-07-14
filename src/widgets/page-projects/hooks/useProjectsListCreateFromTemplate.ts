@@ -2,10 +2,11 @@ import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
-import { createProjectFromTemplate } from "@/shared/api";
+import { createProjectFromTemplate, type ProjectSummary } from "@/shared/api";
 import { resolveApiErrorDescription, resolveApiErrorMessage } from "@/shared/lib/api-errors";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
 import { canCreateMoreProjects, isProjectQuotaExceededError } from "@/shared/lib/projects-limits";
+import { projectSummaryFromEditorState, upsertProjectSummaryInList } from "@/shared/lib/projects-list-view";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
 type UseProjectsListCreateFromTemplateParams = {
@@ -14,6 +15,7 @@ type UseProjectsListCreateFromTemplateParams = {
   subscriptionTier: string | undefined;
   runWithAuth: (action: () => Promise<void> | void) => void;
   showProjectsPlusUpgrade: () => void;
+  updateProjectsCache: (updater: (current: ProjectSummary[]) => ProjectSummary[]) => void;
 };
 
 export function useProjectsListCreateFromTemplate({
@@ -22,6 +24,7 @@ export function useProjectsListCreateFromTemplate({
   runWithAuth,
   showProjectsPlusUpgrade,
   subscriptionTier,
+  updateProjectsCache,
 }: UseProjectsListCreateFromTemplateParams) {
   const router = useRouter();
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -62,6 +65,8 @@ export function useProjectsListCreateFromTemplate({
       try {
         const project = await createProjectFromTemplate(templateId);
 
+        updateProjectsCache((current) => upsertProjectSummaryInList(current, projectSummaryFromEditorState(project)));
+
         try {
           window.sessionStorage.setItem(LAST_EDITOR_PROJECT_ID_KEY, project.id);
         } catch {
@@ -88,7 +93,15 @@ export function useProjectsListCreateFromTemplate({
         setCreatePending(false);
       }
     },
-    [createPending, hasPlusPlan, projectsLength, router, showProjectsPlusUpgrade, subscriptionTier],
+    [
+      createPending,
+      hasPlusPlan,
+      projectsLength,
+      router,
+      showProjectsPlusUpgrade,
+      subscriptionTier,
+      updateProjectsCache,
+    ],
   );
 
   return {

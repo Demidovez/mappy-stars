@@ -8,8 +8,11 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useRef,
   useState,
 } from "react";
+
+import { type OverlayDismissRegistry, OverlayDismissRegistryContext } from "@/shared/hooks/overlay-dismiss-registry";
 
 export const INSPECTOR_DROPDOWN_IDS = {
   dividerType: "inspector-divider-type",
@@ -40,6 +43,9 @@ export function reduceInspectorDropdownOpenId(
 type InspectorDropdownSessionContextValue = {
   openId: InspectorDropdownId | null;
   setOpenId: Dispatch<SetStateAction<InspectorDropdownId | null>>;
+  dismissAllColorPickers: () => void;
+  dismissAllDropdowns: () => void;
+  registerColorPickerDismiss: (dismiss: () => void) => () => void;
 };
 
 const InspectorDropdownSessionContext = createContext<InspectorDropdownSessionContextValue | null>(null);
@@ -50,16 +56,53 @@ type InspectorDropdownSessionProviderProps = {
 
 export const InspectorDropdownSessionProvider = ({ children }: InspectorDropdownSessionProviderProps) => {
   const [openId, setOpenId] = useState<InspectorDropdownId | null>(null);
+  const colorPickerDismissRef = useRef(new Set<() => void>());
 
-  const value = useMemo(
+  const registerColorPickerDismiss = useCallback((dismiss: () => void) => {
+    colorPickerDismissRef.current.add(dismiss);
+
+    return () => {
+      colorPickerDismissRef.current.delete(dismiss);
+    };
+  }, []);
+
+  const dismissAllColorPickers = useCallback(() => {
+    for (const dismiss of colorPickerDismissRef.current) {
+      dismiss();
+    }
+  }, []);
+
+  const dismissAllDropdowns = useCallback(() => {
+    setOpenId(null);
+  }, []);
+
+  const dropdownSessionValue = useMemo(
     (): InspectorDropdownSessionContextValue => ({
+      dismissAllColorPickers,
+      dismissAllDropdowns,
       openId,
+      registerColorPickerDismiss,
       setOpenId,
     }),
-    [openId],
+    [dismissAllColorPickers, dismissAllDropdowns, openId, registerColorPickerDismiss],
   );
 
-  return <InspectorDropdownSessionContext.Provider value={value}>{children}</InspectorDropdownSessionContext.Provider>;
+  const overlayDismissRegistry = useMemo(
+    (): OverlayDismissRegistry => ({
+      dismissAllColorPickers,
+      dismissAllDropdowns,
+      registerColorPickerDismiss,
+    }),
+    [dismissAllColorPickers, dismissAllDropdowns, registerColorPickerDismiss],
+  );
+
+  return (
+    <InspectorDropdownSessionContext.Provider value={dropdownSessionValue}>
+      <OverlayDismissRegistryContext.Provider value={overlayDismissRegistry}>
+        {children}
+      </OverlayDismissRegistryContext.Provider>
+    </InspectorDropdownSessionContext.Provider>
+  );
 };
 
 export function useInspectorDropdownSession(overlayId: InspectorDropdownId) {
@@ -71,6 +114,10 @@ export function useInspectorDropdownSession(overlayId: InspectorDropdownId) {
     (nextOpen: boolean) => {
       if (!context) {
         return;
+      }
+
+      if (nextOpen) {
+        context.dismissAllColorPickers();
       }
 
       context.setOpenId((current) => reduceInspectorDropdownOpenId(current, overlayId, nextOpen));
