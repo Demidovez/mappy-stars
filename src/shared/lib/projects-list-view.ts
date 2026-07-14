@@ -64,6 +64,20 @@ export function projectSummaryFromEditorDuplicate(duplicated: EditorProject, sou
   };
 }
 
+export function upsertProjectSummaryInList(projects: ProjectSummary[], summary: ProjectSummary): ProjectSummary[] {
+  const existingIndex = projects.findIndex((project) => project.id === summary.id);
+
+  if (existingIndex === -1) {
+    return [summary, ...projects];
+  }
+
+  const next = [...projects];
+
+  next[existingIndex] = { ...next[existingIndex], ...summary };
+
+  return next;
+}
+
 export function filterProjectsByQuery(projects: ProjectSummary[], query: string): ProjectSummary[] {
   const normalizedQuery = query.trim().toLowerCase();
 

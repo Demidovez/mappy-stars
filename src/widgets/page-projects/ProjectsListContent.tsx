@@ -49,6 +49,7 @@ export const ProjectsListContent = () => {
     projectsLength: projects.length,
     runWithAuth,
     subscriptionTier,
+    updateProjectsCache,
   });
 
   const {
@@ -63,6 +64,7 @@ export const ProjectsListContent = () => {
     runWithAuth,
     showProjectsPlusUpgrade,
     subscriptionTier,
+    updateProjectsCache,
   });
 
   const projectTemplatesQuery = useQuery({

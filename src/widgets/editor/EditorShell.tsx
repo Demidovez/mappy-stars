@@ -18,6 +18,7 @@ import { userHasPlusPlan } from "@/shared/lib/billing-tier";
 import { registerEditorNavigationSave } from "@/shared/lib/editor-navigation-save";
 import { type ExportFormat } from "@/shared/lib/export-credit-pricing";
 import { queryKeys } from "@/shared/lib/query-keys";
+import { syncAuthUserProjectsListFromEditor } from "@/shared/lib/sync-auth-user-projects-list";
 import { cn } from "@/shared/lib/utils";
 import { ProjectsPlusUpgradeDialog } from "@/widgets/page-projects/ProjectsPlusUpgradeDialog";
 
@@ -141,6 +142,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
   const [state, setState] = useState(() => createInitialEditorState(initialProject));
   const stateRef = useRef(state);
   const loadedProjectIdRef = useRef(initialProject.id);
+  const syncedProjectsListIdRef = useRef<null | string>(null);
 
   const handleProjectSaved = useCallback(
     (savedProject: EditorProject) => {
@@ -158,10 +160,27 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
         return;
       }
 
+      syncAuthUserProjectsListFromEditor(queryClient, session.user.id, savedProject);
       void queryClient.invalidateQueries({ queryKey: queryKeys.projects(session.user.id) });
     },
     [guestToken, initialProject.id, queryClient, session],
   );
+
+  // Register the opened project in the list cache once per project id (and when auth hydrates).
+  // initialProject is in deps for exhaustive-deps; the ref skips re-sync when the parent passes
+  // a new object reference for the same id after saves (handleProjectSaved owns fresher data).
+  useEffect(() => {
+    if (guestToken || !session?.user.id) {
+      return;
+    }
+
+    if (syncedProjectsListIdRef.current === initialProject.id) {
+      return;
+    }
+
+    syncedProjectsListIdRef.current = initialProject.id;
+    syncAuthUserProjectsListFromEditor(queryClient, session.user.id, initialProject);
+  }, [guestToken, initialProject, queryClient, session?.user.id]);
 
   // Apply the reducer once against stateRef and commit the computed snapshot to React.
   // Re-dispatching the action through useReducer would re-apply it to a stale React tree

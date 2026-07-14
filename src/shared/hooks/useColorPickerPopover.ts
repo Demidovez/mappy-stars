@@ -2,6 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 
 import { POPOVER_GAP_PX, POPOVER_WIDTH_PX, VIEWPORT_MARGIN_PX } from "../utils/color-input-utils";
 
+import { useOverlayDismissRegistry } from "./overlay-dismiss-registry";
+
 interface PopoverRect {
   left: number;
   top: number;
@@ -19,6 +21,7 @@ interface UseColorPickerPopoverArgs {
  * Escape, or window resize. Host open/dismiss callbacks fire on transitions.
  */
 export function useColorPickerPopover({ onPickerOpen, onPickerDismiss }: UseColorPickerPopoverArgs) {
+  const overlayDismissRegistry = useOverlayDismissRegistry();
   const anchorRowRef = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const onPickerOpenRef = useRef(onPickerOpen);
@@ -59,10 +62,19 @@ export function useColorPickerPopover({ onPickerOpen, onPickerDismiss }: UseColo
   }, []);
 
   const open = useCallback(() => {
+    overlayDismissRegistry?.dismissAllDropdowns();
     onPickerOpenRef.current?.();
     layoutPopover();
     setPickerOpen(true);
-  }, [layoutPopover]);
+  }, [layoutPopover, overlayDismissRegistry]);
+
+  useEffect(() => {
+    if (!overlayDismissRegistry) {
+      return;
+    }
+
+    return overlayDismissRegistry.registerColorPickerDismiss(dismiss);
+  }, [dismiss, overlayDismissRegistry]);
 
   useLayoutEffect(() => {
     if (pickerOpen) {
@@ -111,11 +123,11 @@ export function useColorPickerPopover({ onPickerOpen, onPickerDismiss }: UseColo
       }
     };
 
-    document.addEventListener("mousedown", onMouseDown);
+    document.addEventListener("mousedown", onMouseDown, true);
     document.addEventListener("keydown", onKeyDown, true);
 
     return () => {
-      document.removeEventListener("mousedown", onMouseDown);
+      document.removeEventListener("mousedown", onMouseDown, true);
       document.removeEventListener("keydown", onKeyDown, true);
     };
   }, [pickerOpen, dismiss]);

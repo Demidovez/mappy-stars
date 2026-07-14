@@ -2,10 +2,11 @@ import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 
-import { createProject } from "@/shared/api";
+import { createProject, type ProjectSummary } from "@/shared/api";
 import { resolveApiErrorDescription, resolveApiErrorMessage } from "@/shared/lib/api-errors";
 import { LAST_EDITOR_PROJECT_ID_KEY } from "@/shared/lib/last-editor-project-id";
 import { canCreateMoreProjects, isProjectQuotaExceededError } from "@/shared/lib/projects-limits";
+import { projectSummaryFromEditorState, upsertProjectSummaryInList } from "@/shared/lib/projects-list-view";
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
 type CreateProjectVariant = "base" | "blank";
@@ -16,6 +17,7 @@ type UseProjectsListCreateParams = {
   projectsLength: number;
   subscriptionTier: string | undefined;
   runWithAuth: (action: () => Promise<void> | void) => void;
+  updateProjectsCache: (updater: (current: ProjectSummary[]) => ProjectSummary[]) => void;
 };
 
 export function useProjectsListCreate({
@@ -24,6 +26,7 @@ export function useProjectsListCreate({
   projectsLength,
   runWithAuth,
   subscriptionTier,
+  updateProjectsCache,
 }: UseProjectsListCreateParams) {
   const router = useRouter();
   const [createPending, setCreatePending] = useState(false);
@@ -52,6 +55,8 @@ export function useProjectsListCreate({
       try {
         const project = await createProject({ variant });
 
+        updateProjectsCache((current) => upsertProjectSummaryInList(current, projectSummaryFromEditorState(project)));
+
         try {
           window.sessionStorage.setItem(LAST_EDITOR_PROJECT_ID_KEY, project.id);
         } catch {
@@ -76,7 +81,16 @@ export function useProjectsListCreate({
         setCreatePending(false);
       }
     },
-    [createPending, hasPlusPlan, projectsLength, router, setCreatePending, showProjectsPlusUpgrade, subscriptionTier],
+    [
+      createPending,
+      hasPlusPlan,
+      projectsLength,
+      router,
+      setCreatePending,
+      showProjectsPlusUpgrade,
+      subscriptionTier,
+      updateProjectsCache,
+    ],
   );
 
   const handleCreateBlankHeaderClick = useCallback(() => {

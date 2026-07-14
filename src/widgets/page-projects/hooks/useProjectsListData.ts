@@ -42,6 +42,7 @@ export function useProjectsListData() {
     placeholderData: cachedProjects ?? undefined,
     queryFn: ({ signal }) => listProjects(signal),
     queryKey: queryKeys.projects(sessionUserId ?? ""),
+    refetchOnMount: "always",
   });
 
   const guestProjectQuery = useQuery({
@@ -90,9 +91,13 @@ export function useProjectsListData() {
         return;
       }
 
-      queryClient.setQueryData<ProjectSummary[]>(queryKeys.projects(sessionUserId), (current) =>
-        updater(current ?? []),
-      );
+      queryClient.setQueryData<ProjectSummary[]>(queryKeys.projects(sessionUserId), (current) => {
+        const next = updater(current ?? []);
+
+        writeCachedProjectsList(sessionUserId, next);
+
+        return next;
+      });
     },
     [queryClient, sessionUserId],
   );
