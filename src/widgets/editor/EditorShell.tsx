@@ -29,7 +29,6 @@ import { useEditorHistory } from "./hooks/useEditorHistory";
 import { useEditorKeyboardShortcuts } from "./hooks/useEditorKeyboardShortcuts";
 import { useEditorLayoutMode } from "./hooks/useEditorLayoutMode";
 import { useEditorSelection } from "./hooks/useEditorSelection";
-import { useMapRingFrameEditor } from "./hooks/useMapRingFrameEditor";
 import { useProjectActions } from "./hooks/useProjectActions";
 import { useProjectSave } from "./hooks/useProjectSave";
 import { useStarMapRasterRefresh } from "./hooks/useStarMapRasterRefresh";
@@ -206,7 +205,6 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
 
   const history = useEditorHistory({ stateRef, dispatchRaw });
   const { dispatchWithHistory, undo, redo, canUndo, canRedo } = history;
-  const { mapRingFrameEditor, setMapRingFrameEditor } = useMapRingFrameEditor(state);
 
   const { flushSaveHolderRef, pendingStarMapRasterRefreshRef, saveInFlightRef } = useProjectSave({
     projectId: initialProject.id,
@@ -275,8 +273,6 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
 
   const navigateToExportCreditFeature = useCallback(
     (feature: ExportCreditInspectorFeature) => {
-      setMapRingFrameEditor(null);
-
       if (feature === "poster-size") {
         selection.handleClearSelection();
         selection.requestRevealInspectorSection({ sectionId: "poster-size" });
@@ -299,7 +295,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
         sectionId: "layer-settings",
       });
     },
-    [selection, setMapRingFrameEditor, state.project.config.elements],
+    [selection, state.project.config.elements],
   );
 
   // A format is free to re-download only while the project is clean and still matches the
@@ -358,7 +354,6 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
       isExporting,
       isMobile,
       layerRename,
-      mapRingFrameEditor,
       project: state.project,
       saveFooterPending: autosave.autosaveFooterVisible || isSaving,
       selectedElementIds: state.selectedElementIds,
@@ -383,7 +378,6 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
       onLayerOrderDragActiveIdChange: setLayerOrderDragActiveId,
       onLayerOrderDragChange: isMobile ? undefined : setLayerOrderDragPreview,
       onLayerOrderPreviewChange: isMobile ? undefined : setLayerOrderPreviewElements,
-      onMapRingFrameEditorChange: setMapRingFrameEditor,
       onMoveLayerOrder: commands.handleMoveLayerOrder,
       onOpenLayerRename: setLayerRename,
       onBackgroundFieldChange: commands.handleBackgroundFieldChange,
@@ -411,7 +405,6 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     layerOrderDragPreview,
     layerOrderPreviewElements,
     layerRename,
-    mapRingFrameEditor,
     openBuyCredits,
     projectActions,
     rasterRefresh,
@@ -422,7 +415,6 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     state.project,
     state.selectedElementIds,
     undo,
-    setMapRingFrameEditor,
   ]);
 
   return (

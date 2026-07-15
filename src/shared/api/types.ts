@@ -7,19 +7,6 @@ import type { FrameShapeSource } from "@/shared/lib/frame-shape/source";
 
 export type ElementType = "canvas-frame" | "coordinates" | "date" | "divider" | "image" | "star-map" | "text";
 
-export type StarMapRingLineStyle = "dashed" | "dotted" | "solid";
-
-/** Decorative rings around the star map; stored inside `StarMapConfig` (not a separate layer). */
-export interface StarMapRingFrame {
-  color: string;
-  id: string;
-  /** Positive: inward from the reference circle; negative: outward. */
-  inset: number;
-  lineStyle: StarMapRingLineStyle;
-  name: string;
-  strokeWidth: number;
-}
-
 export interface MapLayerStyle {
   color?: string;
   fill?: string;
@@ -43,7 +30,6 @@ export interface StarMapConfig {
   lang: string;
   lat: number;
   lon: number;
-  mapRingFrames: StarMapRingFrame[];
   mapTheme: MapTheme;
   shape: "circle" | "rect";
   showConstellationBoundaries: boolean;

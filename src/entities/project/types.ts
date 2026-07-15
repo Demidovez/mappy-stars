@@ -9,18 +9,6 @@ import type { PosterBackgroundObjectFit, PosterBackgroundObjectPosition } from "
 
 export type ElementType = "canvas-frame" | "coordinates" | "date" | "divider" | "image" | "star-map" | "text";
 
-export type StarMapRingLineStyle = "dashed" | "dotted" | "solid";
-
-/** Decorative rings around the star map; part of element config (not canvas-frame). */
-export interface StarMapRingFrame {
-  color: string;
-  id: string;
-  inset: number;
-  lineStyle: StarMapRingLineStyle;
-  name: string;
-  strokeWidth: number;
-}
-
 export interface MapLayerStyle {
   color?: string;
   fill?: string;
@@ -44,7 +32,6 @@ export interface StarMapConfig {
   lang: string;
   lat: number;
   lon: number;
-  mapRingFrames: StarMapRingFrame[];
   mapTheme: MapTheme;
   shape: "circle" | "rect";
   showConstellationBoundaries: boolean;

@@ -16,7 +16,6 @@ const EditorDesktopLayoutView = ({
   isAuthenticated,
   isExporting,
   layerRename,
-  mapRingFrameEditor,
   project,
   saveFooterPending,
   selectedElementIds,
@@ -38,7 +37,6 @@ const EditorDesktopLayoutView = ({
   onLayerOrderDragActiveIdChange,
   onLayerOrderDragChange,
   onLayerOrderPreviewChange,
-  onMapRingFrameEditorChange,
   onMoveLayerOrder,
   onOpenLayerRename,
   onBackgroundFieldChange,
@@ -95,7 +93,6 @@ const EditorDesktopLayoutView = ({
         <InspectorPanel
           isExporting={isExporting}
           key={project.id}
-          mapRingFrameEditor={mapRingFrameEditor}
           onBackgroundFieldChange={onBackgroundFieldChange}
           onClearSelection={onClearSelection}
           onColorPickerDismiss={onColorPickerDismiss}
@@ -107,7 +104,6 @@ const EditorDesktopLayoutView = ({
           onExportPng={onExportPng}
           onFontFamilyDismiss={onFontFamilyDismiss}
           onFontFamilyOpen={onFontFamilyOpen}
-          onMapRingFrameEditorChange={onMapRingFrameEditorChange}
           onOpenLayerRename={onOpenLayerRename}
           onPosterCanvasSizeChange={onPosterCanvasSizeChange}
           onRemoveLayer={onRemoveLayer}

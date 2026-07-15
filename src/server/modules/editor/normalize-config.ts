@@ -31,7 +31,6 @@ import {
   strOr,
 } from "./normalize-primitives";
 import { normalizePosterBackgroundObjectFit, normalizePosterBackgroundObjectPosition } from "./poster-background";
-import { normalizeMapRingFrames } from "./ring-frames";
 
 function normalizeStarMapConfigFields(
   config: Record<string, unknown>,
@@ -81,7 +80,6 @@ function normalizeStarMapConfigFields(
     useSpectralColors: STAR_MAP_DEFAULTS.useSpectralColors,
     timezone: numOr(config.timezone, STAR_MAP_DEFAULTS.timezone),
     width: clamp(Math.round(numOr(config.width, STAR_MAP_DEFAULTS.width)), 100, 120_000),
-    mapRingFrames: normalizeMapRingFrames(config.mapRingFrames),
     mapTheme,
   };
 }

@@ -90,7 +90,6 @@ export function buildStarterElementInputs(canvas: StarterCanvas): ProjectElement
         starColor: "#ffffff",
         backgroundColor: "#000000",
         width: mapSize,
-        mapRingFrames: [],
         mapTheme: DEFAULT_STARTER_MAP_THEME,
       },
     },

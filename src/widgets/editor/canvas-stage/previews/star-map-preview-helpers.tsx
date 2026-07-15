@@ -1,17 +1,8 @@
 import { type CSSProperties, useEffect, useState } from "react";
 
 import { fetchStarMapPreview } from "@/shared/api";
-import {
-  sortStarMapRingsForDraw,
-  starMapRingLineDash,
-  starMapRingStrokeCenterRadius,
-  starMapRingSvgViewBoxString,
-} from "@/shared/lib/star-map-ring-geometry";
 
 import { STAR_MAP_PREVIEW_DEBOUNCE_MS } from "../utils/constants";
-import { starMapRingCenter } from "../utils/element-geometry";
-
-import type { StarMapRingFrame } from "@/shared/api/types";
 
 export function computeCircleBoxPct(isCircle: boolean, w: number, h: number, minSide: number): CSSProperties | null {
   if (!isCircle || w <= 0 || h <= 0) {
@@ -120,62 +111,5 @@ export const StarMapPreviewMapContent = ({
         filter: isPreviewRefreshing ? `blur(${2 * layoutZoom}px)` : "none",
       }}
     />
-  );
-};
-
-export const StarMapPreviewRings = ({
-  isCircle,
-  mapRingFrames,
-  w,
-  h,
-  minSide,
-  circleBoxPct,
-}: {
-  circleBoxPct: CSSProperties | null;
-  h: number;
-  isCircle: boolean;
-  mapRingFrames: readonly StarMapRingFrame[];
-  minSide: number;
-  w: number;
-}) => {
-  const ringsSorted = sortStarMapRingsForDraw(w, h, mapRingFrames);
-
-  if (ringsSorted.length === 0) {
-    return null;
-  }
-
-  const ringViewBox = starMapRingSvgViewBoxString(isCircle ? "circle" : "rect", w, h, minSide, mapRingFrames);
-  const { cx: ringCx, cy: ringCy } = starMapRingCenter(isCircle, w, h, minSide);
-
-  return (
-    <svg
-      aria-hidden
-      className="pointer-events-none absolute z-2"
-      overflow="visible"
-      preserveAspectRatio="xMidYMid meet"
-      style={{
-        overflow: "visible",
-        ...(isCircle && circleBoxPct !== null ? circleBoxPct : { inset: 0, width: "100%", height: "100%" }),
-      }}
-      viewBox={ringViewBox}
-    >
-      {ringsSorted.map((ring) => {
-        const r = starMapRingStrokeCenterRadius(w, h, ring.inset, ring.strokeWidth);
-        const dash = starMapRingLineDash(ring.lineStyle, ring.strokeWidth);
-
-        return (
-          <circle
-            cx={ringCx}
-            cy={ringCy}
-            fill="none"
-            key={ring.id}
-            r={Math.max(0, r)}
-            stroke={ring.color}
-            strokeWidth={ring.strokeWidth}
-            {...dash}
-          />
-        );
-      })}
-    </svg>
   );
 };

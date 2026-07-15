@@ -15,12 +15,7 @@ import { cn } from "@/shared/lib/utils";
 
 import { posterOverflowMaskStyle, starMapMapBounds } from "../utils/element-geometry";
 
-import {
-  computeCircleBoxPct,
-  StarMapPreviewMapContent,
-  StarMapPreviewRings,
-  useStarMapPreviewSkeleton,
-} from "./star-map-preview-helpers";
+import { computeCircleBoxPct, StarMapPreviewMapContent, useStarMapPreviewSkeleton } from "./star-map-preview-helpers";
 
 export const StarMapPreview = ({
   element,
@@ -132,14 +127,6 @@ export const StarMapPreview = ({
           </div>
         ) : null}
       </div>
-      <StarMapPreviewRings
-        circleBoxPct={circleBoxPct}
-        h={h}
-        isCircle={isCircle}
-        mapRingFrames={normalized.mapRingFrames}
-        minSide={minSide}
-        w={w}
-      />
     </div>
   );
 };
