@@ -31,7 +31,6 @@ const baseElement: StarMapElement = {
     lat: 55.7558,
     lon: 37.6173,
     coordinateInputFormat: "decimal",
-    mapRingFrames: [],
     mapTheme: { layers: {} },
     shape: "circle",
     showConstellationBoundaries: false,
@@ -128,11 +127,11 @@ describe("patchStarMapDimensionsForResize", () => {
 });
 
 describe("starMapPreviewConfigJson", () => {
-  it("omits mapRingFrames", () => {
+  it("serializes normalized config", () => {
     const config = normalizeStarMapConfig({});
     const json = starMapPreviewConfigJson(config);
 
-    expect(json).not.toContain("mapRingFrames");
+    expect(JSON.parse(json)).toEqual(config);
   });
 });
 

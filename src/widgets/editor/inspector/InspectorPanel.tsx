@@ -1,9 +1,8 @@
 "use client";
 
-import { memo, useCallback, useMemo } from "react";
+import { memo, useMemo } from "react";
 
 import { type EditorElement, type EditorProject } from "@/entities/project";
-import { normalizeStarMapConfig } from "@/shared/api";
 import { cn } from "@/shared/lib/utils";
 
 import { type OnBackgroundFieldChange, type OnPosterCanvasSizeChange } from "../layout/editor-layout-types";
@@ -16,18 +15,17 @@ import { InspectorMultiSelectionBlock } from "./InspectorMultiSelectionBlock";
 import { InspectorPanelHeaderCard } from "./InspectorPanelHeaderCard";
 import { InspectorMultiSelectionToolbar, InspectorSingleSelectionToolbar } from "./InspectorPanelSelectionToolbar";
 import { InspectorSingleSelectionBlock } from "./InspectorSingleSelectionBlock";
-import { StarMapRingDetailHeaderSection } from "./rings/StarMapRingDetailHeaderSection";
 import {
   type InspectorColorPickerSession,
   InspectorColorPickerSessionProvider,
 } from "./ui/InspectorColorPickerSessionProvider";
+import { useDismissInspectorDropdownsOnSelectionChange } from "./ui/InspectorDropdownSessionProvider";
 
 import type { RevealInspectorSectionRequest } from "./inspector-section-targets";
 import type { ApiUser } from "@/shared/api";
 
 interface InspectorPanelProps {
   isExporting: boolean;
-  mapRingFrameEditor: null | { elementId: string; frameId: string };
   onBackgroundFieldChange: OnBackgroundFieldChange;
   onPosterCanvasSizeChange: OnPosterCanvasSizeChange;
   project: EditorProject;
@@ -41,7 +39,6 @@ interface InspectorPanelProps {
   onElementChange: (elementId: string, patch: Partial<EditorElement>) => void;
   onExportPdf: () => void;
   onExportPng: () => void;
-  onMapRingFrameEditorChange: (next: null | { elementId: string; frameId: string }) => void;
   onOpenLayerRename: (payload: { draft: string; elementId: string }) => void;
   onRemoveLayer: (elementId: string) => void;
   onToggleLayerVisibility: (elementId: string) => void;
@@ -68,8 +65,6 @@ const InspectorPanelView = ({
   onPosterCanvasSizeChange,
   onElementChange,
   onConfigChange,
-  mapRingFrameEditor,
-  onMapRingFrameEditorChange,
   onDuplicateLayer,
   onRemoveLayer,
   onToggleLayerVisibility,
@@ -103,6 +98,8 @@ const InspectorPanelView = ({
   const primaryElement = selectedElements[0] ?? null;
   const multiCount = selectedElements.length;
 
+  useDismissInspectorDropdownsOnSelectionChange(primaryElement?.id ?? null);
+
   const { highlightState, registerSectionRef } = useRevealInspectorSection({
     onRevealInspectorSectionRequestHandled,
     revealInspectorSectionRequest,
@@ -114,24 +111,6 @@ const InspectorPanelView = ({
 
   const layerSettingsHighlightRequestId =
     highlightState?.sectionId === "layer-settings" ? highlightState.requestId : null;
-
-  const ringDetailFrame = useMemo(() => {
-    if (multiCount !== 1 || primaryElement?.type !== "star-map") {
-      return undefined;
-    }
-
-    if (mapRingFrameEditor?.elementId !== primaryElement.id) {
-      return undefined;
-    }
-
-    return normalizeStarMapConfig(primaryElement.config).mapRingFrames.find(
-      (frame) => frame.id === mapRingFrameEditor.frameId,
-    );
-  }, [mapRingFrameEditor, multiCount, primaryElement]);
-
-  const handleRingDetailBack = useCallback(() => {
-    onMapRingFrameEditorChange(null);
-  }, [onMapRingFrameEditorChange]);
 
   const fixedHeader = useMemo(() => {
     const exportHeader = showExportHeader ? (
@@ -149,18 +128,6 @@ const InspectorPanelView = ({
       }
 
       return <InspectorPanelHeaderCard exportRow={exportHeader} />;
-    }
-
-    if (ringDetailFrame !== undefined && primaryElement?.type === "star-map") {
-      return (
-        <StarMapRingDetailHeaderSection
-          element={primaryElement}
-          exportHeader={exportHeader}
-          frame={ringDetailFrame}
-          onBack={handleRingDetailBack}
-          onConfigChange={onConfigChange}
-        />
-      );
     }
 
     if (multiCount === 1 && primaryElement !== null) {
@@ -189,11 +156,9 @@ const InspectorPanelView = ({
       />
     );
   }, [
-    handleRingDetailBack,
     isExporting,
     multiCount,
     onClearSelection,
-    onConfigChange,
     onDuplicateLayer,
     onExportPdf,
     onExportPng,
@@ -201,7 +166,6 @@ const InspectorPanelView = ({
     onRemoveLayer,
     onToggleLayerVisibility,
     primaryElement,
-    ringDetailFrame,
     showExportHeader,
     project,
   ]);
@@ -229,12 +193,10 @@ const InspectorPanelView = ({
                     elements={project.config.elements}
                     hideHeader
                     highlightRequestId={layerSettingsHighlightRequestId}
-                    mapRingFrameEditor={mapRingFrameEditor}
                     onClearSelection={onClearSelection}
                     onConfigChange={onConfigChange}
                     onDuplicateLayer={onDuplicateLayer}
                     onElementChange={onElementChange}
-                    onMapRingFrameEditorChange={onMapRingFrameEditorChange}
                     onOpenLayerRename={onOpenLayerRename}
                     onRemoveLayer={onRemoveLayer}
                     onSectionRefChange={registerSectionRef}

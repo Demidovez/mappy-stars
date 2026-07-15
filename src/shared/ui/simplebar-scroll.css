@@ -55,6 +55,48 @@
   right: calc(2px - var(--editor-simplebar-template-picker-offset));
 }
 
+/* Time picker columns: gutter for scrollbar, no focus ring or horizontal track. */
+.editor-simplebar.editor-simplebar--time-column {
+  --editor-simplebar-time-column-offset: 2px;
+  margin-right: calc(-1 * var(--editor-simplebar-time-column-offset));
+  overflow-x: clip;
+}
+
+.editor-simplebar.editor-simplebar--time-column .simplebar-content {
+  padding-right: 10px;
+}
+
+.editor-simplebar.editor-simplebar--time-column .simplebar-track.simplebar-vertical {
+  right: calc(0px - var(--editor-simplebar-time-column-offset));
+}
+
+.editor-simplebar.editor-simplebar--time-column .simplebar-content-wrapper {
+  outline: none;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+
+.editor-simplebar.editor-simplebar--time-column .simplebar-content-wrapper:focus,
+.editor-simplebar.editor-simplebar--time-column .simplebar-content-wrapper:focus-visible {
+  box-shadow: none;
+  outline: none;
+}
+
+.editor-simplebar.editor-simplebar--time-column .simplebar-track.simplebar-horizontal {
+  display: none !important;
+  height: 0 !important;
+  visibility: hidden;
+}
+
+.editor-simplebar.editor-simplebar--time-column .simplebar-scrollbar::before {
+  opacity: 0.5;
+}
+
+.editor-simplebar.editor-simplebar--time-column:hover .simplebar-scrollbar::before,
+.editor-simplebar.editor-simplebar--time-column .simplebar-scrollbar.simplebar-visible::before {
+  opacity: 0.8;
+}
+
 .editor-simplebar .simplebar-scrollbar::before {
   background: #00373e;
   border-radius: 9999px;

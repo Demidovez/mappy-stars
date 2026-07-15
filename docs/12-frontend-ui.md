@@ -39,7 +39,7 @@ autosave (`useEditorAutosave`), export (`useExportPoster`), and layout mode (`us
 - **`InspectorPanel`** (right) — context-sensitive controls split into floating `Card` sections
   (credits/export header, scrollable setting groups). Poster size (A0–A5 presets / custom cm),
   poster background fit & position, and per-element controls
-  (star-map shape/date/colors/theme/ring frames, text, image picker + crop, date, divider,
+  (star-map shape/date/colors/theme, text, image picker + crop, date, divider,
   coordinates), plus shared layout controls (x/y/w/h in cm, rotation, opacity, visibility).
   Opening the color picker holds autosave. Includes PNG/PDF export buttons (redirecting guests
   to sign in).

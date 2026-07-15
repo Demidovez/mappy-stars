@@ -13,7 +13,6 @@ export function getElementDefaults(type: ProjectElementType): {
           ...STAR_MAP_DEFAULTS,
           date: new Date().toISOString().slice(0, 10),
           width: 660,
-          mapRingFrames: [],
         },
       };
     case ProjectElementType.Date:

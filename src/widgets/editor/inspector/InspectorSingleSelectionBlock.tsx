@@ -24,8 +24,6 @@ import { INSPECTOR_SELECTION_BACK_BUTTON_CLASS } from "./inspector-panel-header-
 import { InspectorLayerActionsMenu } from "./InspectorLayerActionsMenu";
 import { InspectorPanelHeaderCard } from "./InspectorPanelHeaderCard";
 import { InspectorSectionCard } from "./InspectorSectionCard";
-import { StarMapRingDetailPanel } from "./rings/StarMapRingDetailPanel";
-import { StarMapRingsListSection } from "./rings/StarMapRingsListSection";
 import { RotationSliderField } from "./RotationSliderField";
 import { Field } from "./ui/Field";
 
@@ -43,7 +41,6 @@ const INSPECTOR_LAYER_SETTINGS_TYPES: ReadonlySet<EditorElement["type"]> = new S
 
 type InspectorSingleSelectionBlockProps = {
   elements: EditorElement[];
-  mapRingFrameEditor: null | { elementId: string; frameId: string };
   posterHeight: number;
   posterWidth: number;
   primaryElement: EditorElement;
@@ -54,7 +51,6 @@ type InspectorSingleSelectionBlockProps = {
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
   onDuplicateLayer: (elementId: string) => void;
   onElementChange: (elementId: string, patch: Partial<EditorElement>) => void;
-  onMapRingFrameEditorChange: (next: null | { elementId: string; frameId: string }) => void;
   onOpenLayerRename: (payload: { draft: string; elementId: string }) => void;
   onRemoveLayer: (elementId: string) => void;
   onToggleLayerVisibility: (elementId: string) => void;
@@ -69,8 +65,6 @@ export const InspectorSingleSelectionBlock = ({
   posterWidth,
   posterHeight,
   user,
-  mapRingFrameEditor,
-  onMapRingFrameEditorChange,
   onElementChange,
   onConfigChange,
   onClearSelection,
@@ -82,11 +76,6 @@ export const InspectorSingleSelectionBlock = ({
 }: InspectorSingleSelectionBlockProps) => {
   const starMapElements = elements.filter((element): element is StarMapElement => element.type === "star-map");
 
-  const ringDetailFrame =
-    primaryElement.type === "star-map" && mapRingFrameEditor?.elementId === primaryElement.id
-      ? normalizeStarMapConfig(primaryElement.config).mapRingFrames.find((f) => f.id === mapRingFrameEditor.frameId)
-      : undefined;
-
   const primaryIsCircleStarMap =
     primaryElement.type === "star-map" && normalizeStarMapConfig(primaryElement.config).shape === "circle";
 
@@ -94,10 +83,6 @@ export const InspectorSingleSelectionBlock = ({
     primaryElement.type === "divider" && isDividerCustomShapeType(primaryElement.config.type);
 
   const primaryHeightLocked = primaryIsCircleStarMap || primaryIsCustomShapeDivider;
-
-  const handleBack = useCallback(() => {
-    onMapRingFrameEditorChange(null);
-  }, [onMapRingFrameEditorChange]);
 
   const handleClearSelection = useCallback(() => {
     onClearSelection();
@@ -244,28 +229,6 @@ export const InspectorSingleSelectionBlock = ({
     [onElementChange, primaryElement.id],
   );
 
-  const handleOpenRing = useCallback(
-    (frameId: string) => {
-      onMapRingFrameEditorChange({
-        elementId: primaryElement.id,
-        frameId,
-      });
-    },
-    [onMapRingFrameEditorChange, primaryElement.id],
-  );
-
-  if (ringDetailFrame && primaryElement.type === "star-map") {
-    return (
-      <StarMapRingDetailPanel
-        element={primaryElement}
-        frame={ringDetailFrame}
-        hideHeader={hideHeader}
-        onBack={handleBack}
-        onConfigChange={onConfigChange}
-      />
-    );
-  }
-
   const hasTypeContent = INSPECTOR_LAYER_SETTINGS_TYPES.has(primaryElement.type);
 
   const canvasFrameSection =
@@ -357,16 +320,6 @@ export const InspectorSingleSelectionBlock = ({
               starMapElements={starMapElements}
             />
           )}
-        </InspectorSectionCard>
-      ) : null}
-
-      {primaryElement.type === "star-map" ? (
-        <InspectorSectionCard title="Map rings">
-          <StarMapRingsListSection
-            element={primaryElement}
-            onConfigChange={onConfigChange}
-            onOpenRing={handleOpenRing}
-          />
         </InspectorSectionCard>
       ) : null}
 

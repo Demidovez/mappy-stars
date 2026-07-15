@@ -212,12 +212,3 @@ export function starMapMapBounds(
 
   return { x: origin.x, y: origin.y, w, h };
 }
-
-export function starMapRingCenter(
-  isCircle: boolean,
-  w: number,
-  h: number,
-  minSide: number,
-): { cx: number; cy: number } {
-  return isCircle ? { cx: minSide / 2, cy: minSide / 2 } : { cx: w / 2, cy: h / 2 };
-}

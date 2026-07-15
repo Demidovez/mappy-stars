@@ -53,7 +53,7 @@ On success the service uploads the artifact to Storage, updates the job to `comp
 
 - a background rect (`backgroundColor`), then the optional **poster background image** (loaded from the user's gallery, embedded as a base64 data URL, with `preserveAspectRatio` derived from object-fit/position),
 - then every **visible** element in `layerOrder`, dispatched by type:
-  - `star-map` → fetched via `getStarMapSvgWithOverrides`, embedded as `<image>`, plus ring overlays;
+  - `star-map` → fetched via `getStarMapSvgWithOverrides`, embedded as `<image>`;
   - `text` (up to 4 lines), `date` (formatted), `coordinates` (lat/lon to 4 dp), `divider` (solid/dashed, opacity), `canvas-frame` (rect with inset/radius), `image` (user image as data URL, placeholder if missing).
   - All but the frame support rotation; text is XML-escaped.
 

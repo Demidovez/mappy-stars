@@ -164,7 +164,7 @@
 - **Как исправить:** Обернуть `CanvasElementLayer`, `CanvasSelectionChrome`, `InspectorPanel`, `ElementTreePanel` в `React.memo`; мемоизировать возвраты хуков; во время drag двигать позицию через transient-слой (CSS transform по ref), диспатчить один раз на drag-end.
 
 **Что сделано (корневая причина №1 и №2 закрыты):**
-- **Мемоизированы возвраты 7 хуков** (`useEditorCommands`, `useEditorSelection`, `useEditorHistory`, `useEditorAutosave`, `useProjectActions`, `useStarMapRasterRefresh`, `useMapRingFrameEditor`) через `useMemo` с корректными deps (проверено `exhaustive-deps` при `--max-warnings 0`). Теперь `layoutProps` в `EditorShell` перестал пересобираться на каждый рендер — «структурно бесполезный memo» стал рабочим.
+- **Мемоизированы возвраты 6 хуков** (`useEditorCommands`, `useEditorSelection`, `useEditorHistory`, `useEditorAutosave`, `useProjectActions`, `useStarMapRasterRefresh`) через `useMemo` с корректными deps (проверено `exhaustive-deps` при `--max-warnings 0`). Теперь `layoutProps` в `EditorShell` перестал пересобираться на каждый рендер — «структурно бесполезный memo» стал рабочим.
 - **`React.memo`** на корнях раскладки (`EditorDesktopLayout`, `EditorMobileLayout`) и тяжёлых панелях (`InspectorPanel`, `ElementTreePanel`). Теперь ре-рендеры `EditorShell` от собственного локального состояния (диалоги, превью перетаскивания слоёв, учёт экспортов, покупка кредитов) **не каскадят** в дерево редактора, когда общие пропсы не изменились; а при ре-рендере раскладки панели с неизменившимися входами пропускаются.
 - Проверки: `typecheck` — чисто, `eslint` (все тронутые файлы) — чисто, полный `vitest` (557 тестов) — зелёный.
 

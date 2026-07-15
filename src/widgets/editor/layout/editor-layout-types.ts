@@ -87,7 +87,6 @@ export type EditorLayoutSharedProps = {
   isExporting: boolean;
   isMobile: boolean;
   layerRename: null | { draft: string; elementId: string };
-  mapRingFrameEditor: null | { elementId: string; frameId: string };
   onBackgroundFieldChange: OnBackgroundFieldChange;
   onPosterCanvasSizeChange: OnPosterCanvasSizeChange;
   project: EditorProject;
@@ -106,7 +105,6 @@ export type EditorLayoutSharedProps = {
   onElementChange: (elementId: string, patch: Partial<EditorElement>) => void;
   onExportPdf: () => void;
   onExportPng: () => void;
-  onMapRingFrameEditorChange: (next: null | { elementId: string; frameId: string }) => void;
   onMoveLayerOrder: (activeIndex: number, overIndex: number) => void;
   onOpenLayerRename: (payload: { draft: string; elementId: string }) => void;
   onProjectMetaPatched: (patch: { name?: string; updatedAt?: string }) => void;

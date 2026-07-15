@@ -85,20 +85,3 @@ export function formatDateLabel(rawDate: string, format: string): string {
 
   return new Intl.DateTimeFormat("en-US", { dateStyle: "long" }).format(date);
 }
-
-export function starMapRingDashAttributes(
-  lineStyle: "dashed" | "dotted" | "solid",
-  strokeWidth: number,
-): { strokeDasharray?: string; strokeLinecap?: "butt" | "round" } {
-  const sw = Math.max(0.5, strokeWidth);
-
-  if (lineStyle === "dashed") {
-    return { strokeDasharray: `${3 * sw} ${2 * sw}`, strokeLinecap: "butt" };
-  }
-
-  if (lineStyle === "dotted") {
-    return { strokeDasharray: `0 ${2 * sw}`, strokeLinecap: "round" };
-  }
-
-  return {};
-}

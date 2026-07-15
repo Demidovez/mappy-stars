@@ -7,6 +7,7 @@ import {
   type SetStateAction,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -24,6 +25,8 @@ export const INSPECTOR_DROPDOWN_IDS = {
   posterBackgroundFit: "inspector-poster-background-fit",
   posterBackgroundPosition: "inspector-poster-background-position",
   posterSize: "inspector-poster-size",
+  starMapDate: "inspector-star-map-date",
+  starMapTime: "inspector-star-map-time",
 } as const;
 
 export type InspectorDropdownId = string;
@@ -126,4 +129,19 @@ export function useInspectorDropdownSession(overlayId: InspectorDropdownId) {
   );
 
   return { onOpenChange, open, openId };
+}
+
+/** Clears open inspector dropdowns when the selected layer changes or is cleared. */
+export function useDismissInspectorDropdownsOnSelectionChange(selectedElementId: null | string) {
+  const setOpenId = useContext(InspectorDropdownSessionContext)?.setOpenId;
+  const previousElementIdRef = useRef(selectedElementId);
+
+  useEffect(() => {
+    if (previousElementIdRef.current === selectedElementId) {
+      return;
+    }
+
+    previousElementIdRef.current = selectedElementId;
+    setOpenId?.(null);
+  }, [selectedElementId, setOpenId]);
 }

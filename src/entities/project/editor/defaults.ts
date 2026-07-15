@@ -290,7 +290,6 @@ export function createElement(
           starColor,
           date: today,
           width: mapWidth,
-          mapRingFrames: [],
           mapTheme: mergeStarMapThemeDefaults({
             starColor,
             backgroundColor: mapBackground,

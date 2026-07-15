@@ -1,8 +1,6 @@
 import { type CSSProperties } from "react";
 
 import { type EditorElement } from "@/entities/project";
-import { normalizeStarMapConfig } from "@/shared/api";
-import { starMapRingSelectionPadPoster } from "@/shared/lib/star-map-ring-geometry";
 
 import {
   CANVAS_FRAME,
@@ -30,15 +28,7 @@ export function selectionChromePadForElement(element: EditorElement): {
     };
   }
 
-  if (element.type !== "star-map") {
-    return { padX: 0, padY: 0 };
-  }
-
-  return starMapRingSelectionPadPoster(
-    element.width,
-    element.height,
-    normalizeStarMapConfig(element.config).mapRingFrames,
-  );
+  return { padX: 0, padY: 0 };
 }
 
 export function layerOuterFramePlacementStyle(
