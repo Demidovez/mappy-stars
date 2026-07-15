@@ -6,7 +6,7 @@ import { InspectorPosterBackgroundFields, type PosterBackgroundField } from "./I
 import { InspectorPosterSizeFields } from "./InspectorPosterSizeFields";
 import { InspectorSectionCard } from "./InspectorSectionCard";
 import { PosterBackgroundVisibilityButton } from "./PosterBackgroundVisibilityButton";
-import { useInspectorColorPickerSession } from "./ui/InspectorColorPickerSessionProvider";
+import { useInspectorColorPickerSession } from "./ui/useInspectorColorPickerSession";
 
 import type { InspectorSectionId } from "./inspector-section-targets";
 import type { OnPosterCanvasSizeChange } from "../layout/editor-layout-types";

@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { useAuth } from "@/entities/user";
 import { consumeAndRunAuthPendingAction, readAuthPendingAction } from "@/shared/lib/auth-pending-action";
 
-import { useAuthModal } from "./auth-modal-context";
+import { useAuthModal } from "./useAuthModal";
 
 export const AuthPendingActionRunner = () => {
   const { isLoading, session } = useAuth();

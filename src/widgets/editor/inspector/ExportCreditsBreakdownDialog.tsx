@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useCallback, useMemo } from "react";
+import { useCallback, useMemo } from "react";
 
 import {
   calculateExportCreditCost,
@@ -15,7 +15,6 @@ import { applyTemplate } from "@/shared/lib/format-marketing-pricing";
 import { findPosterFormatBaseById, POSTER_PRESET_CUSTOM_ID } from "@/shared/lib/poster-print";
 import { cn } from "@/shared/lib/utils";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui";
-import { CreditsIcon } from "@/shared/ui/CreditsIcon";
 import {
   APP_DIALOG_DESCRIPTION_CLASS,
   APP_DIALOG_SHELL_CLASS,
@@ -23,18 +22,10 @@ import {
 } from "@/widgets/header/app-dialog-styles";
 import { PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
 
-import { useExportCreditInspectorNavigation } from "./ExportCreditInspectorNavigationContext";
+import { BreakdownAmount } from "./BreakdownAmount";
+import { BreakdownFeatureLink } from "./BreakdownFeatureLink";
+import { useExportCreditInspectorNavigation } from "./useExportCreditInspectorNavigation";
 import { CANVAS_FRAME_TYPE_LABEL_KEYS } from "./utils/canvas-frame-type-options";
-
-import type { ExportCreditInspectorFeature } from "./inspector-section-targets";
-
-type ExportCreditsBreakdownDialogProps = {
-  open: boolean;
-  posterSizePresetId: PosterSizePresetId;
-  usesCanvasFrameNineSlice: boolean;
-  usesDividerCustomShape: boolean;
-  onOpenChange: (open: boolean) => void;
-};
 
 const BREAKDOWN_SECTION_CLASS = "flex flex-col gap-3 rounded-[24px] bg-[#00373e]/8 px-4 py-4 dark:bg-foreground/10";
 
@@ -53,49 +44,12 @@ function formatPosterSizePresetLabel(posterSizePresetId: PosterSizePresetId): st
   return spec ? spec.label : posterSizePresetId;
 }
 
-type BreakdownAmountProps = {
-  amount: number;
-  emphasized?: boolean;
-};
-
-const BreakdownAmount = ({ amount, emphasized = false }: BreakdownAmountProps) => {
-  return (
-    <span className={cn("inline-flex items-center gap-1 tabular-nums", emphasized && "font-semibold text-foreground")}>
-      <CreditsIcon className="size-3.5 shrink-0" />
-      <span>
-        {applyTemplate("{{count}} credits", {
-          count: amount.toLocaleString(),
-        })}
-      </span>
-    </span>
-  );
-};
-
-const BREAKDOWN_LINK_CLASS =
-  "cursor-pointer text-left underline-offset-2 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 rounded-sm";
-
-type BreakdownFeatureLinkProps = {
-  children: ReactNode;
-  feature: ExportCreditInspectorFeature;
-  navigation: ReturnType<typeof useExportCreditInspectorNavigation>;
-  onClose: () => void;
-};
-
-const BreakdownFeatureLink = ({ children, feature, navigation, onClose }: BreakdownFeatureLinkProps) => {
-  const handleClick = useCallback(() => {
-    onClose();
-    navigation?.navigateToExportCreditFeature(feature);
-  }, [feature, navigation, onClose]);
-
-  if (navigation === null) {
-    return <span>{children}</span>;
-  }
-
-  return (
-    <button className={BREAKDOWN_LINK_CLASS} onClick={handleClick} type="button">
-      {children}
-    </button>
-  );
+type ExportCreditsBreakdownDialogProps = {
+  open: boolean;
+  posterSizePresetId: PosterSizePresetId;
+  usesCanvasFrameNineSlice: boolean;
+  usesDividerCustomShape: boolean;
+  onOpenChange: (open: boolean) => void;
 };
 
 export const ExportCreditsBreakdownDialog = ({

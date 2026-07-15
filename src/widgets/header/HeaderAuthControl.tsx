@@ -4,39 +4,19 @@ import { LogIn } from "lucide-react";
 import { useCallback } from "react";
 
 import { useAuth } from "@/entities/user";
-import { cn } from "@/shared/lib/utils";
 import { useAuthModal } from "@/widgets/auth-modal";
+import { useMarketingHeaderCompact } from "@/widgets/header/useMarketingHeaderCompact";
 
 import { accountIconClass, accountUserIconClass } from "./header-auth-constants";
 import { HeaderAccountMenu } from "./HeaderAccountMenu";
-import { marketingHeaderAuthButtonClass, marketingHeaderAuthPlaceholderClass } from "./marketing-layout";
-import { useMarketingHeaderCompact } from "./MarketingStickyHeader";
-
-import type { ReactNode } from "react";
+import { HeaderAuthPlaceholder } from "./HeaderAuthPlaceholder";
+import { HeaderAuthReveal } from "./HeaderAuthReveal";
+import { marketingHeaderAuthButtonClass } from "./marketing-layout";
 
 type HeaderAuthControlProps = {
   /** `icon`: round icon for guests (narrow header); logged-in stays icon-only. */
   variant?: "default" | "icon";
 };
-
-const HeaderAuthPlaceholder = ({ isCompact, variant }: { isCompact: boolean; variant: "default" | "icon" }) => {
-  if (variant === "icon") {
-    return <div aria-hidden className="size-12 shrink-0" />;
-  }
-
-  return <div aria-hidden className={marketingHeaderAuthPlaceholderClass(isCompact)} data-marketing-auth-button="" />;
-};
-
-const HeaderAuthReveal = ({ children, variant }: { children: ReactNode; variant: "default" | "icon" }) => (
-  <div
-    className={cn(
-      "inline-flex shrink-0 animate-in fade-in-0 zoom-in-95 duration-300 ease-out motion-reduce:animate-none",
-      variant === "icon" && "origin-center",
-    )}
-  >
-    {children}
-  </div>
-);
 
 /** Login button or account menu when session exists (or auth hint says authenticated). */
 export const HeaderAuthControl = ({ variant = "default" }: HeaderAuthControlProps = {}) => {

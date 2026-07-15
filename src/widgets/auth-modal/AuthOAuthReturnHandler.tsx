@@ -11,7 +11,7 @@ import {
 import { trackUmamiEvent } from "@/shared/lib/umami";
 
 import { type AuthStep } from "./auth-form-step";
-import { useAuthModal } from "./auth-modal-context";
+import { useAuthModal } from "./useAuthModal";
 
 function readOAuthReturnParams(): null | {
   authError?: string;

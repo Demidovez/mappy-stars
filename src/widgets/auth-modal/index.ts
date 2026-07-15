@@ -1,3 +1,3 @@
 export { AuthModalProvider } from "./AuthModalProvider";
-export { useAuthModal } from "./auth-modal-context";
+export { useAuthModal } from "./useAuthModal";
 export type { AuthModalOptions } from "./auth-modal-context";

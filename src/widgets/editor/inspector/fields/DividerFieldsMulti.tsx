@@ -11,9 +11,9 @@ import { DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON } from "@/shared/lib/export-credit-pr
 import { ColorInput } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
-import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
 import { SelectFieldMixed } from "../ui/SelectFieldMixed";
-import { DividerTypeIcon } from "../ui/stroke-style-type-icon";
+import { DividerTypeIcon } from "../ui/stroke-style-icons/DividerTypeIcon";
+import { useInspectorColorPickerSession } from "../ui/useInspectorColorPickerSession";
 import { dividerInspectorColorValue, dividerInspectorParseColorChange } from "../utils/divider-color";
 import { DIVIDER_TYPE_OPTIONS } from "../utils/divider-type-options";
 import { pickUniform } from "../utils/pick-uniform";

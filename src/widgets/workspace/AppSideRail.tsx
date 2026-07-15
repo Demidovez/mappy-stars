@@ -3,7 +3,7 @@
 import { Images, LayoutGrid, LogIn } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { type ComponentProps, type MouseEvent, type ReactNode, useCallback, useMemo, useRef, useState } from "react";
+import { type MouseEvent, useCallback, useMemo, useRef, useState } from "react";
 
 import { useAuth } from "@/entities/user";
 import { UserImageGalleryDialog } from "@/features/user-image-gallery";
@@ -18,35 +18,8 @@ import { useAuthModal } from "@/widgets/auth-modal";
 import { useEditorLayoutMode } from "@/widgets/editor/hooks/useEditorLayoutMode";
 import { HeaderAccountMenu } from "@/widgets/header/HeaderAccountMenu";
 
+import { RAIL_TOOLTIP_DELAY_MS, RailNavButton } from "./RailNavButton";
 import { WorkspaceRailLogo } from "./WorkspaceRailLogo";
-
-const RAIL_TOOLTIP_DELAY_MS = 1000;
-
-type RailNavButtonProps = {
-  ariaLabel: string;
-  children: ReactNode;
-  showIconOnly: boolean;
-  tooltip: string;
-} & Omit<ComponentProps<typeof Button>, "aria-label" | "children">;
-
-const RailNavButton = ({ ariaLabel, children, showIconOnly, tooltip, ...buttonProps }: RailNavButtonProps) => {
-  const button = (
-    <Button aria-label={ariaLabel} type="button" variant="ghost" {...buttonProps}>
-      {children}
-    </Button>
-  );
-
-  if (!showIconOnly) {
-    return button;
-  }
-
-  return (
-    <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
-      <TooltipTrigger asChild>{button}</TooltipTrigger>
-      <TooltipContent side="right">{tooltip}</TooltipContent>
-    </Tooltip>
-  );
-};
 
 export const AppSideRail = () => {
   const pathname = usePathname();

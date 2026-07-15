@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDownIcon, SearchIcon } from "lucide-react";
-import { type ChangeEvent, type RefObject, useCallback, useId, useMemo, useRef, useState } from "react";
+import { type ChangeEvent, useCallback, useId, useMemo, useRef, useState } from "react";
 
 import { findFrameShape, FRAME_SHAPES, type FrameShapeId } from "@/shared/lib/frame-shape/catalog";
 import { cn } from "@/shared/lib/utils";
@@ -9,97 +9,15 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Input } from "@
 import { ContactSupportDialog } from "@/widgets/contact-support";
 
 import { EditorSimpleBarScroll } from "../../ui/EditorSimpleBarScroll";
-import { useInspectorDropdownSession } from "../ui/InspectorDropdownSessionProvider";
+import { useInspectorDropdownSession } from "../ui/useInspectorDropdownSession";
 
-import { useCanvasFrameBuiltinShapePreview } from "./useCanvasFrameBuiltinShapePreview";
-
-const FRAME_SHAPE_PREVIEW_COLOR = "#000000";
+import { CanvasFrameBuiltinShapeOption } from "./CanvasFrameBuiltinShapeOption";
+import { CanvasFrameBuiltinShapePreviewFrame } from "./CanvasFrameBuiltinShapePreviewFrame";
 
 const TRIGGER_CLASS =
   "flex w-full flex-col gap-1.5 rounded-xl border border-input bg-transparent p-2 text-sm transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:hover:bg-input/50";
 
 const SELECTED_TRIGGER_HEIGHT_CLASS = "overflow-hidden";
-
-type CanvasFrameBuiltinShapePreviewFrameProps = {
-  fileName: string;
-  className?: string;
-  fallbackLabel?: string;
-  layout?: "card" | "inline";
-};
-
-const CanvasFrameBuiltinShapePreviewFrame = ({
-  className,
-  fallbackLabel,
-  fileName,
-  layout = "card",
-}: CanvasFrameBuiltinShapePreviewFrameProps) => {
-  const previewMarkup = useCanvasFrameBuiltinShapePreview({
-    color: FRAME_SHAPE_PREVIEW_COLOR,
-    fileName,
-    opacity: 100,
-  });
-
-  return (
-    <span
-      className={cn(
-        "block overflow-hidden bg-muted/20",
-        layout === "card" ? "aspect-3/1 w-full" : "aspect-3/1 w-full shrink-0",
-        className,
-      )}
-    >
-      {previewMarkup ? (
-        <span
-          aria-hidden
-          className={cn("block size-full dark:[&_svg]:invert", "[&_svg]:block [&_svg]:h-auto [&_svg]:w-full")}
-          dangerouslySetInnerHTML={{ __html: previewMarkup }}
-        />
-      ) : (
-        <span className="flex size-full items-center justify-center px-2 text-xs text-muted-foreground">
-          {fallbackLabel}
-        </span>
-      )}
-    </span>
-  );
-};
-
-type CanvasFrameBuiltinShapeOptionProps = {
-  builtinId: FrameShapeId;
-  fileName: string;
-  isSelected: boolean;
-  label: string;
-  buttonRef?: RefObject<HTMLButtonElement | null>;
-  onSelect: (builtinId: FrameShapeId) => void;
-};
-
-const CanvasFrameBuiltinShapeOption = ({
-  builtinId,
-  buttonRef,
-  fileName,
-  isSelected,
-  label,
-  onSelect,
-}: CanvasFrameBuiltinShapeOptionProps) => {
-  const handleSelect = useCallback(() => {
-    onSelect(builtinId);
-  }, [builtinId, onSelect]);
-
-  return (
-    <button
-      className={cn(
-        "flex w-full flex-col gap-1.5 rounded-xl border bg-muted/20 p-1.5 text-left transition-colors",
-        isSelected
-          ? "border-2 border-[#00373e] dark:border-white"
-          : "border-border hover:border-primary/40 hover:bg-[#edf1f1] dark:hover:bg-[#2e2e2e]",
-      )}
-      onClick={handleSelect}
-      ref={buttonRef}
-      type="button"
-    >
-      <CanvasFrameBuiltinShapePreviewFrame fallbackLabel={label} fileName={fileName} layout="card" />
-      <span className="truncate px-0.5 text-xs text-foreground">{label}</span>
-    </button>
-  );
-};
 
 type CanvasFrameBuiltinShapeSelectProps = {
   selectedBuiltinId: FrameShapeId | null;

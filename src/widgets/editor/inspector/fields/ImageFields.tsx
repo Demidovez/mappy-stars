@@ -9,8 +9,9 @@ import { trackUmamiEvent } from "@/shared/lib/umami";
 import { Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
 import { compactPrimaryButtonClass, PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
 
-import { INSPECTOR_DROPDOWN_IDS, useInspectorDropdownSession } from "../ui/InspectorDropdownSessionProvider";
+import { INSPECTOR_DROPDOWN_IDS } from "../ui/InspectorDropdownSessionProvider";
 import { ObjectPositionPicker } from "../ui/ObjectPositionPicker";
+import { useInspectorDropdownSession } from "../ui/useInspectorDropdownSession";
 import { InspectorImageFieldRow } from "../user-image/InspectorImageFieldRow";
 import { UserImageInspectorNameBar } from "../user-image/UserImageInspectorNameBar";
 import { UserImageInspectorSwatch } from "../user-image/UserImageInspectorSwatch";

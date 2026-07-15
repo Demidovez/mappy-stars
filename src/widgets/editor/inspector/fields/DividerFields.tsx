@@ -11,9 +11,9 @@ import { trackUmamiEvent } from "@/shared/lib/umami";
 import { ColorInput } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
-import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
 import { SelectField } from "../ui/SelectField";
-import { DividerTypeIcon } from "../ui/stroke-style-type-icon";
+import { DividerTypeIcon } from "../ui/stroke-style-icons/DividerTypeIcon";
+import { useInspectorColorPickerSession } from "../ui/useInspectorColorPickerSession";
 import { dividerInspectorColorValue, dividerInspectorParseColorChange } from "../utils/divider-color";
 import { DIVIDER_TYPE_OPTIONS } from "../utils/divider-type-options";
 

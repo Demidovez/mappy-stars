@@ -2,7 +2,7 @@ import { useCallback, useId } from "react";
 
 import { MenuItemCreditAddon, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
 
-import { useInspectorDropdownSession } from "./InspectorDropdownSessionProvider";
+import { useInspectorDropdownSession } from "./useInspectorDropdownSession";
 
 import type { ReactNode } from "react";
 

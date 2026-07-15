@@ -10,10 +10,11 @@ import { trackUmamiEvent, trackUmamiEventOnce } from "@/shared/lib/umami";
 import { CmBackedPosterPxInput, ColorInput, DatePickerField, TimePickerField } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
-import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
-import { INSPECTOR_DROPDOWN_IDS, useInspectorDropdownSession } from "../ui/InspectorDropdownSessionProvider";
+import { INSPECTOR_DROPDOWN_IDS } from "../ui/InspectorDropdownSessionProvider";
 import { SelectField } from "../ui/SelectField";
 import { StarMapBoolCheckbox } from "../ui/StarMapBoolCheckbox";
+import { useInspectorColorPickerSession } from "../ui/useInspectorColorPickerSession";
+import { useInspectorDropdownSession } from "../ui/useInspectorDropdownSession";
 
 import { TimezoneOffsetInput } from "./TimezoneOffsetInput";
 

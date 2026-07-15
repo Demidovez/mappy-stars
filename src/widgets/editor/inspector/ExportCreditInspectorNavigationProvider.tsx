@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, type ReactNode, useContext } from "react";
+import { createContext, type ReactNode } from "react";
 
 import { type ExportCreditInspectorFeature } from "./inspector-section-targets";
 
@@ -8,7 +8,9 @@ type ExportCreditInspectorNavigationContextValue = {
   navigateToExportCreditFeature: (feature: ExportCreditInspectorFeature) => void;
 };
 
-const ExportCreditInspectorNavigationContext = createContext<ExportCreditInspectorNavigationContextValue | null>(null);
+export const ExportCreditInspectorNavigationContext = createContext<ExportCreditInspectorNavigationContextValue | null>(
+  null,
+);
 
 export const ExportCreditInspectorNavigationProvider = ({
   children,
@@ -23,7 +25,3 @@ export const ExportCreditInspectorNavigationProvider = ({
     </ExportCreditInspectorNavigationContext.Provider>
   );
 };
-
-export function useExportCreditInspectorNavigation(): ExportCreditInspectorNavigationContextValue | null {
-  return useContext(ExportCreditInspectorNavigationContext);
-}

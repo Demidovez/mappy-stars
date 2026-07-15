@@ -13,9 +13,9 @@ import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm"
 import { CmBackedPosterPxInput, ColorInput, SliderField } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
-import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
 import { SelectFieldMixed } from "../ui/SelectFieldMixed";
-import { CanvasFrameTypeIcon } from "../ui/stroke-style-type-icon";
+import { CanvasFrameTypeIcon } from "../ui/stroke-style-icons/CanvasFrameTypeIcon";
+import { useInspectorColorPickerSession } from "../ui/useInspectorColorPickerSession";
 import { CANVAS_FRAME_TYPE_OPTIONS } from "../utils/canvas-frame-type-options";
 import { dividerInspectorColorValue, dividerInspectorParseColorChange } from "../utils/divider-color";
 import { pickUniform } from "../utils/pick-uniform";

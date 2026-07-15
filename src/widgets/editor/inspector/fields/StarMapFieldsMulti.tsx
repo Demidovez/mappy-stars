@@ -8,9 +8,9 @@ import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
 import { ColorInput, Input as ShadcnInput } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
-import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
 import { SelectFieldMixed } from "../ui/SelectFieldMixed";
 import { StarMapBoolCheckbox } from "../ui/StarMapBoolCheckbox";
+import { useInspectorColorPickerSession } from "../ui/useInspectorColorPickerSession";
 import { pickUniform } from "../utils/pick-uniform";
 
 import { TimezoneOffsetInput } from "./TimezoneOffsetInput";

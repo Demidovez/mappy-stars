@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext } from "react";
 
 import { type ColorInputProps } from "@/shared/ui";
 
@@ -7,16 +7,6 @@ export type InspectorColorPickerSession = Pick<ColorInputProps, "onPickerDismiss
   onFontFamilyOpen?: () => void;
 };
 
-const InspectorColorPickerSessionContext = createContext<InspectorColorPickerSession>({});
+export const InspectorColorPickerSessionContext = createContext<InspectorColorPickerSession>({});
 
 export const InspectorColorPickerSessionProvider = InspectorColorPickerSessionContext.Provider;
-
-export function useInspectorColorPickerSession() {
-  return useContext(InspectorColorPickerSessionContext);
-}
-
-export function useInspectorFontFamilySession() {
-  const { onFontFamilyDismiss, onFontFamilyOpen } = useContext(InspectorColorPickerSessionContext);
-
-  return { onFontFamilyDismiss, onFontFamilyOpen };
-}

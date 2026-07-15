@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, type ReactNode, useContext } from "react";
+import { createContext, type ReactNode } from "react";
 
 import { type ExportFormat } from "@/shared/lib/export-credit-pricing";
 
@@ -10,7 +10,7 @@ import { type ExportFormat } from "@/shared/lib/export-credit-pricing";
  * context so the export header can read it without threading a prop through every
  * editor layout component (and without touching the memoized layout props).
  */
-const ExportReuseContext = createContext<readonly ExportFormat[]>([]);
+export const ExportReuseContext = createContext<readonly ExportFormat[]>([]);
 
 export const ExportReuseProvider = ({
   freeReexportFormats,
@@ -21,7 +21,3 @@ export const ExportReuseProvider = ({
 }) => {
   return <ExportReuseContext.Provider value={freeReexportFormats}>{children}</ExportReuseContext.Provider>;
 };
-
-export function useFreeReexportFormats(): readonly ExportFormat[] {
-  return useContext(ExportReuseContext);
-}

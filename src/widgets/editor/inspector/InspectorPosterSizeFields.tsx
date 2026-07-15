@@ -27,8 +27,9 @@ import {
 } from "@/shared/ui";
 
 import { Field } from "./ui/Field";
-import { INSPECTOR_DROPDOWN_IDS, useInspectorDropdownSession } from "./ui/InspectorDropdownSessionProvider";
+import { INSPECTOR_DROPDOWN_IDS } from "./ui/InspectorDropdownSessionProvider";
 import { StarMapBoolCheckbox } from "./ui/StarMapBoolCheckbox";
+import { useInspectorDropdownSession } from "./ui/useInspectorDropdownSession";
 import { resolveDisplayCustomHeightLocked } from "./utils/display-custom-height-lock";
 import { formatPosterEdgeCmFromMm } from "./utils/poster-labels";
 

@@ -12,9 +12,9 @@ import { CmBackedPosterPxInput, ColorInput, LineHeightPercentInput } from "@/sha
 import { Field } from "../ui/Field";
 import { FontFamilyCombobox } from "../ui/FontFamilyCombobox";
 import { FontWeightSelect } from "../ui/FontWeightSelect";
-import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
 import { TextAlignField } from "../ui/TextAlignField";
 import { TextVerticalAlignField } from "../ui/TextVerticalAlignField";
+import { useInspectorColorPickerSession } from "../ui/useInspectorColorPickerSession";
 
 import type { TextAlign, TextVerticalAlign } from "@/entities/project";
 

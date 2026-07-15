@@ -2,9 +2,9 @@
 
 import { scrollToPageTop } from "@/shared/lib/scroll-to-page-hash";
 import { cn } from "@/shared/lib/utils";
+import { useMarketingHeaderCompact } from "@/widgets/header/useMarketingHeaderCompact";
 
 import { marketingBrandTitleClass } from "./marketing-layout";
-import { useMarketingHeaderCompact } from "./MarketingStickyHeader";
 
 type MarketingBrandTitleVariant = "auth-desktop" | "auth-mobile" | "site";
 

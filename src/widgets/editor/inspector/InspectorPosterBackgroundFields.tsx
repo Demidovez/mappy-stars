@@ -6,8 +6,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { compactPrimaryButtonClass, PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
 
 import { Field } from "./ui/Field";
-import { INSPECTOR_DROPDOWN_IDS, useInspectorDropdownSession } from "./ui/InspectorDropdownSessionProvider";
+import { INSPECTOR_DROPDOWN_IDS } from "./ui/InspectorDropdownSessionProvider";
 import { ObjectPositionPicker } from "./ui/ObjectPositionPicker";
+import { useInspectorDropdownSession } from "./ui/useInspectorDropdownSession";
 import { UserImageInspectorNameBar } from "./user-image/UserImageInspectorNameBar";
 import { UserImageInspectorSwatch } from "./user-image/UserImageInspectorSwatch";
 import { useUserImageGalleryDialog } from "./user-image/useUserImageGalleryDialog";
