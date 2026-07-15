@@ -19,6 +19,7 @@ import {
   type InspectorColorPickerSession,
   InspectorColorPickerSessionProvider,
 } from "./ui/InspectorColorPickerSessionProvider";
+import { useDismissInspectorDropdownsOnSelectionChange } from "./ui/InspectorDropdownSessionProvider";
 
 import type { RevealInspectorSectionRequest } from "./inspector-section-targets";
 import type { ApiUser } from "@/shared/api";
@@ -96,6 +97,8 @@ const InspectorPanelView = ({
 
   const primaryElement = selectedElements[0] ?? null;
   const multiCount = selectedElements.length;
+
+  useDismissInspectorDropdownsOnSelectionChange(primaryElement?.id ?? null);
 
   const { highlightState, registerSectionRef } = useRevealInspectorSection({
     onRevealInspectorSectionRequestHandled,

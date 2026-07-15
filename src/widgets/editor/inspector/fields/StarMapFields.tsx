@@ -7,10 +7,11 @@ import { COORDINATE_INPUT_FORMAT_OPTIONS } from "@/shared/lib/coordinate-input-f
 import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
 import { trackUmamiEvent, trackUmamiEventOnce } from "@/shared/lib/umami";
-import { CmBackedPosterPxInput, ColorInput, Input as ShadcnInput } from "@/shared/ui";
+import { CmBackedPosterPxInput, ColorInput, DatePickerField, TimePickerField } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
 import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
+import { INSPECTOR_DROPDOWN_IDS, useInspectorDropdownSession } from "../ui/InspectorDropdownSessionProvider";
 import { SelectField } from "../ui/SelectField";
 import { StarMapBoolCheckbox } from "../ui/StarMapBoolCheckbox";
 
@@ -25,6 +26,8 @@ type StarMapFieldsProps = {
 
 export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) => {
   const colorPickerSessionProps = useInspectorColorPickerSession();
+  const dateDropdownSession = useInspectorDropdownSession(INSPECTOR_DROPDOWN_IDS.starMapDate);
+  const timeDropdownSession = useInspectorDropdownSession(INSPECTOR_DROPDOWN_IDS.starMapTime);
   const c = normalizeStarMapConfig(element.config);
 
   const trackConfiguredMilestone = useCallback((config: ReturnType<typeof normalizeStarMapConfig>) => {
@@ -44,9 +47,7 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
   }, [element.config, trackConfiguredMilestone]);
 
   const handleDateChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => {
-      const date = event.target.value;
-
+    (date: string) => {
       onConfigChange(element.id, { date });
       trackConfiguredMilestone(normalizeStarMapConfig({ ...element.config, date }));
     },
@@ -54,7 +55,7 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
   );
 
   const handleTimeChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => onConfigChange(element.id, { time: event.target.value }),
+    (time: string) => onConfigChange(element.id, { time }),
     [onConfigChange, element.id],
   );
 
@@ -343,17 +344,23 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
   return (
     <div className="flex flex-col gap-3">
       <Field label="Date">
-        <ShadcnInput onBlur={handleDateTimeBlur} onChange={handleDateChange} type="date" value={c.date} />
+        <DatePickerField
+          onBlur={handleDateTimeBlur}
+          onChange={handleDateChange}
+          onOpenChange={dateDropdownSession.onOpenChange}
+          open={dateDropdownSession.open}
+          value={c.date}
+        />
       </Field>
 
       <div className="grid grid-cols-2 gap-2">
         <Field label="Time">
-          <ShadcnInput
+          <TimePickerField
             onBlur={handleDateTimeBlur}
             onChange={handleTimeChange}
-            step="1"
-            type="time"
-            value={c.time.slice(0, 8)}
+            onOpenChange={timeDropdownSession.onOpenChange}
+            open={timeDropdownSession.open}
+            value={c.time}
           />
         </Field>
         <Field label="Timezone">
