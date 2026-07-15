@@ -7,6 +7,8 @@ import prettier from "eslint-plugin-prettier";
 import sonarjs from "eslint-plugin-sonarjs";
 import unusedImports from "eslint-plugin-unused-imports";
 
+import noMultiHooks from "./eslint-local/rules/no-multi-hooks.js";
+
 const require = createRequire(import.meta.url);
 const nextCoreWebVitals = require("eslint-config-next/core-web-vitals");
 
@@ -14,6 +16,7 @@ export default defineConfig(
   {
     ignores: [
       "eslint.config.js",
+      "eslint-local/**",
       "next.config.ts",
       "postcss.config.js",
       "next-env.d.ts",
@@ -45,6 +48,11 @@ export default defineConfig(
       sonarjs,
       perfectionist,
       "unused-imports": unusedImports,
+      local: {
+        rules: {
+          "no-multi-hooks": noMultiHooks,
+        },
+      },
     },
     rules: {
       "prettier/prettier": "error",
@@ -232,6 +240,9 @@ export default defineConfig(
           unnamedComponents: "arrow-function",
         },
       ],
+      // One React component / custom hook per file (matches project convention).
+      "react/no-multi-comp": "error",
+      "local/no-multi-hooks": "error",
 
       // Accessibility — these go beyond the subset enabled by Next core-web-vitals.
       "jsx-a11y/click-events-have-key-events": "warn",
@@ -279,13 +290,15 @@ export default defineConfig(
     },
   },
   // shadcn CLI emits generated primitives; relax style/strictness rules on them
-  // — these files are regenerated.
+  // — these files are regenerated. Compound primitives intentionally keep
+  // multiple related components in one file (Dialog + DialogContent, etc.).
   {
     files: ["src/shared/ui/shadcn/**/*.{ts,tsx}"],
     rules: {
       "perfectionist/sort-jsx-props": "off",
       "react/function-component-definition": "off",
       "react/jsx-no-bind": "off",
+      "react/no-multi-comp": "off",
       "sonarjs/cognitive-complexity": "off",
       "@typescript-eslint/no-unsafe-assignment": "off",
       "@typescript-eslint/no-unsafe-member-access": "off",

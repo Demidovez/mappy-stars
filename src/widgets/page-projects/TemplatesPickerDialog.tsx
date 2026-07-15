@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 
 import { type ProjectTemplateSummary } from "@/shared/api";
 import {
@@ -8,13 +8,12 @@ import {
   DialogTitle,
   ImagePreviewLightbox,
   PrimaryButtonContent,
-  SimpleBarScroll,
 } from "@/shared/ui";
 import { APP_DIALOG_TEMPLATE_PICKER_SHELL_CLASS, APP_DIALOG_TITLE_CLASS } from "@/widgets/header/app-dialog-styles";
 
-import { TEMPLATE_PICKER_GRID_CLASS, TEMPLATE_PICKER_SCROLL_CLASS } from "./template-picker-grid";
 import { TemplatePickerCard } from "./TemplatePickerCard";
 import { TemplatePickerCardSkeleton } from "./TemplatePickerCardSkeleton";
+import { TemplatePickerGridScroll } from "./TemplatePickerGridScroll";
 
 type TemplatesPickerDialogProps = {
   createPending: boolean;
@@ -26,12 +25,6 @@ type TemplatesPickerDialogProps = {
 };
 
 const TEMPLATE_PICKER_SKELETON_COUNT = 4;
-
-const TemplatePickerGridScroll = ({ children }: { children: ReactNode }) => (
-  <SimpleBarScroll className={TEMPLATE_PICKER_SCROLL_CLASS}>
-    <div className={TEMPLATE_PICKER_GRID_CLASS}>{children}</div>
-  </SimpleBarScroll>
-);
 
 export const TemplatesPickerDialog = ({
   open,

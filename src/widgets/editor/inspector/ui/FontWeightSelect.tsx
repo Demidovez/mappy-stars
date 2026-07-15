@@ -11,7 +11,7 @@ import {
 } from "@/shared/lib/google-fonts/font-weights";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui";
 
-import { useInspectorDropdownSession } from "./InspectorDropdownSessionProvider";
+import { useInspectorDropdownSession } from "./useInspectorDropdownSession";
 
 type FontWeightSelectProps = {
   value: null | number | undefined;

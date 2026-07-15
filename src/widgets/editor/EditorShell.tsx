@@ -32,8 +32,8 @@ import { useEditorSelection } from "./hooks/useEditorSelection";
 import { useProjectActions } from "./hooks/useProjectActions";
 import { useProjectSave } from "./hooks/useProjectSave";
 import { useStarMapRasterRefresh } from "./hooks/useStarMapRasterRefresh";
-import { ExportCreditInspectorNavigationProvider } from "./inspector/ExportCreditInspectorNavigationContext";
-import { ExportReuseProvider } from "./inspector/ExportReuseContext";
+import { ExportCreditInspectorNavigationProvider } from "./inspector/ExportCreditInspectorNavigationProvider";
+import { ExportReuseProvider } from "./inspector/ExportReuseProvider";
 import {
   type ExportCreditInspectorFeature,
   findCanvasFrameNineSliceElementId,

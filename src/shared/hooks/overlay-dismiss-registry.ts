@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext } from "react";
 
 export type OverlayDismissRegistry = {
   dismissAllColorPickers: () => void;
@@ -7,7 +7,3 @@ export type OverlayDismissRegistry = {
 };
 
 export const OverlayDismissRegistryContext = createContext<null | OverlayDismissRegistry>(null);
-
-export function useOverlayDismissRegistry(): null | OverlayDismissRegistry {
-  return useContext(OverlayDismissRegistryContext);
-}

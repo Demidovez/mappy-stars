@@ -1,5 +1,7 @@
 import { cn } from "@/shared/lib/utils";
 
+import { StarMapGlyph } from "./StarMapGlyph";
+
 import type { LayerTypeIconProps } from "@/widgets/editor/layer-type-icon-props";
 
 const LIGHT_DISC_FILL = "#00373e";
@@ -7,23 +9,6 @@ const LIGHT_STAR_FILL = "#ffffff";
 const DARK_DISC_FILL = "currentColor";
 const DARK_STAR_FILL = "var(--background)";
 const DARK_SELECTED_STAR_FILL = "#ffffff";
-
-const STAR_PATHS = [
-  "M175.55,236.03c0-60.23-62.204-62.204-62.204-62.204c60.23,0,62.204-62.204,62.204-62.204c0,60.23,62.204,62.204,62.204,62.204C177.524,173.827,175.55,236.03,175.55,236.03z",
-  "M175.981,378.54c0-30.88-31.892-31.892-31.892-31.892c30.88,0,31.892-31.892,31.892-31.892c0,30.88,31.892,31.892,31.892,31.892C176.995,346.648,175.981,378.54,175.981,378.54z",
-  "M314.109,355.268c0-98.968-102.214-102.214-102.214-102.214c98.968,0,102.214-102.214,102.214-102.214c0,98.968,102.214,102.214,102.214,102.214C317.356,253.054,314.109,355.268,314.109,355.268z",
-] as const;
-
-const StarMapGlyph = ({ discFill, starFill }: { discFill: string; starFill: string }) => {
-  return (
-    <>
-      <circle cx="256" cy="256" fill={discFill} r="256" />
-      {STAR_PATHS.map((path) => (
-        <path d={path} fill={starFill} key={path} />
-      ))}
-    </>
-  );
-};
 
 /** Star-map layer glyph: green disc + white stars in light mode; muted disc + dark stars in dark mode. */
 export const StarMapLayerIcon = ({ className, selected = false }: LayerTypeIconProps) => {

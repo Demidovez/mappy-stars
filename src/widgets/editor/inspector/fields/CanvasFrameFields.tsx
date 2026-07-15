@@ -14,9 +14,9 @@ import { trackUmamiEvent } from "@/shared/lib/umami";
 import { CmBackedPosterPxInput, ColorInput, SliderField } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
-import { useInspectorColorPickerSession } from "../ui/InspectorColorPickerSessionProvider";
 import { SelectField } from "../ui/SelectField";
-import { CanvasFrameTypeIcon } from "../ui/stroke-style-type-icon";
+import { CanvasFrameTypeIcon } from "../ui/stroke-style-icons/CanvasFrameTypeIcon";
+import { useInspectorColorPickerSession } from "../ui/useInspectorColorPickerSession";
 import { CANVAS_FRAME_TYPE_OPTIONS } from "../utils/canvas-frame-type-options";
 import { dividerInspectorColorValue, dividerInspectorParseColorChange } from "../utils/divider-color";
 

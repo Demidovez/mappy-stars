@@ -6,8 +6,6 @@ import {
   type ReactNode,
   type SetStateAction,
   useCallback,
-  useContext,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -43,7 +41,7 @@ export function reduceInspectorDropdownOpenId(
   return current === overlayId ? null : current;
 }
 
-type InspectorDropdownSessionContextValue = {
+export type InspectorDropdownSessionContextValue = {
   openId: InspectorDropdownId | null;
   setOpenId: Dispatch<SetStateAction<InspectorDropdownId | null>>;
   dismissAllColorPickers: () => void;
@@ -51,7 +49,7 @@ type InspectorDropdownSessionContextValue = {
   registerColorPickerDismiss: (dismiss: () => void) => () => void;
 };
 
-const InspectorDropdownSessionContext = createContext<InspectorDropdownSessionContextValue | null>(null);
+export const InspectorDropdownSessionContext = createContext<InspectorDropdownSessionContextValue | null>(null);
 
 type InspectorDropdownSessionProviderProps = {
   children: ReactNode;
@@ -107,41 +105,3 @@ export const InspectorDropdownSessionProvider = ({ children }: InspectorDropdown
     </InspectorDropdownSessionContext.Provider>
   );
 };
-
-export function useInspectorDropdownSession(overlayId: InspectorDropdownId) {
-  const context = useContext(InspectorDropdownSessionContext);
-  const open = context?.openId === overlayId;
-  const openId = context?.openId ?? null;
-
-  const onOpenChange = useCallback(
-    (nextOpen: boolean) => {
-      if (!context) {
-        return;
-      }
-
-      if (nextOpen) {
-        context.dismissAllColorPickers();
-      }
-
-      context.setOpenId((current) => reduceInspectorDropdownOpenId(current, overlayId, nextOpen));
-    },
-    [context, overlayId],
-  );
-
-  return { onOpenChange, open, openId };
-}
-
-/** Clears open inspector dropdowns when the selected layer changes or is cleared. */
-export function useDismissInspectorDropdownsOnSelectionChange(selectedElementId: null | string) {
-  const setOpenId = useContext(InspectorDropdownSessionContext)?.setOpenId;
-  const previousElementIdRef = useRef(selectedElementId);
-
-  useEffect(() => {
-    if (previousElementIdRef.current === selectedElementId) {
-      return;
-    }
-
-    previousElementIdRef.current = selectedElementId;
-    setOpenId?.(null);
-  }, [selectedElementId, setOpenId]);
-}

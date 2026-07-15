@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, type ReactNode, useContext, useLayoutEffect, useState } from "react";
+import { type ReactNode, useLayoutEffect, useState } from "react";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -12,17 +12,8 @@ import {
   MARKETING_HEADER_SHELL_PADDING_COMPACT,
   MARKETING_HEADER_SHELL_PADDING_EXPANDED,
 } from "./marketing-layout";
+import { MarketingHeaderCompactContext } from "./MarketingHeaderCompactContext";
 import { useMarketingHeaderCompactFromScroll } from "./useMarketingHeaderCompactFromScroll";
-
-type MarketingHeaderCompactContextValue = {
-  isCompact: boolean;
-};
-
-const MarketingHeaderCompactContext = createContext<MarketingHeaderCompactContextValue>({
-  isCompact: false,
-});
-
-export const useMarketingHeaderCompact = () => useContext(MarketingHeaderCompactContext);
 
 type MarketingStickyHeaderProps = {
   children: ReactNode;

@@ -15,7 +15,9 @@ import { cn } from "@/shared/lib/utils";
 
 import { posterOverflowMaskStyle, starMapMapBounds } from "../utils/element-geometry";
 
-import { computeCircleBoxPct, StarMapPreviewMapContent, useStarMapPreviewSkeleton } from "./star-map-preview-helpers";
+import { computeCircleBoxPct } from "./star-map-preview-helpers";
+import { StarMapPreviewMapContent } from "./StarMapPreviewMapContent";
+import { useStarMapPreviewSkeleton } from "./useStarMapPreviewSkeleton";
 
 export const StarMapPreview = ({
   element,

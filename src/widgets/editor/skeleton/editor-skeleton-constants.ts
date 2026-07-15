@@ -1,0 +1,3 @@
+export const LAYER_ROW_COUNT = 4;
+export const INSPECTOR_SECTION_COUNT = 3;
+export const INSPECTOR_SECTION_FIELD_COUNT = 3;

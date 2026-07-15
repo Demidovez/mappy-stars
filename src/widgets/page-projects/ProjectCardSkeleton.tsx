@@ -5,9 +5,9 @@ import {
   PROJECT_CARD_ARTICLE_CLASS,
   PROJECT_CARD_LAST_SAVED_LINE_CLASS,
   PROJECT_CARD_STAR_MAP_LINE_CLASS,
-  ProjectCardContentLayout,
 } from "./project-card-layout";
 import { PROJECT_CARD_DEFAULT_PREVIEW_ASPECT_RATIO } from "./project-card-preview-frame";
+import { ProjectCardContentLayout } from "./ProjectCardContentLayout";
 import { ProjectCardPreviewSkeleton } from "./ProjectCardPreviewSkeleton";
 
 type ProjectCardSkeletonProps = {

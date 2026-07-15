@@ -7,13 +7,13 @@ import {
   POSTER_BACKGROUND_OBJECT_POSITION_GRID,
   type PosterBackgroundObjectPosition,
 } from "@/shared/lib/poster-background";
-import { cn } from "@/shared/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/shared/ui";
 
 import { posterBackgroundPositionTranslationKey } from "../utils/poster-labels";
 
-import { useInspectorDropdownSession } from "./InspectorDropdownSessionProvider";
 import { ObjectPositionIcon } from "./ObjectPositionIcon";
+import { ObjectPositionOption } from "./ObjectPositionOption";
+import { useInspectorDropdownSession } from "./useInspectorDropdownSession";
 
 const TRIGGER_CLASS =
   "flex h-9 w-full items-center justify-between gap-1.5 rounded-xl border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:hover:bg-input/50";
@@ -23,34 +23,6 @@ type ObjectPositionPickerProps = {
   disabled?: boolean;
   triggerLabel?: string;
   onValueChange: (value: PosterBackgroundObjectPosition) => void;
-};
-
-type ObjectPositionOptionProps = {
-  label: string;
-  position: PosterBackgroundObjectPosition;
-  selected: boolean;
-  onSelect: (position: PosterBackgroundObjectPosition) => void;
-};
-
-const ObjectPositionOption = ({ position, selected, onSelect, label }: ObjectPositionOptionProps) => {
-  const handleClick = useCallback(() => {
-    onSelect(position);
-  }, [onSelect, position]);
-
-  return (
-    <button
-      aria-label={label}
-      aria-pressed={selected}
-      className={cn(
-        "flex size-12 cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-background p-0 text-foreground transition-colors hover:bg-[#00373e]/7 hover:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-        selected ? "border-2 border-primary bg-accent text-accent-foreground" : "border border-input",
-      )}
-      onClick={handleClick}
-      type="button"
-    >
-      <ObjectPositionIcon position={position} size="xl" />
-    </button>
-  );
 };
 
 export const ObjectPositionPicker = ({

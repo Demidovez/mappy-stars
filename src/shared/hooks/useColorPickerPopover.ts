@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 
 import { POPOVER_GAP_PX, POPOVER_WIDTH_PX, VIEWPORT_MARGIN_PX } from "../utils/color-input-utils";
 
-import { useOverlayDismissRegistry } from "./overlay-dismiss-registry";
+import { useOverlayDismissRegistry } from "./useOverlayDismissRegistry";
 
 interface PopoverRect {
   left: number;

@@ -24,15 +24,15 @@ import {
   PROJECT_CARD_ARTICLE_CLASS,
   PROJECT_CARD_LAST_SAVED_LINE_CLASS,
   PROJECT_CARD_STAR_MAP_LINE_CLASS,
-  ProjectCardContentLayout,
-  ProjectCardTitle,
 } from "./project-card-layout";
 import { getProjectCardPreviewAspectRatio } from "./project-card-preview-frame";
 import { resolveProjectCardPreviewState } from "./project-card-preview-state";
 import { getProjectCardStarMapLine } from "./project-card-star-map-line";
 import { PROJECT_CARD_MENU_PANEL_CLASS, ProjectCardActionsMenu } from "./ProjectCardActionsMenu";
+import { ProjectCardContentLayout } from "./ProjectCardContentLayout";
 import { ProjectCardPreviewFrame } from "./ProjectCardPreviewFrame";
 import { ProjectCardPreviewPlaceholder } from "./ProjectCardPreviewPlaceholder";
+import { ProjectCardTitle } from "./ProjectCardTitle";
 
 const PROJECT_CARD_MENU_COLLISION_PADDING = 16;
 

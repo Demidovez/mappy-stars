@@ -30,8 +30,9 @@ import {
 import { PrimaryButton } from "@/widgets/page-home/ui/PrimaryButton";
 
 import { ExportCreditsBreakdownDialog } from "./ExportCreditsBreakdownDialog";
-import { useFreeReexportFormats } from "./ExportReuseContext";
-import { INSPECTOR_DROPDOWN_IDS, useInspectorDropdownSession } from "./ui/InspectorDropdownSessionProvider";
+import { INSPECTOR_DROPDOWN_IDS } from "./ui/InspectorDropdownSessionProvider";
+import { useInspectorDropdownSession } from "./ui/useInspectorDropdownSession";
+import { useFreeReexportFormats } from "./useFreeReexportFormats";
 
 type InspectorExportHeaderProps = {
   isExporting: boolean;
