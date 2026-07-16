@@ -5,35 +5,54 @@ type DebouncedTrack = {
   track: (name: string, data?: Record<string, unknown>) => void;
 };
 
+/**
+ * Coalesces rapid identical analytics events (e.g. color/opacity slider drags).
+ * Pending entries are keyed by event name so different events do not cancel each other;
+ * repeated calls with the same name keep the latest payload and reset the timer.
+ */
 export function createDebouncedUmamiTrack(delayMs = 400): DebouncedTrack {
-  let timeoutId: ReturnType<typeof setTimeout> | undefined;
-  let pendingName: string | undefined;
-  let pendingData: Record<string, unknown> | undefined;
+  const pending = new Map<string, Record<string, unknown> | undefined>();
+  const timeouts = new Map<string, ReturnType<typeof setTimeout>>();
 
-  const flush = () => {
+  const flushName = (name: string) => {
+    const timeoutId = timeouts.get(name);
+
     if (timeoutId) {
       clearTimeout(timeoutId);
-      timeoutId = undefined;
+      timeouts.delete(name);
     }
 
-    if (!pendingName) {
+    if (!pending.has(name)) {
       return;
     }
 
-    trackUmamiEvent(pendingName, pendingData);
-    pendingName = undefined;
-    pendingData = undefined;
+    const data = pending.get(name);
+
+    pending.delete(name);
+    trackUmamiEvent(name, data);
+  };
+
+  const flush = () => {
+    for (const name of [...pending.keys()]) {
+      flushName(name);
+    }
   };
 
   const track = (name: string, data?: Record<string, unknown>) => {
-    pendingName = name;
-    pendingData = data;
+    pending.set(name, data);
 
-    if (timeoutId) {
-      clearTimeout(timeoutId);
+    const existing = timeouts.get(name);
+
+    if (existing) {
+      clearTimeout(existing);
     }
 
-    timeoutId = setTimeout(flush, delayMs);
+    timeouts.set(
+      name,
+      setTimeout(() => {
+        flushName(name);
+      }, delayMs),
+    );
   };
 
   return { flush, track };

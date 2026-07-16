@@ -39,12 +39,10 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
   }, []);
 
   const handleDateTimeBlur = useCallback(() => {
-    trackUmamiEvent("star_map_datetime_set");
     trackConfiguredMilestone(normalizeStarMapConfig(element.config));
   }, [element.config, trackConfiguredMilestone]);
 
   const handleLocationBlur = useCallback(() => {
-    trackUmamiEvent("star_map_location_set");
     trackConfiguredMilestone(normalizeStarMapConfig(element.config));
   }, [element.config, trackConfiguredMilestone]);
 
@@ -85,7 +83,6 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
   const handleLocationLabelChange = useCallback(
     (locationLabel: string) => {
       onConfigChange(element.id, { locationLabel });
-      trackUmamiEvent("star_map_location_set");
       trackConfiguredMilestone(normalizeStarMapConfig({ ...element.config, locationLabel }));
     },
     [onConfigChange, element.id, element.config, trackConfiguredMilestone],
@@ -105,7 +102,6 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
 
       onConfigChange(element.id, patch);
       trackUmamiEvent("star_map_location_autocomplete");
-      trackUmamiEvent("star_map_location_set");
       trackConfiguredMilestone(
         normalizeStarMapConfig({
           ...element.config,
@@ -126,8 +122,6 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
 
   const handleBackgroundColorChange = useCallback(
     (next: string) => {
-      trackUmamiEvent("star_map_color_change", { field: "backgroundColor" });
-
       const cfg = normalizeStarMapConfig(element.config);
 
       const merged = mergeStarMapThemeDefaults({
@@ -145,8 +139,6 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
 
   const handleStarColorChange = useCallback(
     (next: string) => {
-      trackUmamiEvent("star_map_color_change", { field: "starColor" });
-
       const cfg = normalizeStarMapConfig(element.config);
 
       const merged = mergeStarMapThemeDefaults({
@@ -164,8 +156,6 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
 
   const handleGridStrokeChange = useCallback(
     (next: string) => {
-      trackUmamiEvent("star_map_color_change", { field: "gridStroke" });
-
       const cfg = normalizeStarMapConfig(element.config);
 
       const merged = mergeStarMapThemeDefaults({
@@ -185,8 +175,6 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
 
   const handleMilkyWayColorChange = useCallback(
     (next: string) => {
-      trackUmamiEvent("star_map_color_change", { field: "milkyWay" });
-
       const cfg = normalizeStarMapConfig(element.config);
 
       const merged = mergeStarMapThemeDefaults({
@@ -284,98 +272,62 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
   );
 
   const handleShowStarsChange = useCallback(
-    (next: boolean) => {
-      trackUmamiEvent("star_map_layer_toggle", { layer: "showStars", enabled: next });
-      onConfigChange(element.id, { showStars: next });
-    },
+    (next: boolean) => onConfigChange(element.id, { showStars: next }),
     [onConfigChange, element.id],
   );
 
   const handleShowStarNamesChange = useCallback(
-    (next: boolean) => {
-      trackUmamiEvent("star_map_layer_toggle", { layer: "showStarNames", enabled: next });
-      onConfigChange(element.id, { showStarNames: next });
-    },
+    (next: boolean) => onConfigChange(element.id, { showStarNames: next }),
     [onConfigChange, element.id],
   );
 
   const handleShowPlanetsChange = useCallback(
-    (next: boolean) => {
-      trackUmamiEvent("star_map_layer_toggle", { layer: "showPlanets", enabled: next });
-      onConfigChange(element.id, { showPlanets: next });
-    },
+    (next: boolean) => onConfigChange(element.id, { showPlanets: next }),
     [onConfigChange, element.id],
   );
 
   const handleShowPlanetNamesChange = useCallback(
-    (next: boolean) => {
-      trackUmamiEvent("star_map_layer_toggle", { layer: "showPlanetNames", enabled: next });
-      onConfigChange(element.id, { showPlanetNames: next });
-    },
+    (next: boolean) => onConfigChange(element.id, { showPlanetNames: next }),
     [onConfigChange, element.id],
   );
 
   const handleShowMilkyWayChange = useCallback(
-    (next: boolean) => {
-      trackUmamiEvent("star_map_layer_toggle", { layer: "showMilkyWay", enabled: next });
-      onConfigChange(element.id, { showMilkyWay: next });
-    },
+    (next: boolean) => onConfigChange(element.id, { showMilkyWay: next }),
     [onConfigChange, element.id],
   );
 
   const handleShowGridChange = useCallback(
-    (next: boolean) => {
-      trackUmamiEvent("star_map_layer_toggle", { layer: "showGrid", enabled: next });
-      onConfigChange(element.id, { showGrid: next });
-    },
+    (next: boolean) => onConfigChange(element.id, { showGrid: next }),
     [onConfigChange, element.id],
   );
 
   const handleShowConstellationLinesChange = useCallback(
-    (next: boolean) => {
-      trackUmamiEvent("star_map_layer_toggle", { layer: "showConstellationLines", enabled: next });
-      onConfigChange(element.id, { showConstellationLines: next });
-    },
+    (next: boolean) => onConfigChange(element.id, { showConstellationLines: next }),
     [onConfigChange, element.id],
   );
 
   const handleShowConstellationNamesChange = useCallback(
-    (next: boolean) => {
-      trackUmamiEvent("star_map_layer_toggle", { layer: "showConstellationNames", enabled: next });
-      onConfigChange(element.id, { showConstellationNames: next });
-    },
+    (next: boolean) => onConfigChange(element.id, { showConstellationNames: next }),
     [onConfigChange, element.id],
   );
 
   const handleShowConstellationBoundariesChange = useCallback(
-    (next: boolean) => {
-      trackUmamiEvent("star_map_layer_toggle", { layer: "showConstellationBoundaries", enabled: next });
-      onConfigChange(element.id, { showConstellationBoundaries: next });
-    },
+    (next: boolean) => onConfigChange(element.id, { showConstellationBoundaries: next }),
     [onConfigChange, element.id],
   );
 
   const handleShowDSOsChange = useCallback(
-    (next: boolean) => {
-      trackUmamiEvent("star_map_layer_toggle", { layer: "showDSOs", enabled: next });
-      onConfigChange(element.id, { showDSOs: next });
-    },
+    (next: boolean) => onConfigChange(element.id, { showDSOs: next }),
     [onConfigChange, element.id],
   );
 
   const handleShowDSONamesChange = useCallback(
-    (next: boolean) => {
-      trackUmamiEvent("star_map_layer_toggle", { layer: "showDSONames", enabled: next });
-      onConfigChange(element.id, { showDSONames: next });
-    },
+    (next: boolean) => onConfigChange(element.id, { showDSONames: next }),
     [onConfigChange, element.id],
   );
 
   const handleShowEquatorialLineChange = useCallback(
-    (next: boolean) => {
-      trackUmamiEvent("star_map_layer_toggle", { layer: "showEquatorialLine", enabled: next });
-      onConfigChange(element.id, { showEquatorialLine: next });
-    },
+    (next: boolean) => onConfigChange(element.id, { showEquatorialLine: next }),
     [onConfigChange, element.id],
   );
 

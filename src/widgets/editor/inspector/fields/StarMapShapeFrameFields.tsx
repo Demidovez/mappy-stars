@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import { normalizeStarMapConfig } from "@/shared/api";
 import { type CanvasFramePattern } from "@/shared/lib/canvas-frame-type";
@@ -17,6 +17,7 @@ import {
   starMapFrameTypeToCanvasFrameType,
 } from "@/shared/lib/star-map-frame/frame-config";
 import { trackUmamiEvent } from "@/shared/lib/umami";
+import { createDebouncedUmamiTrack } from "@/shared/lib/umami-debounce";
 import { CmBackedPosterPxInput, ColorInput } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
@@ -41,11 +42,12 @@ type StarMapShapeFrameFieldsProps = {
 /** Map shape + map frame settings — rendered in the dedicated "Shape & frame" inspector card. */
 export const StarMapShapeFrameFields = ({ element, onConfigChange }: StarMapShapeFrameFieldsProps) => {
   const colorPickerSessionProps = useInspectorColorPickerSession();
+  const colorTrackRef = useRef(createDebouncedUmamiTrack());
   const c = normalizeStarMapConfig(element.config);
 
   const handleShapeChange = useCallback(
     (value: string) => {
-      trackUmamiEvent("star_map_shape_change", { shape: value });
+      // Analytics: useEditorCommands debounces star_map_shape_change via onConfigChange
       onConfigChange(element.id, {
         shape: value,
       });
@@ -101,7 +103,8 @@ export const StarMapShapeFrameFields = ({ element, onConfigChange }: StarMapShap
 
   const handleFrameColorChange = useCallback(
     (next: string) => {
-      trackUmamiEvent("star_map_color_change", { field: "frameColor" });
+      // Frame color/opacity is not covered by useEditorCommands star-map patch tracking
+      colorTrackRef.current.track("star_map_color_change", { field: "frameColor" });
 
       const parsed = dividerInspectorParseColorChange(next);
 
