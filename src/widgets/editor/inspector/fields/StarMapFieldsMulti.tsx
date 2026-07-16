@@ -22,6 +22,9 @@ type StarMapFieldsMultiProps = {
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
 };
 
+// Frame settings (see StarMapFields) are deliberately absent here: mixed shapes across the
+// selection make the custom-frame availability veto and incompatibility warning ambiguous.
+
 export const StarMapFieldsMulti = ({ elements, onConfigChange }: StarMapFieldsMultiProps) => {
   const colorPickerSessionProps = useInspectorColorPickerSession();
   const configs = elements.map((e) => normalizeStarMapConfig(e.config));

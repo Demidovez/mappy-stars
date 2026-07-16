@@ -52,23 +52,28 @@ export const CanvasFrameNineSlicePreview = ({
 
   const slice = shape?.slice ?? null;
 
-  const markup = useMemo(() => {
+  // Wrapper object memoized alongside the markup: React 19 rewrites innerHTML whenever the
+  // `{__html}` object identity changes (even for an identical string), which would re-parse
+  // the whole 9-slice frame on every unrelated editor state update.
+  const html = useMemo(() => {
     if (!rawSvg || !slice) {
       return null;
     }
 
-    return buildFrameShapeSvg({
-      rawSvg,
-      slice,
-      posterWidth,
-      posterHeight,
-      inset,
-      color,
-      opacityPercent: opacity,
-    });
+    return {
+      __html: buildFrameShapeSvg({
+        rawSvg,
+        slice,
+        posterWidth,
+        posterHeight,
+        inset,
+        color,
+        opacityPercent: opacity,
+      }),
+    };
   }, [color, inset, opacity, slice, posterHeight, posterWidth, rawSvg]);
 
-  if (!markup) {
+  if (!html) {
     return <div aria-label={element.name} className="size-full bg-muted/20" role="img" />;
   }
 
@@ -76,7 +81,7 @@ export const CanvasFrameNineSlicePreview = ({
     <span
       aria-label={element.name}
       className="block size-full [&_svg]:block [&_svg]:size-full"
-      dangerouslySetInnerHTML={{ __html: markup }}
+      dangerouslySetInnerHTML={html}
       role="img"
     />
   );

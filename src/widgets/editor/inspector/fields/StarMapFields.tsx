@@ -123,16 +123,6 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
     [onConfigChange, element.id],
   );
 
-  const handleShapeChange = useCallback(
-    (value: string) => {
-      trackUmamiEvent("star_map_shape_change", { shape: value });
-      onConfigChange(element.id, {
-        shape: value,
-      });
-    },
-    [onConfigChange, element.id],
-  );
-
   const handleBackgroundColorChange = useCallback(
     (next: string) => {
       trackUmamiEvent("star_map_color_change", { field: "backgroundColor" });
@@ -183,6 +173,27 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
           layers: {
             ...cfg.mapTheme.layers,
             grid: { ...cfg.mapTheme.layers.grid, stroke: next },
+          },
+        },
+      });
+
+      onConfigChange(element.id, { mapTheme: merged });
+    },
+    [onConfigChange, element.id, element.config],
+  );
+
+  const handleMilkyWayColorChange = useCallback(
+    (next: string) => {
+      trackUmamiEvent("star_map_color_change", { field: "milkyWay" });
+
+      const cfg = normalizeStarMapConfig(element.config);
+
+      const merged = mergeStarMapThemeDefaults({
+        ...cfg,
+        mapTheme: {
+          layers: {
+            ...cfg.mapTheme.layers,
+            "milky-way": { ...cfg.mapTheme.layers["milky-way"], fill: next },
           },
         },
       });
@@ -396,23 +407,21 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
         onLonChange={handleLonChange}
       />
 
-      <Field label="Shape">
-        <SelectField
-          onChange={handleShapeChange}
-          options={[
-            { value: "circle", label: "Circle" },
-            { value: "rect", label: "Rectangle" },
-          ]}
-          value={c.shape}
-        />
-      </Field>
-
       <Field label="Star field background">
         <ColorInput {...colorPickerSessionProps} onChange={handleBackgroundColorChange} value={c.backgroundColor} />
       </Field>
 
       <Field label="Star color">
         <ColorInput {...colorPickerSessionProps} onChange={handleStarColorChange} value={c.starColor} />
+      </Field>
+
+      <Field label="Milky Way color">
+        <ColorInput
+          {...colorPickerSessionProps}
+          hideOpacity
+          onChange={handleMilkyWayColorChange}
+          value={c.mapTheme.layers["milky-way"]?.fill ?? c.starColor}
+        />
       </Field>
 
       <Field label="Grid line color">

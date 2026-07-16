@@ -1,6 +1,7 @@
 import { coerceCoordinateInputFormat } from "@/shared/lib/coordinate-input-format";
 import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
 import { coerceStarMapShape, STAR_MAP_DEFAULTS } from "@/shared/lib/star-map-config";
+import { coerceStarMapFrameConfig } from "@/shared/lib/star-map-frame/frame-config";
 
 import {
   type DividerElement,
@@ -106,15 +107,23 @@ export function normalizeStarMapConfig(config: Record<string, unknown> | StarMap
     backgroundColor,
     useSpectralColors: false,
     timezone,
+    frame: coerceStarMapFrameConfig(raw.frame, {
+      fallbackColor: starColor,
+      mapWidth: numberFieldOr(raw.width, STAR_MAP_DEFAULTS.width),
+    }),
     mapTheme,
   };
 }
 
 /**
  * Stable JSON for `/star-map/preview` cache keys.
+ * `frame` is stripped: it renders as an overlay on top of the map and never affects the baked
+ * raster, so including it would only fragment the preview URL/ETag cache space.
  */
 export function starMapPreviewConfigJson(normalized: StarMapConfig): string {
-  return JSON.stringify(normalized);
+  const { frame: _frame, ...previewConfig } = normalized;
+
+  return JSON.stringify(previewConfig);
 }
 
 /**

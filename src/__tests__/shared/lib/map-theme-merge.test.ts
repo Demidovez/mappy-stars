@@ -49,6 +49,28 @@ describe("mergeStarMapThemeDefaults", () => {
     expect(result.layers.stars?.fillOpacity).toBe(0.5);
   });
 
+  it("defaults milky-way fill to starColor when not set", () => {
+    const result = mergeStarMapThemeDefaults({ starColor: "#00ff00" });
+
+    expect(result.layers["milky-way"]?.fill).toBe("#00ff00");
+    expect(result.layers["milky-way"]?.fillOpacity).toBe(0.85);
+  });
+
+  it("preserves a distinct milky-way fill independent of starColor", () => {
+    const result = mergeStarMapThemeDefaults({
+      starColor: "#00ff00",
+      mapTheme: {
+        layers: {
+          "milky-way": { fill: "#ff00ff", fillOpacity: 0.5 },
+        },
+      },
+    });
+
+    // Unlike stars, milky-way fill is user-editable and must not be overridden by starColor.
+    expect(result.layers["milky-way"]?.fill).toBe("#ff00ff");
+    expect(result.layers["milky-way"]?.fillOpacity).toBe(0.5);
+  });
+
   it("adds label defaults for all label layers", () => {
     const result = mergeStarMapThemeDefaults({});
 

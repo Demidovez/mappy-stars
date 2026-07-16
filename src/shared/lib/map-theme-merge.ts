@@ -117,7 +117,8 @@ export function mergeStarMapThemeDefaults(config: Record<string, unknown>): MapT
 
   const milky = ensure("milky-way");
 
-  milky.fill = starColor;
+  // User-editable, independent from starColor once set (mirrors `grid.stroke`); defaults to starColor.
+  milky.fill ??= starColor;
 
   milky.fillOpacity ??= 0.85;
 

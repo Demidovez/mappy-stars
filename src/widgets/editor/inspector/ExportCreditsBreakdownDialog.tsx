@@ -10,6 +10,7 @@ import {
   getExportFormatAddon,
   getExportPosterSizeAddon,
   type PosterSizePresetId,
+  STAR_MAP_CUSTOM_FRAME_EXPORT_ADDON,
 } from "@/shared/lib/export-credit-pricing";
 import { applyTemplate } from "@/shared/lib/format-marketing-pricing";
 import { findPosterFormatBaseById, POSTER_PRESET_CUSTOM_ID } from "@/shared/lib/poster-print";
@@ -49,6 +50,7 @@ type ExportCreditsBreakdownDialogProps = {
   posterSizePresetId: PosterSizePresetId;
   usesCanvasFrameNineSlice: boolean;
   usesDividerCustomShape: boolean;
+  usesStarMapCustomFrame: boolean;
   onOpenChange: (open: boolean) => void;
 };
 
@@ -58,6 +60,7 @@ export const ExportCreditsBreakdownDialog = ({
   posterSizePresetId,
   usesCanvasFrameNineSlice,
   usesDividerCustomShape,
+  usesStarMapCustomFrame,
 }: ExportCreditsBreakdownDialogProps) => {
   const navigation = useExportCreditInspectorNavigation();
   const posterSizeLabel = useMemo(() => formatPosterSizePresetLabel(posterSizePresetId), [posterSizePresetId]);
@@ -67,10 +70,12 @@ export const ExportCreditsBreakdownDialog = ({
     const pdfAddon = getExportFormatAddon("pdf");
     const dividerCustomShapeAddon = usesDividerCustomShape ? DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON : 0;
     const canvasFrameNineSliceAddon = usesCanvasFrameNineSlice ? CANVAS_FRAME_NINE_SLICE_EXPORT_ADDON : 0;
+    const starMapCustomFrameAddon = usesStarMapCustomFrame ? STAR_MAP_CUSTOM_FRAME_EXPORT_ADDON : 0;
 
     return {
       canvasFrameNineSliceAddon,
       dividerCustomShapeAddon,
+      starMapCustomFrameAddon,
       sizeAddon,
       pdfAddon,
       pngTotal: calculateExportCreditCost({
@@ -78,15 +83,17 @@ export const ExportCreditsBreakdownDialog = ({
         posterSizePresetId,
         usesCanvasFrameNineSlice,
         usesDividerCustomShape,
+        usesStarMapCustomFrame,
       }),
       pdfTotal: calculateExportCreditCost({
         format: "pdf",
         posterSizePresetId,
         usesCanvasFrameNineSlice,
         usesDividerCustomShape,
+        usesStarMapCustomFrame,
       }),
     };
-  }, [posterSizePresetId, usesCanvasFrameNineSlice, usesDividerCustomShape]);
+  }, [posterSizePresetId, usesCanvasFrameNineSlice, usesDividerCustomShape, usesStarMapCustomFrame]);
 
   const handleClose = useCallback(() => {
     onOpenChange(false);
@@ -151,6 +158,19 @@ export const ExportCreditsBreakdownDialog = ({
               <span className="tabular-nums">
                 {applyTemplate("+{{count}}", {
                   count: breakdown.canvasFrameNineSliceAddon.toLocaleString(),
+                })}
+              </span>
+            </div>
+          ) : null}
+
+          {breakdown.starMapCustomFrameAddon > 0 ? (
+            <div className={BREAKDOWN_ROW_CLASS}>
+              <BreakdownFeatureLink feature="star-map-custom-frame" navigation={navigation} onClose={handleClose}>
+                Custom map frame
+              </BreakdownFeatureLink>
+              <span className="tabular-nums">
+                {applyTemplate("+{{count}}", {
+                  count: breakdown.starMapCustomFrameAddon.toLocaleString(),
                 })}
               </span>
             </div>

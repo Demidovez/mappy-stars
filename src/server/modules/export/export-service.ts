@@ -21,6 +21,7 @@ import {
   normalizePosterSizePresetId,
   projectUsesCanvasFrameNineSlice,
   projectUsesDividerCustomShape,
+  projectUsesStarMapCustomFrame,
 } from "@/shared/lib/export-credit-pricing";
 
 import { assertExportableDimensions, generateArtifact } from "./artifact-generator";
@@ -286,9 +287,16 @@ async function startExportRender(input: {
   const posterSizePresetId = normalizePosterSizePresetId(project.config.posterSizePresetId);
   const usesDividerCustomShape = projectUsesDividerCustomShape(project.config.elements);
   const usesCanvasFrameNineSlice = projectUsesCanvasFrameNineSlice(project.config.elements);
+  const usesStarMapCustomFrame = projectUsesStarMapCustomFrame(project.config.elements);
 
   const creditCost = chargeCredits
-    ? calculateExportCreditCost({ format, posterSizePresetId, usesDividerCustomShape, usesCanvasFrameNineSlice })
+    ? calculateExportCreditCost({
+        format,
+        posterSizePresetId,
+        usesDividerCustomShape,
+        usesCanvasFrameNineSlice,
+        usesStarMapCustomFrame,
+      })
     : 0;
 
   const job = await exportJobsRepo.insert({

@@ -11,11 +11,13 @@ import {
 import { starMapPreviewLoaderColor } from "@/shared/lib/color";
 import { readGuestProjectToken } from "@/shared/lib/guest-project-token";
 import { bakeStarMapSkeleton } from "@/shared/lib/star-map-bake";
+import { starMapFrameOutset } from "@/shared/lib/star-map-frame/build-star-map-frame-spec";
 import { cn } from "@/shared/lib/utils";
 
 import { posterOverflowMaskStyle, starMapMapBounds } from "../utils/element-geometry";
 
 import { computeCircleBoxPct } from "./star-map-preview-helpers";
+import { StarMapFramePreview } from "./StarMapFramePreview";
 import { StarMapPreviewMapContent } from "./StarMapPreviewMapContent";
 import { useStarMapPreviewSkeleton } from "./useStarMapPreviewSkeleton";
 
@@ -71,13 +73,16 @@ export const StarMapPreview = ({
     resolvedGuestToken,
   );
 
+  // Keyed on previewKey (the frame-stripped config JSON), NOT on `normalized`: baking parses
+  // the whole skeleton SVG via DOMParser, and frame edits (offset drags, arrow-key spins) must
+  // not re-run it — they only move the overlay.
   const bakedPreview = useMemo(() => {
     if (!skeletonSvg) {
       return null;
     }
 
-    return bakeStarMapSkeleton(skeletonSvg, { ...normalized });
-  }, [skeletonSvg, normalized]);
+    return bakeStarMapSkeleton(skeletonSvg, JSON.parse(previewKey) as Record<string, unknown>);
+  }, [skeletonSvg, previewKey]);
 
   const isCircle = normalized.shape === "circle";
   const w = element.width;
@@ -99,6 +104,21 @@ export const StarMapPreview = ({
     mapBounds.y,
     mapBounds.w,
     mapBounds.h,
+  );
+
+  // The frame overlay spans the element box expanded by the frame outset (outward offsets draw
+  // past the box), so its overflow mask uses those expanded bounds — the mask image is sized to
+  // the styled overlay, and anything outside it would be fully masked away.
+  const frameOutset = normalized.frame ? starMapFrameOutset(normalized.frame) : 0;
+
+  const framePosterMaskStyle = posterOverflowMaskStyle(
+    layoutZoom,
+    posterWidth,
+    posterHeight,
+    element.x - frameOutset,
+    element.y - frameOutset,
+    w + 2 * frameOutset,
+    h + 2 * frameOutset,
   );
 
   return (
@@ -129,6 +149,13 @@ export const StarMapPreview = ({
           </div>
         ) : null}
       </div>
+      <StarMapFramePreview
+        elementHeight={h}
+        elementWidth={w}
+        frame={normalized.frame}
+        maskStyle={framePosterMaskStyle}
+        shape={normalized.shape}
+      />
     </div>
   );
 };

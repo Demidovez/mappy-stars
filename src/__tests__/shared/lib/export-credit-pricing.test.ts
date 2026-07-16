@@ -12,7 +12,10 @@ import {
   normalizePosterSizePresetId,
   projectUsesCanvasFrameNineSlice,
   projectUsesDividerCustomShape,
+  projectUsesStarMapCustomFrame,
+  STAR_MAP_CUSTOM_FRAME_EXPORT_ADDON,
 } from "@/shared/lib/export-credit-pricing";
+import { DEFAULT_STAR_MAP_CUSTOM_FRAME_ID } from "@/shared/lib/star-map-frame/catalog";
 
 describe("export-credit-pricing", () => {
   it("returns poster size addons", () => {
@@ -54,6 +57,37 @@ describe("export-credit-pricing", () => {
   it("stacks divider and canvas frame premium addons", () => {
     expect(getExportBaseCreditCost("a4", true, true)).toBe(
       EXPORT_BASE_CREDIT_COST + DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON + CANVAS_FRAME_NINE_SLICE_EXPORT_ADDON,
+    );
+  });
+
+  it("charges the star map custom frame addon only when the frame actually renders", () => {
+    const customFrame = (shape: string, builtinId = DEFAULT_STAR_MAP_CUSTOM_FRAME_ID) => [
+      { type: "star-map", config: { shape, frame: { type: "custom", custom: { builtinId } } } },
+    ];
+
+    // Eligible: custom type + known frame + supported shape (all builtin frames are circle-only).
+    expect(projectUsesStarMapCustomFrame(customFrame("circle"))).toBe(true);
+    // Incompatible shape: frame is hidden, so it must not be billed.
+    expect(projectUsesStarMapCustomFrame(customFrame("rect"))).toBe(false);
+    // Unknown frame id falls back to the default catalog frame (circle-only) via coercion.
+    expect(projectUsesStarMapCustomFrame(customFrame("rect", "nope"))).toBe(false);
+    // Non-custom frame types never bill.
+    expect(
+      projectUsesStarMapCustomFrame([{ type: "star-map", config: { shape: "circle", frame: { type: "solid" } } }]),
+    ).toBe(false);
+    expect(projectUsesStarMapCustomFrame([{ type: "star-map", config: { shape: "circle" } }])).toBe(false);
+
+    expect(calculateExportCreditCost({ format: "png", posterSizePresetId: "a4", usesStarMapCustomFrame: true })).toBe(
+      EXPORT_BASE_CREDIT_COST + STAR_MAP_CUSTOM_FRAME_EXPORT_ADDON,
+    );
+  });
+
+  it("stacks the star map custom frame addon with the other premium addons", () => {
+    expect(getExportBaseCreditCost("a4", true, true, true)).toBe(
+      EXPORT_BASE_CREDIT_COST +
+        DIVIDER_CUSTOM_SHAPE_EXPORT_ADDON +
+        CANVAS_FRAME_NINE_SLICE_EXPORT_ADDON +
+        STAR_MAP_CUSTOM_FRAME_EXPORT_ADDON,
     );
   });
 

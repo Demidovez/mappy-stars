@@ -39,6 +39,7 @@ import {
   type ExportCreditInspectorFeature,
   findCanvasFrameNineSliceElementId,
   findCustomShapeDividerElementId,
+  findStarMapCustomFrameElementId,
 } from "./inspector/inspector-section-targets";
 import { InspectorDropdownSessionProvider } from "./inspector/ui/InspectorDropdownSessionProvider";
 import { type EditorLayoutSharedProps } from "./layout/editor-layout-types";
@@ -290,7 +291,9 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
       const elementId =
         feature === "canvas-frame-nine-slice"
           ? findCanvasFrameNineSliceElementId(state.project.config.elements)
-          : findCustomShapeDividerElementId(state.project.config.elements);
+          : feature === "star-map-custom-frame"
+            ? findStarMapCustomFrameElementId(state.project.config.elements)
+            : findCustomShapeDividerElementId(state.project.config.elements);
 
       if (elementId === null) {
         return;
@@ -299,7 +302,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
       selection.handleLayerSelect(elementId, false);
       selection.requestRevealInspectorSection({
         elementId,
-        sectionId: "layer-settings",
+        sectionId: feature === "star-map-custom-frame" ? "star-map-frame" : "layer-settings",
       });
     },
     [selection, state.project.config.elements],
