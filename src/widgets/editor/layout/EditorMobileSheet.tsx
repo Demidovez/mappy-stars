@@ -5,6 +5,8 @@ import { type ReactNode } from "react";
 import { cn } from "@/shared/lib/utils";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/shared/ui";
 
+import { EDITOR_MOBILE_SHEET_BOTTOM_PAD_CLASS } from "./editor-mobile-chrome";
+
 type EditorMobileSheetProps = {
   children: ReactNode;
   open: boolean;
@@ -31,10 +33,7 @@ export const EditorMobileSheet = ({
   return (
     <Drawer modal={false} onOpenChange={onOpenChange} open={open} repositionInputs={false}>
       <DrawerContent
-        className={cn(
-          "editor-mobile-sheet z-40! pb-[max(calc(3.75rem+0.75rem),calc(3.75rem+env(safe-area-inset-bottom)))]",
-          className,
-        )}
+        className={cn("editor-mobile-sheet z-40!", EDITOR_MOBILE_SHEET_BOTTOM_PAD_CLASS, className)}
         showOverlay={false}
       >
         <DrawerHeader className="pb-2 pt-1 text-left">

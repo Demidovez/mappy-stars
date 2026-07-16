@@ -11,12 +11,12 @@ import { APP_DROPDOWN_CONTENT_CLASS } from "@/widgets/header/app-dropdown-styles
 import { LAYER_TYPE_ICONS } from "../constants";
 
 import {
-  LAYER_ROW_HEIGHT_PX,
   LAYER_ROW_HOVER_COLOR_TRANSITION_CLASS,
   LAYER_ROW_HOVER_FILL_CLASS,
   LAYER_ROW_HOVER_FILL_TRANSITION_CLASS,
   LAYER_ROW_SELECTED_FILL_CLASS,
   LAYER_ROW_SELECTED_FOREGROUND_CLASS,
+  resolveLayerRowHeightPx,
 } from "./layer-row-metrics";
 import { type LayerRowActions } from "./layer-row-types";
 import { LayerRowContextItems } from "./LayerRowContextItems";
@@ -59,6 +59,7 @@ export const LayerRowInteractiveShell = ({
   setActivatorNodeRef,
 }: LayerRowInteractiveShellProps) => {
   const LayerTypeIcon = LAYER_TYPE_ICONS[element.type];
+  const rowHeightPx = resolveLayerRowHeightPx(showDragHandle);
 
   return (
     <ContextMenu onOpenChange={onContextMenuOpenChange} open={contextMenuOpen}>
@@ -71,8 +72,8 @@ export const LayerRowInteractiveShell = ({
             !layerVisible && "opacity-60",
           )}
           style={{
-            height: LAYER_ROW_HEIGHT_PX,
-            minHeight: LAYER_ROW_HEIGHT_PX,
+            height: rowHeightPx,
+            minHeight: rowHeightPx,
           }}
         >
           {!isSelected ? (

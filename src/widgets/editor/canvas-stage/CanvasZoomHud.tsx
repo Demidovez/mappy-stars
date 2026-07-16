@@ -18,6 +18,7 @@ interface CanvasZoomHudProps {
   zoomHudRef: RefObject<HTMLDivElement | null>;
   zoomPercent: number;
   zoomSliderOpen: boolean;
+  touchFriendly?: boolean;
   zoomHudBottomOffsetClassName?: string;
   onDeleteSelected: () => void;
   onFit: () => void;
@@ -41,6 +42,7 @@ export const CanvasZoomHud = ({
   onZoomPanelWheel,
   onZoomPercentButtonClick,
   onZoomSliderChange,
+  touchFriendly = false,
   zoomHudRef,
   zoomPercent,
   zoomSliderOpen,
@@ -64,6 +66,9 @@ export const CanvasZoomHud = ({
   const handleZoomSliderCommitTracked = useCallback(() => {
     trackCanvasZoomSlider();
   }, []);
+
+  const iconButtonClassName = touchFriendly ? "size-9" : "size-7";
+  const iconClassName = touchFriendly ? "size-4 opacity-80" : "size-3.5 opacity-80";
 
   return (
     <div
@@ -94,13 +99,14 @@ export const CanvasZoomHud = ({
         className={cn(
           "pointer-events-auto flex items-center gap-2 rounded-xl border border-border/80 bg-white px-2.5 py-1.5 text-sm shadow-lg",
           "text-foreground",
+          touchFriendly && "gap-1.5 px-2 py-1",
         )}
       >
         {historyControlsVisible && onUndo && onRedo ? (
           <>
             <Button
               aria-label="Undo"
-              className="size-7"
+              className={iconButtonClassName}
               disabled={!canUndo}
               onClick={handleUndoClick}
               size="icon-sm"
@@ -108,11 +114,11 @@ export const CanvasZoomHud = ({
               type="button"
               variant="secondary"
             >
-              <Undo2 aria-hidden className="size-3.5 opacity-80" />
+              <Undo2 aria-hidden className={iconClassName} />
             </Button>
             <Button
               aria-label="Redo"
-              className="size-7"
+              className={iconButtonClassName}
               disabled={!canRedo}
               onClick={handleRedoClick}
               size="icon-sm"
@@ -120,7 +126,7 @@ export const CanvasZoomHud = ({
               type="button"
               variant="secondary"
             >
-              <Redo2 aria-hidden className="size-3.5 opacity-80" />
+              <Redo2 aria-hidden className={iconClassName} />
             </Button>
             <div aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-border" />
           </>
@@ -132,6 +138,7 @@ export const CanvasZoomHud = ({
             "min-w-11 rounded-md px-1 py-0.5 text-left tabular-nums text-muted-foreground transition-colors",
             ICON_BUTTON_HOVER_CLASS,
             "hover:text-foreground",
+            touchFriendly && "min-h-9 px-1.5 py-1.5",
             zoomSliderOpen && cn(BRAND_SUBTLE_SURFACE_CLASS, "text-foreground"),
           )}
           onClick={onZoomPercentButtonClick}
@@ -141,28 +148,28 @@ export const CanvasZoomHud = ({
         </button>
         <Button
           aria-label="Reset zoom to fit the poster in the viewport and center it"
-          className="size-7"
+          className={iconButtonClassName}
           onClick={handleFitClick}
           size="icon-sm"
           title="Reset zoom to fit the poster in the viewport and center it"
           type="button"
           variant="secondary"
         >
-          <Fullscreen aria-hidden className="size-3.5 opacity-80" />
+          <Fullscreen aria-hidden className={iconClassName} />
         </Button>
         {hasSelection ? (
           <>
             <div aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-border" />
             <Button
               aria-label={isMultiSelection ? "Delete selected elements" : "Delete"}
-              className="size-7 text-destructive hover:bg-destructive/10 hover:text-destructive"
+              className={cn(iconButtonClassName, "text-destructive hover:bg-destructive/10 hover:text-destructive")}
               onClick={onDeleteSelected}
               size="icon-sm"
               title={isMultiSelection ? "Delete selected elements" : "Delete"}
               type="button"
               variant="secondary"
             >
-              <Trash2 aria-hidden className="size-3.5" />
+              <Trash2 aria-hidden className={touchFriendly ? "size-4" : "size-3.5"} />
             </Button>
           </>
         ) : null}

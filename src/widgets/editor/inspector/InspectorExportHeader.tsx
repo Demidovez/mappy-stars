@@ -127,7 +127,7 @@ export const InspectorExportHeader = ({
     >
       <Button
         aria-label="How export credits are calculated"
-        className="size-8 shrink-0 rounded-lg text-muted-foreground hover:text-foreground"
+        className={cn("shrink-0 rounded-lg text-muted-foreground hover:text-foreground", compact ? "size-9" : "size-8")}
         onClick={handleOpenExportCreditsInfo}
         size="icon-sm"
         type="button"

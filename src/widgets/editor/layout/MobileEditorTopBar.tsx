@@ -72,6 +72,7 @@ export const MobileEditorTopBar = ({
               onOpenRenameProjectSelect={projectMeta.handleOpenRenameProjectSelect}
               projectId={project.id}
               projectName={project.name}
+              touchFriendly
               {...templateHeaderProps}
             />
           </div>
