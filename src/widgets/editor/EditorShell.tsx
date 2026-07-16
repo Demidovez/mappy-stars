@@ -8,6 +8,7 @@ import {
   type EditorElement,
   type EditorProject,
   editorReducer,
+  type EditorState,
   getSelectedElements,
 } from "@/entities/project";
 import { useAuth } from "@/entities/user";
@@ -181,15 +182,21 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     syncAuthUserProjectsListFromEditor(queryClient, session.user.id, initialProject);
   }, [guestToken, initialProject, queryClient, session?.user.id]);
 
-  // Apply the reducer once against stateRef and commit the computed snapshot to React.
-  // Re-dispatching the action through useReducer would re-apply it to a stale React tree
-  // after async saves (autosave / flushSave), which can resurrect isDirty and loop PUTs.
-  const dispatchRaw = useCallback((action: EditorAction) => {
-    const next = editorReducer(stateRef.current, action);
-
+  // Commit an already-computed snapshot to stateRef + React in one place.
+  const commitState = useCallback((next: EditorState) => {
     stateRef.current = next;
     setState(next);
   }, []);
+
+  // Apply the reducer once against stateRef and commit the computed snapshot to React.
+  // Re-dispatching the action through useReducer would re-apply it to a stale React tree
+  // after async saves (autosave / flushSave), which can resurrect isDirty and loop PUTs.
+  const dispatchRaw = useCallback(
+    (action: EditorAction) => {
+      commitState(editorReducer(stateRef.current, action));
+    },
+    [commitState],
+  );
 
   // Warn before closing the tab with unsaved edits (H16 tail).
   useBeforeUnloadWarning(state.isDirty);
@@ -203,7 +210,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     elementId: string;
   }>(null);
 
-  const history = useEditorHistory({ stateRef, dispatchRaw });
+  const history = useEditorHistory({ stateRef, dispatchRaw, commitState });
   const { dispatchWithHistory, undo, redo, canUndo, canRedo } = history;
 
   const { flushSaveHolderRef, pendingStarMapRasterRefreshRef, saveInFlightRef } = useProjectSave({

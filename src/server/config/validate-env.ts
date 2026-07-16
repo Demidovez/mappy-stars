@@ -1,5 +1,5 @@
 import { getEnv } from "./env";
-import { getPaymentProviderName, isFreemiusConfigured } from "./freemius";
+import { getPaymentProviderName, isFreemiusConfigured, isFreemiusSandbox } from "./freemius";
 
 /** Each entry is an alias group — at least one of the names must be set. */
 const REQUIRED_APPWRITE_ENV: readonly string[][] = [
@@ -33,6 +33,21 @@ export function collectMissingRequiredEnv(): string[] {
   // Freemius secrets are only required when it's the active payment provider.
   if (getPaymentProviderName() === "freemius" && !isFreemiusConfigured()) {
     missing.push("FREEMIUS_* (PAYMENT_PROVIDER=freemius but the Freemius config is incomplete)");
+  }
+
+  // The `mock` provider fulfills every checkout for free (instant Plus + credits).
+  // A production deploy that drops/misspells PAYMENT_PROVIDER silently falls back to
+  // mock (getPaymentProviderName coerces any non-"freemius" value), turning the store
+  // into a credit faucet with no error anywhere. Refuse to boot unless mock is opted
+  // into explicitly. Sandbox Freemius is likewise a non-production mode.
+  if (process.env.NODE_ENV === "production" && !getEnv("ALLOW_MOCK_PAYMENTS")?.trim()) {
+    if (getPaymentProviderName() !== "freemius") {
+      missing.push(
+        "PAYMENT_PROVIDER=freemius (production refuses the free `mock` provider; set ALLOW_MOCK_PAYMENTS=true to override)",
+      );
+    } else if (isFreemiusSandbox()) {
+      missing.push("FREEMIUS_SANDBOX must be off in production (set ALLOW_MOCK_PAYMENTS=true to override)");
+    }
   }
 
   return missing;

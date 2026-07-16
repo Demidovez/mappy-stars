@@ -5,7 +5,7 @@ import { useCallback, useMemo } from "react";
 import { cn } from "@/shared/lib/utils";
 import { DROPDOWN_ITEM_HIGHLIGHT_CLASS } from "@/shared/ui/dropdown-item-interaction";
 
-import { getYearPageStart, YEARS_PER_PAGE } from "./calendar-picker-utils";
+import { getYearPageStart, MAX_YEAR, MIN_YEAR, YEARS_PER_PAGE } from "./calendar-picker-utils";
 
 type CalendarYearGridProps = {
   month: Date;
@@ -14,7 +14,16 @@ type CalendarYearGridProps = {
 
 export const CalendarYearGrid = ({ month, onSelect }: CalendarYearGridProps) => {
   const pageStart = getYearPageStart(month.getFullYear());
-  const years = useMemo(() => Array.from({ length: YEARS_PER_PAGE }, (_, index) => pageStart + index), [pageStart]);
+
+  // Drop years outside [MIN_YEAR, MAX_YEAR] — the last page would otherwise render
+  // 2101–2103 and let the user commit a year past MAX_YEAR.
+  const years = useMemo(
+    () =>
+      Array.from({ length: YEARS_PER_PAGE }, (_, index) => pageStart + index).filter(
+        (year) => year >= MIN_YEAR && year <= MAX_YEAR,
+      ),
+    [pageStart],
+  );
 
   const handleSelect = useCallback(
     (event: React.MouseEvent<HTMLButtonElement>) => {

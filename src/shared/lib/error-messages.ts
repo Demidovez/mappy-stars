@@ -30,6 +30,7 @@ export const API_ERROR_MESSAGES: Record<string, string> = {
   apiErrorGuestSessionInvalid: "Guest session expired or invalid. Create a new project from the home page.",
   apiErrorImageDisplayNameEmpty: "Display name must not be empty",
   apiErrorImageDisplayNameInvalid: "Name contains invalid characters",
+  apiErrorImageDimensionsTooLarge: "Image resolution is too high (max {{maxMp}} megapixels)",
   apiErrorImageEmptyUpload: "The uploaded file is empty",
   apiErrorImageNotFound: "Image not found",
   apiErrorImagePlusQuotaExceeded: "Gallery limit reached ({{maxCount}} images on Plus)",

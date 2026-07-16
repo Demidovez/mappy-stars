@@ -26,7 +26,7 @@ Plan and top-up pricing in `credits-config.ts` / `shared/lib/credits-pricing-def
 | Top-up unit     | $4    | 2000 per pack (1–100 packs) |
 | Export (base)   | —     | 200 (A4/A5 PNG) + add-ons   |
 
-Export add-ons (credits): PDF +30; poster size A3 +10, A2 +20, A1 +30, A0 +40, Custom +50; custom-shape divider +20 (once per project export).
+Export add-ons (credits): PDF +30; poster size A3 +10, A2 +20, A1 +30, A0 +40, Custom +50; custom-shape divider +20; nine-slice canvas frame +40 (each once per project export).
 
 ## Endpoints
 

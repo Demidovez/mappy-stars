@@ -25,9 +25,10 @@ import {
 } from "@/shared/lib/sanitize-display-name";
 
 import { sanitizeSvgBuffer } from "./sanitize-svg";
-import { generateThumbFromBuffer, resolveThumbMaxEdgePx } from "./thumb-generator";
+import { generateThumbFromBuffer, readRasterPixelCount, resolveThumbMaxEdgePx } from "./thumb-generator";
 import { assertGalleryUploadAllowed } from "./upload-validation";
 import { USER_IMAGE_HIGH_COUNT_ALERT_THRESHOLD, USER_IMAGE_LARGE_UPLOAD_ALERT_BYTES } from "./user-images-limits";
+import { USER_IMAGE_MAX_PIXELS } from "./user-images.constants";
 
 /** Minimal shape of a multipart upload (replaces Express.Multer.File). */
 export interface UploadFile {
@@ -123,6 +124,27 @@ function scheduleGalleryAlerts(input: {
   });
 }
 
+/**
+ * Reject raster decompression bombs before we decode or store them. Byte-size
+ * limits don't catch a highly-compressed huge-resolution image; both the thumb
+ * pipeline and the poster raster (resvg) would allocate ~4 bytes/pixel and OOM
+ * the container. SVGs have no meaningful pixel count and are guarded separately
+ * by sanitization + byte size, so they're skipped here.
+ */
+async function assertRasterWithinPixelLimit(uploadBody: Buffer, mime: string): Promise<void> {
+  if (mime === "image/svg+xml") {
+    return;
+  }
+
+  const pixelCount = await readRasterPixelCount(uploadBody);
+
+  if (pixelCount !== null && pixelCount > USER_IMAGE_MAX_PIXELS) {
+    throw new BadRequestError(API_ERROR.IMAGE_DIMENSIONS_TOO_LARGE, {
+      params: { maxMp: Math.round(USER_IMAGE_MAX_PIXELS / 1_000_000) },
+    });
+  }
+}
+
 async function tryGenerateUploadThumb(
   userId: string,
   uploadBody: Buffer,
@@ -199,6 +221,9 @@ export async function createFromUpload(userId: string, file: UploadFile): Promis
 
       uploadBody = sanitized;
     }
+
+    // Reject raster pixel-bombs before decoding/storing (byte-size limits miss them).
+    await assertRasterWithinPixelLimit(uploadBody, mime);
 
     const displayName = sanitizeDisplayNameFromUpload(file.originalname);
     const storageFileId = ID.unique();

@@ -11,7 +11,7 @@ This is one of the "projects" (standalone projects) inside the [shoomit](../../R
 ## Features
 
 - **Poster editor** with a layered structure and an inspector panel:
-  - the `star-map` element with configurable rings, grid, constellations, object labels, etc.;
+  - the `star-map` element with a configurable grid, constellations, object labels, etc.;
   - text, date, coordinates, divider (`divider`), and canvas frame (`canvas-frame`);
   - custom images (`image`) from the user's personal gallery.
 - **Drag & drop** reordering of layers and elements (`@dnd-kit`).

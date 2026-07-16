@@ -53,6 +53,9 @@ export function normalizeDottedCanvasFramePattern(pattern: CanvasFramePattern): 
 export const DEFAULT_CANVAS_FRAME_PATTERN: CanvasFramePattern = {
   dashLength: 8,
   gap: 45,
+  // Explicit false keeps freshly created patterns byte-identical to what
+  // coerceCanvasFramePattern emits, so create → coerce round-trips cleanly.
+  gapOffset: false,
   dotSize: 35,
   lineWeight: 30,
   lineGap: 20,

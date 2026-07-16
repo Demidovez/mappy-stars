@@ -61,6 +61,7 @@ vi.mock("@/shared/lib/export-credit-pricing", () => ({
   calculateExportCreditCost: mocks.calculateExportCreditCost,
   normalizePosterSizePresetId: () => "a4-portrait",
   projectUsesDividerCustomShape: () => false,
+  projectUsesCanvasFrameNineSlice: () => false,
 }));
 
 const PROJECT = { id: "proj1", updatedAt: "2026-01-01T00:00:00.000Z", config: {} };

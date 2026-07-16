@@ -58,12 +58,18 @@ export const StructuredAxisFields = ({ axis, format, mixed, onBlur, onChange, va
   const [secondsDraft, setSecondsDraft] = useState(secondsDisplay);
   const [focusedField, setFocusedField] = useState<"degrees" | "minutes" | "seconds" | null>(null);
   const focusedFieldRef = useRef<"degrees" | "minutes" | "seconds" | null>(null);
+  // Whether the user typed into any part since focusing. Without this, a plain
+  // focus→blur would recompose the decimal from the *displayed* (rounded) components
+  // and commit it — silently shifting the coordinate (DM drops arc-seconds, so
+  // 55.7558 → 55.75) and triggering a dirty/history/autosave/star-map jump with no edit.
+  const editedRef = useRef(false);
   const degreesValue = focusedField === "degrees" ? degreesDraft : degreesDisplay;
   const minutesValue = focusedField === "minutes" ? minutesDraft : minutesDisplay;
   const secondsValue = focusedField === "seconds" ? secondsDraft : secondsDisplay;
 
   const handleFieldFocus = useCallback((field: "degrees" | "minutes" | "seconds") => {
     focusedFieldRef.current = field;
+    editedRef.current = false;
     setFocusedField(field);
   }, []);
 
@@ -124,11 +130,15 @@ export const StructuredAxisFields = ({ axis, format, mixed, onBlur, onChange, va
 
   const handleFieldBlur = useCallback(
     (field: "degrees" | "minutes" | "seconds") => {
-      commitStructuredFields({
-        degrees: field === "degrees" ? degreesDraft : degreesValue,
-        minutes: field === "minutes" ? minutesDraft : minutesValue,
-        seconds: field === "seconds" ? secondsDraft : secondsValue,
-      });
+      // Only recompose+commit when the user actually edited a part; a bare
+      // focus→blur must leave the stored coordinate untouched.
+      if (editedRef.current) {
+        commitStructuredFields({
+          degrees: field === "degrees" ? degreesDraft : degreesValue,
+          minutes: field === "minutes" ? minutesDraft : minutesValue,
+          seconds: field === "seconds" ? secondsDraft : secondsValue,
+        });
+      }
 
       queueMicrotask(() => {
         if (focusedFieldRef.current !== field) {
@@ -161,6 +171,7 @@ export const StructuredAxisFields = ({ axis, format, mixed, onBlur, onChange, va
   );
 
   const handleDegreesChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    editedRef.current = true;
     setDegreesDraft(event.target.value);
   }, []);
 
@@ -174,6 +185,7 @@ export const StructuredAxisFields = ({ axis, format, mixed, onBlur, onChange, va
   }, [handleFieldBlur]);
 
   const handleMinutesChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    editedRef.current = true;
     setMinutesDraft(event.target.value);
   }, []);
 
@@ -187,6 +199,7 @@ export const StructuredAxisFields = ({ axis, format, mixed, onBlur, onChange, va
   }, [handleFieldBlur]);
 
   const handleSecondsChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    editedRef.current = true;
     setSecondsDraft(event.target.value);
   }, []);
 

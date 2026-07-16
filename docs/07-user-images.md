@@ -33,6 +33,12 @@ Key files:
 
 Constants live in `user-images-limits.ts`. Upload enforcement is server-side in `createFromUpload`.
 
+Raster uploads are also capped at `USER_IMAGE_MAX_PIXELS` (50 MP, in `user-images.constants.ts`): the
+header dimensions are read before any full decode and an over-cap image is rejected with
+`IMAGE_DIMENSIONS_TOO_LARGE`. This stops a compression bomb (a small-byte, huge-resolution file) from
+OOM-ing the thumbnail (`sharp`) and poster (`resvg`) pipelines, which allocate ~4 bytes/pixel. SVGs are
+exempt (no meaningful pixel count; guarded by sanitization + byte size).
+
 ## Constraints
 
 - Allowed MIME types: `image/jpeg`, `image/png`, `image/webp`, `image/gif` (extension derived from MIME).
