@@ -4,6 +4,7 @@ export const CONTACT_FORM_ORIGIN_VALUES = [
   "editor",
   "error_page",
   "home",
+  "star_map_frame_request",
 ] as const;
 
 export type ContactFormOrigin = (typeof CONTACT_FORM_ORIGIN_VALUES)[number];
@@ -14,6 +15,7 @@ const ORIGIN_LABELS: Record<ContactFormOrigin, string> = {
   editor: "Editor",
   error_page: "Error page",
   home: "Home page",
+  star_map_frame_request: "Star map frame request",
 };
 
 const ORIGIN_FIELD_LABEL = "Opened from";

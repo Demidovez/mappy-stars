@@ -14,6 +14,25 @@ export function resolveThumbMaxEdgePx(mimeType: string): number {
   return mimeType === "image/svg+xml" ? THUMB_SVG_MAX_EDGE_PX : THUMB_MAX_EDGE_PX;
 }
 
+/**
+ * Header-only decode of a raster's pixel dimensions. `metadata()` reads just the
+ * image header (it does not decode the pixel data), and `limitInputPixels: false`
+ * keeps a decompression bomb from throwing an opaque libvips error here so the
+ * caller can reject it with a friendly, capped message before any full decode.
+ * Returns null when the dimensions can't be read (e.g. corrupt/unsupported header).
+ */
+export async function readRasterPixelCount(source: Buffer): Promise<null | number> {
+  const sharp = (await import("sharp")).default;
+  const metadata = await sharp(source, { animated: false, limitInputPixels: false }).metadata();
+  const { height, width } = metadata;
+
+  if (typeof width === "number" && typeof height === "number" && width > 0 && height > 0) {
+    return width * height;
+  }
+
+  return null;
+}
+
 export async function generateThumbFromBuffer(
   source: Buffer,
   options: GenerateThumbOptions = {},

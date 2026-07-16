@@ -18,4 +18,16 @@ describe("project-config create variants", () => {
 
     expect(config.elements.length).toBeGreaterThan(0);
   });
+
+  it("createDefaultProjectConfig defaults the star map Milky Way opacity to 65%", () => {
+    const config = createDefaultProjectConfig();
+    const starMap = config.elements.find((el) => el.type === "star-map");
+
+    expect(starMap).toBeDefined();
+
+    const layers = (starMap?.config as { mapTheme: { layers: Record<string, { fillOpacity?: number }> } }).mapTheme
+      .layers;
+
+    expect(layers["milky-way"]?.fillOpacity).toBe(0.65);
+  });
 });

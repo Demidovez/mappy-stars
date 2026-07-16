@@ -8,6 +8,7 @@ import {
   type EditorElement,
   type EditorProject,
   editorReducer,
+  type EditorState,
   getSelectedElements,
 } from "@/entities/project";
 import { useAuth } from "@/entities/user";
@@ -38,6 +39,7 @@ import {
   type ExportCreditInspectorFeature,
   findCanvasFrameNineSliceElementId,
   findCustomShapeDividerElementId,
+  findStarMapCustomFrameElementId,
 } from "./inspector/inspector-section-targets";
 import { InspectorDropdownSessionProvider } from "./inspector/ui/InspectorDropdownSessionProvider";
 import { type EditorLayoutSharedProps } from "./layout/editor-layout-types";
@@ -181,15 +183,21 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     syncAuthUserProjectsListFromEditor(queryClient, session.user.id, initialProject);
   }, [guestToken, initialProject, queryClient, session?.user.id]);
 
-  // Apply the reducer once against stateRef and commit the computed snapshot to React.
-  // Re-dispatching the action through useReducer would re-apply it to a stale React tree
-  // after async saves (autosave / flushSave), which can resurrect isDirty and loop PUTs.
-  const dispatchRaw = useCallback((action: EditorAction) => {
-    const next = editorReducer(stateRef.current, action);
-
+  // Commit an already-computed snapshot to stateRef + React in one place.
+  const commitState = useCallback((next: EditorState) => {
     stateRef.current = next;
     setState(next);
   }, []);
+
+  // Apply the reducer once against stateRef and commit the computed snapshot to React.
+  // Re-dispatching the action through useReducer would re-apply it to a stale React tree
+  // after async saves (autosave / flushSave), which can resurrect isDirty and loop PUTs.
+  const dispatchRaw = useCallback(
+    (action: EditorAction) => {
+      commitState(editorReducer(stateRef.current, action));
+    },
+    [commitState],
+  );
 
   // Warn before closing the tab with unsaved edits (H16 tail).
   useBeforeUnloadWarning(state.isDirty);
@@ -203,7 +211,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
     elementId: string;
   }>(null);
 
-  const history = useEditorHistory({ stateRef, dispatchRaw });
+  const history = useEditorHistory({ stateRef, dispatchRaw, commitState });
   const { dispatchWithHistory, undo, redo, canUndo, canRedo } = history;
 
   const { flushSaveHolderRef, pendingStarMapRasterRefreshRef, saveInFlightRef } = useProjectSave({
@@ -283,7 +291,9 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
       const elementId =
         feature === "canvas-frame-nine-slice"
           ? findCanvasFrameNineSliceElementId(state.project.config.elements)
-          : findCustomShapeDividerElementId(state.project.config.elements);
+          : feature === "star-map-custom-frame"
+            ? findStarMapCustomFrameElementId(state.project.config.elements)
+            : findCustomShapeDividerElementId(state.project.config.elements);
 
       if (elementId === null) {
         return;
@@ -292,7 +302,7 @@ export const EditorShell = ({ initialProject, guestToken = null }: EditorShellPr
       selection.handleLayerSelect(elementId, false);
       selection.requestRevealInspectorSection({
         elementId,
-        sectionId: "layer-settings",
+        sectionId: feature === "star-map-custom-frame" ? "star-map-frame" : "layer-settings",
       });
     },
     [selection, state.project.config.elements],

@@ -4,6 +4,7 @@ import type { CoordinateInputFormat } from "@/shared/lib/coordinate-input-format
 import type { DividerPattern, DividerType } from "@/shared/lib/divider-type";
 import type { CoordinateFormat, LocationDescriptionSeparator } from "@/shared/lib/format-coordinates";
 import type { FrameShapeSource } from "@/shared/lib/frame-shape/source";
+import type { StarMapFrameConfig, StarMapFrameType } from "@/shared/lib/star-map-frame/frame-config";
 
 export type ElementType = "canvas-frame" | "coordinates" | "date" | "divider" | "image" | "star-map" | "text";
 
@@ -52,6 +53,8 @@ export interface StarMapConfig {
   timezone: number;
   useSpectralColors: boolean;
   width: number;
+  /** Frame drawn on top of the map edge; always present after normalization. */
+  frame?: StarMapFrameConfig;
   locationLabel?: string;
 }
 
@@ -85,6 +88,7 @@ export interface DateConfig {
 }
 
 export type { CanvasFramePattern, CanvasFrameType, DividerPattern, DividerType, FrameShapeSource };
+export type { StarMapFrameConfig, StarMapFrameType };
 
 export interface DividerConfig {
   color: string;

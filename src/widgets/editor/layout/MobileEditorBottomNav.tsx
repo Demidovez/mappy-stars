@@ -15,7 +15,7 @@ type MobileEditorBottomNavProps = {
 };
 
 const NAV_BUTTON_CLASS =
-  "flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-lg px-1 py-1.5 text-[10px] font-medium leading-none";
+  "flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-[11px] font-medium leading-none";
 
 export const MobileEditorBottomNav = ({ activePanel, selectedCount, onPanelChange }: MobileEditorBottomNavProps) => {
   const handleCanvasClick = useCallback(() => {

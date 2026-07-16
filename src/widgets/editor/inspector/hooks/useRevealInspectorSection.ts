@@ -45,7 +45,7 @@ export function useRevealInspectorSection({
       return;
     }
 
-    if (sectionId === "layer-settings") {
+    if (sectionId === "layer-settings" || sectionId === "star-map-frame") {
       const { elementId } = revealInspectorSectionRequest;
 
       if (selectedElementCount !== 1 || selectedElementId !== elementId) {

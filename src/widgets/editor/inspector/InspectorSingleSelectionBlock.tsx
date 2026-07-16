@@ -19,6 +19,7 @@ import { DateFields } from "./fields/DateFields";
 import { DividerFields } from "./fields/DividerFields";
 import { ImageFields } from "./fields/ImageFields";
 import { StarMapFields } from "./fields/StarMapFields";
+import { StarMapShapeFrameFields } from "./fields/StarMapShapeFrameFields";
 import { TextFields } from "./fields/TextFields";
 import { INSPECTOR_SELECTION_BACK_BUTTON_CLASS } from "./inspector-panel-header-styles";
 import { InspectorLayerActionsMenu } from "./InspectorLayerActionsMenu";
@@ -47,6 +48,8 @@ type InspectorSingleSelectionBlockProps = {
   user: ApiUser | null;
   hideHeader?: boolean;
   highlightRequestId?: null | number;
+  /** Highlight request for the star map "Shape & frame" card (separate reveal target). */
+  starMapFrameHighlightRequestId?: null | number;
   onClearSelection: () => void;
   onConfigChange: (elementId: string, patch: Record<string, unknown>) => void;
   onDuplicateLayer: (elementId: string) => void;
@@ -61,6 +64,7 @@ export const InspectorSingleSelectionBlock = ({
   elements,
   hideHeader = false,
   highlightRequestId = null,
+  starMapFrameHighlightRequestId = null,
   primaryElement,
   posterWidth,
   posterHeight,
@@ -290,6 +294,17 @@ export const InspectorSingleSelectionBlock = ({
 
         <RotationSliderField onChange={handleRotationChange} value={primaryElement.rotation} />
       </InspectorSectionCard>
+
+      {primaryElement.type === "star-map" ? (
+        <InspectorSectionCard
+          highlightRequestId={starMapFrameHighlightRequestId}
+          onSectionRefChange={onSectionRefChange}
+          sectionId="star-map-frame"
+          title="Shape & frame"
+        >
+          <StarMapShapeFrameFields element={primaryElement} onConfigChange={onConfigChange} />
+        </InspectorSectionCard>
+      ) : null}
 
       {hasTypeContent ? (
         <InspectorSectionCard

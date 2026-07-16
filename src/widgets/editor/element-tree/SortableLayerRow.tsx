@@ -6,7 +6,7 @@ import { useCallback } from "react";
 
 import { cn } from "@/shared/lib/utils";
 
-import { LAYER_ROW_HEIGHT_PX } from "./layer-row-metrics";
+import { resolveLayerRowHeightPx } from "./layer-row-metrics";
 import { type SortableLayerRowProps } from "./layer-row-types";
 import { LayerRowInteractiveShell } from "./LayerRowInteractiveShell";
 
@@ -97,6 +97,8 @@ export const SortableLayerRow = ({
     transition,
   };
 
+  const rowHeightPx = resolveLayerRowHeightPx(showDragHandle);
+
   return (
     <div
       className={cn("min-w-0", !showDragHandle && "cursor-grab", isDragging && "relative z-50 cursor-grabbing")}
@@ -113,8 +115,8 @@ export const SortableLayerRow = ({
             "outline-2 -outline-offset-1 outline-dashed outline-primary/50",
           )}
           style={{
-            height: LAYER_ROW_HEIGHT_PX,
-            minHeight: LAYER_ROW_HEIGHT_PX,
+            height: rowHeightPx,
+            minHeight: rowHeightPx,
           }}
         />
       ) : (

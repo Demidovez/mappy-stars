@@ -6,6 +6,7 @@ import type { PosterSizePresetId } from "@/shared/lib/export-credit-pricing";
 import type { CoordinateFormat, LocationDescriptionSeparator } from "@/shared/lib/format-coordinates";
 import type { FrameShapeSource } from "@/shared/lib/frame-shape/source";
 import type { PosterBackgroundObjectFit, PosterBackgroundObjectPosition } from "@/shared/lib/poster-background";
+import type { StarMapFrameConfig } from "@/shared/lib/star-map-frame/frame-config";
 
 export type ElementType = "canvas-frame" | "coordinates" | "date" | "divider" | "image" | "star-map" | "text";
 
@@ -54,6 +55,8 @@ export interface StarMapConfig {
   timezone: number;
   useSpectralColors: boolean;
   width: number;
+  /** Frame drawn on top of the map edge; always present after normalization. */
+  frame?: StarMapFrameConfig;
   /** Label from the location search autocomplete (Geoapify). */
   locationLabel?: string;
 }

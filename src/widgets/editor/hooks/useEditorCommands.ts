@@ -23,13 +23,15 @@ function trackStarMapConfigPatch(
   for (const key of Object.keys(patch)) {
     if (key === "date" || key === "time") {
       debounced.track("star_map_datetime_set");
-    } else if (key === "lat" || key === "lon") {
+    } else if (key === "lat" || key === "lon" || key === "locationLabel") {
       debounced.track("star_map_location_set");
     } else if (key === "shape") {
-      debounced.track("star_map_shape_change", { shape: patch[key] });
+      // Discrete select — send immediately (not coalesced with color/opacity bursts)
+      trackUmamiEvent("star_map_shape_change", { shape: patch[key] });
     } else if (key.startsWith("show")) {
-      debounced.track("star_map_layer_toggle", { layer: key });
+      trackUmamiEvent("star_map_layer_toggle", { layer: key });
     } else if (key === "backgroundColor" || key === "starColor" || key === "mapTheme") {
+      // mapTheme covers milky-way / grid color + opacity slider bursts
       debounced.track("star_map_color_change", { field: key });
     }
   }
@@ -62,7 +64,7 @@ type EditorCommandsParams = {
  * action; the ones that need the latest element read it from `stateRef`.
  */
 export function useEditorCommands({ stateRef, dispatchWithHistory }: EditorCommandsParams): EditorCommands {
-  const starMapConfigTrackRef = useRef(createDebouncedUmamiTrack());
+  const debouncedTrackRef = useRef(createDebouncedUmamiTrack());
 
   const handleDuplicateLayer = useCallback(
     (elementId: string) => {
@@ -165,7 +167,8 @@ export function useEditorCommands({ stateRef, dispatchWithHistory }: EditorComma
   const handleBackgroundFieldChange = useCallback<OnBackgroundFieldChange>(
     (field, value) => {
       if (POSTER_BACKGROUND_FIELDS.has(field)) {
-        trackUmamiEvent("poster_background_change", { field });
+        // Color / image-fit controls can fire many times per gesture
+        debouncedTrackRef.current.track("poster_background_change", { field });
       }
 
       dispatchWithHistory({ type: "setBackgroundField", field, value });
@@ -193,7 +196,7 @@ export function useEditorCommands({ stateRef, dispatchWithHistory }: EditorComma
       const el = stateRef.current.project.config.elements.find((e) => e.id === elementId);
 
       if (el?.type === "star-map") {
-        trackStarMapConfigPatch(patch, starMapConfigTrackRef.current);
+        trackStarMapConfigPatch(patch, debouncedTrackRef.current);
       }
 
       dispatchWithHistory({ type: "updateConfig", elementId, patch });

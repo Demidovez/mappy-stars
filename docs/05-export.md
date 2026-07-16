@@ -34,7 +34,7 @@ Route config: `runtime = "nodejs"`, `dynamic = "force-dynamic"`.
 5. Otherwise **paid export**:
    - Validates poster dimensions (`EXPORT_MAX_WIDTH` / `EXPORT_MAX_HEIGHT` / `EXPORT_MAX_AREA_PX`).
    - **Rate limit** — max **5 exports per 10 minutes** per user (DB-counted), else `429`.
-   - **Debits credits** synchronously (`calculateExportCreditCost` from format, poster size preset, custom divider shape).
+   - **Debits credits** synchronously (`calculateExportCreditCost` from format, poster size preset, custom divider shape, nine-slice canvas frame).
    - Inserts job (`processing`) and schedules background render.
 
 Credits are debited before render starts; on render failure or stuck-job reconciliation, credits are **refunded** via `export_refund` ledger entries.

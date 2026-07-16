@@ -12,7 +12,7 @@ import { type EditorElement, type EditorProject, type ProjectConfig } from "../t
  * apply time (structural sharing), never stored.
  */
 
-type ProjectScalarPatch = Partial<Pick<EditorProject, "createdAt" | "name" | "updatedAt">>;
+type ProjectScalarPatch = Partial<Pick<EditorProject, "name">>;
 type ConfigScalarPatch = Partial<
   Pick<ProjectConfig, "background" | "height" | "posterSizePresetId" | "version" | "width">
 >;
@@ -30,7 +30,11 @@ export interface ProjectPatch {
   prevScalars: ProjectScalarPatch;
 }
 
-const PROJECT_SCALAR_KEYS = ["createdAt", "name", "updatedAt"] as const;
+// Only `name` is a user-editable, undoable project scalar. `createdAt`/`updatedAt`
+// are server-managed — `updatedAt` in particular is the optimistic-concurrency base
+// (`baseUpdatedAt`), so letting undo restore a stale value would make the very next
+// autosave 409 against the live server revision. History leaves them at the live value.
+const PROJECT_SCALAR_KEYS = ["name"] as const;
 const CONFIG_SCALAR_KEYS = ["background", "height", "posterSizePresetId", "version", "width"] as const;
 
 function diffScalars<T extends object>(

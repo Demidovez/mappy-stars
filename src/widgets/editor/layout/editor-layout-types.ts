@@ -17,36 +17,21 @@ export type OnBackgroundFieldChange = (field: PosterBackgroundField, value: bool
 
 export type MobileEditorPanel = "add" | "layers" | "properties" | null;
 
-/** User explicitly closed sheets (Canvas tab); auto-open resumes on the next selection change. */
-export type MobilePanelOverride = "dismissed" | MobileEditorPanel | null;
+/**
+ * Explicit sheet request from the bottom nav / sheet chrome.
+ * `null` = canvas (no sheet). Selection alone does not open Properties —
+ * that keeps the canvas free for move/resize on touch.
+ */
+export type MobilePanelOverride = MobileEditorPanel;
 
 /** Stable key for comparing selection snapshots (order-independent). */
 export function buildMobileSelectionKey(selectedElementIds: readonly string[]): string {
   return [...selectedElementIds].sort().join("|");
 }
 
-/** Resolves which bottom sheet is visible given override state and current selection. */
-export function resolveMobileActivePanel(args: {
-  dismissedSelectionKey: null | string;
-  panelOverride: MobilePanelOverride;
-  selectedCount: number;
-  selectionKey: string;
-}): MobileEditorPanel {
-  const { dismissedSelectionKey, panelOverride, selectedCount, selectionKey } = args;
-
-  if (panelOverride === "dismissed") {
-    if (selectedCount > 0 && dismissedSelectionKey !== null && selectionKey === dismissedSelectionKey) {
-      return null;
-    }
-  } else if (panelOverride === "layers" || panelOverride === "add" || panelOverride === "properties") {
-    return panelOverride;
-  }
-
-  if (selectedCount > 0) {
-    return "properties";
-  }
-
-  return null;
+/** Resolves which bottom sheet is visible from the explicit panel override. */
+export function resolveMobileActivePanel(panelOverride: MobilePanelOverride): MobileEditorPanel {
+  return panelOverride;
 }
 
 export type EditorLayoutCanvasProps = Pick<
@@ -124,17 +109,18 @@ export type EditorLayoutSharedProps = {
   onRevealLayerListRequestHandled?: () => void;
 };
 
-/** Returns the mobile panel to show after selection changes. */
+/**
+ * Returns the mobile panel after a selection change.
+ * Selection no longer forces Properties open — canvas stays free unless the user
+ * already has a sheet open (Layers/Add → Properties is handled by the layout view).
+ */
 export function resolveMobilePanelOnSelectionChange(
   previousPanel: MobileEditorPanel,
   selectedCount: number,
 ): MobileEditorPanel {
-  if (selectedCount > 0) {
-    return "properties";
-  }
-
-  if (previousPanel === "properties") {
-    return null;
+  if (selectedCount === 0 && previousPanel === "properties") {
+    // Empty selection still shows poster/canvas settings in Properties — keep it.
+    return previousPanel;
   }
 
   return previousPanel;

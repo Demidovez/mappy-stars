@@ -36,11 +36,17 @@ function initialProject(): EditorProject {
 function harness() {
   const ref: { current: EditorState } = { current: createInitialEditorState(initialProject()) };
 
+  // Mirrors EditorShell: commitState stores a precomputed snapshot; dispatchRaw
+  // re-reduces (used only for load/restoreSnapshot inside the hook).
+  const commitState = (next: EditorState) => {
+    ref.current = next;
+  };
+
   const dispatchRaw = (action: EditorAction) => {
     ref.current = editorReducer(ref.current, action);
   };
 
-  const view = renderHook(() => useEditorHistory({ stateRef: ref, dispatchRaw }));
+  const view = renderHook(() => useEditorHistory({ stateRef: ref, dispatchRaw, commitState }));
 
   return { ref, view };
 }
@@ -54,6 +60,29 @@ beforeEach(() => {
 });
 
 describe("useEditorHistory", () => {
+  it("redo restores the exact element that was committed for a nondeterministic add", () => {
+    const { ref, view } = harness();
+    const idsBefore = new Set(ref.current.project.config.elements.map((e) => e.id));
+
+    act(() => {
+      view.result.current.dispatchWithHistory({ type: "addElement", elementType: "text" });
+    });
+
+    const added = ref.current.project.config.elements.find((e) => !idsBefore.has(e.id));
+    const committedId = added?.id ?? "";
+
+    expect(committedId).not.toBe("");
+
+    act(() => view.result.current.undo());
+    expect(elementById(ref.current, committedId)).toBeUndefined();
+
+    act(() => view.result.current.redo());
+    // The redo must bring back the SAME id that was committed — not a second,
+    // divergent randomUUID() roll (the pre-fix bug that could drop the layer).
+    expect(elementById(ref.current, committedId)).toBeDefined();
+    expect(ref.current.project.config.elements.filter((e) => e.id === committedId)).toHaveLength(1);
+  });
+
   it("undoes and redoes a single edit", () => {
     const { ref, view } = harness();
 

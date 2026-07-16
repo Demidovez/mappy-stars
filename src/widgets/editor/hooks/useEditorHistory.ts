@@ -135,6 +135,7 @@ function recordEdit(stacks: HistoryStacks, before: EditorState, after: EditorSta
 
 type EditorHistoryParams = {
   stateRef: RefObject<EditorState>;
+  commitState: (next: EditorState) => void;
   dispatchRaw: (action: EditorAction) => void;
 };
 
@@ -145,7 +146,7 @@ type EditorHistoryParams = {
  * merge into a single entry. History is in-memory only and is cleared when a project loads
  * (it does not persist across reloads).
  */
-export function useEditorHistory({ stateRef, dispatchRaw }: EditorHistoryParams) {
+export function useEditorHistory({ stateRef, dispatchRaw, commitState }: EditorHistoryParams) {
   const pastRef = useRef<HistoryEntry[]>([]);
   const futureRef = useRef<HistoryEntry[]>([]);
   const mergeRef = useRef<MergeState>({ baseline: null, mode: null, until: 0, started: false });
@@ -196,11 +197,17 @@ export function useEditorHistory({ stateRef, dispatchRaw }: EditorHistoryParams)
         return;
       }
 
+      // Commit the SAME `after` we recorded — not dispatchRaw(action), which would
+      // run the reducer a second time. For actions that mint ids/positions with
+      // randomUUID()/Math.random() (addElement, duplicateElement, divider jitter)
+      // the second roll diverges from the recorded snapshot, so undo/redo would
+      // reference an element id/position that never got committed and could drop a
+      // layer on redo.
       recordEdit(stacks, before, after, action);
-      dispatchRaw(action);
+      commitState(after);
       syncHistoryHud();
     },
-    [stacks, stateRef, dispatchRaw, syncHistoryHud],
+    [stacks, stateRef, dispatchRaw, commitState, syncHistoryHud],
   );
 
   const undo = useCallback(() => {

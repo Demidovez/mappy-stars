@@ -127,11 +127,13 @@ describe("patchStarMapDimensionsForResize", () => {
 });
 
 describe("starMapPreviewConfigJson", () => {
-  it("serializes normalized config", () => {
+  it("serializes normalized config without the frame (overlay-only, never affects the baked raster)", () => {
     const config = normalizeStarMapConfig({});
     const json = starMapPreviewConfigJson(config);
+    const { frame: _frame, ...configWithoutFrame } = config;
 
-    expect(JSON.parse(json)).toEqual(config);
+    expect(config.frame).toBeDefined();
+    expect(JSON.parse(json)).toEqual(configWithoutFrame);
   });
 });
 

@@ -89,7 +89,7 @@ export const LayerListTab = ({
         </div>
       </SortableContext>
       <DragOverlay dropAnimation={null}>
-        {activeDragElement ? <LayerRowDragOverlay element={activeDragElement} /> : null}
+        {activeDragElement ? <LayerRowDragOverlay element={activeDragElement} showDragHandle={showDragHandle} /> : null}
       </DragOverlay>
     </DndContext>
   );

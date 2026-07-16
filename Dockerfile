@@ -47,8 +47,14 @@ RUN --mount=type=secret,id=sentry_auth_token,env=SENTRY_AUTH_TOKEN \
     npm run build
 
 FROM node:22-bookworm-slim AS runner
+# fonts-* are required by resvg: the star-map labels (star/constellation/planet
+# names, grid values) are baked as <text font-family="sans-serif"> and rasterized
+# server-side. node:*-slim ships no fonts, so without these resvg silently drops
+# every <text> and exports/thumbnails come back with the map drawn but all labels
+# missing. DejaVu/Liberation cover the sans-serif fallback.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libcairo2 libpango-1.0-0 libpangocairo-1.0-0 libjpeg62-turbo libgif7 librsvg2-2 \
+    fonts-dejavu-core fonts-liberation fontconfig \
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV NODE_ENV=production

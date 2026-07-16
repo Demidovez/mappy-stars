@@ -112,8 +112,9 @@ describe("project-google-font-requests", () => {
     ]);
 
     expect(collectGoogleFontFamilies(project)).toEqual(["Copse", "Roboto", "Inter"]);
+    // Copse only ships a 400 weight, so text-1's requested 200 snaps to 400 and
+    // dedups with text-2's 400 into a single render request.
     expect(collectGoogleFontRenderRequests(project)).toEqual([
-      { family: "Copse", fontWeight: 200 },
       { family: "Copse", fontWeight: 400 },
       { family: "Roboto", fontWeight: 600 },
       { family: "Inter", fontWeight: 400 },

@@ -2,20 +2,27 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { type ElementType } from "@/entities/project";
 import { Card } from "@/shared/ui";
 
 import { CanvasStage } from "../canvas-stage";
 import { ElementTreePanelBody } from "../element-tree/ElementTreePanelBody";
 import { InspectorPanel } from "../inspector";
+import { InspectorFooter } from "../inspector/InspectorFooter";
 import { EDITOR_PANEL_CARD_CLASS } from "../panel-card-styles";
 
 import {
-  buildMobileSelectionKey,
   type EditorLayoutSharedProps,
   type MobileEditorPanel,
   type MobilePanelOverride,
   resolveMobileActivePanel,
 } from "./editor-layout-types";
+import {
+  EDITOR_MOBILE_CANVAS_BOTTOM_PAD_CLASS,
+  EDITOR_MOBILE_SHEET_BODY_LAYERS_CLASS,
+  EDITOR_MOBILE_SHEET_BODY_PROPERTIES_CLASS,
+  EDITOR_MOBILE_ZOOM_HUD_BOTTOM_CLASS,
+} from "./editor-mobile-chrome";
 import { EditorMobileSheet } from "./EditorMobileSheet";
 import { MobileEditorBottomNav } from "./MobileEditorBottomNav";
 import { MobileEditorTopBar } from "./MobileEditorTopBar";
@@ -34,6 +41,7 @@ export const EditorMobileLayoutView = ({
   selectedElements,
   user,
   onAdd,
+  onBuyCredits,
   onClearSelection,
   onColorPickerDismiss,
   onColorPickerOpen,
@@ -62,7 +70,6 @@ export const EditorMobileLayoutView = ({
   setLayerRename,
 }: EditorMobileLayoutProps) => {
   const [panelOverride, setPanelOverride] = useState<MobilePanelOverride>(null);
-  const [dismissedSelectionKey, setDismissedSelectionKey] = useState<null | string>(null);
 
   useEffect(() => {
     if (revealInspectorSectionRequest === null) {
@@ -71,7 +78,6 @@ export const EditorMobileLayoutView = ({
 
     const frameId = window.requestAnimationFrame(() => {
       setPanelOverride("properties");
-      setDismissedSelectionKey(null);
     });
 
     return () => {
@@ -80,23 +86,11 @@ export const EditorMobileLayoutView = ({
   }, [revealInspectorSectionRequest]);
 
   const selectedCount = selectedElementIds.length;
-  const selectionKey = useMemo(() => buildMobileSelectionKey(selectedElementIds), [selectedElementIds]);
-
-  const activePanel = useMemo(
-    (): MobileEditorPanel =>
-      resolveMobileActivePanel({
-        dismissedSelectionKey,
-        panelOverride,
-        selectedCount,
-        selectionKey,
-      }),
-    [dismissedSelectionKey, panelOverride, selectedCount, selectionKey],
-  );
+  const activePanel = resolveMobileActivePanel(panelOverride);
 
   const dismissPanel = useCallback(() => {
-    setPanelOverride("dismissed");
-    setDismissedSelectionKey(selectionKey);
-  }, [selectionKey]);
+    setPanelOverride(null);
+  }, []);
 
   const sheetTitle = useMemo(() => {
     if (activePanel === "layers") {
@@ -123,23 +117,33 @@ export const EditorMobileLayoutView = ({
     [dismissPanel],
   );
 
-  const handlePanelChange = useCallback(
-    (panel: MobileEditorPanel) => {
-      if (panel === null) {
-        dismissPanel();
-
-        return;
-      }
-
-      setPanelOverride(panel);
-      setDismissedSelectionKey(null);
-    },
-    [dismissPanel],
-  );
+  const handlePanelChange = useCallback((panel: MobileEditorPanel) => {
+    setPanelOverride(panel);
+  }, []);
 
   const handleLayerOrderDragChange = useCallback(() => {
     // Skip 3D canvas preview on mobile for performance.
   }, []);
+
+  const handleSelectLayer = useCallback(
+    (elementId: string, additive: boolean) => {
+      onSelectLayer(elementId, additive);
+
+      // Selecting from Layers/Add opens Properties; canvas selection stays on canvas.
+      if (panelOverride === "layers" || panelOverride === "add") {
+        setPanelOverride("properties");
+      }
+    },
+    [onSelectLayer, panelOverride],
+  );
+
+  const handleAdd = useCallback(
+    (elementType: ElementType) => {
+      onAdd(elementType);
+      setPanelOverride("properties");
+    },
+    [onAdd],
+  );
 
   const layerPanelBody = (
     <ElementTreePanelBody
@@ -147,7 +151,7 @@ export const EditorMobileLayoutView = ({
       forcedTab="layers"
       isAuthenticated={isAuthenticated}
       layerRename={layerRename}
-      onAdd={onAdd}
+      onAdd={handleAdd}
       onDuplicateLayer={onDuplicateLayer}
       onLayerOrderDragActiveIdChange={onLayerOrderDragActiveIdChange}
       onLayerOrderDragChange={handleLayerOrderDragChange}
@@ -155,7 +159,7 @@ export const EditorMobileLayoutView = ({
       onRemove={onRemoveLayer}
       onRenameLayer={onRenameLayer}
       onRevealLayerListRequestHandled={onRevealLayerListRequestHandled}
-      onSelect={onSelectLayer}
+      onSelect={handleSelectLayer}
       onToggleLayerVisibility={onToggleLayerVisibility}
       revealLayerListRequest={revealLayerListRequest}
       selectedElementIds={selectedElementIds}
@@ -171,7 +175,7 @@ export const EditorMobileLayoutView = ({
       forcedTab="add"
       isAuthenticated={isAuthenticated}
       layerRename={layerRename}
-      onAdd={onAdd}
+      onAdd={handleAdd}
       onDuplicateLayer={onDuplicateLayer}
       onLayerOrderDragActiveIdChange={onLayerOrderDragActiveIdChange}
       onLayerOrderDragChange={handleLayerOrderDragChange}
@@ -179,7 +183,7 @@ export const EditorMobileLayoutView = ({
       onRemove={onRemoveLayer}
       onRenameLayer={onRenameLayer}
       onRevealLayerListRequestHandled={onRevealLayerListRequestHandled}
-      onSelect={onSelectLayer}
+      onSelect={handleSelectLayer}
       onToggleLayerVisibility={onToggleLayerVisibility}
       revealLayerListRequest={revealLayerListRequest}
       selectedElementIds={selectedElementIds}
@@ -202,8 +206,13 @@ export const EditorMobileLayoutView = ({
         saveFooterPending={saveFooterPending}
       />
 
-      <div className="relative min-h-0 min-w-0 flex-1 pb-[calc(3.75rem+env(safe-area-inset-bottom))]">
-        <CanvasStage {...canvas} isMobile layerOrderDragPreview={false} zoomHudBottomOffsetClassName="bottom-20" />
+      <div className={`relative min-h-0 min-w-0 flex-1 ${EDITOR_MOBILE_CANVAS_BOTTOM_PAD_CLASS}`}>
+        <CanvasStage
+          {...canvas}
+          isMobile
+          layerOrderDragPreview={false}
+          zoomHudBottomOffsetClassName={EDITOR_MOBILE_ZOOM_HUD_BOTTOM_CLASS}
+        />
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-50">
@@ -214,6 +223,7 @@ export const EditorMobileLayoutView = ({
         />
       </div>
 
+      {/* Remount on panel change so vaul remeasures drawer height (layers/add vs properties differ). */}
       <EditorMobileSheet
         key={activePanel ?? "closed"}
         onOpenChange={handleSheetOpenChange}
@@ -222,41 +232,53 @@ export const EditorMobileLayoutView = ({
       >
         {activePanel === "layers" ? (
           <Card className={EDITOR_PANEL_CARD_CLASS} size="sm">
-            <div className="flex h-[min(55dvh,480px)] min-h-0 flex-col">{layerPanelBody}</div>
+            <div className={EDITOR_MOBILE_SHEET_BODY_LAYERS_CLASS}>{layerPanelBody}</div>
           </Card>
         ) : null}
         {activePanel === "add" ? (
           <Card className={EDITOR_PANEL_CARD_CLASS} size="sm">
-            <div className="flex h-[min(55dvh,480px)] min-h-0 flex-col">{addPanelBody}</div>
+            <div className={EDITOR_MOBILE_SHEET_BODY_LAYERS_CLASS}>{addPanelBody}</div>
           </Card>
         ) : null}
         {activePanel === "properties" ? (
-          <div className="flex h-[min(65dvh,600px)] min-h-0 flex-col">
-            <InspectorPanel
-              isExporting={isExporting}
-              key={project.id}
-              onBackgroundFieldChange={onBackgroundFieldChange}
-              onClearSelection={onClearSelection}
-              onColorPickerDismiss={onColorPickerDismiss}
-              onColorPickerOpen={onColorPickerOpen}
-              onConfigChange={onConfigChange}
-              onDuplicateLayer={onDuplicateLayer}
-              onElementChange={onElementChange}
-              onExportPdf={onExportPdf}
-              onExportPng={onExportPng}
-              onFontFamilyDismiss={onFontFamilyDismiss}
-              onFontFamilyOpen={onFontFamilyOpen}
-              onOpenLayerRename={onOpenLayerRename}
-              onPosterCanvasSizeChange={onPosterCanvasSizeChange}
-              onRemoveLayer={onRemoveLayer}
-              onRevealInspectorSectionRequestHandled={onRevealInspectorSectionRequestHandled}
-              onToggleLayerVisibility={onToggleLayerVisibility}
-              project={project}
-              revealInspectorSectionRequest={revealInspectorSectionRequest}
-              selectedElements={selectedElements}
-              showExportHeader={false}
-              user={user}
-            />
+          <div className={EDITOR_MOBILE_SHEET_BODY_PROPERTIES_CLASS}>
+            <div className="flex min-h-0 flex-1 flex-col">
+              <InspectorPanel
+                isExporting={isExporting}
+                key={project.id}
+                onBackgroundFieldChange={onBackgroundFieldChange}
+                onClearSelection={onClearSelection}
+                onColorPickerDismiss={onColorPickerDismiss}
+                onColorPickerOpen={onColorPickerOpen}
+                onConfigChange={onConfigChange}
+                onDuplicateLayer={onDuplicateLayer}
+                onElementChange={onElementChange}
+                onExportPdf={onExportPdf}
+                onExportPng={onExportPng}
+                onFontFamilyDismiss={onFontFamilyDismiss}
+                onFontFamilyOpen={onFontFamilyOpen}
+                onOpenLayerRename={onOpenLayerRename}
+                onPosterCanvasSizeChange={onPosterCanvasSizeChange}
+                onRemoveLayer={onRemoveLayer}
+                onRevealInspectorSectionRequestHandled={onRevealInspectorSectionRequestHandled}
+                onToggleLayerVisibility={onToggleLayerVisibility}
+                project={project}
+                revealInspectorSectionRequest={revealInspectorSectionRequest}
+                selectedElements={selectedElements}
+                showExportHeader={false}
+                user={user}
+              />
+            </div>
+            <Card className={`mt-3 shrink-0 ${EDITOR_PANEL_CARD_CLASS}`} size="sm">
+              <div className="flex flex-col gap-4 px-4 py-3">
+                <InspectorFooter
+                  isAuthenticated={isAuthenticated}
+                  onBuyCredits={onBuyCredits}
+                  saveFooterPending={saveFooterPending}
+                  user={user}
+                />
+              </div>
+            </Card>
           </div>
         ) : null}
       </EditorMobileSheet>

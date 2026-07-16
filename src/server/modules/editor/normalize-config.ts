@@ -18,6 +18,7 @@ import { coerceFrameShapeSource } from "@/shared/lib/frame-shape/source";
 import { snapGoogleFontWeight } from "@/shared/lib/google-fonts/font-weights";
 import { coerceStarMapShape, STAR_MAP_DEFAULTS } from "@/shared/lib/star-map-config";
 import { coerceDateTimeSeparator } from "@/shared/lib/star-map-data-source";
+import { coerceStarMapFrameConfig } from "@/shared/lib/star-map-frame/frame-config";
 import { DEFAULT_TEXT_VERTICAL_ALIGN } from "@/shared/lib/text-typography";
 
 import { dividerStrokeColorForCanvas, starMapContrastColorsFromPosterBackground } from "./contrast-colors";
@@ -41,6 +42,7 @@ function normalizeStarMapConfigFields(
 
   const starColor = normalizeColor(config.starColor, defaultStarColor);
   const backgroundColor = normalizeColor(config.backgroundColor, defaultMapBg);
+  const width = clamp(Math.round(numOr(config.width, STAR_MAP_DEFAULTS.width)), 100, 120_000);
 
   const mapTheme = mergeStarMapThemeDefaults({
     ...config,
@@ -79,7 +81,8 @@ function normalizeStarMapConfigFields(
     backgroundColor,
     useSpectralColors: STAR_MAP_DEFAULTS.useSpectralColors,
     timezone: numOr(config.timezone, STAR_MAP_DEFAULTS.timezone),
-    width: clamp(Math.round(numOr(config.width, STAR_MAP_DEFAULTS.width)), 100, 120_000),
+    width,
+    frame: coerceStarMapFrameConfig(config.frame, { fallbackColor: starColor, mapWidth: width }),
     mapTheme,
   };
 }

@@ -46,12 +46,14 @@ autosave (`useEditorAutosave`), export (`useExportPoster`), and layout mode (`us
 
 **Mobile (`< xl`)** — canvas-first layout (`EditorMobileLayout`):
 
-- **`MobileEditorTopBar`** — back to projects, project menu, save indicator (`InspectorSaveIndicator`), credits, export.
+- **`MobileEditorTopBar`** — back to projects, project menu, save indicator (`InspectorSaveIndicator`), credits cost, export.
 - **Canvas** — full remaining height; pinch-to-zoom and two-finger pan; one-finger pan on empty
-  viewport; larger resize touch targets; zoom HUD offset above the bottom nav.
+  viewport; larger resize touch targets; zoom HUD offset above the bottom nav (incl. safe-area).
 - **Bottom nav** — Canvas | Layers | Add | Properties; tapping opens a **vaul** bottom sheet.
-- **Properties sheet** auto-opens when a layer is selected; shows the same `InspectorPanel`
-  body without the export header (export lives in the top bar).
+- **Properties** opens from the Properties tab, after picking a layer in Layers/Add, or after
+  adding an element — not automatically on every canvas selection (so move/resize stay usable).
+  Shows the same `InspectorPanel` body without the export header (export lives in the top bar),
+  plus `InspectorFooter` (credits / buy / help) at the bottom of the sheet.
 - **Side rail** is hidden on `/projects/[id]` to maximize canvas width.
 
 `src/widgets/workspace` provides the surrounding shell: `ProjectsWorkspaceLayout` and

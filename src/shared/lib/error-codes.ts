@@ -25,6 +25,7 @@ export const API_ERROR = {
   EXPORT_PDF_REQUIRES_PLUS: "apiErrorExportPdfRequiresPlus",
   FORBIDDEN: "apiErrorForbidden",
   GUEST_SESSION_INVALID: "apiErrorGuestSessionInvalid",
+  IMAGE_DIMENSIONS_TOO_LARGE: "apiErrorImageDimensionsTooLarge",
   IMAGE_DISPLAY_NAME_EMPTY: "apiErrorImageDisplayNameEmpty",
   IMAGE_DISPLAY_NAME_INVALID: "apiErrorImageDisplayNameInvalid",
   IMAGE_EMPTY_UPLOAD: "apiErrorImageEmptyUpload",

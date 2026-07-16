@@ -49,17 +49,20 @@ export const DividerCustomShapePreview = ({ element, isAuthenticated }: DividerC
     };
   }, [customShape, userImageUrl]);
 
-  const markup = useMemo(() => {
+  // Wrapper object memoized alongside the markup: React 19 rewrites innerHTML whenever the
+  // `{__html}` object identity changes (even for an identical string), which would re-parse
+  // the shape on every unrelated editor state update.
+  const html = useMemo(() => {
     if (!rawSvg) {
       return null;
     }
 
     const tinted = tintDividerShapeSvg(rawSvg, color, opacity);
 
-    return scaleTintedDividerShapeSvg(tinted, w, h, 0, 0, { useRelativeSize: true });
+    return { __html: scaleTintedDividerShapeSvg(tinted, w, h, 0, 0, { useRelativeSize: true }) };
   }, [color, h, opacity, rawSvg, w]);
 
-  if (!markup) {
+  if (!html) {
     return <div aria-label={element.name} className="size-full bg-muted/20" role="img" />;
   }
 
@@ -67,7 +70,7 @@ export const DividerCustomShapePreview = ({ element, isAuthenticated }: DividerC
     <span
       aria-label={element.name}
       className="block size-full [&_svg]:block [&_svg]:size-full"
-      dangerouslySetInnerHTML={{ __html: markup }}
+      dangerouslySetInnerHTML={html}
       role="img"
     />
   );

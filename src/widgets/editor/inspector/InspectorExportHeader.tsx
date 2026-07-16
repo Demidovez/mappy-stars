@@ -10,6 +10,7 @@ import {
   getExportFormatAddon,
   projectUsesCanvasFrameNineSlice,
   projectUsesDividerCustomShape,
+  projectUsesStarMapCustomFrame,
 } from "@/shared/lib/export-credit-pricing";
 import { applyTemplate } from "@/shared/lib/format-marketing-pricing";
 import { cn } from "@/shared/lib/utils";
@@ -68,9 +69,20 @@ export const InspectorExportHeader = ({
     [project.config.elements],
   );
 
+  const usesStarMapCustomFrame = useMemo(
+    () => projectUsesStarMapCustomFrame(project.config.elements),
+    [project.config.elements],
+  );
+
   const exportBaseCreditCost = useMemo(
-    () => getExportBaseCreditCost(posterSizePresetId, usesDividerCustomShape, usesCanvasFrameNineSlice),
-    [posterSizePresetId, usesCanvasFrameNineSlice, usesDividerCustomShape],
+    () =>
+      getExportBaseCreditCost(
+        posterSizePresetId,
+        usesDividerCustomShape,
+        usesCanvasFrameNineSlice,
+        usesStarMapCustomFrame,
+      ),
+    [posterSizePresetId, usesCanvasFrameNineSlice, usesDividerCustomShape, usesStarMapCustomFrame],
   );
 
   const exportCreditCostLabel = useMemo(
@@ -127,7 +139,7 @@ export const InspectorExportHeader = ({
     >
       <Button
         aria-label="How export credits are calculated"
-        className="size-8 shrink-0 rounded-lg text-muted-foreground hover:text-foreground"
+        className={cn("shrink-0 rounded-lg text-muted-foreground hover:text-foreground", compact ? "size-9" : "size-8")}
         onClick={handleOpenExportCreditsInfo}
         size="icon-sm"
         type="button"
@@ -183,6 +195,7 @@ export const InspectorExportHeader = ({
         posterSizePresetId={posterSizePresetId}
         usesCanvasFrameNineSlice={usesCanvasFrameNineSlice}
         usesDividerCustomShape={usesDividerCustomShape}
+        usesStarMapCustomFrame={usesStarMapCustomFrame}
       />
     </div>
   );

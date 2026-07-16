@@ -1,6 +1,7 @@
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { type EditorState } from "@/entities/project";
+import { ApiRequestError } from "@/shared/api/http-error";
 import { EDITOR_AUTOSAVE_QUIET_MS, getEditorAutosavePersistDelayMs } from "@/shared/lib/editor-autosave";
 
 import { type FlushSaveFn } from "./useProjectSave";
@@ -127,12 +128,21 @@ export function useEditorAutosave({ state, stateRef, flushSaveHolderRef, saveInF
 
           try {
             await flushSaveHolderRef.current.fn(stateRef.current.project, true);
-          } catch {
+          } catch (error) {
             if (generation !== persistGenerationRef.current) {
               return;
             }
 
             setAutosaveFooterVisible(false);
+
+            // A 409 is an optimistic-concurrency conflict: the base revision we'd
+            // resend is stale, so retrying just re-conflicts forever (and re-raises
+            // the sticky "Project changed elsewhere" toast every cycle). The conflict
+            // toast owns recovery via reload — don't reschedule.
+            if (error instanceof ApiRequestError && error.status === 409) {
+              return;
+            }
+
             queueMicrotask(() => {
               if (stateRef.current.isDirty) {
                 scheduleAutosaveDebouncedRef.current();

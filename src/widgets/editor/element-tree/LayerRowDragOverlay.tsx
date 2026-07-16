@@ -6,12 +6,19 @@ import { Card } from "@/shared/ui";
 
 import { LAYER_TYPE_ICONS } from "../constants";
 
-import { LAYER_ROW_HEIGHT_PX } from "./layer-row-metrics";
+import { resolveLayerRowHeightPx } from "./layer-row-metrics";
 
 /** Floating preview while dragging (list slot shows dashed placeholder). */
-export const LayerRowDragOverlay = ({ element }: { element: EditorElement }) => {
+export const LayerRowDragOverlay = ({
+  element,
+  showDragHandle = false,
+}: {
+  element: EditorElement;
+  showDragHandle?: boolean;
+}) => {
   const LayerTypeIcon = LAYER_TYPE_ICONS[element.type];
   const layerVisible = element.visible !== false;
+  const rowHeightPx = resolveLayerRowHeightPx(showDragHandle);
 
   return (
     <Card
@@ -20,8 +27,8 @@ export const LayerRowDragOverlay = ({ element }: { element: EditorElement }) => 
         !layerVisible && "opacity-70",
       )}
       style={{
-        height: LAYER_ROW_HEIGHT_PX,
-        minHeight: LAYER_ROW_HEIGHT_PX,
+        height: rowHeightPx,
+        minHeight: rowHeightPx,
       }}
     >
       <div className="flex min-w-0 flex-1 cursor-grabbing items-center gap-2 px-2.5 py-1.5">

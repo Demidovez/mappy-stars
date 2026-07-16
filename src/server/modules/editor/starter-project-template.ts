@@ -36,7 +36,7 @@ export const DEFAULT_STARTER_MAP_THEME = {
     background: { fill: "#000000" },
     grid: { stroke: "#ffffff", strokeWidth: 0.6 },
     stars: { fill: "#ffffff" },
-    "milky-way": { fill: "#ffffff", fillOpacity: 0.85 },
+    "milky-way": { fill: "#ffffff", fillOpacity: 0.65 },
     "milky-way-bg": { fill: "#000000", fillOpacity: 1 },
     "const-lines": { stroke: "#000000", strokeWidth: 0.8 },
     "const-boundaries": { stroke: "#000000", strokeWidth: 0.4 },

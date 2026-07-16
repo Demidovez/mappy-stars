@@ -232,6 +232,7 @@ export const CanvasStage = (props: CanvasStageProps) => {
           onZoomPanelWheel={handleZoomPanelWheel}
           onZoomPercentButtonClick={handleZoomPercentButtonClick}
           onZoomSliderChange={handleZoomSliderChange}
+          touchFriendly={isMobile}
           zoomHudBottomOffsetClassName={zoomHudBottomOffsetClassName}
           zoomHudRef={zoomHudRef}
           zoomPercent={zoomPercentForHud}

@@ -113,6 +113,9 @@ export const InspectorPanelView = ({
   const layerSettingsHighlightRequestId =
     highlightState?.sectionId === "layer-settings" ? highlightState.requestId : null;
 
+  const starMapFrameHighlightRequestId =
+    highlightState?.sectionId === "star-map-frame" ? highlightState.requestId : null;
+
   const fixedHeader = useMemo(() => {
     const exportHeader = showExportHeader ? (
       <InspectorExportHeader
@@ -205,6 +208,7 @@ export const InspectorPanelView = ({
                     posterHeight={project.config.height}
                     posterWidth={project.config.width}
                     primaryElement={primaryElement}
+                    starMapFrameHighlightRequestId={starMapFrameHighlightRequestId}
                     user={user}
                   />
                 ) : (

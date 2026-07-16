@@ -7,6 +7,7 @@ import { useCallback, useRef } from "react";
 import { saveEditorBeforeNavigation } from "@/shared/lib/editor-navigation-save";
 import { markProjectsBackToEditor } from "@/shared/lib/projects-back-to-editor";
 import { trackUmamiEvent } from "@/shared/lib/umami";
+import { cn } from "@/shared/lib/utils";
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/ui";
 import {
   APP_DROPDOWN_CONTENT_CLASS,
@@ -22,6 +23,7 @@ type ElementTreeHeaderProps = {
   projectName: string;
   showTemplateAction?: boolean;
   templateLabel?: string;
+  touchFriendly?: boolean;
   onDuplicateProjectSelect: () => void;
   onOpenDeleteProjectSelect: () => void;
   onOpenRenameProjectSelect: () => void;
@@ -39,6 +41,7 @@ export const ElementTreeHeader = ({
   onOpenDeleteProjectSelect,
   showTemplateAction = false,
   templateLabel = "Set as Template",
+  touchFriendly = false,
   onTemplateSelect,
 }: ElementTreeHeaderProps) => {
   const router = useRouter();
@@ -86,12 +89,16 @@ export const ElementTreeHeader = ({
   }, [onTemplateSelect]);
 
   const isDuplicateProjectDisabled = !canDuplicateProject || duplicateProjectPending || deleteProjectSaving;
+  const iconButtonClassName = touchFriendly ? "size-9" : "size-7";
 
   return (
-    <div className="flex min-w-0 items-center gap-1.5 py-1.5 pl-1.5 pr-3">
+    <div className={cn("flex min-w-0 items-center gap-1.5 py-1.5 pl-1.5", touchFriendly ? "pr-1.5" : "pr-3")}>
       <Button
         aria-label="Back to projects"
-        className="-ml-0.5 size-7 shrink-0 rounded-full bg-transparent text-[#00373e] hover:bg-[#00373e]/7 active:translate-y-0 active:bg-[#00373e]/10 focus-visible:border-transparent focus-visible:ring-0 dark:text-foreground dark:hover:bg-foreground/10 dark:active:bg-foreground/15"
+        className={cn(
+          "-ml-0.5 shrink-0 rounded-full bg-transparent text-[#00373e] hover:bg-[#00373e]/7 active:translate-y-0 active:bg-[#00373e]/10 focus-visible:border-transparent focus-visible:ring-0 dark:text-foreground dark:hover:bg-foreground/10 dark:active:bg-foreground/15",
+          iconButtonClassName,
+        )}
         onClick={handleNavProjectsClick}
         size="icon"
         type="button"
@@ -108,7 +115,10 @@ export const ElementTreeHeader = ({
         <DropdownMenuTrigger asChild>
           <Button
             aria-label="Project menu"
-            className="size-7 shrink-0 rounded-lg text-[#00373e] active:translate-y-0 focus-visible:border-transparent focus-visible:ring-0 dark:text-foreground"
+            className={cn(
+              "shrink-0 rounded-lg text-[#00373e] active:translate-y-0 focus-visible:border-transparent focus-visible:ring-0 dark:text-foreground",
+              iconButtonClassName,
+            )}
             size="icon"
             type="button"
             variant="ghost"

@@ -5,6 +5,16 @@ import { USER_IMAGE_PLUS_MAX_BYTES } from "./user-images-limits";
 /** Absolute maximum upload size per image (Plus plan ceiling). */
 export const USER_IMAGE_MAX_BYTES = USER_IMAGE_PLUS_MAX_BYTES;
 
+/**
+ * Maximum decoded resolution (width × height) for a raster upload. Byte-size limits
+ * alone don't stop a decompression bomb — a solid-color 30000×30000 PNG is a few
+ * hundred KB but ~900 MP, and both sharp (thumbnail) and resvg (embedded in the
+ * exported/thumbnailed poster) allocate ~4 bytes per pixel when decoding it, which
+ * OOM-kills the container. 50 MP (~7000×7000) clears any real camera photo while
+ * rejecting bombs before we ever decode or store the file.
+ */
+export const USER_IMAGE_MAX_PIXELS = 50_000_000;
+
 export const USER_IMAGE_ALLOWED_MIME_TYPES = new Set([
   "image/jpeg",
   "image/png",

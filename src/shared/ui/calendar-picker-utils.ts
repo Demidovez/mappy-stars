@@ -34,5 +34,5 @@ export function applyMonthSelection(month: Date, monthIndex: number): Date {
 }
 
 export function applyYearSelection(month: Date, year: number): Date {
-  return setYear(month, year);
+  return setYear(month, Math.min(MAX_YEAR, Math.max(MIN_YEAR, year)));
 }

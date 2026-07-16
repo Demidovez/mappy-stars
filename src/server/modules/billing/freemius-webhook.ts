@@ -1,3 +1,5 @@
+import * as Sentry from "@sentry/nextjs";
+
 import { AppError } from "@/server/http/errors";
 import { getFreemius } from "@/server/lib/freemius";
 import { revokePurchaseFromWebhook } from "@/server/modules/billing/billing-service";
@@ -12,7 +14,15 @@ function rethrowIfRetryable(error: unknown, context: Record<string, string>): vo
   const message = error instanceof Error ? error.message : String(error);
 
   if (error instanceof AppError && error.status < 500) {
+    // Permanent = "customer paid, got nothing" (email didn't match an account,
+    // plan id changed on Freemius, etc.). We ack 200 so Freemius stops retrying,
+    // but this needs a human — surface it to Sentry, not just container stdout.
     console.error("[freemius-webhook] permanent failure (not retried)", { ...context, message });
+    Sentry.captureException(error, {
+      level: "error",
+      tags: { feature: "billing", stage: "webhook", op: context.op ?? "unknown" },
+      extra: { ...context, message },
+    });
 
     return;
   }

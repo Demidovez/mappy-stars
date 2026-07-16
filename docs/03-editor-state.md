@@ -66,9 +66,9 @@ types and their `config`:
 | Type           | `config` highlights                                                                                                                                                                                                                       |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `star-map`     | `date`, `time`, `lat`, `lon`, `timezone`, `lang`, `shape` (`circle`/`rect`), `width`, `starColor`, `backgroundColor`, `useSpectralColors`, a long set of `show*` layer toggles, `mapTheme` (per-layer style overrides) |
-| `date`         | `date`, `format` (`long`/`short`/`numeric`), `color`, `fontFamily`, `fontSize`, `fontWeight`                                                                                                                                              |
+| `date`         | `date`, `format` (`long`/`short`/`numeric`/`iso`/`day-month-{long,short,numeric,dotted}`), `color`, `fontFamily`, `fontSize`, `fontWeight`, plus optional `showDate`/`showTime`, `dateTimeSeparator`, `align`, `verticalAlign`, `letterSpacing`, `lineHeight`, `starMapSourceElementId` (link date/time to a star map) |
 | `text`         | `text`, `color`, `fontFamily`, `fontSize`, `align`                                                                                                                                                                                        |
-| `coordinates`  | `lat`, `lon`, `color`, `fontFamily`, `fontSize`, `align`                                                                                                                                                                                  |
+| `coordinates`  | `lat`, `lon`, `color`, `fontFamily`, `fontSize`, `align`, plus optional `format` (coordinate display), `showCoordinates`/`showLocation`, `locationDescription`/`locationSeparator`, `useStarMapLocationLabel`, `starMapSourceElementId`     |
 | `divider`      | `color`, `type` (`solid`/`dashed`/…), `opacity` (0–100), `pattern`                                                                                                                                                                        |
 | `canvas-frame` | `color`, `opacity`, `type` (`solid` / `dashed` / `dotted` / `double` / `nine-slice`), `pattern`, `strokeWidth`, `inset`, `borderRadius` (0–100% corner roundness, line types only), optional `nineSlice` (builtin or user SVG) — always pinned to fill the poster |
 | `image`        | `userImageId`, `objectFit` (`cover`/`contain`/`fill`), `objectPosition` (9-point)                                                                                                                                                         |
@@ -84,17 +84,18 @@ State: `{ project, selectedElementIds[], isDirty, lastSavedAt }`. Notable action
   resize triggers **center-locked rescaling** of non-frame elements and keeps the
   `canvas-frame` flush to the new edges.
 - `addElement` / `duplicateElement` (nudges +16px) / `removeElement(s)`.
-- `updateElement` (with history) / `resizeElement` & `moveElement(s)` (live drag, no history
-  snapshot) / `updateConfig`.
-- `moveElementLayerOrder(activeIndex, overIndex)` — recomputes `layerOrder`.
-- `markSaved` / `patchProjectMeta`.
+- `updateElement` / `moveElement(s)` (drag/nudge, gesture-merged into one undo step) /
+  `updateConfig` — all recorded. `resizeElement` is the only mutation with no history entry.
+- `moveElementLayerOrder(activeIndex, overIndex)` — recomputes `layerOrder` (recorded).
+- `markSaved` / `patchProjectMeta` (name change is recorded; server `updatedAt`/`createdAt` are not).
 
 **`canvas-frame` is immutable in geometry**: position/size/rotation updates are ignored and
 it's re-pinned to `(0, 0, config.width, config.height)`. On load, elements are normalized
 (canvas-frame layout synced, divider/image configs coerced).
 
-History (undo/redo) is managed in `EditorShell.tsx` via `useEditorHistory` (past/future snapshot refs);
-`updateElement` edits coalesce within ~450ms.
+History (undo/redo) is managed in `EditorShell.tsx` via `useEditorHistory` as bidirectional
+per-entry deltas (only changed elements/fields — see `history-patch.ts`), capped at 100 entries;
+`updateElement` edits coalesce within ~450ms and move gestures merge into one step.
 
 ## Defaults for a new project
 

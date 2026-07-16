@@ -5,6 +5,7 @@ import {
   pointerDistance,
   pointerMidpoint,
 } from "@/widgets/editor/canvas-stage/utils/touch-gesture-math";
+import { resolveLayerRowHeightPx } from "@/widgets/editor/element-tree/layer-row-metrics";
 import {
   buildMobileSelectionKey,
   resolveMobileActivePanel,
@@ -24,13 +25,14 @@ describe("touch-gesture-math", () => {
 });
 
 describe("resolveMobilePanelOnSelectionChange", () => {
-  it("opens properties when selection becomes non-empty", () => {
-    expect(resolveMobilePanelOnSelectionChange(null, 1)).toBe("properties");
-    expect(resolveMobilePanelOnSelectionChange("layers", 2)).toBe("properties");
+  it("keeps the current panel when selection changes", () => {
+    expect(resolveMobilePanelOnSelectionChange(null, 1)).toBe(null);
+    expect(resolveMobilePanelOnSelectionChange("layers", 2)).toBe("layers");
+    expect(resolveMobilePanelOnSelectionChange("properties", 1)).toBe("properties");
   });
 
-  it("closes properties sheet when selection clears", () => {
-    expect(resolveMobilePanelOnSelectionChange("properties", 0)).toBe(null);
+  it("keeps properties open when selection clears (canvas settings)", () => {
+    expect(resolveMobilePanelOnSelectionChange("properties", 0)).toBe("properties");
   });
 
   it("keeps other panels when selection clears", () => {
@@ -45,47 +47,20 @@ describe("resolveMobileActivePanel", () => {
     expect(buildMobileSelectionKey([])).toBe("");
   });
 
-  it("auto-opens properties when dismissed selection changes", () => {
-    expect(
-      resolveMobileActivePanel({
-        dismissedSelectionKey: "layer-a",
-        panelOverride: "dismissed",
-        selectedCount: 1,
-        selectionKey: "layer-b",
-      }),
-    ).toBe("properties");
-  });
-
-  it("stays closed while dismissed selection is unchanged", () => {
-    expect(
-      resolveMobileActivePanel({
-        dismissedSelectionKey: "layer-a",
-        panelOverride: "dismissed",
-        selectedCount: 1,
-        selectionKey: "layer-a",
-      }),
-    ).toBe(null);
+  it("stays on canvas when override is null even with a selection", () => {
+    expect(resolveMobileActivePanel(null)).toBe(null);
   });
 
   it("respects explicit panel overrides", () => {
-    expect(
-      resolveMobileActivePanel({
-        dismissedSelectionKey: null,
-        panelOverride: "layers",
-        selectedCount: 2,
-        selectionKey: "a|b",
-      }),
-    ).toBe("layers");
+    expect(resolveMobileActivePanel("layers")).toBe("layers");
+    expect(resolveMobileActivePanel("add")).toBe("add");
+    expect(resolveMobileActivePanel("properties")).toBe("properties");
   });
+});
 
-  it("auto-opens properties without override when something is selected", () => {
-    expect(
-      resolveMobileActivePanel({
-        dismissedSelectionKey: null,
-        panelOverride: null,
-        selectedCount: 1,
-        selectionKey: "layer-a",
-      }),
-    ).toBe("properties");
+describe("resolveLayerRowHeightPx", () => {
+  it("uses the taller touch row when the drag handle is shown", () => {
+    expect(resolveLayerRowHeightPx(false)).toBe(38);
+    expect(resolveLayerRowHeightPx(true)).toBe(44);
   });
 });

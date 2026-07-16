@@ -1,6 +1,13 @@
 /** Fixed list row height (layers + drag placeholder + overlay) to avoid layout shift on DnD. */
 export const LAYER_ROW_HEIGHT_PX = 38;
 
+/** Touch / drag-handle rows — fits the 44px grip without clipping. */
+export const LAYER_ROW_HEIGHT_TOUCH_PX = 44;
+
+export function resolveLayerRowHeightPx(showDragHandle: boolean): number {
+  return showDragHandle ? LAYER_ROW_HEIGHT_TOUCH_PX : LAYER_ROW_HEIGHT_PX;
+}
+
 /** Hover-only color tween on unselected rows (selection snaps instantly to avoid washed-out overlays). */
 export const LAYER_ROW_HOVER_COLOR_TRANSITION_CLASS = "transition-colors duration-150 ease-out";
 

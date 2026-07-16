@@ -42,7 +42,7 @@ describe("createForUser project-quota TOCTOU", () => {
     mocks.insert.mockImplementation(() => {
       inserted += 1;
 
-      return Promise.resolve({ id: `p${inserted}` });
+      return Promise.resolve({ id: `p${inserted}`, config: { elements: [] } });
     });
     mocks.getOwnedProject.mockResolvedValue({ id: "p", config: { elements: [] } });
 
