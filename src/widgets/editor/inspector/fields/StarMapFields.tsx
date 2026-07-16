@@ -7,7 +7,7 @@ import { COORDINATE_INPUT_FORMAT_OPTIONS } from "@/shared/lib/coordinate-input-f
 import { mergeStarMapThemeDefaults } from "@/shared/lib/map-theme-merge";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
 import { trackUmamiEvent, trackUmamiEventOnce } from "@/shared/lib/umami";
-import { CmBackedPosterPxInput, ColorInput, DatePickerField, TimePickerField } from "@/shared/ui";
+import { CmBackedPosterPxInput, ColorInput, DatePickerField, SliderField, TimePickerField } from "@/shared/ui";
 
 import { Field } from "../ui/Field";
 import { INSPECTOR_DROPDOWN_IDS } from "../ui/InspectorDropdownSessionProvider";
@@ -30,6 +30,7 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
   const dateDropdownSession = useInspectorDropdownSession(INSPECTOR_DROPDOWN_IDS.starMapDate);
   const timeDropdownSession = useInspectorDropdownSession(INSPECTOR_DROPDOWN_IDS.starMapTime);
   const c = normalizeStarMapConfig(element.config);
+  const milkyWayOpacityPercent = Math.round((c.mapTheme.layers["milky-way"]?.fillOpacity ?? 0.65) * 100);
 
   const trackConfiguredMilestone = useCallback((config: ReturnType<typeof normalizeStarMapConfig>) => {
     if (config.date && Number.isFinite(config.lat) && Number.isFinite(config.lon)) {
@@ -194,6 +195,31 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
           layers: {
             ...cfg.mapTheme.layers,
             "milky-way": { ...cfg.mapTheme.layers["milky-way"], fill: next },
+          },
+        },
+      });
+
+      onConfigChange(element.id, { mapTheme: merged });
+    },
+    [onConfigChange, element.id, element.config],
+  );
+
+  const handleMilkyWayOpacityChange = useCallback(
+    (values: number[]) => {
+      const percent = values[0];
+
+      if (typeof percent !== "number") {
+        return;
+      }
+
+      const cfg = normalizeStarMapConfig(element.config);
+
+      const merged = mergeStarMapThemeDefaults({
+        ...cfg,
+        mapTheme: {
+          layers: {
+            ...cfg.mapTheme.layers,
+            "milky-way": { ...cfg.mapTheme.layers["milky-way"], fillOpacity: percent / 100 },
           },
         },
       });
@@ -416,12 +442,24 @@ export const StarMapFields = ({ element, onConfigChange }: StarMapFieldsProps) =
       </Field>
 
       <Field label="Milky Way color">
-        <ColorInput
-          {...colorPickerSessionProps}
-          hideOpacity
-          onChange={handleMilkyWayColorChange}
-          value={c.mapTheme.layers["milky-way"]?.fill ?? c.starColor}
-        />
+        <div className="flex flex-col gap-2">
+          <ColorInput
+            {...colorPickerSessionProps}
+            hideOpacity
+            onChange={handleMilkyWayColorChange}
+            value={c.mapTheme.layers["milky-way"]?.fill ?? c.starColor}
+          />
+          <SliderField
+            aria-label="Milky Way opacity"
+            label="Opacity"
+            max={100}
+            min={0}
+            onValueChange={handleMilkyWayOpacityChange}
+            step={1}
+            value={[milkyWayOpacityPercent]}
+            valueLabel={`${milkyWayOpacityPercent}%`}
+          />
+        </div>
       </Field>
 
       <Field label="Grid line color">

@@ -53,7 +53,7 @@ describe("mergeStarMapThemeDefaults", () => {
     const result = mergeStarMapThemeDefaults({ starColor: "#00ff00" });
 
     expect(result.layers["milky-way"]?.fill).toBe("#00ff00");
-    expect(result.layers["milky-way"]?.fillOpacity).toBe(0.85);
+    expect(result.layers["milky-way"]?.fillOpacity).toBe(0.65);
   });
 
   it("preserves a distinct milky-way fill independent of starColor", () => {

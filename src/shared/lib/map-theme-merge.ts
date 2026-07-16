@@ -120,7 +120,8 @@ export function mergeStarMapThemeDefaults(config: Record<string, unknown>): MapT
   // User-editable, independent from starColor once set (mirrors `grid.stroke`); defaults to starColor.
   milky.fill ??= starColor;
 
-  milky.fillOpacity ??= 0.85;
+  // User-editable opacity slider; defaults to 65%.
+  milky.fillOpacity ??= 0.65;
 
   // Engine paints `milkyWayBg` with background fill (reversed polygon = sky outside MW band).
   const milkyBg = ensure("milky-way-bg");
