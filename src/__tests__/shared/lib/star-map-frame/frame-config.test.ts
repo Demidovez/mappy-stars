@@ -52,7 +52,7 @@ describe("coerceStarMapFrameConfig", () => {
     expect(frame.color).toBe("#010203");
     expect(frame.opacity).toBe(100);
     expect(frame.strokeWidth).toBe(1);
-    // Negative offset is valid: it pushes the frame outward past the map edge.
+    // Negative offset is valid: it shifts the frame inward over the map.
     expect(frame.offset).toBe(-3);
   });
 
@@ -71,6 +71,32 @@ describe("coerceStarMapFrameConfig", () => {
     const frame = coerceStarMapFrameConfig({ type: "custom", custom: { builtinId: "nope" } }, {});
 
     expect(frame.custom.builtinId).toBe(DEFAULT_STAR_MAP_CUSTOM_FRAME_ID);
+    expect(frame.custom.params.starSize).toBe(100);
+  });
+
+  it("defaults and clamps custom.params.starSize", () => {
+    expect(coerceStarMapFrameConfig(undefined, {}).custom.params.starSize).toBe(100);
+    expect(
+      coerceStarMapFrameConfig({ custom: { builtinId: "frame-map-4", params: { starSize: 10 } } }, {}).custom.params
+        .starSize,
+    ).toBe(50);
+    expect(
+      coerceStarMapFrameConfig({ custom: { builtinId: "frame-map-4", params: { starSize: 999 } } }, {}).custom.params
+        .starSize,
+    ).toBe(200);
+    expect(
+      coerceStarMapFrameConfig({ custom: { builtinId: "frame-map-4", params: { starSize: 150.4 } } }, {}).custom.params
+        .starSize,
+    ).toBe(150);
+  });
+
+  it("preserves custom.params through a second coercion", () => {
+    const frame = coerceStarMapFrameConfig(
+      { type: "custom", custom: { builtinId: "frame-map-4", params: { starSize: 125 } } },
+      {},
+    );
+
+    expect(coerceStarMapFrameConfig(frame, {})).toEqual(frame);
   });
 });
 

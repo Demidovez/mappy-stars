@@ -109,7 +109,7 @@ export const StarMapPreview = ({
   // The frame overlay spans the element box expanded by the frame outset (outward offsets draw
   // past the box), so its overflow mask uses those expanded bounds — the mask image is sized to
   // the styled overlay, and anything outside it would be fully masked away.
-  const frameOutset = normalized.frame ? starMapFrameOutset(normalized.frame) : 0;
+  const frameOutset = normalized.frame ? starMapFrameOutset(normalized.frame, w, h) : 0;
 
   const framePosterMaskStyle = posterOverflowMaskStyle(
     layoutZoom,

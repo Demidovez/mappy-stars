@@ -1,3 +1,5 @@
+import { STAR_WREATH_PARAM_DEFS, type StarMapCustomFrameParamDef } from "./custom-frame-params";
+
 import type { StarMapShape } from "@/shared/lib/star-map-config";
 
 /**
@@ -22,10 +24,21 @@ export type StarMapCustomFrameId = string;
 export type StarMapCustomFrame = {
   /** Normalized file in `public/star-map-frames/`, scaled uniformly to the map box. */
   readonly fileName: string;
+  /**
+   * Transparent hole radius as a fraction of half the artwork viewBox side (median over angles).
+   * Offset anchors this hole edge — at `0` the inner ink sits flush outside the map — so the
+   * target box is sized to `mapSide / holeFraction` rather than matching the viewBox outer edge.
+   */
+  readonly holeFraction: number;
   readonly id: StarMapCustomFrameId;
   readonly label: string;
   /** Map shapes this artwork was drawn for; the frame renders only on these shapes. */
   readonly shapes: readonly StarMapShape[];
+  /**
+   * Inspector-facing knobs for this artwork (e.g. Star Wreath star size). Empty / omitted means
+   * only the shared custom-frame fields (color, opacity, offset) apply.
+   */
+  readonly paramsSchema?: readonly StarMapCustomFrameParamDef[];
 };
 
 export const STAR_MAP_CUSTOM_FRAMES: readonly StarMapCustomFrame[] = [
@@ -34,36 +47,43 @@ export const STAR_MAP_CUSTOM_FRAMES: readonly StarMapCustomFrame[] = [
     label: "Bold Brush",
     fileName: "frame-map-1.svg",
     shapes: ["circle"],
+    holeFraction: 0.856,
   },
   {
     id: "frame-map-2",
     label: "Pencil Sketch",
     fileName: "frame-map-2.svg",
     shapes: ["circle"],
+    holeFraction: 0.958,
   },
   {
     id: "frame-map-3",
     label: "Charcoal Ring",
     fileName: "frame-map-3.svg",
     shapes: ["circle"],
+    holeFraction: 0.895,
   },
   {
     id: "frame-map-4",
     label: "Star Wreath",
     fileName: "frame-map-4.svg",
     shapes: ["circle"],
+    holeFraction: 0.809,
+    paramsSchema: STAR_WREATH_PARAM_DEFS,
   },
   {
     id: "frame-map-5",
     label: "Inked Orbit",
     fileName: "frame-map-5.svg",
     shapes: ["circle"],
+    holeFraction: 0.88,
   },
   {
     id: "frame-map-6",
     label: "Ornament Wreath",
     fileName: "frame-map-6.svg",
     shapes: ["circle"],
+    holeFraction: 0.698,
   },
 ];
 
@@ -75,6 +95,16 @@ export function isStarMapCustomFrameId(value: unknown): value is StarMapCustomFr
 
 export function findStarMapCustomFrame(id: string): StarMapCustomFrame | undefined {
   return STAR_MAP_CUSTOM_FRAMES.find((frame) => frame.id === id);
+}
+
+/** Hole fraction for sizing the custom-frame target box; `1` when the id is unknown. */
+export function starMapCustomFrameHoleFraction(builtinId: string): number {
+  return findStarMapCustomFrame(builtinId)?.holeFraction ?? 1;
+}
+
+/** Param defs for the inspector; empty when the builtin has no per-frame knobs. */
+export function getStarMapCustomFrameParamDefs(builtinId: string): readonly StarMapCustomFrameParamDef[] {
+  return findStarMapCustomFrame(builtinId)?.paramsSchema ?? [];
 }
 
 export function starMapCustomFramesForShape(shape: StarMapShape): readonly StarMapCustomFrame[] {

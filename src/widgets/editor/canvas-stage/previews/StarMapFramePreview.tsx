@@ -59,7 +59,7 @@ export const StarMapFramePreview = ({
     return null;
   }
 
-  const outset = starMapFrameOutset(frame);
+  const outset = starMapFrameOutset(frame, elementWidth, elementHeight);
   const overlay = starMapFrameOverlayGeometry(elementWidth, elementHeight, outset, maskStyle);
 
   if (frame.type === "custom") {

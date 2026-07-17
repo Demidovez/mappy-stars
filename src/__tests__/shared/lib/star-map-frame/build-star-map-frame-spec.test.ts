@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { buildCanvasFrameLineSpec } from "@/shared/lib/canvas-frame-type";
 import {
   buildStarMapCustomFrameSvg,
+  expandStarMapCustomFrameLayout,
   starMapCustomFrameTargetBox,
 } from "@/shared/lib/star-map-frame/build-star-map-frame-custom-svg";
 import {
@@ -166,8 +167,25 @@ describe("buildStarMapFrameLineSpec", () => {
     expect(starMapFrameOutset(frameOf({ type: "solid", offset: 0 }))).toBe(6);
     expect(starMapFrameOutset(frameOf({ type: "solid", offset: -10 }))).toBe(0);
     expect(starMapFrameOutset(frameOf({ type: "none", offset: 15 }))).toBe(0);
+
+    // Without element size, custom outset falls back to the outward offset only.
     expect(starMapFrameOutset(frameOf({ type: "custom", offset: 25 }))).toBe(25);
     expect(starMapFrameOutset(frameOf({ type: "custom", offset: -25 }))).toBe(0);
+
+    // Bold Brush (default custom): holeFraction 0.856 → ring band past the map at offset 0.
+    const boldBrush = frameOf({ type: "custom", offset: 0 });
+
+    expect(starMapFrameOutset(boldBrush, 600, 600)).toBeCloseTo(600 / 0.856 / 2 - 300, 5);
+
+    // Enlarged Star Wreath tips need outset beyond the hole-aligned ring (requires element size).
+    const enlarged = frameOf({
+      type: "custom",
+      offset: 0,
+      custom: { builtinId: "frame-map-4", params: { starSize: 200 } },
+    });
+
+    expect(starMapFrameOutset(enlarged)).toBe(0);
+    expect(starMapFrameOutset(enlarged, 600, 600)).toBeCloseTo((600 / 0.809 / 2) * (1 + 2 * 0.07) - 300, 5);
   });
 });
 
@@ -185,21 +203,53 @@ describe("starMapFrameSpecToSvg", () => {
   });
 });
 
+describe("expandStarMapCustomFrameLayout", () => {
+  it("pads viewBox and box equally so content scale is preserved", () => {
+    const layout = expandStarMapCustomFrameLayout({ x: 0, y: 0, width: 100, height: 100 }, "0 0 1000 1000", 0.1);
+
+    expect(layout.viewBox).toBe("-100 -100 1200 1200");
+    expect(layout.box).toEqual({ x: -10, y: -10, width: 120, height: 120 });
+  });
+
+  it("is a no-op at zero overflow", () => {
+    const box = { x: 1, y: 2, width: 3, height: 4 };
+
+    expect(expandStarMapCustomFrameLayout(box, "0 0 10 10", 0)).toEqual({ box, viewBox: "0 0 10 10" });
+  });
+});
+
 describe("starMapCustomFrameTargetBox", () => {
-  it("zero offset aligns the artwork box with the map box", () => {
+  it("zero offset with holeFraction 1 aligns the artwork box with the map box", () => {
     expect(starMapCustomFrameTargetBox(800, 600, "circle", 0)).toEqual({ x: 100, y: 0, width: 600, height: 600 });
     expect(starMapCustomFrameTargetBox(500, 400, "rect", 0)).toEqual({ x: 0, y: 0, width: 500, height: 400 });
   });
 
-  it("positive offset grows the target box past the element bounds", () => {
-    expect(starMapCustomFrameTargetBox(800, 600, "circle", 10)).toEqual({ x: 90, y: -10, width: 620, height: 620 });
-    expect(starMapCustomFrameTargetBox(500, 400, "rect", 25)).toEqual({ x: -25, y: -25, width: 550, height: 450 });
+  it("zero offset expands by 1/holeFraction so the hole sits on the map edge", () => {
+    // Bold Brush holeFraction ≈ 0.856 → target side = mapSide / 0.856.
+    expect(starMapCustomFrameTargetBox(600, 600, "circle", 0, 0.856)).toEqual({
+      x: (600 - 600 / 0.856) / 2,
+      y: (600 - 600 / 0.856) / 2,
+      width: 600 / 0.856,
+      height: 600 / 0.856,
+    });
   });
 
-  it("negative offset shrinks the box inward and nulls when there is no room", () => {
+  it("positive offset grows the hole past the map, then scales by 1/holeFraction", () => {
+    expect(starMapCustomFrameTargetBox(800, 600, "circle", 10)).toEqual({ x: 90, y: -10, width: 620, height: 620 });
+    expect(starMapCustomFrameTargetBox(500, 400, "rect", 25)).toEqual({ x: -25, y: -25, width: 550, height: 450 });
+    expect(starMapCustomFrameTargetBox(600, 600, "circle", 20, 0.8)).toEqual({
+      x: (600 - 640 / 0.8) / 2,
+      y: (600 - 640 / 0.8) / 2,
+      width: 640 / 0.8,
+      height: 640 / 0.8,
+    });
+  });
+
+  it("negative offset shrinks the hole inward and nulls when there is no room", () => {
     expect(starMapCustomFrameTargetBox(600, 600, "circle", -50)).toEqual({ x: 50, y: 50, width: 500, height: 500 });
     expect(starMapCustomFrameTargetBox(500, 400, "rect", -10)).toEqual({ x: 10, y: 10, width: 480, height: 380 });
     expect(starMapCustomFrameTargetBox(100, 100, "circle", -60)).toBeNull();
+    expect(starMapCustomFrameTargetBox(100, 100, "circle", -60, 0.856)).toBeNull();
   });
 });
 

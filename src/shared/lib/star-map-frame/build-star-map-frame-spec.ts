@@ -8,6 +8,8 @@ import {
   coerceCanvasFramePattern,
 } from "@/shared/lib/canvas-frame-type";
 
+import { starMapCustomFrameHoleFraction } from "./catalog";
+import { starMapCustomFrameOverflowFraction } from "./custom-frame-params";
 import { type StarMapFrameConfig, starMapFrameTypeToCanvasFrameType } from "./frame-config";
 
 import type { StarMapShape } from "@/shared/lib/star-map-config";
@@ -58,14 +60,40 @@ function starMapFrameLineThickness(frame: StarMapFrameConfig): number {
  * extend `offset + thickness` outward. The editor preview expands the overlay viewBox and the
  * poster-overflow mask by this; the export needs no adjustment (the poster viewBox clips
  * naturally).
+ *
+ * For custom frames, pass element size so the ring band (from holeFraction) and any star-size
+ * overflow past the asset viewBox are included — otherwise the overlay clips the outer ink.
  */
-export function starMapFrameOutset(frame: StarMapFrameConfig): number {
+export function starMapFrameOutset(frame: StarMapFrameConfig, elementWidth?: number, elementHeight?: number): number {
   if (frame.type === "none") {
     return 0;
   }
 
   if (frame.type === "custom") {
-    return Math.max(0, frame.offset);
+    if (
+      typeof elementWidth !== "number" ||
+      typeof elementHeight !== "number" ||
+      elementWidth <= 0 ||
+      elementHeight <= 0
+    ) {
+      // Without element size the ring band past the hole cannot be converted to px.
+      return Math.max(0, frame.offset);
+    }
+
+    const mapSide = Math.min(elementWidth, elementHeight);
+    const holeSide = mapSide + 2 * frame.offset;
+
+    if (holeSide <= 0) {
+      return 0;
+    }
+
+    const holeFraction = starMapCustomFrameHoleFraction(frame.custom.builtinId);
+    const overflowFraction = starMapCustomFrameOverflowFraction(frame.custom.params);
+    const targetSide = holeSide / holeFraction;
+    // Artwork is assumed to reach the viewBox edge; star-size overflow pads the target box.
+    const outerHalf = (targetSide / 2) * (1 + 2 * overflowFraction);
+
+    return Math.max(0, outerHalf - mapSide / 2);
   }
 
   return Math.max(0, frame.offset + starMapFrameLineThickness(frame));

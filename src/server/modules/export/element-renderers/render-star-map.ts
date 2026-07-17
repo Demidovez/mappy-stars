@@ -45,7 +45,13 @@ async function renderStarMapFrame(
       return "";
     }
 
-    const box = starMapCustomFrameTargetBox(element.width, element.height, shape, frame.offset);
+    const box = starMapCustomFrameTargetBox(
+      element.width,
+      element.height,
+      shape,
+      frame.offset,
+      customFrame.holeFraction,
+    );
 
     if (!box) {
       return "";
@@ -66,6 +72,7 @@ async function renderStarMapFrame(
       rawSvg,
       color,
       opacityPercent: frame.opacity,
+      customParams: frame.custom.params,
       x: box.x,
       y: box.y,
       width: box.width,

@@ -3,7 +3,14 @@
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
 
 import { parseShapeSvgViewBox, stripShapeSvgRoot, tintShapeSvg } from "@/shared/lib/shape-assets/tint-shape-svg";
-import { starMapCustomFrameTargetBox } from "@/shared/lib/star-map-frame/build-star-map-frame-custom-svg";
+import {
+  expandStarMapCustomFrameLayout,
+  starMapCustomFrameTargetBox,
+} from "@/shared/lib/star-map-frame/build-star-map-frame-custom-svg";
+import {
+  applyStarMapCustomFrameParams,
+  starMapCustomFrameOverflowFraction,
+} from "@/shared/lib/star-map-frame/custom-frame-params";
 import { loadStarMapFrameSvg } from "@/shared/lib/star-map-frame/load-star-map-frame-svg";
 
 import type { StarMapShape } from "@/shared/lib/star-map-config";
@@ -64,7 +71,8 @@ export const StarMapCustomFramePreview = ({
 
   // The `{__html}` wrapper lives inside this memo: React 19 rewrites innerHTML whenever the
   // wrapper object identity changes, so a fresh literal per render would re-parse the artwork
-  // on every offset tick.
+  // on every offset tick. `starSize` is included so per-frame param edits rebuild the markup;
+  // offset-only edits still only patch the outer nested-svg attributes.
   const artwork = useMemo(() => {
     if (!rawSvg) {
       return null;
@@ -72,19 +80,35 @@ export const StarMapCustomFramePreview = ({
 
     try {
       const tinted = tintShapeSvg(rawSvg, frame.color, 100);
+      const withParams = applyStarMapCustomFrameParams(tinted, frame.custom.params);
 
-      return { html: { __html: stripShapeSvgRoot(tinted) }, viewBox: parseShapeSvgViewBox(tinted) };
+      return {
+        html: { __html: stripShapeSvgRoot(withParams) },
+        viewBox: parseShapeSvgViewBox(withParams),
+      };
     } catch {
       return null;
     }
-  }, [frame.color, rawSvg]);
+  }, [frame.color, frame.custom.params, rawSvg]);
 
-  const box = starMapCustomFrameTargetBox(elementWidth, elementHeight, shape, frame.offset);
+  const baseBox = starMapCustomFrameTargetBox(
+    elementWidth,
+    elementHeight,
+    shape,
+    frame.offset,
+    customFrame.holeFraction,
+  );
 
-  if (!artwork || !box) {
+  if (!artwork || !baseBox) {
     // No placeholder while the SVG loads: a muted slab would occlude the map under it.
     return null;
   }
+
+  const layout = expandStarMapCustomFrameLayout(
+    baseBox,
+    artwork.viewBox,
+    starMapCustomFrameOverflowFraction(frame.custom.params),
+  );
 
   const opacity = Math.min(1, Math.max(0, frame.opacity / 100));
 
@@ -92,20 +116,21 @@ export const StarMapCustomFramePreview = ({
     <svg
       aria-hidden
       className={overlayClassName}
+      overflow="visible"
       preserveAspectRatio="none"
       style={overlayStyle}
       viewBox={overlayViewBox}
     >
       <svg
         dangerouslySetInnerHTML={artwork.html}
-        height={box.height}
+        height={layout.box.height}
         opacity={opacity}
         overflow="visible"
         preserveAspectRatio="xMidYMid meet"
-        viewBox={artwork.viewBox}
-        width={box.width}
-        x={box.x}
-        y={box.y}
+        viewBox={layout.viewBox}
+        width={layout.box.width}
+        x={layout.box.x}
+        y={layout.box.y}
       />
     </svg>
   );
