@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createDefaultProjectConfig } from "@/server/modules/editor/project-config";
 import { computeProjectContentSignature } from "@/server/modules/export/content-signature";
-import { scheduleProjectThumbRefresh } from "@/server/modules/projects/project-thumb-scheduler";
+import { getThumbStreamForOwner, runProjectThumbRefresh } from "@/server/modules/projects/project-thumb-service";
+import { API_ERROR } from "@/shared/lib/error-codes";
 
 import type { ProjectRow } from "@/server/db/types";
 
@@ -13,6 +14,7 @@ type UpdateThumbInput = {
 
 const mocks = vi.hoisted(() => ({
   findById: vi.fn(),
+  findByIdAndOwner: vi.fn(),
   updateThumb: vi.fn(),
   renderProjectSvg: vi.fn(),
   generateThumbFromBuffer: vi.fn(),
@@ -20,11 +22,17 @@ const mocks = vi.hoisted(() => ({
   getFileDownload: vi.fn(),
   deleteFile: vi.fn(),
   captureException: vi.fn(),
+  scheduleProjectThumbRefresh: vi.fn(),
 }));
 
 vi.mock("@/server/db/repositories/projects", () => ({
   findById: mocks.findById,
+  findByIdAndOwner: mocks.findByIdAndOwner,
   updateThumb: mocks.updateThumb,
+}));
+
+vi.mock("@/server/modules/projects/project-thumb-scheduler", () => ({
+  scheduleProjectThumbRefresh: mocks.scheduleProjectThumbRefresh,
 }));
 
 vi.mock("@/server/modules/export/project-renderer", () => ({
@@ -115,15 +123,7 @@ beforeEach(() => {
   );
 });
 
-async function flushThumbJobs(): Promise<void> {
-  for (let attempt = 0; attempt < 10; attempt += 1) {
-    await new Promise((resolve) => {
-      setTimeout(resolve, 10);
-    });
-  }
-}
-
-describe("scheduleProjectThumbRefresh", () => {
+describe("runProjectThumbRefresh", () => {
   it("skips regeneration when the stored thumb signature already matches", async () => {
     const project = makeProjectRow({
       thumbContentSignature: computeProjectContentSignature(makeProjectRow()),
@@ -132,8 +132,7 @@ describe("scheduleProjectThumbRefresh", () => {
 
     mocks.findById.mockResolvedValue(project);
 
-    scheduleProjectThumbRefresh("proj-1", project.thumbContentSignature ?? "");
-    await flushThumbJobs();
+    await runProjectThumbRefresh("proj-1", project.thumbContentSignature ?? "");
 
     expect(mocks.renderProjectSvg).not.toHaveBeenCalled();
     expect(mocks.updateThumb).not.toHaveBeenCalled();
@@ -146,8 +145,7 @@ describe("scheduleProjectThumbRefresh", () => {
 
     mocks.findById.mockResolvedValue(project);
 
-    scheduleProjectThumbRefresh("proj-1", "stale-signature");
-    await flushThumbJobs();
+    await runProjectThumbRefresh("proj-1", "stale-signature");
 
     expect(mocks.renderProjectSvg).not.toHaveBeenCalled();
     expect(mocks.updateThumb).not.toHaveBeenCalled();
@@ -163,14 +161,70 @@ describe("scheduleProjectThumbRefresh", () => {
 
     mocks.findById.mockResolvedValue(project);
 
-    scheduleProjectThumbRefresh("proj-1", signature);
-    await flushThumbJobs();
+    await runProjectThumbRefresh("proj-1", signature);
 
     expect(mocks.renderProjectSvg).toHaveBeenCalledTimes(1);
-    expect(mocks.captureException).not.toHaveBeenCalled();
     expect(mocks.updateThumb).toHaveBeenCalledWith("proj-1", {
       thumbStorageFileId: "storage-file-id",
       thumbContentSignature: signature,
     });
+  });
+});
+
+describe("getThumbStreamForOwner", () => {
+  it("serves a fresh stored thumb without scheduling a refresh", async () => {
+    const base = makeProjectRow();
+    const signature = computeProjectContentSignature(base);
+
+    const project = makeProjectRow({
+      ...base,
+      thumbStorageFileId: "thumb-1",
+      thumbContentSignature: signature,
+      config: base.config,
+    });
+
+    mocks.findByIdAndOwner.mockResolvedValue(project);
+    mocks.getFileDownload.mockResolvedValue(new ArrayBuffer(4));
+
+    const result = await getThumbStreamForOwner("user-1", "proj-1");
+
+    expect(mocks.scheduleProjectThumbRefresh).not.toHaveBeenCalled();
+    expect(mocks.renderProjectSvg).not.toHaveBeenCalled();
+    expect(result.mimeType).toBe("image/webp");
+    expect(result.etag).toBe(`W/"thumb-${signature}"`);
+  });
+
+  it("serves a stale stored thumb and schedules a background refresh", async () => {
+    const project = makeProjectRow({
+      thumbStorageFileId: "thumb-stale",
+      thumbContentSignature: "stale-signature",
+    });
+
+    mocks.findByIdAndOwner.mockResolvedValue(project);
+    mocks.getFileDownload.mockResolvedValue(new ArrayBuffer(4));
+
+    const result = await getThumbStreamForOwner("user-1", "proj-1");
+
+    expect(mocks.scheduleProjectThumbRefresh).toHaveBeenCalledWith("proj-1", computeProjectContentSignature(project));
+    expect(mocks.renderProjectSvg).not.toHaveBeenCalled();
+    expect(result.etag).toBe('W/"thumb-stale-signature"');
+  });
+
+  it("schedules a refresh and returns PROJECT_THUMB_NOT_READY when no thumb exists", async () => {
+    const project = makeProjectRow({
+      thumbStorageFileId: null,
+      thumbContentSignature: null,
+    });
+
+    mocks.findByIdAndOwner.mockResolvedValue(project);
+
+    await expect(getThumbStreamForOwner("user-1", "proj-1")).rejects.toMatchObject({
+      code: API_ERROR.PROJECT_THUMB_NOT_READY,
+      status: 404,
+    });
+
+    expect(mocks.scheduleProjectThumbRefresh).toHaveBeenCalledWith("proj-1", computeProjectContentSignature(project));
+    expect(mocks.renderProjectSvg).not.toHaveBeenCalled();
+    expect(mocks.getFileDownload).not.toHaveBeenCalled();
   });
 });

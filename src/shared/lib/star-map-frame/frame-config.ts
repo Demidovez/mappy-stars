@@ -6,6 +6,11 @@ import {
 } from "@/shared/lib/canvas-frame-type";
 
 import { DEFAULT_STAR_MAP_CUSTOM_FRAME_ID, isStarMapCustomFrameId } from "./catalog";
+import {
+  coerceStarMapCustomFrameParams,
+  defaultStarMapCustomFrameParams,
+  type StarMapCustomFrameParams,
+} from "./custom-frame-params";
 
 export const STAR_MAP_FRAME_TYPES = ["none", "solid", "double", "dashed", "dotted", "custom"] as const;
 
@@ -13,6 +18,8 @@ export type StarMapFrameType = (typeof STAR_MAP_FRAME_TYPES)[number];
 
 export type StarMapFrameSource = {
   builtinId: string;
+  /** Per-builtin knobs (always present after coercion; unused keys stay at defaults). */
+  params: StarMapCustomFrameParams;
 };
 
 /**
@@ -67,17 +74,21 @@ export function starMapFrameTypeToCanvasFrameType(type: StarMapFrameType): Canva
 }
 
 export function defaultStarMapFrameSource(): StarMapFrameSource {
-  return { builtinId: DEFAULT_STAR_MAP_CUSTOM_FRAME_ID };
+  return { builtinId: DEFAULT_STAR_MAP_CUSTOM_FRAME_ID, params: defaultStarMapCustomFrameParams() };
 }
 
 export function coerceStarMapFrameSource(raw: unknown): StarMapFrameSource {
   if (raw && typeof raw === "object") {
-    const rawBuiltinId = (raw as Record<string, unknown>).builtinId;
+    const record = raw as Record<string, unknown>;
+    const rawBuiltinId = record.builtinId;
     const builtinId = typeof rawBuiltinId === "string" ? rawBuiltinId.trim() : "";
+    const params = coerceStarMapCustomFrameParams(record.params);
 
     if (isStarMapCustomFrameId(builtinId)) {
-      return { builtinId };
+      return { builtinId, params };
     }
+
+    return { builtinId: DEFAULT_STAR_MAP_CUSTOM_FRAME_ID, params };
   }
 
   return defaultStarMapFrameSource();

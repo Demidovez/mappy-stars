@@ -22,7 +22,7 @@ import { StarMapCustomFramePreviewThumb } from "./StarMapCustomFramePreviewThumb
 import type { StarMapShape } from "@/shared/lib/star-map-config";
 
 const TRIGGER_CLASS =
-  "flex w-full flex-col gap-1.5 rounded-xl border border-input bg-transparent p-2 text-sm transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:hover:bg-input/50";
+  "flex w-full flex-row items-center gap-2 rounded-xl border border-input bg-transparent p-2 text-sm transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:hover:bg-input/50";
 
 type StarMapCustomFramePickerProps = {
   selectedBuiltinId: null | StarMapCustomFrameId;
@@ -112,10 +112,8 @@ export const StarMapCustomFramePicker = ({
       <DropdownMenu modal={false} onOpenChange={handleOpenChange} open={open}>
         <DropdownMenuTrigger asChild>
           <button className={cn(TRIGGER_CLASS, selectedFrame ? "overflow-hidden" : undefined)} type="button">
-            {selectedFrame ? (
-              <StarMapCustomFramePreviewThumb className="w-full shrink-0" fileName={selectedFrame.fileName} />
-            ) : null}
-            <span className="flex min-h-0 shrink-0 items-center justify-between gap-2">
+            {selectedFrame ? <StarMapCustomFramePreviewThumb fileName={selectedFrame.fileName} /> : null}
+            <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
               <span className="truncate">{triggerLabel}</span>
               <ChevronDownIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
             </span>
@@ -164,7 +162,7 @@ export const StarMapCustomFramePicker = ({
                 <p className="px-1 py-2 text-center text-xs text-muted-foreground">No frames found</p>
               )}
               <button
-                className="w-full cursor-pointer rounded-lg border border-[#00373e] px-1.5 py-2 text-center text-xs font-medium text-primary transition-colors hover:bg-[#edf1f1] dark:border-[#666666] dark:hover:bg-[#2e2e2e]"
+                className="w-full cursor-pointer rounded-lg px-1.5 py-2 text-center text-xs font-medium text-primary transition-colors hover:bg-[#edf1f1] dark:hover:bg-[#2e2e2e]"
                 onClick={handleNeedMoreClick}
                 type="button"
               >

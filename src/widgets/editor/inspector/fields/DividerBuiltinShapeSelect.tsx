@@ -178,7 +178,7 @@ export const DividerBuiltinShapeSelect = ({
                 <p className="px-1 py-2 text-center text-xs text-muted-foreground">No shapes found</p>
               )}
               <button
-                className="w-full cursor-pointer rounded-lg border border-[#00373e] px-1.5 py-2 text-center text-xs font-medium text-primary transition-colors hover:bg-[#edf1f1] dark:border-[#666666] dark:hover:bg-[#2e2e2e]"
+                className="w-full cursor-pointer rounded-lg px-1.5 py-2 text-center text-xs font-medium text-primary transition-colors hover:bg-[#edf1f1] dark:hover:bg-[#2e2e2e]"
                 onClick={handleNeedMoreClick}
                 type="button"
               >

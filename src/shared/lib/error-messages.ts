@@ -48,6 +48,7 @@ export const API_ERROR_MESSAGES: Record<string, string> = {
   apiErrorProjectQuotaExceeded: "Free plan allows only {{maxCount}} project. Upgrade to Plus for unlimited projects.",
   apiErrorProjectTemplateAlreadyExists: "This project is already published as a template",
   apiErrorProjectTemplateNotFound: "Template not found",
+  apiErrorProjectThumbNotReady: "Project thumbnail is not ready yet",
   apiErrorRequestFailed: "Request failed",
   apiErrorServiceUnavailable: "Service temporarily unavailable. Please try again later.",
   apiErrorTooManyRequests: "Too many requests. Please wait a moment and try again.",

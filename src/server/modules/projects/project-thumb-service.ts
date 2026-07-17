@@ -8,7 +8,7 @@ import { getServerStorage } from "@/server/appwrite/client";
 import { getAppwriteStorageBucket } from "@/server/appwrite/config";
 import { getEnvNumber } from "@/server/config/env";
 import * as projectsRepo from "@/server/db/repositories/projects";
-import { NotFoundError } from "@/server/http/errors";
+import { AppError, NotFoundError } from "@/server/http/errors";
 import { withKeyedLock } from "@/server/lib/keyed-lock";
 import { createSemaphore } from "@/server/lib/semaphore";
 import { computeProjectContentSignature } from "@/server/modules/export/content-signature";
@@ -19,6 +19,8 @@ import {
   PROJECT_THUMB_WEBP_MAX_EDGE_PX,
 } from "@/server/modules/user-images/thumb-generator";
 import { API_ERROR } from "@/shared/lib/error-codes";
+
+import { scheduleProjectThumbRefresh } from "./project-thumb-scheduler";
 
 import type { ProjectRow } from "@/server/db/types";
 
@@ -134,16 +136,14 @@ async function refreshProjectThumb(projectId: string, requestedSignature: string
   });
 }
 
-async function ensureProjectThumb(project: ProjectRow): Promise<ProjectRow> {
-  const contentSignature = computeProjectContentSignature(project);
-
-  if (project.thumbContentSignature === contentSignature && project.thumbStorageFileId) {
-    return project;
-  }
-
-  return generateAndStoreThumb(project, contentSignature);
-}
-
+/**
+ * Streams a stored project thumb for the owner. Never renders inline: missing or
+ * stale thumbs schedule a background refresh (bounded by PROJECT_THUMB_MAX_CONCURRENCY)
+ * so listing many projects cannot pile sync Celestial/Resvg work onto GET handlers.
+ *
+ * When a stored file exists but the signature is stale, the stale WebP is still
+ * returned so cards stay filled while the fresh render runs.
+ */
 export async function getThumbStreamForOwner(
   userId: string,
   projectId: string,
@@ -154,14 +154,19 @@ export async function getThumbStreamForOwner(
     throw new NotFoundError(API_ERROR.PROJECT_NOT_FOUND);
   }
 
-  const ready = await ensureProjectThumb(project);
-  const etagSignature = ready.thumbContentSignature ?? computeProjectContentSignature(ready);
+  const contentSignature = computeProjectContentSignature(project);
+  const hasFreshThumb = Boolean(project.thumbStorageFileId) && project.thumbContentSignature === contentSignature;
 
-  if (!ready.thumbStorageFileId) {
-    throw new NotFoundError(API_ERROR.PROJECT_NOT_FOUND);
+  if (!hasFreshThumb) {
+    scheduleProjectThumbRefresh(project.id, contentSignature);
   }
 
-  const buffer = await downloadBuffer(ready.thumbStorageFileId);
+  if (!project.thumbStorageFileId) {
+    throw new AppError(404, API_ERROR.PROJECT_THUMB_NOT_READY, "Not Found");
+  }
+
+  const etagSignature = project.thumbContentSignature ?? contentSignature;
+  const buffer = await downloadBuffer(project.thumbStorageFileId);
 
   return {
     stream: Readable.from(buffer),

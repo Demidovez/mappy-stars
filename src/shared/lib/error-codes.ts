@@ -45,6 +45,7 @@ export const API_ERROR = {
   PROJECT_QUOTA_EXCEEDED: "apiErrorProjectQuotaExceeded",
   PROJECT_TEMPLATE_ALREADY_EXISTS: "apiErrorProjectTemplateAlreadyExists",
   PROJECT_TEMPLATE_NOT_FOUND: "apiErrorProjectTemplateNotFound",
+  PROJECT_THUMB_NOT_READY: "apiErrorProjectThumbNotReady",
   REQUEST_FAILED: "apiErrorRequestFailed",
   SERVICE_UNAVAILABLE: "apiErrorServiceUnavailable",
   TOO_MANY_REQUESTS: "apiErrorTooManyRequests",

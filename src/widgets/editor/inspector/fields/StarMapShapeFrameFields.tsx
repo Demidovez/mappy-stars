@@ -7,10 +7,15 @@ import { type CanvasFramePattern } from "@/shared/lib/canvas-frame-type";
 import { STAR_MAP_CUSTOM_FRAME_EXPORT_ADDON } from "@/shared/lib/export-credit-pricing";
 import { handlePosterRoundedPxArrowKey } from "@/shared/lib/poster-dimension-cm";
 import {
+  getStarMapCustomFrameParamDefs,
   resolveRenderableStarMapCustomFrame,
   type StarMapCustomFrameId,
   starMapCustomFramesForShape,
 } from "@/shared/lib/star-map-frame/catalog";
+import {
+  coerceStarMapCustomFrameParams,
+  type StarMapCustomFrameParamKey,
+} from "@/shared/lib/star-map-frame/custom-frame-params";
 import {
   coerceStarMapFrameConfig,
   coerceStarMapFrameType,
@@ -28,6 +33,7 @@ import { dividerInspectorColorValue, dividerInspectorParseColorChange } from "..
 import { STAR_MAP_FRAME_TYPE_OPTIONS } from "../utils/star-map-frame-type-options";
 
 import { CanvasFramePatternFields } from "./CanvasFramePatternFields";
+import { StarMapCustomFrameParamSlider } from "./StarMapCustomFrameParamSlider";
 import { StarMapCustomFramePicker } from "./StarMapCustomFramePicker";
 import { StarMapFrameUnavailableDialog } from "./StarMapFrameUnavailableDialog";
 
@@ -96,7 +102,22 @@ export const StarMapShapeFrameFields = ({ element, onConfigChange }: StarMapShap
   const handleFrameCustomSelect = useCallback(
     (builtinId: StarMapCustomFrameId) => {
       trackUmamiEvent("star_map_frame_shape_select", { frameId: builtinId });
-      onConfigChange(element.id, { frame: { ...frame, custom: { builtinId } } });
+      onConfigChange(element.id, {
+        frame: { ...frame, custom: { ...frame.custom, builtinId } },
+      });
+    },
+    [element.id, frame, onConfigChange],
+  );
+
+  const customParamDefs = frame.type === "custom" ? getStarMapCustomFrameParamDefs(frame.custom.builtinId) : [];
+
+  const handleCustomParamChange = useCallback(
+    (key: StarMapCustomFrameParamKey, value: number) => {
+      const params = coerceStarMapCustomFrameParams({ ...frame.custom.params, [key]: value });
+
+      onConfigChange(element.id, {
+        frame: { ...frame, custom: { ...frame.custom, params } },
+      });
     },
     [element.id, frame, onConfigChange],
   );
@@ -239,6 +260,16 @@ export const StarMapShapeFrameFields = ({ element, onConfigChange }: StarMapShap
       ) : frame.type === "custom" ? (
         frameOffsetField
       ) : null}
+
+      {customParamDefs.map((def) => (
+        <StarMapCustomFrameParamSlider
+          def={def}
+          key={def.key}
+          onBlur={handleFrameBlur}
+          onChange={handleCustomParamChange}
+          value={frame.custom.params[def.key]}
+        />
+      ))}
 
       <StarMapFrameUnavailableDialog
         onOpenChange={setFrameUnavailableOpen}

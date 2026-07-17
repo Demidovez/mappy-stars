@@ -1,10 +1,15 @@
 import { fetchProjectThumbBlob } from "@/shared/api";
+import { ApiRequestError } from "@/shared/api/http-error";
+import { API_ERROR } from "@/shared/lib/error-codes";
 
 import { getProjectListPreviewUrl, setProjectListPreviewUrl } from "./projects-list-preview-cache";
 
 import type { ProjectSummary } from "@/shared/api";
 
 const PROJECT_LIST_PREVIEW_CONCURRENCY = 6;
+/** Background thumb renders can take several seconds; poll until ready or give up. */
+const PROJECT_THUMB_NOT_READY_POLL_INTERVAL_MS = 2000;
+const PROJECT_THUMB_NOT_READY_MAX_ATTEMPTS = 30;
 
 type LoadProjectListPreviewsInput = {
   existing: Record<string, string>;
@@ -15,14 +20,48 @@ type LoadProjectListPreviewsInput = {
   onItemLoaded?: (projectId: string, url: string) => void;
 };
 
-async function loadProjectListPreview(project: ProjectSummary): Promise<string> {
+function isProjectThumbNotReadyError(error: unknown): boolean {
+  return error instanceof ApiRequestError && error.code === API_ERROR.PROJECT_THUMB_NOT_READY;
+}
+
+async function sleep(ms: number): Promise<void> {
+  await new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+async function fetchProjectThumbBlobWhenReady(project: ProjectSummary, isCancelled: () => boolean): Promise<Blob> {
+  let lastError: unknown;
+
+  for (let attempt = 0; attempt < PROJECT_THUMB_NOT_READY_MAX_ATTEMPTS; attempt += 1) {
+    if (isCancelled()) {
+      throw lastError instanceof Error ? lastError : new Error("Project thumbnail load cancelled");
+    }
+
+    try {
+      return await fetchProjectThumbBlob(project.id, project.thumbContentSignature);
+    } catch (error) {
+      lastError = error;
+
+      if (!isProjectThumbNotReadyError(error) || attempt === PROJECT_THUMB_NOT_READY_MAX_ATTEMPTS - 1) {
+        throw error;
+      }
+
+      await sleep(PROJECT_THUMB_NOT_READY_POLL_INTERVAL_MS);
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error("Failed to load project thumbnail");
+}
+
+async function loadProjectListPreview(project: ProjectSummary, isCancelled: () => boolean): Promise<string> {
   const cachedUrl = getProjectListPreviewUrl(project.id, project.thumbContentSignature);
 
   if (cachedUrl) {
     return cachedUrl;
   }
 
-  const blob = await fetchProjectThumbBlob(project.id, project.thumbContentSignature);
+  const blob = await fetchProjectThumbBlobWhenReady(project, isCancelled);
 
   return setProjectListPreviewUrl(project.id, project.thumbContentSignature, blob);
 }
@@ -79,7 +118,7 @@ export async function loadProjectListPreviews(input: LoadProjectListPreviewsInpu
         }
 
         try {
-          const url = await loadProjectListPreview(project);
+          const url = await loadProjectListPreview(project, input.isCancelled);
 
           if (input.isCancelled()) {
             return;
@@ -88,7 +127,9 @@ export async function loadProjectListPreviews(input: LoadProjectListPreviewsInpu
           next[project.id] = url;
           input.onItemLoaded?.(project.id, url);
         } catch {
-          input.onItemFailed?.(project.id);
+          if (!input.isCancelled()) {
+            input.onItemFailed?.(project.id);
+          }
         } finally {
           if (pendingLoadingIds.delete(project.id)) {
             input.onItemLoading(project.id, false);
