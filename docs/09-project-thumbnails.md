@@ -38,6 +38,7 @@ Or run `npm run appwrite -- bootstrap`.
    (max edge 600px) → upload → update DB.
 4. Concurrency: `PROJECT_THUMB_MAX_CONCURRENCY` (default 2). Per-project keyed lock
    prevents duplicate renders; stale results are discarded when a newer save lands first.
+   The same background path is used when `GET /thumb` finds a missing or stale thumb.
 
 Guest projects (`ownerId === null`) skip thumb generation until claimed.
 
@@ -48,15 +49,17 @@ see `17-project-templates.md`.
 
 | Method / route | Notes |
 | -------------- | ----- |
-| `GET /api/projects/[projectId]/thumb` | Owner-authenticated WebP stream. ETag `W/"thumb-{signature}"`. Lazy backfill for legacy projects without a stored thumb. |
+| `GET /api/projects/[projectId]/thumb` | Owner-authenticated WebP stream. ETag `W/"thumb-{signature}"`. Never renders inline: missing/stale thumbs schedule background refresh (`scheduleProjectThumbRefresh`). Stale stored WebP is still served; if no file exists yet, responds `404` with `apiErrorProjectThumbNotReady`. |
 
 `ProjectSummary` includes `thumbContentSignature` and `lastSavedAt` (editor autosave time; falls
 back to `updatedAt` in the list UI when null).
 
 ## Client
 
-`useProjectsListPreviews` loads thumbs in parallel (concurrency 6). `ProjectCard` shows an
-inline no-preview placeholder while loading or on fetch failure.
+`useProjectsListPreviews` loads thumbs in parallel (concurrency 6). When the API returns
+`apiErrorProjectThumbNotReady`, the loader keeps the card in a loading skeleton and polls
+(2s interval, up to ~60s) until the background render stores a thumb. Hard failures show the
+inline no-preview placeholder.
 
 ## Cleanup
 

@@ -607,9 +607,13 @@ export async function fetchProjectThumbBlob(projectId: string, contentSignature?
   });
 
   if (!response.ok) {
-    const text = await response.text();
+    const body = await parseJsonBody(response);
 
-    throw new Error(text || response.statusText || "Failed to load project thumbnail");
+    throw new ApiRequestError(
+      toErrorMessage(body, response.statusText || "Failed to load project thumbnail"),
+      response.status,
+      body,
+    );
   }
 
   return response.blob();

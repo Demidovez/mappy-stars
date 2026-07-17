@@ -61,15 +61,15 @@ export const StarMapCustomFramePreviewThumb = ({
   }, [rawSvg]);
 
   return (
-    <span className={cn("block aspect-3/1 w-full overflow-hidden bg-muted/20", className)}>
+    <span className={cn("block size-[45px] shrink-0 overflow-hidden bg-muted/20", className)}>
       {previewHtml ? (
         <span
           aria-hidden
-          className="flex size-full items-center justify-center py-1.5 dark:[&_svg]:invert [&_svg]:block [&_svg]:h-full [&_svg]:w-auto"
+          className="flex size-full items-center justify-center dark:[&_svg]:invert [&_svg]:block [&_svg]:h-[90%] [&_svg]:w-auto"
           dangerouslySetInnerHTML={previewHtml}
         />
       ) : (
-        <span className="flex size-full items-center justify-center px-2 text-xs text-muted-foreground">
+        <span className="flex size-full items-center justify-center px-1 text-[10px] leading-tight text-muted-foreground">
           {fallbackLabel}
         </span>
       )}

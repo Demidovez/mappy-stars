@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ApiRequestError } from "@/shared/api/http-error";
+import { API_ERROR } from "@/shared/lib/error-codes";
 import {
   clearProjectListPreviewCache,
   setProjectListPreviewUrl,
@@ -42,6 +44,7 @@ beforeEach(() => {
 
 afterEach(() => {
   clearProjectListPreviewCache();
+  vi.useRealTimers();
 });
 
 describe("loadProjectListPreviews", () => {
@@ -133,6 +136,41 @@ describe("loadProjectListPreviews", () => {
 
     expect(onItemFailed).toHaveBeenCalledWith("failed");
     expect(result.failed).toBeUndefined();
+  });
+
+  it("polls while the project thumb is not ready, then loads it", async () => {
+    vi.useFakeTimers();
+
+    fetchProjectThumbBlob
+      .mockRejectedValueOnce(
+        new ApiRequestError("Project thumbnail is not ready yet", 404, {
+          code: API_ERROR.PROJECT_THUMB_NOT_READY,
+        }),
+      )
+      .mockResolvedValueOnce(new Blob(["ready"], { type: "image/webp" }));
+
+    const onItemLoaded = vi.fn();
+    const onItemFailed = vi.fn();
+
+    const loadPromise = loadProjectListPreviews({
+      existing: {},
+      projects: [makeProject("pending")],
+      isCancelled: () => false,
+      onItemLoaded,
+      onItemFailed,
+      onItemLoading: vi.fn(),
+    });
+
+    await vi.advanceTimersByTimeAsync(2000);
+
+    const result = await loadPromise;
+
+    expect(fetchProjectThumbBlob).toHaveBeenCalledTimes(2);
+    expect(onItemLoaded).toHaveBeenCalledWith("pending", expect.any(String));
+    expect(onItemFailed).not.toHaveBeenCalled();
+    expect(result.pending).toBeTruthy();
+
+    vi.useRealTimers();
   });
 
   it("reuses cached preview urls keyed by thumbContentSignature", async () => {
