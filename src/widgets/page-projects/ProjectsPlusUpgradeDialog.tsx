@@ -113,7 +113,7 @@ export const ProjectsPlusUpgradeDialog = ({
 
         <p className={PRICE_CLASS}>{plusPrice}</p>
 
-        <DialogFooter className="mx-auto flex w-full max-w-[420px] flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center">
+        <DialogFooter className="mx-auto flex w-full max-w-105 flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center">
           <button
             className={`${APP_DIALOG_CANCEL_BUTTON_CLASS} flex-1`}
             disabled={checkoutInProgress}

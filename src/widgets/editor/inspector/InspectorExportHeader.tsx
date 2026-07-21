@@ -145,7 +145,7 @@ export const InspectorExportHeader = ({
         type="button"
         variant="ghost"
       >
-        <ScrollIcon aria-hidden className="size-[18px]" />
+        <ScrollIcon aria-hidden className="size-4.5" />
       </Button>
       <DropdownMenu modal={false} onOpenChange={onExportMenuOpenChange} open={exportMenuOpen}>
         <DropdownMenuTrigger asChild>
@@ -153,7 +153,7 @@ export const InspectorExportHeader = ({
             ariaLabel={exportCreditCostLabel}
             className={cn(
               "min-w-0! gap-1! font-normal!",
-              compact ? "h-8! px-2! text-xs!" : "h-8! w-[220px]! px-3! text-sm!",
+              compact ? "h-8! px-2! text-xs!" : "h-8! w-55! px-3! text-sm!",
             )}
             disabled={isExporting}
             loading={isExporting}

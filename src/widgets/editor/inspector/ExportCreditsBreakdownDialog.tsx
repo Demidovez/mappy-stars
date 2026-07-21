@@ -204,7 +204,7 @@ export const ExportCreditsBreakdownDialog = ({
           The number on the Download button is the PNG price for your current poster size.
         </p>
 
-        <DialogFooter className="mx-auto w-full max-w-[420px] sm:mx-0">
+        <DialogFooter className="mx-auto w-full max-w-105 sm:mx-0">
           <PrimaryButton className="min-w-0! w-full text-[17px]!" onClick={handleClose} type="button">
             Got it
           </PrimaryButton>

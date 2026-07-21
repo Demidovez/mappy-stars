@@ -135,7 +135,7 @@ export const AppSideRail = () => {
   return (
     <aside
       aria-label="Workspace navigation"
-      className={cn("flex w-[55px] shrink-0 flex-col bg-card text-card-foreground")}
+      className={cn("flex w-13.75 shrink-0 flex-col bg-card text-card-foreground")}
     >
       <div className="flex flex-col items-center gap-2.5 px-1 pt-2">
         <Tooltip delayDuration={RAIL_TOOLTIP_DELAY_MS}>
